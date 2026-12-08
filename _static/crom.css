@@ -1,0 +1,127 @@
+/* CROM additions to the Shibuya theme. */
+.crom-version {
+  margin-left: 0.75rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--sy-c-border, #ccc);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+}
+
+/* Landing: the logo replaces the text title (kept for <title> and search). */
+section:has(> .crom-hero) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.crom-hero img {
+  max-width: 640px;
+  width: 100%;
+  margin: 0 0 1.5rem -0.75rem;
+}
+
+.sy-head-brand img {
+  height: 2rem;
+  width: auto;
+}
+
+table.docutils td, table.docutils th {
+  vertical-align: top;
+}
+
+/* Repository cards of the right sidebar */
+.crom-repos {
+  margin: 1rem 0;
+}
+
+.crom-repos-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sy-c-text-weak, inherit);
+  margin-bottom: 0.4rem;
+}
+
+.crom-repo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  margin-bottom: 0.4rem;
+  border: 1px solid var(--sy-c-border, #ddd);
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.crom-repo:hover {
+  border-color: var(--accent-9, #e5484d);
+}
+
+.crom-repo-main {
+  border-color: var(--accent-a8, #e5484d);
+}
+
+.crom-repo-icon {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.crom-repo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.crom-repo-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.crom-repo-name {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crom-repo-count {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.crom-repo-count strong {
+  margin-right: 0.6rem;
+}
+
+
+/* The otter of the landing page, next to what it says. */
+.crom-mascot img {
+  float: right;
+  width: 220px;
+  margin: 0 0 1rem 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .crom-mascot img {
+    float: none;
+    display: block;
+    margin: 0 auto 1rem auto;
+  }
+}
+
+/* A sentence that has to be seen. */
+.crom-claim {
+  border-left: 4px solid var(--accent-9, #e5701d);
+  padding: 0.4rem 1rem;
+  margin: 1.5rem 0;
+  font-size: 1.1em;
+}

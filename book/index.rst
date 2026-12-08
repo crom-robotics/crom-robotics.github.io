@@ -1,0 +1,49 @@
+The Book of CROM
+################
+
+.. image:: /images/crom_mascot_small.png
+   :alt: Crom, the otter
+   :align: right
+   :width: 160px
+
+This book teaches CROM by building with it. Each chapter adds one idea to the ones before,
+with programs you run on your machine and tools that show what they do. By the end you will
+have written components that talk to each other and to ROS 2, keep their pace, refuse stale
+data, start and stop as one, serve and ask, know where things are and what time it is — and
+you will have seen a whole navigation stack do the same.
+
+Every listing comes from :repo:`crom_examples`, in each language it is written in: pick
+yours in the tabs, and the others follow. The examples are built and tested every day
+against CROM, so what you read is what runs.
+
+Who this book is for
+====================
+
+For anybody who writes robot software. Knowing ROS 2 helps — CROM is part of its world, and
+the book says where things are the same and where they differ — but it is not needed. You
+can follow it in Rust, C++, Python or Ada; the ideas are the same in all of them.
+
+How to read it
+==============
+
+In order, the first time: chapters build on each other. Keep a terminal for ``crom ps``
+open while you read — seeing your components from outside is half of the lesson.
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Chapters
+
+   ch01_getting_ready
+   ch02_topics
+   ch03_cycles
+   ch04_sequences
+   ch05_life_cycle
+   ch06_parameters
+   ch07_services
+   ch08_actions
+   ch09_transforms
+   ch10_time
+   ch11_watching
+   ch12_real_time
+   ch13_ros2
+   ch14_easynav

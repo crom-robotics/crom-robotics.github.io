@@ -1,0 +1,25 @@
+{#- CROM: its repositories, instead of the single repository card of the theme. Stars and
+    forks are filled by _static/repo_cards.js. -#}
+{%- set repos = [
+  ("CROM", "The core, the daemon, the tools and the APIs"),
+  ("crom_examples", "Examples, in every language"),
+  ("EasyNavigation", "EasyNav on CROM (branch crom)"),
+  ("easynav_plugins", "Its plugins (branch crom)"),
+] -%}
+<div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  {%- for name, label in repos %}
+  <a class="crom-repo{% if loop.first %} crom-repo-main{% endif %}"
+     href="https://github.com/crom-robotics/{{ name }}" data-repo="{{ name }}">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">{{ label }}</span>
+      <span class="crom-repo-name">{{ name }}</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  {%- endfor %}
+</div>

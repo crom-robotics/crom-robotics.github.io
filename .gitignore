@@ -1,0 +1,5 @@
+_site/
+_build/
+_external/
+__pycache__/
+venv/
