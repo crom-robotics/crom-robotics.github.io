@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The crom command - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Developers" href="../developer/index.html" /><link rel="prev" title="C interface" href="c.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/api/cli.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=da5c7453" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/api/cli.html"/>
+  <meta property="og:title" content="The crom command"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#two-kinds-of-information">Two kinds of information</a></li>
+<li><a class="reference internal" href="#crom-ps"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></a></li>
+<li><a class="reference internal" href="#crom-top"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code></a></li>
+<li><a class="reference internal" href="#crom-graph"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code></a></li>
+<li><a class="reference internal" href="#crom-why-topic"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code></a></li>
+<li><a class="reference internal" href="#crom-topic-echo-and-crom-topic-hz"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code></a></li>
+<li><a class="reference internal" href="#crom-service-list-crom-action-list"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code></a></li>
+<li><a class="reference internal" href="#crom-param"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code></a></li>
+<li><a class="reference internal" href="#crom-bag"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code></a></li>
+<li><a class="reference internal" href="#crom-clock"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code></a></li>
+<li><a class="reference internal" href="#crom-generate-cpp-crom-generate-ada"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code></a></li>
+<li><a class="reference internal" href="#crom-trace"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code></a></li>
+<li><a class="reference internal" href="#crom-lifecycle"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code></a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/api/cli.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="the-crom-command">
+<h1>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command<a class="headerlink" href="#the-crom-command" title="Link to this heading">#</a></h1>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span> <span class="n">ps</span> <span class="p">[</span><span class="o">--</span><span class="n">json</span><span class="p">]</span>                       <span class="n">components</span> <span class="ow">and</span> <span class="n">nodes</span>
+</span><span data-line="2"><span class="n">crom</span> <span class="n">top</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">period</span> <span class="n">S</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">json</span><span class="p">]</span>  <span class="n">topics</span><span class="p">,</span> <span class="n">live</span>
+</span><span data-line="3"><span class="n">crom</span> <span class="n">graph</span> <span class="p">[</span><span class="o">--</span><span class="n">dot</span><span class="p">]</span>                     <span class="n">who</span> <span class="ow">is</span> <span class="n">connected</span> <span class="n">to</span> <span class="n">whom</span>
+</span><span data-line="4"><span class="n">crom</span> <span class="n">why</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>                       <span class="n">what</span> <span class="ow">is</span> <span class="n">going</span> <span class="n">on</span> <span class="k">with</span> <span class="n">a</span> <span class="n">topic</span>
+</span><span data-line="5"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span>     <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
+</span><span data-line="6"><span class="n">crom</span> <span class="n">lifecycle</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span>            <span class="n">the</span> <span class="n">life</span> <span class="n">cycle</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
+</span><span data-line="7"><span class="n">crom</span> <span class="n">param</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span><span class="o">|</span><span class="n">describe</span>       <span class="n">the</span> <span class="n">parameters</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
+</span><span data-line="8"><span class="n">crom</span> <span class="n">node</span> <span class="nb">list</span>
+</span><span data-line="9"><span class="n">crom</span> <span class="n">topic</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="10"><span class="n">crom</span> <span class="n">topic</span> <span class="n">info</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>
+</span><span data-line="11"><span class="n">crom</span> <span class="n">topic</span> <span class="n">echo</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span> <span class="o">|</span> <span class="o">--</span><span class="n">count</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
+</span><span data-line="12"><span class="n">crom</span> <span class="n">topic</span> <span class="n">hz</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">window</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
+</span><span data-line="13"><span class="n">crom</span> <span class="n">service</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="14"><span class="n">crom</span> <span class="n">action</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span></pre></div>
+</div>
+<p>The domain is taken from <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>, like the components do.</p>
+<section id="two-kinds-of-information">
+<h2>Two kinds of information<a class="headerlink" href="#two-kinds-of-information" title="Link to this heading">#</a></h2>
+<p><strong>This machine, in detail.</strong> <code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code> read the shared memory and the
+records of the domain. They do not subscribe, do not take a reader place and do not copy
+data: looking at a topic does not change it, and the answer is immediate.</p>
+<p><strong>Outside the machine, with less detail.</strong> While <code class="docutils literal notranslate"><span class="pre">cromd</span></code> runs, it keeps track of the ROS 2
+nodes and of the CROM components of other machines, with their topics and services. They
+are listed with their names and types, but without figures. A component of another CROM
+system is shown as <code class="docutils literal notranslate"><span class="pre">crom&#64;&lt;machine&gt;</span></code>; a ROS 2 node as <code class="docutils literal notranslate"><span class="pre">ros2</span></code> (it does not say where it runs).</p>
+<p>Without <code class="docutils literal notranslate"><span class="pre">cromd</span></code> the commands still work for this machine, and say so.</p>
+</section>
+<section id="crom-ps">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code><a class="headerlink" href="#crom-ps" title="Link to this heading">#</a></h2>
+<p>The outputs on this page are examples.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">COMPONENT</span>    <span class="n">WHERE</span>         <span class="n">PID</span>     <span class="n">STATE</span>  <span class="n">IN</span>  <span class="n">OUT</span>  <span class="n">SRV</span>  <span class="n">CYCLE</span>
+</span><span data-line="2"><span class="o">/</span><span class="n">listener</span>    <span class="n">local</span>         <span class="mi">495188</span>  <span class="n">alive</span>  <span class="mi">1</span>   <span class="mi">0</span>    <span class="o">-</span>    <span class="o">-</span>
+</span><span data-line="3"><span class="o">/</span><span class="n">relay</span>       <span class="n">local</span>         <span class="mi">495201</span>  <span class="n">alive</span>  <span class="mi">1</span>   <span class="mi">1</span>    <span class="o">-</span>    <span class="n">running</span><span class="p">:</span> <span class="mf">2.0</span> <span class="n">Hz</span><span class="p">,</span> <span class="mi">9</span> <span class="n">steps</span><span class="p">,</span> <span class="mi">1</span> <span class="n">held</span><span class="p">,</span> <span class="mi">0</span> <span class="n">late</span><span class="p">,</span> <span class="mi">0</span> <span class="n">skipped</span><span class="p">,</span> <span class="n">step</span> <span class="mi">24</span> <span class="n">us</span> <span class="p">(</span><span class="nb">max</span> <span class="mi">34</span> <span class="n">us</span><span class="p">)</span>
+</span><span data-line="4"><span class="o">/</span><span class="n">talker</span>      <span class="n">local</span>         <span class="mi">495216</span>  <span class="n">alive</span>  <span class="mi">0</span>   <span class="mi">1</span>    <span class="o">-</span>    <span class="o">-</span>
+</span><span data-line="5"><span class="o">/</span><span class="n">driver</span>      <span class="n">crom</span><span class="nd">@robot</span><span class="o">-</span><span class="n">b</span>  <span class="o">-</span>       <span class="n">alive</span>  <span class="mi">1</span>   <span class="mi">1</span>    <span class="mi">0</span>    <span class="o">-</span>
+</span><span data-line="6"><span class="o">/</span><span class="n">rviz</span>        <span class="n">ros2</span>          <span class="o">-</span>       <span class="n">alive</span>  <span class="mi">3</span>   <span class="mi">1</span>    <span class="mi">7</span>    <span class="o">-</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">STATE</span></code> is <code class="docutils literal notranslate"><span class="pre">dead</span></code> for a component whose process is gone and has not been cleaned up yet
+(<code class="docutils literal notranslate"><span class="pre">cromd</span></code> does it). <code class="docutils literal notranslate"><span class="pre">IN</span></code>/<code class="docutils literal notranslate"><span class="pre">OUT</span></code> count topics; <code class="docutils literal notranslate"><span class="pre">SRV</span></code>, services of nodes outside.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CYCLE</span></code> is there for a local component that hands its loop to CROM (<code class="docutils literal notranslate"><span class="pre">run</span></code>): its rate and
+what happened so far.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">unconfigured</span></code>, <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, <code class="docutils literal notranslate"><span class="pre">finalized</span></code></p></td>
+<td><p>the component is not active: its step does not run</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">running</span></code></p></td>
+<td><p>the last cycle ran its step</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rt80</span></code></p></td>
+<td><p>after the state: the cycles run under real-time scheduling, with that priority</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<td><p>the last cycle did not: an input has no data recent enough for its contract</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stalled</span></code></p></td>
+<td><p>no cycle finished for much longer than the period: a step that does not return</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<td><p>cycles that ran their step, and cycles that were held</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+<td><p>cycles that finished after their deadline</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+<td><p>scheduled cycles that never started because the previous ones took too long</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">step</span></code></p></td>
+<td><p>how long the last step took, and the longest one</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The component writes these figures in shared memory as it goes, without system calls;
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads them without the component noticing. <code class="docutils literal notranslate"><span class="pre">--json</span></code> has them under <code class="docutils literal notranslate"><span class="pre">cycle</span></code>, in
+seconds, with <code class="docutils literal notranslate"><span class="pre">last_late</span></code> and <code class="docutils literal notranslate"><span class="pre">max_late</span></code> (how late a cycle started) besides.</p>
+</section>
+<section id="crom-top">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code><a class="headerlink" href="#crom-top" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">TOPIC</span>     <span class="n">TYPE</span>                           <span class="n">WR</span>   <span class="n">RD</span>   <span class="n">HZ</span>    <span class="n">AGE</span>     <span class="n">SIZE</span>     <span class="n">MEM</span>      <span class="n">LAG</span>
+</span><span data-line="2"><span class="o">/</span><span class="n">chatter</span>  <span class="n">example_interfaces</span><span class="o">/</span><span class="n">msg</span><span class="o">/</span><span class="n">String</span>  <span class="mi">1</span><span class="o">+</span><span class="mi">1</span>  <span class="mi">2</span><span class="o">+</span><span class="mi">1</span>  <span class="mf">2.0</span>   <span class="mi">769</span> <span class="n">ms</span>  <span class="mi">24</span> <span class="n">B</span>     <span class="mf">1.8</span> <span class="n">MiB</span>  <span class="mi">0</span>
+</span><span data-line="3"><span class="o">/</span><span class="n">cloud</span>    <span class="n">sensor_msgs</span><span class="o">/</span><span class="n">msg</span><span class="o">/</span><span class="n">PointCloud2</span>    <span class="mi">1</span>    <span class="mi">1</span>    <span class="mf">30.0</span>  <span class="mi">12</span> <span class="n">ms</span>   <span class="mf">9.4</span> <span class="n">MiB</span>  <span class="mi">38</span> <span class="n">MiB</span>   <span class="mi">0</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WR</span></code>, <code class="docutils literal notranslate"><span class="pre">RD</span></code></p></td>
+<td><p>writers and readers: on this machine <code class="docutils literal notranslate"><span class="pre">+</span></code> outside it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">HZ</span></code></p></td>
+<td><p>publications per second seen on this machine, between two looks</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGE</span></code></p></td>
+<td><p>time since the last publication</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIZE</span></code></p></td>
+<td><p>size of the newest message</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEM</span></code></p></td>
+<td><p>shared memory the topic takes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LAG</span></code></p></td>
+<td><p>how many messages the slowest reader is behind</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It refreshes every second (<code class="docutils literal notranslate"><span class="pre">--period</span></code>). <code class="docutils literal notranslate"><span class="pre">--once</span></code> prints one table; <code class="docutils literal notranslate"><span class="pre">--json</span></code> is for scripts.</p>
+</section>
+<section id="crom-graph">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code><a class="headerlink" href="#crom-graph" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">FROM</span>            <span class="n">TOPIC</span>     <span class="n">TO</span>                <span class="n">VIA</span>
+</span><span data-line="2"><span class="o">/</span><span class="n">talker</span>         <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span>         <span class="n">shm</span>
+</span><span data-line="3"><span class="o">/</span><span class="n">talker</span>         <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span> <span class="p">[</span><span class="n">ros2</span><span class="p">]</span>  <span class="n">cromd</span>
+</span><span data-line="4"><span class="o">/</span><span class="n">talker</span> <span class="p">[</span><span class="n">ros2</span><span class="p">]</span>  <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span>         <span class="n">cromd</span>
+</span></pre></div>
+</div>
+<p>The connections this machine takes part in. <code class="docutils literal notranslate"><span class="pre">shm</span></code> is a reader really attached to the memory
+of a writer, not just two endpoints with the same topic name; <code class="docutils literal notranslate"><span class="pre">cromd</span></code> goes through the
+gateway. A writer nobody reads, or a reader nothing feeds, shows <code class="docutils literal notranslate"><span class="pre">(nobody)</span></code> on the other
+side. <code class="docutils literal notranslate"><span class="pre">--dot</span></code> prints Graphviz.</p>
+</section>
+<section id="crom-why-topic">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code><a class="headerlink" href="#crom-why-topic" title="Link to this heading">#</a></h2>
+<p>A diagnosis in sentences: problems first (<code class="docutils literal notranslate"><span class="pre">!</span></code>), then facts (<code class="docutils literal notranslate"><span class="pre">-</span></code>).</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">/scan: problems found
+</span><span data-line="2">  ! reader /planner is 40 samples behind writer /lidar
+</span><span data-line="3">  ! writer /lidar has no reader places left (8 of 8): another reader cannot connect
+</span><span data-line="4">  - type sensor_msgs/msg/LaserScan
+</span><span data-line="5">  - writer /lidar: 5120 publications, the last one 3 ms ago, 8.2 KiB
+</span><span data-line="6">  - read by /planner, /rviz [ros2]
+</span></pre></div>
+</div>
+<p>It reports, among others: nobody writing, a writer that is gone, a writer that never
+published, endpoints that disagree on the type, no reader places left, readers that fall
+behind, publishers outside whose data has not arrived, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running.</p>
+</section>
+<section id="crom-topic-echo-and-crom-topic-hz">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code><a class="headerlink" href="#crom-topic-echo-and-crom-topic-hz" title="Link to this heading">#</a></h2>
+<p>They read the messages, so unlike the commands above they join the topic as a reader.
+For a local writer the data comes straight from shared memory, with no network involved.
+The type is only needed when nobody declares the topic.</p>
+<p><code class="docutils literal notranslate"><span class="pre">echo</span></code> prints the newest message of each writer; if a writer publishes several times
+between two reads, the intermediate ones are not shown (a topic holds its latest value).</p>
+</section>
+<section id="crom-service-list-crom-action-list">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code><a class="headerlink" href="#crom-service-list-crom-action-list" title="Link to this heading">#</a></h2>
+<p>Services of the components of this machine, and services and actions offered by ROS 2
+nodes and other machines (<code class="docutils literal notranslate"><span class="pre">-t</span></code> adds the types). While <code class="docutils literal notranslate"><span class="pre">cromd</span></code> runs, the services of this
+machine can be called from outside, and the ones outside from this machine.
+Hidden services and the ones that make up an action are left out of <code class="docutils literal notranslate"><span class="pre">service</span> <span class="pre">list</span></code>, and
+so are its topics of <code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">list</span></code>: <code class="docutils literal notranslate"><span class="pre">action</span> <span class="pre">list</span></code> shows the action.</p>
+</section>
+<section id="crom-param">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code><a class="headerlink" href="#crom-param" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span> <span class="n">param</span> <span class="nb">list</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">node</span><span class="o">&gt;</span><span class="p">]</span>
+</span><span data-line="2"><span class="n">crom</span> <span class="n">param</span> <span class="n">get</span> <span class="o">&lt;</span><span class="n">node</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">name</span><span class="o">&gt;</span>
+</span><span data-line="3"><span class="n">crom</span> <span class="n">param</span> <span class="nb">set</span> <span class="o">&lt;</span><span class="n">node</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">name</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">value</span><span class="o">&gt;</span>
+</span><span data-line="4"><span class="n">crom</span> <span class="n">param</span> <span class="n">describe</span> <span class="o">&lt;</span><span class="n">node</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">name</span><span class="o">&gt;...</span>
+</span></pre></div>
+</div>
+<p>The parameters of the components of this machine, and of the nodes outside while <code class="docutils literal notranslate"><span class="pre">cromd</span></code>
+runs. <code class="docutils literal notranslate"><span class="pre">list</span></code> without a node shows every node that has parameters. A value is written as on
+the command line of a component: <code class="docutils literal notranslate"><span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">3</span></code>, <code class="docutils literal notranslate"><span class="pre">1.5</span></code>, <code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">2.5]</span></code>, and anything else is
+text. <code class="docutils literal notranslate"><span class="pre">set</span></code> is refused, with the reason the node gives, if the value breaks what the node
+declared (another type, out of its range, a parameter that is read only). <code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code>
+(5 by default) is how long to wait for a node that does not answer.</p>
+</section>
+<section id="crom-bag">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code><a class="headerlink" href="#crom-bag" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>run.mcap<span class="w"> </span>/scan<span class="w"> </span>/odom<span class="w">     </span><span class="c1"># these topics, until Ctrl-C</span>
+</span><span data-line="2">crom<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>-a<span class="w"> </span>--duration<span class="w"> </span><span class="m">30</span><span class="w">            </span><span class="c1"># every topic, for 30 seconds</span>
+</span><span data-line="3">crom<span class="w"> </span>bag<span class="w"> </span>info<span class="w"> </span>run.mcap
+</span><span data-line="4">crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap
+</span><span data-line="5">crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap<span class="w"> </span>--rate<span class="w"> </span><span class="m">2</span><span class="w"> </span>--loop<span class="w"> </span>--topics<span class="w"> </span>/scan
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">record</span></code> writes what the topics carry to an MCAP file, the format of <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code>. Without
+<code class="docutils literal notranslate"><span class="pre">-o</span></code> the file is <code class="docutils literal notranslate"><span class="pre">crom_bag_&lt;date&gt;-&lt;time&gt;.mcap</span></code>; a file that exists is never written over.
+<code class="docutils literal notranslate"><span class="pre">-a</span></code> is every topic that is not hidden (no part of its name starts with <code class="docutils literal notranslate"><span class="pre">_</span></code>), also the
+ones that appear while it records; a topic given by name is waited for. It reads the
+shared memory of this machine, and what ROS 2 nodes publish while <code class="docutils literal notranslate"><span class="pre">cromd</span></code> is running. When
+it ends it says how many messages of each topic it wrote, and how many it could not read
+in time: a topic keeps its latest value, and its last messages only if its writer asked
+for it (<code class="docutils literal notranslate"><span class="pre">Options::history</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">play</span></code> publishes the messages with the pace they were recorded at, each topic as it was
+announced (type, reliability, whether late readers get the past). <code class="docutils literal notranslate"><span class="pre">--rate</span></code> changes the
+pace, <code class="docutils literal notranslate"><span class="pre">--loop</span></code> starts again at the end, <code class="docutils literal notranslate"><span class="pre">--topics</span></code> plays only some, and <code class="docutils literal notranslate"><span class="pre">--delay</span></code> is how
+long after announcing the topics the first message is published (half a second by
+default), so that whoever wants them is connected. Messages are published now: what they
+say about time inside (a stamp in a header) is still that of the recording.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code> the recording is the time of the whole domain while it is played: each
+message is published at its instant of that time, and every component (its cycles, its
+stamps, its transforms) lives in it. The time is also told on <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, for ROS 2 nodes
+with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code>. It is refused if the clock already has a source.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> time advances step by step, waiting for the components: the messages
+of an instant are published, then the cycles due at that instant run one at a time, in
+the order of the names of their components, and only then comes the next instant. Every
+replay gives every component exactly the same. <code class="docutils literal notranslate"><span class="pre">--rate</span></code> is then the fastest it may go
+(<code class="docutils literal notranslate"><span class="pre">--rate</span> <span class="pre">1000</span></code>: as fast as the components compute). If a component does not end its step
+in ten seconds, the replay stops and says which.</p>
+</section>
+<section id="crom-clock">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code><a class="headerlink" href="#crom-clock" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom clock
+</span><span data-line="2">Source: replay
+</span><span data-line="3">Now:    1796665687.198475345
+</span><span data-line="4">Pace:   1 times the clock on the wall
+</span><span data-line="5">Resets: 2
+</span></pre></div>
+</div>
+<p>What time it is in the domain and who says so: <code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">sim</span></code> (the daemon follows
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code>, which it does by itself while a ROS 2 node publishes it) or <code class="docutils literal notranslate"><span class="pre">replay</span></code> (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>). A pace of zero is time that advances only when its source says so; the
+resets count the times time was set back. <code class="docutils literal notranslate"><span class="pre">Daemon:</span></code> says what the daemon does with it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code> keeps the clock the system’s whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> (a real
+robot), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes it follow <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, standing still until a node
+publishes it; both last as long as the daemon. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back to following
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code> while a node publishes it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">info</span></code> reads the whole file and says what it holds; for a recording that was cut short,
+what could be read.</p>
+</section>
+<section id="crom-generate-cpp-crom-generate-ada">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code><a class="headerlink" href="#crom-generate-cpp-crom-generate-ada" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>generate<span class="w"> </span>cpp<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>sensor_msgs/msg/LaserScan<span class="w"> </span>geometry_msgs/msg/Twist
+</span><span data-line="2">crom<span class="w"> </span>generate<span class="w"> </span>ada<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>sensor_msgs/msg/LaserScan
+</span><span data-line="3">crom<span class="w"> </span>generate<span class="w"> </span>ada<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>--all
+</span></pre></div>
+</div>
+<p>Writes the message code of the given types, and of every type they contain, from the
+installed ROS 2 definitions: C++ headers or Ada packages. <code class="docutils literal notranslate"><span class="pre">--all</span></code> does it for every
+installed type. It prints what it wrote (for Ada, the package of each type), and files that
+did not change are left untouched. The build of a package normally runs it for you: see
+the <a class="reference internal" href="#api-cpp.md"><span class="xref myst">C++</span></a> and <a class="reference internal" href="#api-ada.md"><span class="xref myst">Ada</span></a> pages.</p>
+</section>
+<section id="crom-trace">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code><a class="headerlink" href="#crom-trace" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>trace<span class="w"> </span>stats<span class="w"> </span><span class="o">[</span>--seconds<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>F<span class="o">]</span><span class="w"> </span><span class="o">[</span>--json<span class="o">]</span>
+</span><span data-line="2">crom<span class="w"> </span>trace<span class="w"> </span>gantt<span class="w"> </span><span class="o">[</span>--seconds<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>F<span class="o">]</span><span class="w"> </span><span class="o">[</span>--width<span class="w"> </span>N<span class="o">]</span>
+</span><span data-line="3">crom<span class="w"> </span>trace<span class="w"> </span>hist<span class="w"> </span>&lt;span&gt;<span class="w"> </span><span class="o">[</span>--elapsed<span class="o">]</span><span class="w"> </span><span class="o">[</span>--seconds<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>F<span class="o">]</span>
+</span><span data-line="4">crom<span class="w"> </span>trace<span class="w"> </span>record<span class="w"> </span>--out<span class="w"> </span>F<span class="w"> </span><span class="o">[</span>--seconds<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--format<span class="w"> </span>yaets<span class="p">|</span>perfetto<span class="o">]</span>
+</span></pre></div>
+</div>
+<p>What the components executed and when. A component that hands its loop to CROM leaves a
+trace of every step in a ring of shared memory, without system calls, and of the stretches
+it marks inside its steps. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> reads those rings without the components noticing.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stats</span></code></p></td>
+<td><p>per span: count, rate, execution time (average, longest, 99th percentile), time between two starts (average, shortest, longest) and, for steps, the latest start; <code class="docutils literal notranslate"><span class="pre">--json</span></code>: the same for programs, times in nanoseconds</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gantt</span></code></p></td>
+<td><p>one line per span, time from left to right; <code class="docutils literal notranslate"><span class="pre">--width</span></code> columns (100 by default)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hist</span></code></p></td>
+<td><p>how the execution times of one span are spread; <code class="docutils literal notranslate"><span class="pre">--elapsed</span></code> for the times between two starts</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span></code></p></td>
+<td><p>follows the system for <code class="docutils literal notranslate"><span class="pre">--seconds</span></code> (5 by default) and writes the trace to a file</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A step is named after its component (<code class="docutils literal notranslate"><span class="pre">/relay</span></code>), a stretch inside it <code class="docutils literal notranslate"><span class="pre">/relay:work</span></code>, and a
+cycle that was held <code class="docutils literal notranslate"><span class="pre">/relay:held</span></code>. <code class="docutils literal notranslate"><span class="pre">--seconds</span> <span class="pre">S</span></code> keeps the last <code class="docutils literal notranslate"><span class="pre">S</span></code> seconds. <code class="docutils literal notranslate"><span class="pre">--file</span></code>
+analyses a trace recorded before, in the format of YAETS (<code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">start</span> <span class="pre">end</span></code> per line, in
+nanoseconds), whoever wrote it. <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">--format</span> <span class="pre">perfetto</span></code> writes JSON trace events for
+<a class="reference external" href="https://ui.perfetto.dev">Perfetto</a>.</p>
+<p>A ring holds the last 16383 spans of its component: older ones are overwritten, and a
+recording that cannot keep up says how many it missed. The trace of a component goes away
+when its cycles end.</p>
+</section>
+<section id="crom-lifecycle">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code><a class="headerlink" href="#crom-lifecycle" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>lifecycle<span class="w"> </span>list
+</span><span data-line="2">crom<span class="w"> </span>lifecycle<span class="w"> </span>get<span class="w"> </span>&lt;component&gt;
+</span><span data-line="3">crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>&lt;component&gt;<span class="w"> </span>configure<span class="p">|</span>activate<span class="p">|</span>deactivate<span class="p">|</span>cleanup<span class="p">|</span>shutdown<span class="w"> </span><span class="o">[</span>--timeout<span class="w"> </span>S<span class="o">]</span>
+</span></pre></div>
+</div>
+<p>The life cycle of the local components that hand their loop to CROM: the states and
+transitions of a ROS 2 managed node. (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> works too, on the components
+written to be driven: see the tutorial.)</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Transition</p></th>
+<th class="head"><p>From</p></th>
+<th class="head"><p>To</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">configure</span></code></p></td>
+<td><p>unconfigured</p></td>
+<td><p>inactive</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">activate</span></code></p></td>
+<td><p>inactive</p></td>
+<td><p>active</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deactivate</span></code></p></td>
+<td><p>active</p></td>
+<td><p>inactive</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cleanup</span></code></p></td>
+<td><p>inactive</p></td>
+<td><p>unconfigured</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">shutdown</span></code></p></td>
+<td><p>any</p></td>
+<td><p>finalized: the component ends its cycles</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">set</span></code> leaves the request in the shared memory of the component, which looks at it between
+two cycles (at least twenty times per second), and waits for the answer for <code class="docutils literal notranslate"><span class="pre">--timeout</span></code>
+seconds (5 by default). It prints the change (<code class="docutils literal notranslate"><span class="pre">/heater:</span> <span class="pre">inactive</span> <span class="pre">-&gt;</span> <span class="pre">active</span></code>), or fails with
+the reason: the transition does not start from the state the component is in, the component
+refused it, or it did not answer. The step of a component only runs while it is active.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="c.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">C interface</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../developer/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Developers</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>

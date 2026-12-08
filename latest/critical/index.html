@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Critical systems and CROM - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="CROM and ROS 2" href="../ros2/index.html" /><link rel="prev" title="Get started" href="../getting_started/index.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/critical/" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=da5c7453" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/critical/"/>
+  <meta property="og:title" content="Critical systems and CROM"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="#">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#time-is-explicit-and-it-is-checked">Time is explicit, and it is checked</a></li>
+<li><a class="reference internal" href="#data-you-can-trust">Data you can trust</a></li>
+<li><a class="reference internal" href="#determinism">Determinism</a></li>
+<li><a class="reference internal" href="#isolation-and-failures">Isolation and failures</a></li>
+<li><a class="reference internal" href="#systems-that-start-and-stop-as-one">Systems that start and stop as one</a></li>
+<li><a class="reference internal" href="#you-can-see-what-happens">You can see what happens</a></li>
+<li><a class="reference internal" href="#how-crom-itself-is-built">How CROM itself is built</a></li>
+<li><a class="reference internal" href="#what-is-not-there-yet">What is not there yet</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/critical/index.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Critical systems and CROM</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="critical-systems-and-crom">
+<h1>Critical systems and CROM<a class="headerlink" href="#critical-systems-and-crom" title="Link to this heading">#</a></h1>
+<p>A robot that moves near people, carries a load or drives on a road is a critical system:
+some of its failures are not bugs to fix in the next release, they are accidents. Such a
+system has to answer questions that a demo never asks. <em>How late can this command be?
+What happens if this sensor stops? Can this process take another one down with it? Will
+the same input give the same output tomorrow?</em></p>
+<p>ROS 2 is where robot software lives today, and CROM is built to keep it there. What CROM
+adds is a way of writing components in which those questions have answers — answers given
+by the middleware and checked by it, not left to the discipline of each programmer.</p>
+<nav class="contents local" id="on-this-page">
+<p class="topic-title">On this page</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#time-is-explicit-and-it-is-checked" id="id1">Time is explicit, and it is checked</a></p></li>
+<li><p><a class="reference internal" href="#data-you-can-trust" id="id2">Data you can trust</a></p></li>
+<li><p><a class="reference internal" href="#determinism" id="id3">Determinism</a></p></li>
+<li><p><a class="reference internal" href="#isolation-and-failures" id="id4">Isolation and failures</a></p></li>
+<li><p><a class="reference internal" href="#systems-that-start-and-stop-as-one" id="id5">Systems that start and stop as one</a></p></li>
+<li><p><a class="reference internal" href="#you-can-see-what-happens" id="id6">You can see what happens</a></p></li>
+<li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id7">How CROM itself is built</a></p></li>
+<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id8">What is not there yet</a></p></li>
+</ul>
+</nav>
+<section id="time-is-explicit-and-it-is-checked">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Time is explicit, and it is checked</a><a class="headerlink" href="#time-is-explicit-and-it-is-checked" title="Link to this heading">#</a></h2>
+<p>A CROM component does not wait for callbacks. It <strong>hands its loop to CROM</strong>, and CROM runs
+its step at a fixed rate:</p>
+<ul class="simple">
+<li><p><strong>Without drift</strong>: cycles are fixed instants. A late cycle does not move the next ones, and
+the cycles that could not run are counted as <em>skipped</em>, not silently piled up.</p></li>
+<li><p><strong>Deadlines</strong> are declared and measured. A cycle that ends after its deadline is counted,
+per component, and shown live by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>.</p></li>
+<li><p><strong>Real-time scheduling</strong> is asked for in one line. The priority is not chosen by hand: it
+follows from the deadline (the shorter, the higher), with the same rule in every process,
+so priorities across a system are consistent by construction. The memory of the process
+is locked in RAM, and the cycles can be tied to a processor. Where the system does not
+allow it, the error says what to change.</p></li>
+<li><p><strong>A step never waits for somebody else.</strong> Calls that wait (asking a service and waiting
+for the answer, waiting for an action to end) are <strong>refused inside a step</strong>, by CROM, with
+an error that says what to use instead: ask in one cycle, look at the answer in the next.
+A slow server cannot steal the pace of its clients.</p></li>
+<li><p><strong>The data path does not allocate.</strong> In steady state, reading and writing topics, taking
+the picture of a cycle and tracing it reserve no memory and make no system call besides
+reading the clock. A test counts the allocations of thousands of cycles and fails on the
+first one.</p></li>
+</ul>
+</section>
+<section id="data-you-can-trust">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Data you can trust</a><a class="headerlink" href="#data-you-can-trust" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>A picture per cycle.</strong> When a cycle begins, CROM takes a picture of the inputs of the
+component. During the step they do not change: two reads of one input never disagree,
+and the step reasons about one consistent instant.</p></li>
+<li><p><strong>Freshness contracts.</strong> An input can declare how old its value may be. While that does
+not hold the step <strong>does not run</strong>: the cycle is <em>held</em>, counted, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> tells
+which input broke its contract and by how much. A controller that requires a pose newer
+than half a second simply cannot compute a command from an older one; with nobody
+commanding, the robot brakes.</p></li>
+<li><p><strong>Bounded messages.</strong> A writer declares the largest message it publishes. A larger one is
+refused with an error that says both sizes; nothing half-written is ever read.</p></li>
+<li><p><strong>Types are checked.</strong> Messages carry the type identity of ROS 2. A writer of another type
+on the same topic is an error for its readers, not silent garbage.</p></li>
+</ul>
+</section>
+<section id="determinism">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Determinism</a><a class="headerlink" href="#determinism" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Components in a fixed order.</strong> Several components can run one after the other in one
+sequence, every cycle, each on a fresh picture of what the ones before it just published.
+Data crosses the whole chain in one cycle, and the order never depends on which thread
+wakes up first. Each component of a sequence can still go at its own rate, kept without
+drift.</p></li>
+<li><p><strong>One clock for the whole system.</strong> The time of a CROM system is the clock of its domain:
+the system’s, or a simulator’s, or a recording’s — for every component at once, with
+nothing to set in each. Freshness is judged by that time, so pausing a simulator makes no
+data stale; deadlines are still measured on the wall.</p></li>
+<li><p><strong>Replays that are the same, bit by bit.</strong> In <em>lockstep</em>, a recording advances instant by
+instant and waits for every component: the cycles due at an instant run one at a time, in
+a fixed order. What a component computes then depends on its inputs and on nothing else
+— not the load of the machine, not the scheduler. Every replay is the same replay.</p></li>
+</ul>
+</section>
+<section id="isolation-and-failures">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Isolation and failures</a><a class="headerlink" href="#isolation-and-failures" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Each writer owns its memory</strong>, and readers map it read-only. A component cannot corrupt
+the data of another one, by bug or by design.</p></li>
+<li><p><strong>A reader never blocks a writer.</strong> A slow or stopped reader does not make anybody wait.</p></li>
+<li><p><strong>A crash stays where it happened.</strong> When a component dies — even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code> — the
+daemon removes it from the graph, frees what it held and deletes its records within a
+fraction of a second. The other writers and readers of its topics are not disturbed, and
+a reader can tell that a value has no writer any more.</p></li>
+<li><p><strong>Private by default.</strong> The shared memory of a system belongs to the user who runs it: no
+other user of the machine can read, write or prepare it. Components open no network
+connections; only the daemon does, so there is one place where what leaves and enters the
+machine is decided.</p></li>
+</ul>
+</section>
+<section id="systems-that-start-and-stop-as-one">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Systems that start and stop as one</a><a class="headerlink" href="#systems-that-start-and-stop-as-one" title="Link to this heading">#</a></h2>
+<p>Every component that hands its loop to CROM has the life cycle of a ROS 2 managed node, and
+its step only runs while it is active — enforced by CROM, not left to the component.</p>
+<p>Components can form a <strong>group</strong> with one life cycle, each with its own code for the
+transitions:</p>
+<ul class="simple">
+<li><p><strong>Going up, all or none.</strong> The leader goes first and then the others, in their order. If
+one refuses, those that already went are taken back, in reverse order: nothing is left
+half configured.</p></li>
+<li><p><strong>Going down, always.</strong> The group first stops starting steps and <strong>waits for the ones in
+progress, in every thread</strong>; then the members go down in reverse order. No code for a
+transition ever runs during a step of its group. And the group goes down whoever refuses:
+stopping a robot cannot depend on one component agreeing.</p></li>
+</ul>
+<p>In EasyNav on CROM, the controller is the last to go up and the first to go down: the
+robot is braked before anything else is touched.</p>
+</section>
+<section id="you-can-see-what-happens">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">You can see what happens</a><a class="headerlink" href="#you-can-see-what-happens" title="Link to this heading">#</a></h2>
+<p>A system that cannot be observed cannot be trusted. In CROM:</p>
+<ul class="simple">
+<li><p><strong>Every step is traced</strong>, always, in a ring of shared memory that costs the component a
+few words per step and no system call. A step can mark stretches of its own with a name.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, or a file for
+Perfetto.</p></li>
+<li><p><strong>The state of every cycle is visible from outside</strong> while it runs: rate, steps, held,
+late and skipped cycles, step times, or a step that does not return.</p></li>
+<li><p><strong>Looking does not disturb.</strong> The tools read shared memory; they subscribe to nothing.</p></li>
+</ul>
+</section>
+<section id="how-crom-itself-is-built">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">How CROM itself is built</a><a class="headerlink" href="#how-crom-itself-is-built" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>A core in Rust</strong>, memory safe, with a C interface as the stable boundary underneath every
+language. No panic and no exception crosses it; every argument is checked.</p></li>
+<li><p><strong>Few dependencies.</strong> The core uses one third-party crate, vendored. The shared-memory store
+is model checked with <code class="docutils literal notranslate"><span class="pre">loom</span></code>, the code of every language is tested against hundreds of
+messages serialised by ROS 2 and against corrupted ones, and the C++ tests run under
+AddressSanitizer and UBSan.</p></li>
+<li><p><strong>Ada</strong>, a language with a long history in critical software, is a first-class citizen
+next to Rust, C++ and Python.</p></li>
+</ul>
+</section>
+<section id="what-is-not-there-yet">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
+<p>CROM is young, and honest about it. It is not certified, and it does not claim to be
+certifiable today. On the way to critical deployments:</p>
+<ul class="simple">
+<li><p>evidence for certification and qualification of the tools;</p></li>
+<li><p>redundancy, fault injection and a black box;</p></li>
+<li><p>temporal partitioning and certified operating systems;</p></li>
+<li><p>modes of the whole system, and a controlled supply chain;</p></li>
+<li><p>encrypted, authenticated connections between machines, and per-component permissions.</p></li>
+</ul>
+<p>Follow the progress on <a class="extlink-repo reference external" href="https://github.com/crom-robotics/CROM">GitHub</a>.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../getting_started/index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Get started</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../ros2/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">CROM and ROS 2</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>

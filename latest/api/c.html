@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>C interface - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="The crom command" href="cli.html" /><link rel="prev" title="Ada API" href="ada.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/api/c.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=da5c7453" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/api/c.html"/>
+  <meta property="og:title" content="C interface"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#rules-that-hold-for-every-function">Rules that hold for every function</a></li>
+<li><a class="reference internal" href="#functions">Functions</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/api/c.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">C interface</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="c-interface">
+<h1>C interface<a class="headerlink" href="#c-interface" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">libcrom_c</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;crom/crom.h&gt;</span></code>: the stable boundary that other languages are built on.
+At this level messages are encoded bytes (CDR, as ROS 2 sends them); the language on top
+brings the message types. If you write application code, use a language API instead.</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_program</span><span class="w"> </span><span class="s">crom::c</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;crom/crom.h&gt;</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">crom_component_t</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">crom_component_create</span><span class="p">(</span><span class="s">"my_node"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">component</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">CROM_OK</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">  </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">crom_last_error</span><span class="p">());</span>
+</span><span data-line="6"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="7"><span class="p">}</span>
+</span><span data-line="8"><span class="n">crom_out_t</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="9"><span class="n">crom_connect_out</span><span class="p">(</span><span class="n">component</span><span class="p">,</span><span class="w"> </span><span class="s">"/chatter"</span><span class="p">,</span><span class="w"> </span><span class="s">"std_msgs/msg/String"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">out</span><span class="p">);</span>
+</span><span data-line="10"><span class="n">crom_out_set</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<section id="rules-that-hold-for-every-function">
+<h2>Rules that hold for every function<a class="headerlink" href="#rules-that-hold-for-every-function" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>It returns a <code class="docutils literal notranslate"><span class="pre">crom_status_t</span></code>. On failure, <code class="docutils literal notranslate"><span class="pre">crom_last_error()</span></code> describes it (per thread),
+and the output arguments are left untouched.</p></li>
+<li><p>A null pointer where one is required, or text that is not UTF-8, is <code class="docutils literal notranslate"><span class="pre">CROM_ERR_ARGUMENT</span></code>:
+never a crash.</p></li>
+<li><p>A handle is used by one thread at a time; different handles may be used from different threads.</p></li>
+<li><p>Destroying a null handle does nothing. Inputs and outputs outlive their component.</p></li>
+<li><p>Callbacks must not throw or long-jump.</p></li>
+</ul>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_component_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_create_in</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_create_with</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_destroy</span></code></p></td>
+<td><p>components: in the domain of the environment, in a given one, or with a command line of their own</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_component_name</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_namespace</span></code></p></td>
+<td><p>what a component is called</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_component_follow</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_state</span></code></p></td>
+<td><p>several components of a process with one life cycle: one leads, the others follow; where a component is in its life</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_component_follow_with</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_transition</span></code></p></td>
+<td><p>a follower with its own code for the transitions of the group (in order, all or none going up, never during a step); a transition made by hand, with no cycle of the group running</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_connect_in</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_connect_out</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_destroy</span></code></p></td>
+<td><p>topics</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_updated</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_wait</span></code></p></td>
+<td><p>is there something new</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_take</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_latest</span></code></p></td>
+<td><p>the newest sample, borrowed from shared memory until the next call on that input</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_drain</span></code></p></td>
+<td><p>the new sample of every writer, through a callback</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_remap</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_remap</span></code></p></td>
+<td><p>change topic at run time</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_writers</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_capacity</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_readers</span></code></p></td>
+<td><p>state</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set</span></code></p></td>
+<td><p>publish a copy of some bytes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set_with</span></code></p></td>
+<td><p>publish what a callback writes straight into shared memory</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_type_description</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_describe_type</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_string_free</span></code></p></td>
+<td><p>the description of a message type, as JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_set_max_age</span></code></p></td>
+<td><p>the freshness contract of an input</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create</span></code> (of a component), <code class="docutils literal notranslate"><span class="pre">crom_cycle_begin</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_end</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_report</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_destroy</span></code></p></td>
+<td><p>cycles at a fixed rate on a picture of the inputs</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create_named</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_create_for</span></code></p></td>
+<td><p>other cycles of a component besides its main ones, with a name: a fast loop next to a slow one, each in its thread; they follow the life cycle the main ones drive</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_transition_done</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_state</span></code></p></td>
+<td><p>the life cycle: accept or refuse a transition, and the state</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_begin_within</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_lead</span></code></p></td>
+<td><p>a cycle as one stage of another: several components in a fixed order, on the clock of their domain; a stage with a longer period goes at that rate of its own (<code class="docutils literal notranslate"><span class="pre">CROM_TICK_REST</span></code> in the cycles that are not its own), and one with a managed schedule is handed its transitions</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_serve</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_take</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_reply</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_destroy</span></code></p></td>
+<td><p>the server of a service: the requests that arrived, and their answers</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_client_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_ask</span></code> (all in one; refused in a step), <code class="docutils literal notranslate"><span class="pre">crom_client_answer</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_step</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_ready</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_call</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_take</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_client_destroy</span></code></p></td>
+<td><p>a client of a service: ask, and take the answers</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_serve_action</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_action_server_poll</span></code>, <code class="docutils literal notranslate"><span class="pre">_offer</span></code>, <code class="docutils literal notranslate"><span class="pre">_decide</span></code>, <code class="docutils literal notranslate"><span class="pre">_goal</span></code>, <code class="docutils literal notranslate"><span class="pre">_stop_requested</span></code>, <code class="docutils literal notranslate"><span class="pre">_feedback</span></code>, <code class="docutils literal notranslate"><span class="pre">_finish</span></code>, <code class="docutils literal notranslate"><span class="pre">_when_busy</span></code>, <code class="docutils literal notranslate"><span class="pre">_destroy</span></code></p></td>
+<td><p>the server of an action, one goal at a time</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_action_client_create</span></code>, <code class="docutils literal notranslate"><span class="pre">_ready</span></code>, <code class="docutils literal notranslate"><span class="pre">_send</span></code>, <code class="docutils literal notranslate"><span class="pre">_feedback</span></code>, <code class="docutils literal notranslate"><span class="pre">_result</span></code>, <code class="docutils literal notranslate"><span class="pre">_busy</span></code>, <code class="docutils literal notranslate"><span class="pre">_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">_destroy</span></code></p></td>
+<td><p>a client of an action</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_param_declare</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_param_get</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_param_updated</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_param_set</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_param_given</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_param_destroy</span></code> (the parameter stays: declared again the same way, it has the value it had), <code class="docutils literal notranslate"><span class="pre">crom_component_serve_parameters</span></code></p></td>
+<td><p>parameters: declared with a type and limits, read, and changed between cycles</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_tf_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_at</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_latest</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_at_through</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_update</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_set_future_extrapolation</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_set_extrapolation_window</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_set_cache</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_set</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_destroy</span></code></p></td>
+<td><p>TF: the transform between two frames at an instant, interpolated; a lookup never waits (<code class="docutils literal notranslate"><span class="pre">CROM_ERR_TRANSFORM</span></code> when it is not known)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_tf_broadcaster_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_send</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_send_static</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_broadcaster_destroy</span></code></p></td>
+<td><p>TF: telling where frames are</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_transform_then</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_transform_inverse</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_transform_apply</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_transform_from_xy_yaw</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_transform_yaw</span></code></p></td>
+<td><p>composing transforms and moving points</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_now_ns</span></code></p></td>
+<td><p>the time of the domain: the system’s, or what a simulator or a recording say</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_log</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_log_set_level</span></code></p></td>
+<td><p>messages for people: console and <code class="docutils literal notranslate"><span class="pre">/rosout</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_monotonic_ns</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_trace</span></code></p></td>
+<td><p>a stretch of a step with a name, in the execution trace</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_shutdown_requested</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_shutdown_request</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_shutdown_clear</span></code></p></td>
+<td><p>ending the cycles of the process in order</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_options_default</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_abi_version</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_last_error</span></code></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The header documents each one. <code class="docutils literal notranslate"><span class="pre">CROM_ABI_VERSION</span></code> in the header must match
+<code class="docutils literal notranslate"><span class="pre">crom_abi_version()</span></code> in the library.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ada.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Ada API</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="cli.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>

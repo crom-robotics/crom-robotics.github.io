@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>10. Time: one clock for the whole system - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="11. Watching a system" href="ch11_watching.html" /><link rel="prev" title="9. Where things are: transforms" href="ch09_transforms.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch10_time.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=da5c7453" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch10_time.html"/>
+  <meta property="og:title" content="10. Time: one clock for the whole system"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_parameters.html">6. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_services.html">7. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_actions.html">8. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_transforms.html">9. Where things are: transforms</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">10. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_watching.html">11. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_real_time.html">12. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_ros2.html">13. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-depends-on-that-time">What depends on that time</a></li>
+<li><a class="reference internal" href="#a-simulator">A simulator</a></li>
+<li><a class="reference internal" href="#recording-and-playing-back">Recording and playing back</a><ul>
+<li><a class="reference internal" href="#a-recording-as-the-time-of-the-system">A recording as the time of the system</a></li>
+<li><a class="reference internal" href="#the-same-run-bit-by-bit">The same run, bit by bit</a></li>
+</ul>
+</li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch10_time.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">10. Time: one clock for the whole system</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="time-one-clock-for-the-whole-system">
+<h1>10. Time: one clock for the whole system<a class="headerlink" href="#time-one-clock-for-the-whole-system" title="Link to this heading">#</a></h1>
+<p>What time is it? In CROM the answer is the same for every component of a system: the time
+of the application is <strong>the clock of its domain</strong>, a page of shared memory that every
+component reads. Usually it is the clock of the system. When a simulator or a recording is
+the source of time, it is so <strong>for every component at once</strong>, with nothing to set in any of
+them.</p>
+<section id="what-depends-on-that-time">
+<h2>What depends on that time<a class="headerlink" href="#what-depends-on-that-time" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>what is published is stamped with it, and “now” in a step (<code class="docutils literal notranslate"><span class="pre">ctx.now_ns</span></code>) is that time;</p></li>
+<li><p><strong>cycles are instants of that time</strong>: a component at 100 Hz runs a hundred times per
+second of simulation, slower if the simulation is slow, not at all while it is paused;</p></li>
+<li><p><strong>freshness is judged by that time</strong>: pausing a simulator makes no data stale;</p></li>
+<li><p><strong>deadlines are still measured on the wall</strong>: computing takes what it takes;</p></li>
+<li><p>when time is reset (a simulator that starts again, a recording played from its start)
+everybody is told: cycles start afresh and transforms of the old time are forgotten.</p></li>
+</ul>
+</section>
+<section id="a-simulator">
+<h2>A simulator<a class="headerlink" href="#a-simulator" title="Link to this heading">#</a></h2>
+<p>Whoever gives the time is its source, with nothing to configure. While a ROS 2 node
+publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> — Gazebo, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code> — the daemon makes the clock of the
+domain follow it, for CROM components and ROS 2 nodes alike. It does not matter what starts
+first: when the source changes, time is reset, and each process says so once.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock
+</span><span data-line="2"><span class="go">Source: sim</span>
+</span><span data-line="3"><span class="go">Now:    25.340000000</span>
+</span><span data-line="4"><span class="go">Pace:   advances when its source says</span>
+</span><span data-line="5"><span class="go">Resets: 1</span>
+</span><span data-line="6"><span class="go">Daemon: auto: follows /clock, from /bridge_ros_gz_clock</span>
+</span></pre></div>
+</div>
+<p>For a robot that must never take another time, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code> keeps the system’s
+clock whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes the domain wait for
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code>. A pin lasts as long as the daemon; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back.</p>
+</section>
+<section id="recording-and-playing-back">
+<h2>Recording and playing back<a class="headerlink" href="#recording-and-playing-back" title="Link to this heading">#</a></h2>
+<p>With the talker running, record what it says, and stop with Ctrl-C:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>run.mcap<span class="w"> </span>/chatter
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>info<span class="w"> </span>run.mcap
+</span></pre></div>
+</div>
+<p>Stop the talker, start a listener, and play the recording: the listener hears what the
+talker said, with the pace it said it.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap
+</span></pre></div>
+</div>
+<p>The recorder reads shared memory: it needs no daemon, and on a topic that keeps its last
+messages it misses none. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">record</span> <span class="pre">-a</span></code> records every topic, also those that appear
+later. The files are <strong>MCAP</strong>, the format of <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code>: each side plays what the other
+recorded.</p>
+<section id="a-recording-as-the-time-of-the-system">
+<h3>A recording as the time of the system<a class="headerlink" href="#a-recording-as-the-time-of-the-system" title="Link to this heading">#</a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code> the recording is also <strong>the time of the whole domain</strong> while it plays.
+Record the planet and the moon of the last chapter, stop the broadcaster, and ask where the
+moon is “now”:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>moon.mcap<span class="w"> </span>-a
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>tf_listener
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>moon.mcap<span class="w"> </span>--clock
+</span></pre></div>
+</div>
+<p>The listener finds the moon where the recording says; without <code class="docutils literal notranslate"><span class="pre">--clock</span></code> it would say that
+the transforms it gets are of a time long gone.</p>
+</section>
+<section id="the-same-run-bit-by-bit">
+<h3>The same run, bit by bit<a class="headerlink" href="#the-same-run-bit-by-bit" title="Link to this heading">#</a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> the recording does not just set the time: <strong>it waits for the
+components</strong>. At each instant the cycles that are due run one at a time, always in the same
+order, and only then does time go on. Nothing depends on how fast the machine is:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>moon.mcap<span class="w"> </span>--lockstep<span class="w"> </span>--rate<span class="w"> </span><span class="m">1000</span>
+</span></pre></div>
+</div>
+<p>plays the recording as fast as the listener can follow, the listener still runs every one of
+its cycles, and played again it prints the same, digit by digit. A failure seen once in a
+recording is seen again every time.</p>
+<p><strong>What you learned:</strong> the clock of the domain; simulators and recordings as the source of
+time with nothing to set; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code>; <code class="docutils literal notranslate"><span class="pre">--clock</span></code> and <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>.</p>
+</section>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch09_transforms.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">9. Where things are: transforms</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch11_watching.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">11. Watching a system</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>C++ API - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Python API" href="python.html" /><link rel="prev" title="Rust API" href="rust.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/api/cpp.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=da5c7453" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/api/cpp.html"/>
+  <meta property="og:title" content="C++ API"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="rust.html">Rust API</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#a-talker-and-a-listener">A talker and a listener</a></li>
+<li><a class="reference internal" href="#building">Building</a></li>
+<li><a class="reference internal" href="#messages">Messages</a></li>
+<li><a class="reference internal" href="#components">Components</a></li>
+<li><a class="reference internal" href="#inputs-crom-in-t">Inputs: <code class="docutils literal notranslate"><span class="pre">crom::In&lt;T&gt;</span></code></a></li>
+<li><a class="reference internal" href="#outputs-crom-out-t">Outputs: <code class="docutils literal notranslate"><span class="pre">crom::Out&lt;T&gt;</span></code></a></li>
+<li><a class="reference internal" href="#a-cycle-component-run">A cycle: <code class="docutils literal notranslate"><span class="pre">Component::run</span></code></a><ul>
+<li><a class="reference internal" href="#a-life-cycle">A life cycle</a></li>
+<li><a class="reference internal" href="#several-components-in-a-fixed-order-crom-sequence">Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom::Sequence</span></code></a></li>
+<li><a class="reference internal" href="#a-fast-loop-and-a-slow-one-in-one-component">A fast loop and a slow one in one component</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#actions">Actions</a></li>
+<li><a class="reference internal" href="#time">Time</a></li>
+<li><a class="reference internal" href="#transforms-tf">Transforms: TF</a></li>
+<li><a class="reference internal" href="#parameters">Parameters</a></li>
+<li><a class="reference internal" href="#messages-for-people">Messages for people</a></li>
+<li><a class="reference internal" href="#events-outputs-that-keep-their-messages">Events: outputs that keep their messages</a></li>
+<li><a class="reference internal" href="#services">Services</a></li>
+<li><a class="reference internal" href="#threads-and-lifetime">Threads and lifetime</a><ul>
+<li><a class="reference internal" href="#smart-pointers">Smart pointers</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#crom-rate"><code class="docutils literal notranslate"><span class="pre">crom::Rate</span></code></a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/api/cpp.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">C++ API</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="c-api">
+<h1>C++ API<a class="headerlink" href="#c-api" title="Link to this heading">#</a></h1>
+<p>The <code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code> package: headers only, C++17. Every failure is a <code class="docutils literal notranslate"><span class="pre">crom::Error</span></code> with a
+<code class="docutils literal notranslate"><span class="pre">status()</span></code> that says what kind it is.</p>
+<section id="a-talker-and-a-listener">
+<h2>A talker and a listener<a class="headerlink" href="#a-talker-and-a-listener" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"example_interfaces/msg/string.hpp"</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span>
+</span><span data-line="5"><span class="p">{</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"talker"</span><span class="p">);</span>
+</span><span data-line="7"><span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">chatter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/chatter"</span><span class="p">);</span>
+</span><span data-line="8"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Rate</span><span class="w"> </span><span class="n">rate</span><span class="p">(</span><span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="9"><span class="w">  </span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+</span><span data-line="10"><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;;</span><span class="w"> </span><span class="o">++</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="11"><span class="w">    </span><span class="n">message</span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Hello World: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">count</span><span class="p">);</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">chatter</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">message</span><span class="p">);</span>
+</span><span data-line="13"><span class="w">    </span><span class="n">rate</span><span class="p">.</span><span class="n">sleep</span><span class="p">();</span>
+</span><span data-line="14"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="15"><span class="p">}</span>
+</span></pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"example_interfaces/msg/string.hpp"</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span>
+</span><span data-line="5"><span class="p">{</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"listener"</span><span class="p">);</span>
+</span><span data-line="7"><span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">chatter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/chatter"</span><span class="p">);</span>
+</span><span data-line="8"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Rate</span><span class="w"> </span><span class="n">rate</span><span class="p">(</span><span class="mf">100.0</span><span class="p">);</span>
+</span><span data-line="9"><span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">    </span><span class="n">chatter</span><span class="p">.</span><span class="n">drain</span><span class="p">(</span>
+</span><span data-line="11"><span class="w">      </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">SampleInfo</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"I heard: ["</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"]"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="14"><span class="w">    </span><span class="n">rate</span><span class="p">.</span><span class="n">sleep</span><span class="p">();</span>
+</span><span data-line="15"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="16"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>These are <code class="docutils literal notranslate"><span class="pre">talker_cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">listener_cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>. They talk to the Rust ones
+and to ROS 2 nodes.</p>
+</section>
+<section id="building">
+<h2>Building<a class="headerlink" href="#building" title="Link to this heading">#</a></h2>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_cpp</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_sensor_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="4"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_geometry_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="nb">add_executable</span><span class="p">(</span><span class="s">my_node</span><span class="w"> </span><span class="s">src/my_node.cpp</span><span class="p">)</span>
+</span><span data-line="7"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_node</span><span class="w"> </span><span class="s">crom_cpp::crom_cpp</span><span class="w"> </span><span class="s">crom::sensor_msgs</span><span class="w"> </span><span class="s">crom::geometry_msgs</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">&lt;depend&gt;</span>crom_cpp<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="2"><span class="nt">&lt;depend&gt;</span>crom_sensor_msgs<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="3"><span class="nt">&lt;depend&gt;</span>crom_geometry_msgs<span class="nt">&lt;/depend&gt;</span>
+</span></pre></div>
+</div>
+</section>
+<section id="messages">
+<h2>Messages<a class="headerlink" href="#messages" title="Link to this heading">#</a></h2>
+<p>The types of a package of ROS 2 interfaces come from one package that generates them
+once, from the installed definitions, and installs them: <code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code> for
+<code class="docutils literal notranslate"><span class="pre">sensor_msgs</span></code>, and so on (the usual ones are in <a class="reference internal" href="#../crom_interfaces"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">crom_interfaces</span></code></span></a>). Linking <code class="docutils literal notranslate"><span class="pre">crom::sensor_msgs</span></code> is all it takes. They are
+included and named as in ROS 2:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sensor_msgs/msg/laser_scan.hpp"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="w"> </span><span class="n">scan</span><span class="p">;</span><span class="w">          </span><span class="c1">// a plain struct</span>
+</span><span data-line="4"><span class="n">scan</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">frame_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"laser"</span><span class="p">;</span><span class="w">       </span><span class="c1">// std::string</span>
+</span><span data-line="5"><span class="n">scan</span><span class="p">.</span><span class="n">ranges</span><span class="p">.</span><span class="n">resize</span><span class="p">(</span><span class="mi">360</span><span class="p">);</span><span class="w">              </span><span class="c1">// std::vector&lt;float&gt;</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>In the definition</p></th>
+<th class="head"><p>In C++</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">float64</span> <span class="pre">x</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double</span> <span class="pre">x</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">string</span> <span class="pre">name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::string</span> <span class="pre">name</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">float64[9]</span> <span class="pre">k</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::array&lt;double,</span> <span class="pre">9&gt;</span> <span class="pre">k</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">float32[]</span> <span class="pre">ranges</span></code>, <code class="docutils literal notranslate"><span class="pre">int32[&lt;=3]</span> <span class="pre">few</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::vector&lt;float&gt;</span> <span class="pre">ranges</span></code>, <code class="docutils literal notranslate"><span class="pre">std::vector&lt;std::int32_t&gt;</span> <span class="pre">few</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">geometry_msgs/Point</span> <span class="pre">p</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">geometry_msgs::msg::Point</span> <span class="pre">p</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">uint8</span> <span class="pre">KIND=1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">constexpr</span> <span class="pre">std::uint8_t</span> <span class="pre">KIND</span> <span class="pre">=</span> <span class="pre">1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>a default value</p></td>
+<td><p>the initial value of the field</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each struct also has <code class="docutils literal notranslate"><span class="pre">TYPE</span></code>, <code class="docutils literal notranslate"><span class="pre">TYPE_HASH</span></code>, <code class="docutils literal notranslate"><span class="pre">==</span></code> and <code class="docutils literal notranslate"><span class="pre">!=</span></code>. A field whose name is a C++ keyword
+gets a trailing underscore (<code class="docutils literal notranslate"><span class="pre">class_</span></code>). Bounds (<code class="docutils literal notranslate"><span class="pre">&lt;=N</span></code>) are checked when a message is sent and
+when it is received.</p>
+<p>The types are <code class="docutils literal notranslate"><span class="pre">&lt;package&gt;::msg::&lt;Name&gt;</span></code>, in <code class="docutils literal notranslate"><span class="pre">&lt;package&gt;/msg/&lt;name&gt;.hpp</span></code>, as in ROS 2 (and
+<code class="docutils literal notranslate"><span class="pre">&lt;package&gt;::srv::&lt;Name&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;package&gt;::action::&lt;Name&gt;</span></code>), with <code class="docutils literal notranslate"><span class="pre">SharedPtr</span></code>, <code class="docutils literal notranslate"><span class="pre">ConstSharedPtr</span></code>
+and <code class="docutils literal notranslate"><span class="pre">UniquePtr</span></code>. They are plain structures generated by CROM, not the ones <code class="docutils literal notranslate"><span class="pre">rosidl</span></code>
+generates: a program is built with one kind or the other, and a header says so at once if
+both are included. Libraries whose headers bring in <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> (<code class="docutils literal notranslate"><span class="pre">tf2_geometry_msgs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pcl_conversions</span></code>) cannot be used in a component. <code class="docutils literal notranslate"><span class="pre">wstring</span></code> fields are not supported yet.</p>
+<p>For an interface package of your own, or one that has no companion yet, one call does it
+(<code class="docutils literal notranslate"><span class="pre">crom_idl</span></code>):</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_idl</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">crom_interface_package</span><span class="p">(</span><span class="s">my_interfaces</span><span class="w"> </span><span class="s">DEPENDS</span><span class="w"> </span><span class="s">std_msgs</span><span class="w"> </span><span class="s">geometry_msgs</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
+<section id="components">
+<h2>Components<a class="headerlink" href="#components" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"planner"</span><span class="p">);</span><span class="w">               </span><span class="c1">// root namespace</span>
+</span><span data-line="2"><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"planner"</span><span class="p">,</span><span class="w"> </span><span class="s">"/robot1"</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">connect&lt;T&gt;(topic,</span> <span class="pre">options</span> <span class="pre">=</span> <span class="pre">{})</span></code></p></td>
+<td><p>open a topic for reading: an <code class="docutils literal notranslate"><span class="pre">In&lt;T&gt;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">connect_out&lt;T&gt;(topic,</span> <span class="pre">options</span> <span class="pre">=</span> <span class="pre">{})</span></code></p></td>
+<td><p>open a topic for writing: an <code class="docutils literal notranslate"><span class="pre">Out&lt;T&gt;</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom::Options</span></code>: <code class="docutils literal notranslate"><span class="pre">capacity</span></code> (largest message, 64 KiB by default;
+<code class="docutils literal notranslate"><span class="pre">crom::Options::with_capacity(n)</span></code>), <code class="docutils literal notranslate"><span class="pre">max_readers</span></code> (8), and the QoS announced to ROS 2.</p>
+</section>
+<section id="inputs-crom-in-t">
+<span id="inputs-cromint"></span><h2>Inputs: <code class="docutils literal notranslate"><span class="pre">crom::In&lt;T&gt;</span></code><a class="headerlink" href="#inputs-crom-in-t" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
+<td><p>pointer to the latest value, or <code class="docutils literal notranslate"><span class="pre">nullptr</span></code> if nothing was ever written; valid until the next call</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<td><p>whether a value newer than the last one read is available</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+<td><p>sleep until there is one; not for a thread that must not block</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+<td><p>the value only if it is at most that old</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain(f)</span></code></p></td>
+<td><p>call <code class="docutils literal notranslate"><span class="pre">f(const</span> <span class="pre">T</span> <span class="pre">&amp;,</span> <span class="pre">const</span> <span class="pre">crom::SampleInfo</span> <span class="pre">&amp;)</span></code> with the new value of every writer, oldest first</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code></p></td>
+<td><p>sequence number, source timestamp and writer of the value last read</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer()</span></code>, <code class="docutils literal notranslate"><span class="pre">writers()</span></code></p></td>
+<td><p>whether the topic has live writers, and how many</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
+<td><p>point the input at another topic</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">laser</span><span class="p">.</span><span class="n">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="n">use</span><span class="p">(</span><span class="o">*</span><span class="n">scan</span><span class="p">);</span>
+</span><span data-line="3"><span class="p">}</span>
+</span></pre></div>
+</div>
+</section>
+<section id="outputs-crom-out-t">
+<span id="outputs-cromoutt"></span><h2>Outputs: <code class="docutils literal notranslate"><span class="pre">crom::Out&lt;T&gt;</span></code><a class="headerlink" href="#outputs-crom-out-t" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">set(value)</span></code></p></td>
+<td><p>publish; returns the sequence number. Encoded straight into shared memory</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity()</span></code></p></td>
+<td><p>largest message it accepts</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">readers()</span></code></p></td>
+<td><p>how many inputs read it right now (one of them the gateway, while somebody outside asks for the topic): for work only worth doing when somebody looks</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code></p></td>
+<td><p>move the output to another topic</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A message larger than the capacity throws <code class="docutils literal notranslate"><span class="pre">crom::Error</span></code> with <code class="docutils literal notranslate"><span class="pre">Status::TooLarge</span></code>, and
+nothing is published.</p>
+</section>
+<section id="a-cycle-component-run">
+<span id="a-cycle-componentrun"></span><h2>A cycle: <code class="docutils literal notranslate"><span class="pre">Component::run</span></code><a class="headerlink" href="#a-cycle-component-run" title="Link to this heading">#</a></h2>
+<p>For a component that does the same thing at a fixed rate, <code class="docutils literal notranslate"><span class="pre">run</span></code> takes care of the loop:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">);</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/cmd_vel"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">scan</span><span class="p">.</span><span class="n">set_max_age</span><span class="p">(</span><span class="mi">150</span><span class="n">ms</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="7"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">reading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scan</span><span class="p">.</span><span class="n">get</span><span class="p">();</span><span class="w">      </span><span class="c1">// never null here: the contract says so</span>
+</span><span data-line="8"><span class="w">    </span><span class="n">cmd</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="o">*</span><span class="n">reading</span><span class="p">,</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now_ns</span><span class="p">()));</span>
+</span><span data-line="9"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>A picture of the inputs.</strong> What each input in <code class="docutils literal notranslate"><span class="pre">crom::Inputs(...)</span></code> held when the cycle
+began is what <code class="docutils literal notranslate"><span class="pre">get()</span></code> gives during the whole step, whatever is published meanwhile.
+(<code class="docutils literal notranslate"><span class="pre">drain</span></code> still looks at the topic.)</p></li>
+<li><p><strong>Freshness as a contract.</strong> An input with <code class="docutils literal notranslate"><span class="pre">set_max_age</span></code> must have a value that recent,
+or the step does not run in that cycle: the cycle is <em>held</em> and counted.</p></li>
+<li><p><strong>A fixed schedule.</strong> <code class="docutils literal notranslate"><span class="pre">Schedule::hz(f)</span></code> or <code class="docutils literal notranslate"><span class="pre">Schedule::every(period)</span></code>. The first cycle
+starts at once and the next ones at fixed instants, without drift. Cycles that a long
+step ran over are skipped, not replayed, and the schedule keeps its phase.</p></li>
+<li><p><strong>Monitors.</strong> <code class="docutils literal notranslate"><span class="pre">.deadline(d)</span></code> says how long a cycle may take (by default, the period). The
+<code class="docutils literal notranslate"><span class="pre">RunReport</span></code> counts <code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code>, <code class="docutils literal notranslate"><span class="pre">deadline_misses</span></code> and <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, and gives <code class="docutils literal notranslate"><span class="pre">max_step</span></code>
+and <code class="docutils literal notranslate"><span class="pre">max_late</span></code>.</p></li>
+<li><p><strong>An orderly end.</strong> The run ends when the step calls <code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code>, after
+<code class="docutils literal notranslate"><span class="pre">.max_cycles(n)</span></code>, on SIGINT or SIGTERM (the cycle in progress finishes first; a second
+signal terminates the process; <code class="docutils literal notranslate"><span class="pre">.handle_signals(false)</span></code> leaves them alone), or when the
+step throws: the exception leaves <code class="docutils literal notranslate"><span class="pre">run()</span></code>.</p></li>
+<li><p><strong>Real time.</strong> <code class="docutils literal notranslate"><span class="pre">.realtime(crom::Realtime::Required)</span></code> (or <code class="docutils literal notranslate"><span class="pre">IfPermitted</span></code>) runs the cycles
+under real-time scheduling, with the memory of the process kept in RAM. The priority
+follows from the deadline, the shorter the higher (1 ms is 80, 10 ms is 70).
+<code class="docutils literal notranslate"><span class="pre">.cpu(n)</span></code> ties the cycles to one processor, and <code class="docutils literal notranslate"><span class="pre">report.realtime</span></code> is the priority they
+ran with. The system has to allow it (<code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code>, <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span> <span class="pre">unlimited</span></code>); with
+<code class="docutils literal notranslate"><span class="pre">Required</span></code>, <code class="docutils literal notranslate"><span class="pre">run()</span></code> throws an error that says what is missing. A real-time step must not
+block or run without end.</p></li>
+<li><p><strong>Traces.</strong> Every step is traced without asking. <code class="docutils literal notranslate"><span class="pre">auto</span> <span class="pre">plan</span> <span class="pre">=</span> <span class="pre">cycle.span(&quot;plan&quot;);</span></code> marks
+a stretch inside the step, until the value is destroyed. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> shows both. A
+literal name is not copied; a name made at run time (that of a plugin, say) goes in a
+<code class="docutils literal notranslate"><span class="pre">crom::SpanName</span></code>, made once outside the cycles, so the span takes no memory in a
+real-time step: <code class="docutils literal notranslate"><span class="pre">crom::SpanName</span> <span class="pre">name(&quot;mpc.update_rt&quot;);</span></code> … <code class="docutils literal notranslate"><span class="pre">auto</span> <span class="pre">s</span> <span class="pre">=</span> <span class="pre">cycle.span(name);</span></code>.
+A <code class="docutils literal notranslate"><span class="pre">std::string</span></code> is copied.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">cycle.number()</span></code>, <code class="docutils literal notranslate"><span class="pre">cycle.now_ns()</span></code> (the same for the whole step) and <code class="docutils literal notranslate"><span class="pre">cycle.late()</span></code> tell
+the step about its cycle. <code class="docutils literal notranslate"><span class="pre">crom::request_shutdown()</span></code> ends every run of the process.</p>
+<section id="a-life-cycle">
+<h3>A life cycle<a class="headerlink" href="#a-life-cycle" title="Link to this heading">#</a></h3>
+<p>Every component has the life cycle of a ROS 2 managed node, and its step only runs while it
+is active. With <code class="docutils literal notranslate"><span class="pre">run(schedule,</span> <span class="pre">inputs,</span> <span class="pre">step)</span></code> the transitions are simply made when they are
+asked for (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>). A fourth argument is the code of the component for them:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">schedule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">schedule</span><span class="p">.</span><span class="n">start_in</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Unconfigured</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="4"><span class="w">  </span><span class="n">schedule</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">input</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">work</span><span class="p">(</span><span class="n">cycle</span><span class="p">);},</span>
+</span><span data-line="5"><span class="w">  </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">transition</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="6"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">transition</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Configure</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">open_the_device</span><span class="p">();}</span>
+</span><span data-line="7"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+</span><span data-line="8"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<p>Returning <code class="docutils literal notranslate"><span class="pre">false</span></code> refuses the transition: the component stays in the state it was in, and
+whoever asked is told. The run ends with <code class="docutils literal notranslate"><span class="pre">crom::Stop::Finalized</span></code> when the component is shut
+down. <code class="docutils literal notranslate"><span class="pre">heater.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p>A component with code for its transitions, or that does not start active, is a managed
+node for ROS 2 as well: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">nodes|get|list|set</span></code> work on it.</p>
+<p>Several components of one process can have <strong>one life cycle</strong>: <code class="docutils literal notranslate"><span class="pre">sensors.follow(system)</span></code>,
+before <code class="docutils literal notranslate"><span class="pre">sensors</span></code> has any cycle, makes the life cycle of <code class="docutils literal notranslate"><span class="pre">system</span></code> its own. Every cycle of
+<code class="docutils literal notranslate"><span class="pre">sensors</span></code> then follows where the main cycles of <code class="docutils literal notranslate"><span class="pre">system</span></code> take it: they run while it is
+active and end when it is shut down, and it is <code class="docutils literal notranslate"><span class="pre">system</span></code> that is asked for transitions and
+runs code for them. <code class="docutils literal notranslate"><span class="pre">component.state()</span></code> tells where a component is; <code class="docutils literal notranslate"><span class="pre">component.name()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">component.node_namespace()</span></code>, what it is called.</p>
+<p>Each one can bring its own code for the transitions: <code class="docutils literal notranslate"><span class="pre">sensors.follow(system,</span> <span class="pre">[](crom::Transition</span> <span class="pre">t)</span> <span class="pre">{return</span> <span class="pre">...;})</span></code> (an exception refuses, and is said). Going up
+(configure, activate) the leader makes it first and then its followers, in the order they
+followed; if one refuses, those that made it are taken back (cleanup, deactivate) in
+reverse order and nobody changes state. Going down (deactivate, cleanup, shutdown) the
+group stops starting steps and waits for those in progress, in every thread; then the
+followers make it in reverse order and the leader last, and the group goes down whoever
+refuses: a refusal is said, it does not leave part of the group behind. No code for a
+transition runs during a step of the group. Code that tries to change its own group
+(another transition, a new member) is told no; a member dropped from it is left out at
+once. A transition can also be made by hand, with no cycle of the group running:
+<code class="docutils literal notranslate"><span class="pre">system.transition(crom::Transition::Configure,</span> <span class="pre">code)</span></code>, for programs without cycles and
+for tests. A run goes on from where the component is. <code class="docutils literal notranslate"><span class="pre">group_cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
+complete program.</p>
+</section>
+<section id="several-components-in-a-fixed-order-crom-sequence">
+<span id="several-components-in-a-fixed-order-cromsequence"></span><h3>Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom::Sequence</span></code><a class="headerlink" href="#several-components-in-a-fixed-order-crom-sequence" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Sequence</span><span class="w"> </span><span class="n">sequence</span><span class="p">;</span>
+</span><span data-line="2"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensor</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">raw</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">cycle</span><span class="p">));});</span>
+</span><span data-line="3"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">filter</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">raw_in</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="cm">/* ... */</span><span class="p">});</span>
+</span><span data-line="4"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">filtered_in</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="cm">/* ... */</span><span class="p">});</span>
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sequence</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
+</span></pre></div>
+</div>
+<p>Every cycle runs the step of each component in the order they were added, in one thread.
+A component takes the picture of its inputs right before its own step: it works on what
+the components before it published in this same cycle. Each one keeps its freshness
+contracts (its step is held if they do not hold; the others still run), its counters
+(<code class="docutils literal notranslate"><span class="pre">report.stages</span></code>, in order), and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>. The real-time
+scheduling and the end of the run are those of the sequence (<code class="docutils literal notranslate"><span class="pre">report.whole</span></code>), and so are the
+rate and the deadline unless a component says otherwise. The components and their inputs
+must outlive the run. <code class="docutils literal notranslate"><span class="pre">pipeline.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p>What <code class="docutils literal notranslate"><span class="pre">add</span></code> returns says more about a component:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="n">command</span><span class="p">).</span><span class="n">hz</span><span class="p">(</span><span class="mf">30.0</span><span class="p">);</span><span class="w">          </span><span class="c1">// its own rate</span>
+</span><span data-line="2"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">map</span><span class="p">),</span><span class="w"> </span><span class="n">plan</span><span class="p">).</span><span class="n">every</span><span class="p">(</span><span class="mi">500</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">200</span><span class="n">ms</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">driver</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">transition</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">ready</span><span class="p">(</span><span class="n">transition</span><span class="p">);});</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>A rate of its own.</strong> <code class="docutils literal notranslate"><span class="pre">.hz(f)</span></code> or <code class="docutils literal notranslate"><span class="pre">.every(period)</span></code>: the component runs in the first
+cycle of the sequence at or after each of its own instants, without drift, instead of in
+every one. Thirty times per second in a sequence at fifty is thirty times per second.
+It cannot be more often than the sequence. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows each component at its rate.</p></li>
+<li><p><strong>Its deadline.</strong> <code class="docutils literal notranslate"><span class="pre">.deadline(d)</span></code> is how long after the start of the cycle of the sequence
+the component may end; by default, the deadline of the sequence.</p></li>
+<li><p><strong>Code for its transitions.</strong> A fourth argument to <code class="docutils literal notranslate"><span class="pre">add</span></code>, as in <code class="docutils literal notranslate"><span class="pre">Component::run</span></code>: in a
+cycle of the sequence a component is first taken through the transitions asked of it,
+and then its step runs, if it is active. <code class="docutils literal notranslate"><span class="pre">.start_in(state)</span></code> is where it starts.</p></li>
+</ul>
+</section>
+<section id="a-fast-loop-and-a-slow-one-in-one-component">
+<h3>A fast loop and a slow one in one component<a class="headerlink" href="#a-fast-loop-and-a-slow-one-in-one-component" title="Link to this heading">#</a></h3>
+<p>A component can have other cycles besides its main ones, each with a name, its rate and
+its thread:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// On its own:</span>
+</span><span data-line="2"><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">fast</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="n">component</span><span class="p">.</span><span class="n">run_as</span><span class="p">(</span><span class="s">"fast"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">500.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">imu</span><span class="p">),</span><span class="w"> </span><span class="n">balance</span><span class="p">);});</span>
+</span><span data-line="3"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">map</span><span class="p">),</span><span class="w"> </span><span class="n">plan</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="c1">// Or as a stage of another sequence:</span>
+</span><span data-line="6"><span class="n">fast_sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="n">command</span><span class="p">).</span><span class="n">cycle</span><span class="p">(</span><span class="s">"fast"</span><span class="p">).</span><span class="n">hz</span><span class="p">(</span><span class="mf">50.0</span><span class="p">);</span>
+</span><span data-line="7"><span class="n">slow_sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">map</span><span class="p">),</span><span class="w"> </span><span class="n">plan</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> show them as <code class="docutils literal notranslate"><span class="pre">/component:name</span></code>. The component has one life
+cycle: its main cycles take it through it, and the others follow (their step runs while the
+component is active). The parameters are served by the main cycles, between their steps; a
+step of the others that needs one value from start to end reads it once.
+<code class="docutils literal notranslate"><span class="pre">component.tf(&quot;fast&quot;)</span></code> is the picture of the frames those cycles keep. A component has one
+cycle with each name at a time, and one main cycle. <code class="docutils literal notranslate"><span class="pre">two_rates.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
+complete program.</p>
+</section>
+</section>
+<section id="actions">
+<h2>Actions<a class="headerlink" href="#actions" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"example_interfaces/action/fibonacci.hpp"</span>
+</span><span data-line="2"><span class="k">using</span><span class="w"> </span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">action</span><span class="o">::</span><span class="n">Fibonacci</span><span class="p">;</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1">// A server, one goal at a time: its step asks for the goal and works on it.</span>
+</span><span data-line="5"><span class="k">auto</span><span class="w"> </span><span class="n">fibonacci</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">serve_action</span><span class="o">&lt;</span><span class="n">Fibonacci</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/fibonacci"</span><span class="p">);</span>
+</span><span data-line="6"><span class="n">fibonacci</span><span class="p">.</span><span class="n">accept_if</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">Fibonacci</span><span class="o">::</span><span class="n">Goal</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">goal</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">goal</span><span class="p">.</span><span class="n">order</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">;});</span><span class="w">   </span><span class="c1">// optional</span>
+</span><span data-line="7"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">schedule</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">goal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">goal</span><span class="p">();</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">goal</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="p">;}</span>
+</span><span data-line="10"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fibonacci</span><span class="p">.</span><span class="n">started</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* a new goal: start from scratch */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="11"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fibonacci</span><span class="p">.</span><span class="n">stop_requested</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">      </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">canceled</span><span class="p">(</span><span class="n">so_far</span><span class="p">);</span>
+</span><span data-line="13"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">done</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="14"><span class="w">      </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">succeed</span><span class="p">(</span><span class="n">result</span><span class="p">);</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="16"><span class="w">      </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">feedback</span><span class="p">(</span><span class="n">news</span><span class="p">);</span>
+</span><span data-line="17"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="18"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">fibonacci</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">action_client</span><span class="o">&lt;</span><span class="n">Fibonacci</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/fibonacci"</span><span class="p">);</span>
+</span><span data-line="2"><span class="c1">// One call, in a program without a cycle:</span>
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">ask</span><span class="p">(</span><span class="n">goal</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Fibonacci</span><span class="o">::</span><span class="n">Feedback</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">news</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">});</span>
+</span><span data-line="4"><span class="c1">// outcome.status (crom::GoalStatus::Succeeded, Canceled or Aborted), outcome.result</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="c1">// In a step, which must not wait: send, and look in the cycles that follow.</span>
+</span><span data-line="7"><span class="n">fibonacci</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="n">goal</span><span class="p">);</span>
+</span><span data-line="8"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">news</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">feedback</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* the latest news */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="9"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">result</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* it ended */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="10"><span class="n">fibonacci</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span><span class="w">                          </span><span class="c1">// ask the server to stop</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom::example_interfaces</span></code> brings the type of the action
+(<code class="docutils literal notranslate"><span class="pre">example_interfaces/action/fibonacci.hpp</span></code>), with its <code class="docutils literal notranslate"><span class="pre">Goal</span></code>, <code class="docutils literal notranslate"><span class="pre">Result</span></code> and <code class="docutils literal notranslate"><span class="pre">Feedback</span></code>. There is nothing to keep track
+of: no goal handles, no callbacks, no thread. <code class="docutils literal notranslate"><span class="pre">goal()</span></code> is also what attends whoever asks
+for results or asks to stop: call it in every step. A goal that arrives while another is
+pursued replaces it (<code class="docutils literal notranslate"><span class="pre">stop_requested()</span></code> tells), waits its turn or is rejected:
+<code class="docutils literal notranslate"><span class="pre">when_busy(crom::WhenBusy::Replace</span> <span class="pre">|</span> <span class="pre">Queue</span> <span class="pre">|</span> <span class="pre">Reject)</span></code>, the first by default. <code class="docutils literal notranslate"><span class="pre">ask</span></code> throws a
+<code class="docutils literal notranslate"><span class="pre">crom::Error</span></code> (<code class="docutils literal notranslate"><span class="pre">Status::Unanswered</span></code>) if nobody serves, the goal is not taken, or it does
+not end in time, and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Status::WouldBlock</span></code>).
+<code class="docutils literal notranslate"><span class="pre">fibonacci_action_server.cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">fibonacci_action_client.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
+complete programs.</p>
+</section>
+<section id="time">
+<h2>Time<a class="headerlink" href="#time" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">component.now_ns()</span></code> and, inside a step, <code class="docutils literal notranslate"><span class="pre">cycle.now_ns()</span></code> (the same for the whole step)
+are the time of the domain: the clock of the system, or what a simulator or a recording
+that is played back say, for every component at once. What is published is stamped with
+it, cycles are its instants and freshness is judged by it; nothing has to be set in the
+component.</p>
+</section>
+<section id="transforms-tf">
+<h2>Transforms: TF<a class="headerlink" href="#transforms-tf" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// Telling where frames are.</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">told</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">tf_broadcaster</span><span class="p">();</span>
+</span><span data-line="3"><span class="n">told</span><span class="p">.</span><span class="n">send_static</span><span class="p">(</span><span class="s">"base_link"</span><span class="p">,</span><span class="w"> </span><span class="s">"laser"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transform</span><span class="o">::</span><span class="n">from_translation</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">));</span><span class="w">  </span><span class="c1">// once</span>
+</span><span data-line="4"><span class="n">told</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="s">"odom"</span><span class="p">,</span><span class="w"> </span><span class="s">"base_link"</span><span class="p">,</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now_ns</span><span class="p">(),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transform</span><span class="o">::</span><span class="n">from_xy_yaw</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">yaw</span><span class="p">));</span><span class="w">    </span><span class="c1">// in the step</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="c1">// Asking.</span>
+</span><span data-line="7"><span class="k">auto</span><span class="w"> </span><span class="n">tf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">tf</span><span class="p">();</span>
+</span><span data-line="8"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">schedule</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tf</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="s">"map"</span><span class="p">,</span><span class="w"> </span><span class="s">"laser"</span><span class="p">,</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now_ns</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">      </span><span class="c1">// found-&gt;transform, found-&gt;stamp_ns, found-&gt;extrapolated</span>
+</span><span data-line="11"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">      </span><span class="c1">// tf.why() says what is missing: ask again in the next cycle</span>
+</span><span data-line="13"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="14"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">tf.at(target,</span> <span class="pre">source,</span> <span class="pre">when_ns)</span></code> is what takes data in <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">target</span></code> at an instant,
+interpolated between the two transforms that surround it, as <code class="docutils literal notranslate"><span class="pre">tf2</span></code> does; <code class="docutils literal notranslate"><span class="pre">tf.latest(target,</span> <span class="pre">source)</span></code> is the latest there is; <code class="docutils literal notranslate"><span class="pre">tf.at_through(...)</span></code> goes through a frame that does not
+move, for “where is now what I saw then”. They return a <code class="docutils literal notranslate"><span class="pre">std::optional</span></code>: a transform that
+is not known is not an exception, and <code class="docutils literal notranslate"><span class="pre">tf.why()</span></code> says what is missing. <code class="docutils literal notranslate"><span class="pre">crom::Transform</span></code>
+has <code class="docutils literal notranslate"><span class="pre">translation</span></code> and <code class="docutils literal notranslate"><span class="pre">rotation</span></code> (x, y, z, w), <code class="docutils literal notranslate"><span class="pre">then</span></code>, <code class="docutils literal notranslate"><span class="pre">inverse</span></code>, <code class="docutils literal notranslate"><span class="pre">apply</span></code>, <code class="docutils literal notranslate"><span class="pre">yaw</span></code>,
+<code class="docutils literal notranslate"><span class="pre">from_translation</span></code> and <code class="docutils literal notranslate"><span class="pre">from_xy_yaw</span></code>.</p>
+<p>A lookup never waits. <code class="docutils literal notranslate"><span class="pre">run()</span></code> takes in what arrived when each cycle begins, and the
+picture holds still during the step; a program with a loop of its own calls <code class="docutils literal notranslate"><span class="pre">tf.update()</span></code>.
+A little ahead of the latest transform a lookup is answered by going on at the speed the
+frames had (<code class="docutils literal notranslate"><span class="pre">found-&gt;extrapolated</span></code> tells): 50 ms, or one and a half times the usual interval
+between the transforms of the slowest frame on the way if that is further (75 ms for a
+frame told at 20 Hz). <code class="docutils literal notranslate"><span class="pre">tf.set_future_extrapolation(..)</span></code> changes the 50 ms, and zero turns
+it off; <code class="docutils literal notranslate"><span class="pre">set_extrapolation_window</span></code> is the stretch of the past the speed
+is measured over, and <code class="docutils literal notranslate"><span class="pre">set_cache</span></code> how long transforms are kept (ten seconds).
+<code class="docutils literal notranslate"><span class="pre">tf.set(parent,</span> <span class="pre">child,</span> <span class="pre">stamp_ns,</span> <span class="pre">transform)</span></code> and <code class="docutils literal notranslate"><span class="pre">tf.set_static(..)</span></code> tell this buffer, and
+nobody else, what its component already knows, before it comes back on <code class="docutils literal notranslate"><span class="pre">/tf</span></code>.
+<code class="docutils literal notranslate"><span class="pre">tf_broadcaster.cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+</section>
+<section id="parameters">
+<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">ParamOptions</span><span class="w"> </span><span class="n">limits</span><span class="p">;</span>
+</span><span data-line="2"><span class="n">limits</span><span class="p">.</span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"How fast to go, in m/s"</span><span class="p">;</span>
+</span><span data-line="3"><span class="n">limits</span><span class="p">.</span><span class="n">range</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">};</span>
+</span><span data-line="4"><span class="k">auto</span><span class="w"> </span><span class="n">max_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">param</span><span class="p">(</span><span class="s">"max_speed"</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="n">limits</span><span class="p">);</span>
+</span><span data-line="5"><span class="k">auto</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">param</span><span class="p">(</span><span class="s">"label"</span><span class="p">,</span><span class="w"> </span><span class="s">"Cruising"</span><span class="p">);</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">schedule</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">max_speed</span><span class="p">.</span><span class="n">updated</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* it changed since the last get() */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_speed</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span><span data-line="10"><span class="w">    </span><span class="c1">// ...</span>
+</span><span data-line="11"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<p>The default fixes the type: <code class="docutils literal notranslate"><span class="pre">bool</span></code>, <code class="docutils literal notranslate"><span class="pre">std::int64_t</span></code> (an <code class="docutils literal notranslate"><span class="pre">int</span></code> works), <code class="docutils literal notranslate"><span class="pre">double</span></code>,
+<code class="docutils literal notranslate"><span class="pre">std::string</span></code>, or a <code class="docutils literal notranslate"><span class="pre">std::vector</span></code> of one of them (of <code class="docutils literal notranslate"><span class="pre">std::uint8_t</span></code> for bytes). The value
+is the default unless one is given on the command line (<code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-p</span> <span class="pre">max_speed:=0.5</span></code>, or <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">--params-file</span> <span class="pre">robot.yaml</span></code> with a parameter file of ROS 2). A
+value that breaks what was declared (another type, out of <code class="docutils literal notranslate"><span class="pre">range</span></code>, a change to a
+<code class="docutils literal notranslate"><span class="pre">read_only</span></code> parameter) is refused: at the declaration and in <code class="docutils literal notranslate"><span class="pre">set()</span></code> it is a <code class="docutils literal notranslate"><span class="pre">crom::Error</span></code>,
+from outside the one who asked is told why. Changes from outside are applied between
+cycles by <code class="docutils literal notranslate"><span class="pre">run()</span></code>; a component with a loop of its own calls <code class="docutils literal notranslate"><span class="pre">component.serve_parameters()</span></code>
+there. Declaring a parameter again the same way gives another handle of it, with the value
+it has now: what a part of a component that is made again gets. <code class="docutils literal notranslate"><span class="pre">component.param_given(name)</span></code>
+tells whether a value was given from outside, and
+<code class="docutils literal notranslate"><span class="pre">crom::Component(name,</span> <span class="pre">ns,</span> <span class="pre">{&quot;prog&quot;,</span> <span class="pre">&quot;--ros-args&quot;,</span> <span class="pre">&quot;-p&quot;,</span> <span class="pre">&quot;max_speed:=0.5&quot;})</span></code> makes a
+component with a command line of its own. <code class="docutils literal notranslate"><span class="pre">cruise.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete
+program.</p>
+</section>
+<section id="messages-for-people">
+<h2>Messages for people<a class="headerlink" href="#messages-for-people" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">component</span><span class="p">.</span><span class="n">info</span><span class="p">(</span><span class="s">"ready"</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">component</span><span class="p">.</span><span class="n">warn</span><span class="p">(</span><span class="s">"the map is "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" s old"</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">component</span><span class="p">.</span><span class="n">warn</span><span class="p">(</span><span class="s">"%d of %zu readings left in '%s'"</span><span class="p">,</span><span class="w"> </span><span class="n">lost</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">c_str</span><span class="p">());</span><span class="w">   </span><span class="c1">// as printf</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">static</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Throttle</span><span class="w"> </span><span class="nf">rarely</span><span class="p">(</span><span class="mi">2</span><span class="n">s</span><span class="p">);</span><span class="w">        </span><span class="c1">// a message a step would repeat in every cycle</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rarely</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="n">component</span><span class="p">.</span><span class="n">warn</span><span class="p">(</span><span class="s">"no map yet"</span><span class="p">);}</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">debug</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">warn</span></code>, <code class="docutils literal notranslate"><span class="pre">error</span></code> and <code class="docutils literal notranslate"><span class="pre">fatal</span></code> (or <code class="docutils literal notranslate"><span class="pre">log(crom::Level,</span> <span class="pre">text)</span></code>) print on the
+standard error of the program, in the format of ROS 2, and publish on <code class="docutils literal notranslate"><span class="pre">/rosout</span></code>. Messages
+below <code class="docutils literal notranslate"><span class="pre">info</span></code> are left out unless <code class="docutils literal notranslate"><span class="pre">set_log_level</span></code> or <code class="docutils literal notranslate"><span class="pre">CROM_LOG_LEVEL</span></code> says otherwise. It
+allocates: not for a step that runs in real time.</p>
+</section>
+<section id="events-outputs-that-keep-their-messages">
+<h2>Events: outputs that keep their messages<a class="headerlink" href="#events-outputs-that-keep-their-messages" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="n">options</span><span class="p">;</span>
+</span><span data-line="2"><span class="n">options</span><span class="p">.</span><span class="n">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">Event</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/events"</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">history</span></code>, the output keeps its last messages and <code class="docutils literal notranslate"><span class="pre">drain</span></code> on any input of the topic
+delivers every one of them, oldest first. Without it a topic holds its latest value only.</p>
+</section>
+<section id="services">
+<h2>Services<a class="headerlink" href="#services" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"example_interfaces/srv/add_two_ints.hpp"</span>
+</span><span data-line="2"><span class="k">using</span><span class="w"> </span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">srv</span><span class="o">::</span><span class="n">AddTwoInts</span><span class="p">;</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1">// A server: its step answers what arrived.</span>
+</span><span data-line="5"><span class="k">auto</span><span class="w"> </span><span class="n">service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">serve</span><span class="o">&lt;</span><span class="n">AddTwoInts</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/add_two_ints"</span><span class="p">);</span>
+</span><span data-line="6"><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="7"><span class="w">    </span><span class="n">service</span><span class="p">.</span><span class="n">serve</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">AddTwoInts</span><span class="o">::</span><span class="n">Request</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">        </span><span class="n">AddTwoInts</span><span class="o">::</span><span class="n">Response</span><span class="w"> </span><span class="n">response</span><span class="p">;</span>
+</span><span data-line="9"><span class="w">        </span><span class="n">response</span><span class="p">.</span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">b</span><span class="p">;</span>
+</span><span data-line="10"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">response</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="12"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// A client: ask now, look for the answer later.</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">client</span><span class="o">&lt;</span><span class="n">AddTwoInts</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/add_two_ints"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">AddTwoInts</span><span class="o">::</span><span class="n">Request</span><span class="w"> </span><span class="n">request</span><span class="p">;</span>
+</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">service</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="n">request</span><span class="p">);</span>
+</span><span data-line="5"><span class="c1">// ...in a later cycle:</span>
+</span><span data-line="6"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">service</span><span class="p">.</span><span class="n">take</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* answer-&gt;first == number, answer-&gt;second.sum */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="c1">// Or, in a program that may block, one call: it waits for the server, asks, and</span>
+</span><span data-line="9"><span class="c1">// returns the answer (a crom::Error with Status::Unanswered says what was missing).</span>
+</span><span data-line="10"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">service</span><span class="p">.</span><span class="n">ask</span><span class="p">(</span><span class="n">request</span><span class="p">);</span><span class="w">       </span><span class="c1">// 5 s by default; ask(request, 1s)</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="c1">// In a step, which must not wait: ask in one cycle, look in the ones that follow.</span>
+</span><span data-line="13"><span class="n">service</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="n">request</span><span class="p">);</span>
+</span><span data-line="14"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">service</span><span class="p">.</span><span class="n">answer</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* the answer to the last request, once */</span><span class="w"> </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Inside a step, <code class="docutils literal notranslate"><span class="pre">ask</span></code>, <code class="docutils literal notranslate"><span class="pre">call_wait</span></code> and <code class="docutils literal notranslate"><span class="pre">wait</span></code> are refused (<code class="docutils literal notranslate"><span class="pre">crom::Status::WouldBlock</span></code>), and
+nothing is sent: a step has a pace to keep, and a slow server must not take it away.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom::example_interfaces</span></code> brings the type of the service
+(<code class="docutils literal notranslate"><span class="pre">example_interfaces/srv/add_two_ints.hpp</span></code>), with its <code class="docutils literal notranslate"><span class="pre">Request</span></code> and its <code class="docutils literal notranslate"><span class="pre">Response</span></code>.</p>
+<p>There are no callbacks. <code class="docutils literal notranslate"><span class="pre">Server::serve</span></code> answers every request that arrived, in order;
+<code class="docutils literal notranslate"><span class="pre">take</span></code> and <code class="docutils literal notranslate"><span class="pre">reply</span></code> do it one at a time, for a server that answers later (the <code class="docutils literal notranslate"><span class="pre">crom::Ticket</span></code>
+of a request goes with its answer). If the answer of one request throws, that request
+gets no answer, the others are answered, and the exception is thrown at the end.
+<code class="docutils literal notranslate"><span class="pre">Client::server_ready</span></code> tells whether somebody serves: a request made while nobody does is
+asked to nobody, and a server does not do what was asked before it started. Every client
+gets only its own answers. <code class="docutils literal notranslate"><span class="pre">Options::capacity</span></code> is the largest request and the largest
+response. <code class="docutils literal notranslate"><span class="pre">add_two_ints_server.cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.cpp</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
+complete programs.</p>
+</section>
+<section id="threads-and-lifetime">
+<h2>Threads and lifetime<a class="headerlink" href="#threads-and-lifetime" title="Link to this heading">#</a></h2>
+<p>An input, an output or a parameter is used by one thread at a time; different objects (even
+of the same topic) may be used from different threads. A component may be used from the
+threads of its cycles at once. Inputs and outputs can be moved, and keep working after
+their <code class="docutils literal notranslate"><span class="pre">Component</span></code> is destroyed.</p>
+<section id="smart-pointers">
+<h3>Smart pointers<a class="headerlink" href="#smart-pointers" title="Link to this heading">#</a></h3>
+<p>As in rclcpp, the classes have the names of their pointers: <code class="docutils literal notranslate"><span class="pre">SharedPtr</span></code>, <code class="docutils literal notranslate"><span class="pre">ConstSharedPtr</span></code>,
+<code class="docutils literal notranslate"><span class="pre">WeakPtr</span></code>, <code class="docutils literal notranslate"><span class="pre">ConstWeakPtr</span></code> and <code class="docutils literal notranslate"><span class="pre">UniquePtr</span></code>, and <code class="docutils literal notranslate"><span class="pre">make_shared(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">make_unique(...)</span></code>,
+which take the arguments of a constructor. That holds for <code class="docutils literal notranslate"><span class="pre">Component</span></code>, <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>, <code class="docutils literal notranslate"><span class="pre">Rate</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Throttle</span></code>, <code class="docutils literal notranslate"><span class="pre">Tf</span></code>, <code class="docutils literal notranslate"><span class="pre">TfBroadcaster</span></code>, <code class="docutils literal notranslate"><span class="pre">In&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Out&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Param&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Server&lt;S&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">Client&lt;S&gt;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ActionServer&lt;A&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">ActionClient&lt;A&gt;</span></code>. What a component gives is made shared from itself:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="o">::</span><span class="n">make_shared</span><span class="p">(</span><span class="s">"planner"</span><span class="p">);</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">In</span><span class="o">&lt;</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;::</span><span class="n">make_shared</span><span class="p">(</span><span class="n">component</span><span class="o">-&gt;</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">));</span>
+</span></pre></div>
+</div>
+<p>A class of yours gets them with <code class="docutils literal notranslate"><span class="pre">CROM_SMART_PTR_DEFINITIONS</span></code> (from <code class="docutils literal notranslate"><span class="pre">crom/macros.hpp</span></code>, which
+<code class="docutils literal notranslate"><span class="pre">crom/crom.hpp</span></code> includes). A class derived from <code class="docutils literal notranslate"><span class="pre">Component</span></code> needs it too: otherwise its
+<code class="docutils literal notranslate"><span class="pre">make_shared()</span></code> is the one of <code class="docutils literal notranslate"><span class="pre">Component</span></code>, which makes a plain component.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">class</span><span class="w"> </span><span class="nc">Planner</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span>
+</span><span data-line="2"><span class="p">{</span>
+</span><span data-line="3"><span class="k">public</span><span class="o">:</span>
+</span><span data-line="4"><span class="w">  </span><span class="n">CROM_SMART_PTR_DEFINITIONS</span><span class="p">(</span><span class="n">Planner</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">  </span><span class="n">Planner</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="p">(</span><span class="s">"planner"</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+</span><span data-line="6"><span class="p">};</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="n">Planner</span><span class="o">::</span><span class="n">SharedPtr</span><span class="w"> </span><span class="n">planner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Planner</span><span class="o">::</span><span class="n">make_shared</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">CROM_SHARED_PTR_DEFINITIONS</span></code>, <code class="docutils literal notranslate"><span class="pre">CROM_WEAK_PTR_DEFINITIONS</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_UNIQUE_PTR_DEFINITIONS</span></code>
+give one kind each, and <code class="docutils literal notranslate"><span class="pre">CROM_SMART_PTR_ALIASES_ONLY</span></code> only the names, for a class that is
+not made directly (abstract, or with private constructors).</p>
+</section>
+</section>
+<section id="crom-rate">
+<span id="cromrate"></span><h2><code class="docutils literal notranslate"><span class="pre">crom::Rate</span></code><a class="headerlink" href="#crom-rate" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom::Rate</span> <span class="pre">rate(100.0)</span></code> (hertz) or <code class="docutils literal notranslate"><span class="pre">crom::Rate</span> <span class="pre">rate(10ms)</span></code>. <code class="docutils literal notranslate"><span class="pre">sleep()</span></code> waits until the next
+tick without drift; <code class="docutils literal notranslate"><span class="pre">missed()</span></code> counts the ticks it could not keep.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="rust.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Rust API</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="python.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Python API</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>
