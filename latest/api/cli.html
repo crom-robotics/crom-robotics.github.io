@@ -215,7 +215,7 @@ data-aria-dark="Switch to auto color mode">
 <h1>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command<a class="headerlink" href="#the-crom-command" title="Link to this heading">#</a></h1>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span> <span class="n">ps</span> <span class="p">[</span><span class="o">--</span><span class="n">json</span><span class="p">]</span>                       <span class="n">components</span> <span class="ow">and</span> <span class="n">nodes</span>
 </span><span data-line="2"><span class="n">crom</span> <span class="n">top</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">period</span> <span class="n">S</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">json</span><span class="p">]</span>  <span class="n">topics</span><span class="p">,</span> <span class="n">live</span>
-</span><span data-line="3"><span class="n">crom</span> <span class="n">graph</span> <span class="p">[</span><span class="o">--</span><span class="n">dot</span><span class="p">]</span>                     <span class="n">who</span> <span class="ow">is</span> <span class="n">connected</span> <span class="n">to</span> <span class="n">whom</span>
+</span><span data-line="3"><span class="n">crom</span> <span class="n">graph</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span><span class="o">|--</span><span class="n">table</span><span class="o">|--</span><span class="n">dot</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="nb">all</span><span class="p">]</span>  <span class="n">the</span> <span class="n">live</span> <span class="nb">map</span><span class="p">:</span> <span class="n">who</span> <span class="ow">is</span> <span class="n">connected</span> <span class="n">to</span> <span class="n">whom</span>
 </span><span data-line="4"><span class="n">crom</span> <span class="n">why</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>                       <span class="n">what</span> <span class="ow">is</span> <span class="n">going</span> <span class="n">on</span> <span class="k">with</span> <span class="n">a</span> <span class="n">topic</span>
 </span><span data-line="5"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span>     <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
 </span><span data-line="6"><span class="n">crom</span> <span class="n">lifecycle</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span>            <span class="n">the</span> <span class="n">life</span> <span class="n">cycle</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
@@ -338,16 +338,51 @@ seconds, with <code class="docutils literal notranslate"><span class="pre">last_
 </section>
 <section id="crom-graph">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code><a class="headerlink" href="#crom-graph" title="Link to this heading">#</a></h2>
+<p>The live map of the system, in the terminal: a box for each component or node, a line for
+each connection, and the colour of each saying how it is doing.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">   ╔════════════╗           ╭────────────────╮             ╭───────────────╮          ╭───────────────╮
+</span><span data-line="2">   ║ /driver    ║─/scan─┐   │ /sensors       │─/points──*  │ /localizer    │─/pose─┐  │ /controller   │─/cmd_vel─┐
+</span><span data-line="3">┌─▶║ ROS 2      ║       *──▶│ running 200 Hz │         ┌┼─▶│ running 50 Hz │       └*▶│ running 30 Hz │          │
+</span><span data-line="4">│  ║            ║─/tf───*┐  │                │         ││  │               │          ╰───────────────╯          *
+</span><span data-line="5">│  ║            ║        ├─▶│                │         │└─▶│               │                                     │
+</span><span data-line="6">│  ╚════════════╝        │  ╰────────────────╯         │   ╰───────────────╯                                     │
+</span><span data-line="7">│                        └─────────────────────────────┘                                                         │
+</span><span data-line="8">└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Boxes.</strong> Rounded: a CROM component of this machine, with its state and its rate. Double:
+a ROS 2 node or a component of another machine, seen through <code class="docutils literal notranslate"><span class="pre">cromd</span></code>. Dashed: <code class="docutils literal notranslate"><span class="pre">nobody</span></code>,
+the other end of a reader nothing feeds or of a client nothing serves.</p></li>
+<li><p><strong>Lines.</strong> <code class="docutils literal notranslate"><span class="pre">─</span></code> a topic, <code class="docutils literal notranslate"><span class="pre">═</span></code> a service, <code class="docutils literal notranslate"><span class="pre">≡</span></code> an action, with its name on it. A line goes
+from who writes to who reads (<code class="docutils literal notranslate"><span class="pre">▶</span></code>); a topic read by several boxes is one line that
+branches. Topics between the same two boxes are one line: <code class="docutils literal notranslate"><span class="pre">/odom</span> <span class="pre">+2</span></code> stands for three.</p></li>
+<li><p><strong>Colours.</strong> Green, fine; yellow, to look at (cycles held, late, not active, old data);
+red, wrong (dead, stalled, types that do not agree, a client nobody serves); grey, quiet
+(nothing flows, or a goal nobody has sent yet); cyan, outside: seen, not measured.</p></li>
+<li><p><strong>What moves.</strong> <code class="docutils literal notranslate"><span class="pre">*</span></code> runs along a topic while data flows, faster the higher the rate.
+<code class="docutils literal notranslate"><span class="pre">?</span></code> and <code class="docutils literal notranslate"><span class="pre">!</span></code> go and come on a service, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> on an action.</p></li>
+</ul>
+<p>Keys: <code class="docutils literal notranslate"><span class="pre">Tab</span></code> and <code class="docutils literal notranslate"><span class="pre">Shift-Tab</span></code> choose a box or a line, and the pane below says all about it
+(its topics, rates, ages, problems); the arrows or <code class="docutils literal notranslate"><span class="pre">hjkl</span></code> move the picture; <code class="docutils literal notranslate"><span class="pre">/</span></code> keeps only
+what matches; <code class="docutils literal notranslate"><span class="pre">a</span></code> shows the topics every component has (<code class="docutils literal notranslate"><span class="pre">/rosout</span></code>, <code class="docutils literal notranslate"><span class="pre">/parameter_events</span></code>,
+lifecycle and parameter services), hidden by default as <code class="docutils literal notranslate"><span class="pre">--all</span></code> does; <code class="docutils literal notranslate"><span class="pre">p</span></code> stops the
+picture; <code class="docutils literal notranslate"><span class="pre">q</span></code> leaves.</p>
+<p>Boxes go in columns from who writes to who reads. In a loop (the robot’s driver feeds the
+sensors, the controller feeds the driver) the box that writes most more than it reads, the
+driver, comes first, and the line that closes the loop goes back below the boxes.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--once</span></code> prints the picture once, with colours on a terminal (<code class="docutils literal notranslate"><span class="pre">NO_COLOR</span></code> turns them off).
+<code class="docutils literal notranslate"><span class="pre">--table</span></code> prints the connections as a table:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">FROM</span>            <span class="n">TOPIC</span>     <span class="n">TO</span>                <span class="n">VIA</span>
 </span><span data-line="2"><span class="o">/</span><span class="n">talker</span>         <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span>         <span class="n">shm</span>
 </span><span data-line="3"><span class="o">/</span><span class="n">talker</span>         <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span> <span class="p">[</span><span class="n">ros2</span><span class="p">]</span>  <span class="n">cromd</span>
 </span><span data-line="4"><span class="o">/</span><span class="n">talker</span> <span class="p">[</span><span class="n">ros2</span><span class="p">]</span>  <span class="o">/</span><span class="n">chatter</span>  <span class="o">/</span><span class="n">listener</span>         <span class="n">cromd</span>
 </span></pre></div>
 </div>
-<p>The connections this machine takes part in. <code class="docutils literal notranslate"><span class="pre">shm</span></code> is a reader really attached to the memory
-of a writer, not just two endpoints with the same topic name; <code class="docutils literal notranslate"><span class="pre">cromd</span></code> goes through the
-gateway. A writer nobody reads, or a reader nothing feeds, shows <code class="docutils literal notranslate"><span class="pre">(nobody)</span></code> on the other
-side. <code class="docutils literal notranslate"><span class="pre">--dot</span></code> prints Graphviz.</p>
+<p><code class="docutils literal notranslate"><span class="pre">shm</span></code> is a reader really attached to the memory of a writer, not just two endpoints with
+the same topic name; <code class="docutils literal notranslate"><span class="pre">cromd</span></code> goes through the gateway. A writer nobody reads, or a reader
+nothing feeds, shows <code class="docutils literal notranslate"><span class="pre">(nobody)</span></code> on the other side. <code class="docutils literal notranslate"><span class="pre">--dot</span></code> prints Graphviz. When the output
+is not a terminal, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> prints the table.</p>
 </section>
 <section id="crom-why-topic">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code><a class="headerlink" href="#crom-why-topic" title="Link to this heading">#</a></h2>

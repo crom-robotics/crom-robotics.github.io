@@ -114,6 +114,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#what-is-there">What is there</a></li>
 <li><a class="reference internal" href="#how-the-data-flows">How the data flows</a></li>
+<li><a class="reference internal" href="#the-live-map">The live map</a></li>
 <li><a class="reference internal" href="#what-ran-and-when">What ran, and when</a></li>
 <li><a class="reference internal" href="#the-same-picture-from-ros-2">The same picture from ROS 2</a></li>
 </ul>
@@ -225,7 +226,7 @@ with less detail.</p>
 <section id="how-the-data-flows">
 <h2>How the data flows<a class="headerlink" href="#how-the-data-flows" title="Link to this heading">#</a></h2>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>top<span class="w">                </span><span class="c1"># live: writers, readers, rate, age, size, memory, reader lag</span>
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>graph<span class="w">              </span><span class="c1"># who is really connected to whom</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>graph<span class="w">              </span><span class="c1"># the live map: who is really connected to whom, and how</span>
 </span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>why<span class="w"> </span>/chatter<span class="w">       </span><span class="c1"># what is going on with one topic</span>
 </span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/chatter<span class="w"> </span>--count<span class="w"> </span><span class="m">3</span>
 </span><span data-line="5"><span class="gp">$ </span>crom<span class="w"> </span>topic<span class="w"> </span>hz<span class="w"> </span>/chatter
@@ -233,6 +234,25 @@ with less detail.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> explains: the writers and when each one last published, who reads, which
 contract is broken and by how much, a reader that is too far behind.</p>
+</section>
+<section id="the-live-map">
+<h2>The live map<a class="headerlink" href="#the-live-map" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> draws the system in the terminal and keeps it moving: a box for each
+component or node, a line for each topic (<code class="docutils literal notranslate"><span class="pre">─</span></code>), service (<code class="docutils literal notranslate"><span class="pre">═</span></code>) or action (<code class="docutils literal notranslate"><span class="pre">≡</span></code>), green
+when fine, yellow when something is to look at, red when something is wrong, grey when
+quiet. A <code class="docutils literal notranslate"><span class="pre">*</span></code> runs along a topic while data flows.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">   ╔════════════╗           ╭────────────────╮             ╭───────────────╮          ╭───────────────╮
+</span><span data-line="2">   ║ /driver    ║─/scan─┐   │ /sensors       │─/points──*  │ /localizer    │─/pose─┐  │ /controller   │─/cmd_vel─┐
+</span><span data-line="3">┌─▶║ ROS 2      ║       *──▶│ running 200 Hz │         ┌┼─▶│ running 50 Hz │       └*▶│ running 30 Hz │          │
+</span><span data-line="4">│  ║            ║─/tf───*┐  │                │         ││  │               │          ╰───────────────╯          *
+</span><span data-line="5">│  ║            ║        ├─▶│                │         │└─▶│               │                                     │
+</span><span data-line="6">│  ╚════════════╝        │  ╰────────────────╯         │   ╰───────────────╯                                     │
+</span><span data-line="7">│                        └─────────────────────────────┘                                                         │
+</span><span data-line="8">└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Tab</span></code> chooses a box or a line and the pane below tells all about it; <code class="docutils literal notranslate"><span class="pre">/</span></code> filters;
+<code class="docutils literal notranslate"><span class="pre">--once</span></code> prints one picture and <code class="docutils literal notranslate"><span class="pre">--table</span></code> the connections as a table.</p>
 </section>
 <section id="what-ran-and-when">
 <h2>What ran, and when<a class="headerlink" href="#what-ran-and-when" title="Link to this heading">#</a></h2>
