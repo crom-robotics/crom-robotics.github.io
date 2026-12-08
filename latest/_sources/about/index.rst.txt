@@ -10,11 +10,6 @@ About
 Lab <https://intelligentroboticslab.gsyc.urjc.es>`_ of the Universidad Rey Juan Carlos, by
 Francisco Martín Rico and contributors, in the open, under the Apache License 2.0.
 
-It grows from years of building robot software with ROS 2 — `EasyNav
-<https://easynavigation.github.io>`_, `PlanSys2 <https://plansys2.github.io>`_,
-`MOCAP4ROS2 <https://mocap4ros2-project.github.io>`_ — and from the questions that critical
-robots ask of it.
-
 The name
 ========
 
