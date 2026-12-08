@@ -28,13 +28,35 @@ How the data flows
 .. code-block:: console
 
    $ crom top                # live: writers, readers, rate, age, size, memory, reader lag
-   $ crom graph              # who is really connected to whom
+   $ crom graph              # the live map: who is really connected to whom, and how
    $ crom why /chatter       # what is going on with one topic
    $ crom topic echo /chatter --count 3
    $ crom topic hz /chatter
 
 ``crom why`` explains: the writers and when each one last published, who reads, which
 contract is broken and by how much, a reader that is too far behind.
+
+The live map
+============
+
+``crom graph`` draws the system in the terminal and keeps it moving: a box for each
+component or node, a line for each topic (``─``), service (``═``) or action (``≡``), green
+when fine, yellow when something is to look at, red when something is wrong, grey when
+quiet. A ``*`` runs along a topic while data flows.
+
+.. code-block:: text
+
+      ╔════════════╗           ╭────────────────╮             ╭───────────────╮          ╭───────────────╮
+      ║ /driver    ║─/scan─┐   │ /sensors       │─/points──*  │ /localizer    │─/pose─┐  │ /controller   │─/cmd_vel─┐
+   ┌─▶║ ROS 2      ║       *──▶│ running 200 Hz │         ┌┼─▶│ running 50 Hz │       └*▶│ running 30 Hz │          │
+   │  ║            ║─/tf───*┐  │                │         ││  │               │          ╰───────────────╯          *
+   │  ║            ║        ├─▶│                │         │└─▶│               │                                     │
+   │  ╚════════════╝        │  ╰────────────────╯         │   ╰───────────────╯                                     │
+   │                        └─────────────────────────────┘                                                         │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+``Tab`` chooses a box or a line and the pane below tells all about it; ``/`` filters;
+``--once`` prints one picture and ``--table`` the connections as a table.
 
 What ran, and when
 ==================
