@@ -252,21 +252,22 @@ computer you need <code class="docutils literal notranslate"><span class="pre">p
 </span><span data-line="10"><span class="w">    </span><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux-aarch64</span><span class="w"> </span><span class="c1"># or linux-64 (the default)</span>
 </span><span data-line="11"><span class="w">    </span><span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/crom</span><span class="w">            </span><span class="c1"># where releases go (the default)</span>
 </span><span data-line="12"><span class="w">    </span><span class="nt">clock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system</span><span class="w">           </span><span class="c1"># the clock cromd keeps: system (the default), sim or auto</span>
-</span><span data-line="13"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
-</span><span data-line="14"><span class="w">      </span><span class="nt">router</span><span class="p">:</span>
-</span><span data-line="15"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run rmw_zenoh_cpp rmw_zenohd</span>
-</span><span data-line="16"><span class="w">      </span><span class="nt">driver</span><span class="p">:</span>
-</span><span data-line="17"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kobuki_ros_node --ros-args --params-file config/kobuki.yaml</span>
-</span><span data-line="18"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">router</span>
-</span><span data-line="19"><span class="w">        </span><span class="nt">nice</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-5</span>
-</span><span data-line="20"><span class="w">      </span><span class="nt">easynav</span><span class="p">:</span>
-</span><span data-line="21"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system_main --ros-args --params-file config/easynav.params.yaml</span>
-</span><span data-line="22"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">driver</span><span class="p p-Indicator">]</span>
-</span><span data-line="23"><span class="w">        </span><span class="nt">realtime</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">        </span><span class="c1"># SCHED_FIFO priority (1-99); or nice (-20..19), not both</span>
-</span><span data-line="24"><span class="w">        </span><span class="nt">cpus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># the CPUs it may run on</span>
-</span><span data-line="25"><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1G</span><span class="w">          </span><span class="c1"># killed and started again above it</span>
-</span><span data-line="26"><span class="w">        </span><span class="nt">env</span><span class="p">:</span>
-</span><span data-line="27"><span class="w">          </span><span class="nt">RMW_IMPLEMENTATION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rmw_zenoh_cpp</span>
+</span><span data-line="13"><span class="w">    </span><span class="nt">time_reference</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># the other machines of the domain take their time from this one</span>
+</span><span data-line="14"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
+</span><span data-line="15"><span class="w">      </span><span class="nt">router</span><span class="p">:</span>
+</span><span data-line="16"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run rmw_zenoh_cpp rmw_zenohd</span>
+</span><span data-line="17"><span class="w">      </span><span class="nt">driver</span><span class="p">:</span>
+</span><span data-line="18"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kobuki_ros_node --ros-args --params-file config/kobuki.yaml</span>
+</span><span data-line="19"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">router</span>
+</span><span data-line="20"><span class="w">        </span><span class="nt">nice</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-5</span>
+</span><span data-line="21"><span class="w">      </span><span class="nt">easynav</span><span class="p">:</span>
+</span><span data-line="22"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system_main --ros-args --params-file config/easynav.params.yaml</span>
+</span><span data-line="23"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">driver</span><span class="p p-Indicator">]</span>
+</span><span data-line="24"><span class="w">        </span><span class="nt">realtime</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">        </span><span class="c1"># SCHED_FIFO priority (1-99); or nice (-20..19), not both</span>
+</span><span data-line="25"><span class="w">        </span><span class="nt">cpus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># the CPUs it may run on</span>
+</span><span data-line="26"><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1G</span><span class="w">          </span><span class="c1"># killed and started again above it</span>
+</span><span data-line="27"><span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+</span><span data-line="28"><span class="w">          </span><span class="nt">RMW_IMPLEMENTATION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rmw_zenoh_cpp</span>
 </span></pre></div>
 </div>
 <p>Each process is a command line, run by bash from the root of the workspace (so
@@ -314,7 +315,8 @@ runs it first and stops on a failure.</p>
 <li><p>The environment of <code class="docutils literal notranslate"><span class="pre">pixi.lock</span></code> is packed here (once for each lock file) and sent and
 unpacked there (once for each machine). A new lock file is a new environment.</p></li>
 <li><p>The sources are sent with rsync: everything but <code class="docutils literal notranslate"><span class="pre">build/</span></code>, <code class="docutils literal notranslate"><span class="pre">install/</span></code>, <code class="docutils literal notranslate"><span class="pre">log/</span></code>,
-<code class="docutils literal notranslate"><span class="pre">.pixi/</span></code>, <code class="docutils literal notranslate"><span class="pre">.git/</span></code> and <code class="docutils literal notranslate"><span class="pre">target/</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">.pixi/</span></code>, <code class="docutils literal notranslate"><span class="pre">.git/</span></code> and <code class="docutils literal notranslate"><span class="pre">target/</span></code>, and what a <code class="docutils literal notranslate"><span class="pre">.cromignore</span></code> file says of its directory
+(as a <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code> does).</p></li>
 <li><p>They are built there with colcon, optimized and without tests. The build is kept
 between releases, so only what changed is built again; a new environment builds
 anew. The release gets a copy of what was installed.</p></li>
@@ -324,9 +326,10 @@ anew. The release gets a copy of what was installed.</p></li>
 <li><p>The systemd user units of the release replace those of the one that runs,
 <code class="docutils literal notranslate"><span class="pre">current</span></code> points to it at once, and <code class="docutils literal notranslate"><span class="pre">crom-&lt;system&gt;.target</span></code> starts (and starts at
 boot): <code class="docutils literal notranslate"><span class="pre">cromd</span></code> first, then the processes in their order.</p></li>
-<li><p>The release is good when its leader is Active in time (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">get</span></code>), or,
-without a leader, when every process runs for 5 s. A process that fails, or that had
-to be started again, makes it bad.</p></li>
+<li><p>The release is good when its leader is Active in time (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">get</span></code>) and every
+process has been running for 5 s; without a leader, the second is enough. A process
+that fails, that had to be started again, or that is not running when the time is up,
+makes it bad.</p></li>
 </ol>
 <p>A bad release keeps what its processes said in <code class="docutils literal notranslate"><span class="pre">releases/&lt;N&gt;/start.log</span></code>, the release
 before runs again, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> says the last lines of the process that failed:</p>
@@ -364,13 +367,23 @@ over Zenoh: their profiles run <code class="docutils literal notranslate"><span 
 <section id="trying-it-without-a-robot">
 <h2>Trying it without a robot<a class="headerlink" href="#trying-it-without-a-robot" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">tools/fake_robot</span></code> is a container with systemd and sshd that takes deploys as a robot
-would:</p>
+would. <code class="docutils literal notranslate"><span class="pre">tools/fake_robot/e2e.sh</span> <span class="pre">&lt;crom_examples&gt;</span></code> deploys the examples to one, a release
+that does not come up after it, and rolls back by hand, checking each step:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ ssh-keygen -t ed25519 -f fake_key -N ''
 </span><span data-line="2">$ tools/fake_robot/start.sh fake_key.pub 2222
 </span><span data-line="3">$ export CROM_SSH_OPTIONS="-i $PWD/fake_key"      # extra ssh options for crom
 </span><span data-line="4">$ crom deploy init --robot custom --ssh crom@localhost:2222 --platform linux-64
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">start.sh</span> <span class="pre">&lt;key&gt;</span> <span class="pre">&lt;port&gt;</span> <span class="pre">&lt;name&gt;</span> <span class="pre">host</span></code> puts it on the network of this computer, as a robot on
+the same network: its daemon reaches the Zenoh router and the ROS 2 nodes here (a
+simulator), and its sshd listens on the port given; its shared memory (4 GiB) is its own,
+as another machine’s. EasyNav has a workspace that does it all with a simulated Kobuki
+(<code class="docutils literal notranslate"><span class="pre">deploy/kobuki_simulation</span></code> of EasyNavigation, branch <code class="docutils literal notranslate"><span class="pre">crom</span></code>): the robot, Gazebo, the
+deploy, a goal sent, and the Kobuki arriving.</p>
+<p>How much shared memory a robot needs is how much its topics take: a navigation stack takes
+more than 512 MiB. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> warns below 1 GiB; a robot without enough is told when a
+topic cannot be made, with what was needed.</p>
 </section>
 <section id="commands">
 <h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>

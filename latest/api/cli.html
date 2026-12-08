@@ -409,6 +409,10 @@ For a local writer the data comes straight from shared memory, with no network i
 The type is only needed when nobody declares the topic.</p>
 <p><code class="docutils literal notranslate"><span class="pre">echo</span></code> prints the newest message of each writer; if a writer publishes several times
 between two reads, the intermediate ones are not shown (a topic holds its latest value).</p>
+<p>What ROS 2 nodes and other machines publish comes through <code class="docutils literal notranslate"><span class="pre">cromd</span></code>: these commands start it
+when it is not running, as any component does (<code class="docutils literal notranslate"><span class="pre">CROM_AUTOSTART=0</span></code> says no). When nothing
+arrives before <code class="docutils literal notranslate"><span class="pre">--timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">echo</span></code> says so, and that no <code class="docutils literal notranslate"><span class="pre">cromd</span></code> serves the domain if that
+is why.</p>
 </section>
 <section id="crom-service-list-crom-action-list">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code><a class="headerlink" href="#crom-service-list-crom-action-list" title="Link to this heading">#</a></h2>
@@ -477,8 +481,19 @@ in ten seconds, the replay stops and says which.</p>
 </span></pre></div>
 </div>
 <p>What time it is in the domain and who says so: <code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">sim</span></code> (the daemon follows
-<code class="docutils literal notranslate"><span class="pre">/clock</span></code>, which it does by itself while a ROS 2 node publishes it) or <code class="docutils literal notranslate"><span class="pre">replay</span></code> (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>). A pace of zero is time that advances only when its source says so; the
-resets count the times time was set back. <code class="docutils literal notranslate"><span class="pre">Daemon:</span></code> says what the daemon does with it.</p>
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code>, which it does by itself while a ROS 2 node publishes it) or <code class="docutils literal notranslate"><span class="pre">replay</span></code> (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>) or <code class="docutils literal notranslate"><span class="pre">common</span></code> (the time of another machine of the domain, which this one
+follows). A pace of zero is time that advances only when its source says so; the resets
+count the times time was set back. <code class="docutils literal notranslate"><span class="pre">Daemon:</span></code> says what the daemon does with it.</p>
+<p>When there are other machines, <code class="docutils literal notranslate"><span class="pre">Common:</span></code> says whom this one follows, how far apart they
+are, how sure that is and how the clocks drift (or that the system keeps them
+synchronized, or that this machine is the reference). <code class="docutils literal notranslate"><span class="pre">Clocks</span> <span class="pre">outside:</span></code> lists the clocks of
+the ROS 2 nodes it hears from, each with how far it is, its topics, and whether the stamps
+of their headers are moved to this machine’s:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">Common: follows challenger: 0.0 ms apart, ±0.3 ms, drift 0 ppm
+</span><span data-line="2">Clocks outside:
+</span><span data-line="3">  a clock 1500 ms behind, the stamps of its headers are moved: /scan, /tf
+</span></pre></div>
+</div>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code> keeps the clock the system’s whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> (a real
 robot), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes it follow <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, standing still until a node
 publishes it; both last as long as the daemon. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back to following

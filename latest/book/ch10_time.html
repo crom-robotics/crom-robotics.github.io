@@ -115,6 +115,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#what-depends-on-that-time">What depends on that time</a></li>
 <li><a class="reference internal" href="#a-simulator">A simulator</a></li>
+<li><a class="reference internal" href="#machines-with-clocks-of-their-own">Machines with clocks of their own</a></li>
 <li><a class="reference internal" href="#recording-and-playing-back">Recording and playing back</a><ul>
 <li><a class="reference internal" href="#a-recording-as-the-time-of-the-system">A recording as the time of the system</a></li>
 <li><a class="reference internal" href="#the-same-run-bit-by-bit">The same run, bit by bit</a></li>
@@ -243,6 +244,37 @@ first: when the source changes, time is reset, and each process says so once.</p
 clock whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes the domain wait for
 <code class="docutils literal notranslate"><span class="pre">/clock</span></code>. A pin lasts as long as the daemon; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back.</p>
 </section>
+<section id="machines-with-clocks-of-their-own">
+<h2>Machines with clocks of their own<a class="headerlink" href="#machines-with-clocks-of-their-own" title="Link to this heading">#</a></h2>
+<p>A robot often carries more than one computer, and talks to ROS 2 nodes that run on others:
+the base of a Create 3, a camera with its own board. Their clocks are not this one. CROM
+deals with both, with nothing to set.</p>
+<p><strong>Another CROM machine</strong> of the domain: if the system keeps both clocks synchronized (NTP,
+chrony), they agree already. Otherwise one machine is the reference (the one whose daemon
+is started with <code class="docutils literal notranslate"><span class="pre">--time-reference</span></code>, otherwise one the system keeps synchronized, otherwise
+the first by name) and the others follow it: their daemon asks it what time it is once a
+second, as NTP does, and makes the clock of its domain go a little faster or slower until
+they agree, never jumping, never going back.</p>
+<p><strong>A ROS 2 node with its own clock</strong>, say a base whose clock is 1.5 s behind: its scans would
+look 1.5 s old, and TF could not place them. Every message says when it was sent by that
+clock and arrives at a time of this one; the daemon measures how far that clock is, and
+moves the stamps of its headers (every <code class="docutils literal notranslate"><span class="pre">std_msgs/Header</span></code>, the transforms of <code class="docutils literal notranslate"><span class="pre">/tf</span></code> too)
+to this machine’s. One offset for each clock, the same for every topic of that machine and
+held still, so that a scan and its transform are as far apart here as they were there.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock
+</span><span data-line="2"><span class="go">Source: common</span>
+</span><span data-line="3"><span class="go">Now:    1796765032.344290242</span>
+</span><span data-line="4"><span class="go">Pace:   1.000005237 times the clock on the wall</span>
+</span><span data-line="5"><span class="go">Resets: 1</span>
+</span><span data-line="6"><span class="go">Daemon: auto: the system's, until a node publishes /clock</span>
+</span><span data-line="7"><span class="go">Common: follows challenger: 0.0 ms apart, ±0.3 ms, drift 0 ppm</span>
+</span><span data-line="8"><span class="go">Clocks outside:</span>
+</span><span data-line="9"><span class="go">  a clock 1500 ms behind, the stamps of its headers are moved: /scan, /tf</span>
+</span></pre></div>
+</div>
+<p>Headers that go by another clock (simulated time, a recording) and stamps at zero are left
+as they come.</p>
+</section>
 <section id="recording-and-playing-back">
 <h2>Recording and playing back<a class="headerlink" href="#recording-and-playing-back" title="Link to this heading">#</a></h2>
 <p>With the talker running, record what it says, and stop with Ctrl-C:</p>
@@ -284,7 +316,8 @@ order, and only then does time go on. Nothing depends on how fast the machine is
 its cycles, and played again it prints the same, digit by digit. A failure seen once in a
 recording is seen again every time.</p>
 <p><strong>What you learned:</strong> the clock of the domain; simulators and recordings as the source of
-time with nothing to set; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code>; <code class="docutils literal notranslate"><span class="pre">--clock</span></code> and <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>.</p>
+time with nothing to set; one time for the machines of a robot, and the stamps of ROS 2
+nodes with clocks of their own; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code>; <code class="docutils literal notranslate"><span class="pre">--clock</span></code> and <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>.</p>
 </section>
 </section>
 </section>
