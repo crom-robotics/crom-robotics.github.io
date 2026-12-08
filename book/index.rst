@@ -47,3 +47,4 @@ open while you read — seeing your components from outside is half of the lesso
    ch12_real_time
    ch13_ros2
    ch14_easynav
+   ch15_deploying
