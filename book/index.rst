@@ -1,10 +1,10 @@
 The Book of CROM
 ################
 
-.. image:: /images/crom_mascot_small.png
-   :alt: Crom, the otter
+.. image:: /images/crom_book.webp
+   :alt: The Book of CROM
    :align: right
-   :width: 160px
+   :width: 240px
 
 This book teaches CROM by building with it. Each chapter adds one idea to the ones before,
 with programs you run on your machine and tools that show what they do. By the end you will
