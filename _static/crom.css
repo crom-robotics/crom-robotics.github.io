@@ -125,3 +125,19 @@ table.docutils td, table.docutils th {
   margin: 1.5rem 0;
   font-size: 1.1em;
 }
+
+/* The illustration of the Book: beside the text on wide screens, above it on phones. */
+.crom-book img {
+  float: right;
+  width: 240px;
+  margin: 0 0 1rem 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .crom-book img {
+    float: none;
+    display: block;
+    width: 160px;
+    margin: 0 auto 1rem auto;
+  }
+}
