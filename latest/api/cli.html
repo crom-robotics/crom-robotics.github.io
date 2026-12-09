@@ -123,6 +123,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#crom-param"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code></a></li>
 <li><a class="reference internal" href="#crom-bag"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code></a></li>
 <li><a class="reference internal" href="#crom-clock"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code></a></li>
+<li><a class="reference internal" href="#crom-daemon"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span></code></a></li>
+<li><a class="reference internal" href="#crom-security"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code></a></li>
 <li><a class="reference internal" href="#crom-generate-cpp-crom-generate-ada"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code></a></li>
 <li><a class="reference internal" href="#crom-trace"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code></a></li>
 <li><a class="reference internal" href="#crom-lifecycle"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code></a></li>
@@ -230,9 +232,21 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="14"><span class="n">crom</span> <span class="n">topic</span> <span class="n">hz</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">window</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
 </span><span data-line="15"><span class="n">crom</span> <span class="n">service</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
 </span><span data-line="16"><span class="n">crom</span> <span class="n">action</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="17"><span class="n">crom</span> <span class="n">daemon</span> <span class="p">[</span><span class="n">stop</span><span class="o">|</span><span class="n">restart</span><span class="p">]</span>             <span class="n">the</span> <span class="n">cromd</span> <span class="n">of</span> <span class="n">the</span> <span class="n">domain</span>
+</span><span data-line="18"><span class="n">crom</span> <span class="n">security</span> <span class="p">[</span><span class="n">enable</span><span class="o">|</span><span class="n">disable</span><span class="p">]</span>         <span class="n">a</span> <span class="n">secured</span> <span class="n">network</span> <span class="p">(</span><span class="n">mutual</span> <span class="n">TLS</span><span class="p">)</span>
+</span><span data-line="19"><span class="n">crom</span> <span class="n">completion</span> <span class="n">bash</span><span class="o">|</span><span class="n">zsh</span><span class="o">|</span><span class="n">fish</span>          <span class="n">the</span> <span class="n">completion</span> <span class="n">script</span> <span class="n">of</span> <span class="n">a</span> <span class="n">shell</span>
 </span></pre></div>
 </div>
 <p>The domain is taken from <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>, like the components do.</p>
+<p>Tab completes everything: commands, flags, and what lives in the system: the topics of the
+domain (here and outside), the components with a life cycle and their transitions, the
+nodes with parameters and their parameter names, the installed types (for <code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">echo</span></code>, the
+type of the topic first), the machines and processes of <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, the robot
+profiles, and the files a command takes (<code class="docutils literal notranslate"><span class="pre">.mcap</span></code> for <code class="docutils literal notranslate"><span class="pre">bag</span></code>). In bash and zsh, sourcing the
+setup of the workspace loads it; in fish, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">completion</span> <span class="pre">fish</span> <span class="pre">|</span> <span class="pre">source</span></code> (it is also
+installed in <code class="docutils literal notranslate"><span class="pre">share/fish/vendor_completions.d</span></code>). It reads what is on disk and in shared
+memory; only the parameters of a node are asked for, with a limit of 300 ms, so the shell
+never waits.</p>
 <section id="two-kinds-of-information">
 <h2>Two kinds of information<a class="headerlink" href="#two-kinds-of-information" title="Link to this heading">#</a></h2>
 <p><strong>This machine, in detail.</strong> <code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code> read the shared memory and the
@@ -400,7 +414,8 @@ is not a terminal, <code class="docutils literal notranslate"><span class="pre">
 </div>
 <p>It reports, among others: nobody writing, a writer that is gone, a writer that never
 published, endpoints that disagree on the type, no reader places left, readers that fall
-behind, publishers outside whose data has not arrived, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running.</p>
+behind, publishers outside whose data has not arrived, <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not
+reaching the router (with security on: the router has to be secured too).</p>
 </section>
 <section id="crom-topic-echo-and-crom-topic-hz">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code><a class="headerlink" href="#crom-topic-echo-and-crom-topic-hz" title="Link to this heading">#</a></h2>
@@ -500,6 +515,50 @@ publishes it; both last as long as the daemon. <code class="docutils literal not
 <code class="docutils literal notranslate"><span class="pre">/clock</span></code> while a node publishes it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">info</span></code> reads the whole file and says what it holds; for a recording that was cut short,
 what could be read.</p>
+</section>
+<section id="crom-daemon">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span></code><a class="headerlink" href="#crom-daemon" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom daemon
+</span><span data-line="2">cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while
+</span><span data-line="3">  reaches the router (tcp/localhost:7447), security off
+</span><span data-line="4">$ crom daemon restart
+</span><span data-line="5">cromd (pid 3184875) stopped
+</span><span data-line="6">cromd of domain 0 started again: pid 3712004, started by a component: it leaves once the domain has had no component for a while
+</span><span data-line="7">  security off
+</span></pre></div>
+</div>
+<p>Which <code class="docutils literal notranslate"><span class="pre">cromd</span></code> serves the domain, who started it, and whether it reaches the router. <code class="docutils literal notranslate"><span class="pre">stop</span></code>
+asks it to leave in order (SIGTERM, as SIGINT does): it withdraws what it announced and
+removes what it wrote in the domain; one that has not left after <code class="docutils literal notranslate"><span class="pre">--timeout</span></code> seconds (10 by
+default) is killed. The components go on exchanging data among them, without ROS 2 nodes and
+other machines, until a <code class="docutils literal notranslate"><span class="pre">cromd</span></code> starts again. <code class="docutils literal notranslate"><span class="pre">restart</span></code> stops it and starts another as a
+component would, so that does not wait; it also takes a change of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code>. One run
+by systemd (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>) is only stopped with <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">--user</span> <span class="pre">stop</span></code>: it would be started
+again.</p>
+</section>
+<section id="crom-security">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code><a class="headerlink" href="#crom-security" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom security enable
+</span><span data-line="2">security is on
+</span><span data-line="3">  certificates in /home/me/.config/crom/security: a new authority and this machine's
+</span><span data-line="4">Everything has to use it, or it is not seen:
+</span><span data-line="5">  the router:   ZENOH_ROUTER_CONFIG_URI=/home/me/.config/crom/security/router.json5 ros2 run rmw_zenoh_cpp rmw_zenohd
+</span><span data-line="6">  ROS 2 nodes:  export ZENOH_SESSION_CONFIG_URI=/home/me/.config/crom/security/session.json5   (each shell, or ~/.bashrc)
+</span><span data-line="7">  cromd:        takes it when it starts (crom daemon restart)
+</span><span data-line="8">crom security disable turns it off.
+</span></pre></div>
+</div>
+<p>Mutual TLS between the router, the ROS 2 nodes and <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, off by default. <code class="docutils literal notranslate"><span class="pre">enable</span></code> makes,
+with <code class="docutils literal notranslate"><span class="pre">openssl</span></code>, a certificate authority of the user and a certificate for this machine
+(kept if they are there), and writes the configurations of the router and of the sessions:
+the ones <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> installed, with <code class="docutils literal notranslate"><span class="pre">tls/</span></code> endpoints and the certificates. Every member
+trusts the authority, not a host name, so the same files work whatever address a machine
+is reached at. Its key (<code class="docutils literal notranslate"><span class="pre">ca.key</span></code>) lets new members in: keep it private.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code> says whether it is on, until when the certificates are valid, whether the
+nodes of this shell would join, and whether <code class="docutils literal notranslate"><span class="pre">cromd</span></code> reaches the router, with which security,
+and whether it started before a change (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">restart</span></code> makes it take it). <code class="docutils literal notranslate"><span class="pre">disable</span></code>
+turns it off and keeps the certificates. <code class="docutils literal notranslate"><span class="pre">cromd</span></code> takes <code class="docutils literal notranslate"><span class="pre">ZENOH_SESSION_CONFIG_URI</span></code> first,
+when it is set, as ROS 2 nodes do; <code class="docutils literal notranslate"><span class="pre">CROM_SECURITY_DIR</span></code> moves the files somewhere else.</p>
 </section>
 <section id="crom-generate-cpp-crom-generate-ada">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code><a class="headerlink" href="#crom-generate-cpp-crom-generate-ada" title="Link to this heading">#</a></h2>

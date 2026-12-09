@@ -114,6 +114,8 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#the-description-crom-system-yaml">The description: <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code></a></li>
+<li><a class="reference internal" href="#built-on-the-robot-or-here-build-on">Built on the robot, or here: <code class="docutils literal notranslate"><span class="pre">build_on</span></code></a></li>
+<li><a class="reference internal" href="#a-secured-network-security-on">A secured network: <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code></a></li>
 <li><a class="reference internal" href="#is-the-robot-ready-crom-doctor">Is the robot ready? <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code></a></li>
 <li><a class="reference internal" href="#what-happens-on-the-robot">What happens on the robot</a></li>
 <li><a class="reference internal" href="#starting-from-a-robot-crom-deploy-init">Starting from a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">init</span></code></a></li>
@@ -245,29 +247,31 @@ computer you need <code class="docutils literal notranslate"><span class="pre">p
 </span><span data-line="3"><span class="nt">leader</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/system_node</span><span class="w">        </span><span class="c1"># the release is good when it is Active...</span>
 </span><span data-line="4"><span class="nt">start_timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90</span><span class="w">           </span><span class="c1"># ...within this many seconds (60 by default)</span>
 </span><span data-line="5"><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">robot</span><span class="w">          </span><span class="c1"># the pixi environment packed for the robot (default: default)</span>
-</span><span data-line="6"><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">easynav_system</span><span class="p p-Indicator">]</span><span class="w">     </span><span class="c1"># built on the robot with what they need; everything by default</span>
-</span><span data-line="7"><span class="nt">machines</span><span class="p">:</span>
-</span><span data-line="8"><span class="w">  </span><span class="nt">kobuki</span><span class="p">:</span>
-</span><span data-line="9"><span class="w">    </span><span class="nt">ssh</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">crom@192.168.1.10</span><span class="w">  </span><span class="c1"># user@host[:port], or an alias of ~/.ssh/config</span>
-</span><span data-line="10"><span class="w">    </span><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux-aarch64</span><span class="w"> </span><span class="c1"># or linux-64 (the default)</span>
-</span><span data-line="11"><span class="w">    </span><span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/crom</span><span class="w">            </span><span class="c1"># where releases go (the default)</span>
-</span><span data-line="12"><span class="w">    </span><span class="nt">clock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system</span><span class="w">           </span><span class="c1"># the clock cromd keeps: system (the default), sim or auto</span>
-</span><span data-line="13"><span class="w">    </span><span class="nt">time_reference</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># the other machines of the domain take their time from this one</span>
-</span><span data-line="14"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
-</span><span data-line="15"><span class="w">      </span><span class="nt">router</span><span class="p">:</span>
-</span><span data-line="16"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run rmw_zenoh_cpp rmw_zenohd</span>
-</span><span data-line="17"><span class="w">      </span><span class="nt">driver</span><span class="p">:</span>
-</span><span data-line="18"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kobuki_ros_node --ros-args --params-file config/kobuki.yaml</span>
-</span><span data-line="19"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">router</span>
-</span><span data-line="20"><span class="w">        </span><span class="nt">nice</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-5</span>
-</span><span data-line="21"><span class="w">      </span><span class="nt">easynav</span><span class="p">:</span>
-</span><span data-line="22"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system_main --ros-args --params-file config/easynav.params.yaml</span>
-</span><span data-line="23"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">driver</span><span class="p p-Indicator">]</span>
-</span><span data-line="24"><span class="w">        </span><span class="nt">realtime</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">        </span><span class="c1"># SCHED_FIFO priority (1-99); or nice (-20..19), not both</span>
-</span><span data-line="25"><span class="w">        </span><span class="nt">cpus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># the CPUs it may run on</span>
-</span><span data-line="26"><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1G</span><span class="w">          </span><span class="c1"># killed and started again above it</span>
-</span><span data-line="27"><span class="w">        </span><span class="nt">env</span><span class="p">:</span>
-</span><span data-line="28"><span class="w">          </span><span class="nt">RMW_IMPLEMENTATION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rmw_zenoh_cpp</span>
+</span><span data-line="6"><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">easynav_system</span><span class="p p-Indicator">]</span><span class="w">     </span><span class="c1"># built with what they need; everything by default</span>
+</span><span data-line="7"><span class="nt">build_on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">robot</span><span class="w">             </span><span class="c1"># robot (the default) or here: see below</span>
+</span><span data-line="8"><span class="nt">security</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">off</span><span class="w">               </span><span class="c1"># on: mutual TLS for the router, ROS 2 nodes and cromd (below)</span>
+</span><span data-line="9"><span class="nt">machines</span><span class="p">:</span>
+</span><span data-line="10"><span class="w">  </span><span class="nt">kobuki</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">    </span><span class="nt">ssh</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">crom@192.168.1.10</span><span class="w">  </span><span class="c1"># user@host[:port], or an alias of ~/.ssh/config</span>
+</span><span data-line="12"><span class="w">    </span><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linux-aarch64</span><span class="w"> </span><span class="c1"># or linux-64 (the default)</span>
+</span><span data-line="13"><span class="w">    </span><span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/crom</span><span class="w">            </span><span class="c1"># where releases go (the default)</span>
+</span><span data-line="14"><span class="w">    </span><span class="nt">clock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system</span><span class="w">           </span><span class="c1"># the clock cromd keeps: system (the default), sim or auto</span>
+</span><span data-line="15"><span class="w">    </span><span class="nt">time_reference</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># the other machines of the domain take their time from this one</span>
+</span><span data-line="16"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
+</span><span data-line="17"><span class="w">      </span><span class="nt">router</span><span class="p">:</span>
+</span><span data-line="18"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run rmw_zenoh_cpp rmw_zenohd</span>
+</span><span data-line="19"><span class="w">      </span><span class="nt">driver</span><span class="p">:</span>
+</span><span data-line="20"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kobuki_ros_node --ros-args --params-file config/kobuki.yaml</span>
+</span><span data-line="21"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">router</span>
+</span><span data-line="22"><span class="w">        </span><span class="nt">nice</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-5</span>
+</span><span data-line="23"><span class="w">      </span><span class="nt">easynav</span><span class="p">:</span>
+</span><span data-line="24"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">system_main --ros-args --params-file config/easynav.params.yaml</span>
+</span><span data-line="25"><span class="w">        </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">driver</span><span class="p p-Indicator">]</span>
+</span><span data-line="26"><span class="w">        </span><span class="nt">realtime</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">        </span><span class="c1"># SCHED_FIFO priority (1-99); or nice (-20..19), not both</span>
+</span><span data-line="27"><span class="w">        </span><span class="nt">cpus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># the CPUs it may run on</span>
+</span><span data-line="28"><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1G</span><span class="w">          </span><span class="c1"># killed and started again above it</span>
+</span><span data-line="29"><span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+</span><span data-line="30"><span class="w">          </span><span class="nt">RMW_IMPLEMENTATION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rmw_zenoh_cpp</span>
 </span></pre></div>
 </div>
 <p>Each process is a command line, run by bash from the root of the workspace (so
@@ -277,6 +281,58 @@ for one that is not there, is an error. <code class="docutils literal notranslat
 says every mistake at once, with where it is; nothing is sent until it is right.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">--dry-run</span></code> writes the scripts and units of a release in
 <code class="docutils literal notranslate"><span class="pre">build/crom_deploy/&lt;machine&gt;</span></code>, to read them.</p>
+</section>
+<section id="built-on-the-robot-or-here-build-on">
+<span id="built-on-the-robot-or-here-build_on"></span><h2>Built on the robot, or here: <code class="docutils literal notranslate"><span class="pre">build_on</span></code><a class="headerlink" href="#built-on-the-robot-or-here-build-on" title="Link to this heading">#</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">build_on:</span> <span class="pre">robot</span></code> (the default) the sources are built on the robot, with colcon, in
+the environment that is sent there: what changed builds again in seconds, which is what
+you want while you develop. The environment of the robot then needs colcon, cmake and the
+compilers.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">build_on:</span> <span class="pre">here</span></code> the packages of <code class="docutils literal notranslate"><span class="pre">src/</span></code> are built on this computer, as conda packages
+for the platform of the robot, and the robot only unpacks them: nothing is compiled there.
+For a slow robot (a Raspberry Pi), and for a release you hand over:</p>
+<ul class="simple">
+<li><p>each package (and the packages of the workspace it needs) is built with <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">build</span></code>
+for the platform of the robot, with a manifest crom writes in <code class="docutils literal notranslate"><span class="pre">build/crom_deploy</span></code> (nothing
+is added to your sources). For another platform it is cross compiled: this amd64 computer
+builds for an arm64 robot. CROM and the packages that use it support it;</p></li>
+<li><p>they go into a channel of their own, and the environment of the robot is solved with
+them and what your environment asks for: what they need to run is added, compilers and
+colcon are not (the environment of the CROM examples is 314 MiB this way, 1.4 GiB with
+what it takes to build);</p></li>
+<li><p>a package is built again when its sources change, and what depends on it with it;</p></li>
+<li><p>the environment goes to the robot as a plain archive, always the same file there: rsync
+sends what changed.</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">deploying</span> <span class="n">here_demo</span> <span class="n">to</span> <span class="n">armbot</span> <span class="p">(</span><span class="n">crom</span><span class="nd">@localhost</span><span class="p">:</span><span class="mi">2224</span><span class="p">)</span>
+</span><span data-line="2">  <span class="p">[</span><span class="mi">1</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">checking</span> <span class="n">the</span> <span class="n">machine</span> <span class="o">...</span> <span class="n">ready</span> <span class="p">(</span><span class="mf">1.3</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="3">  <span class="p">[</span><span class="mi">2</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">building</span> <span class="n">the</span> <span class="n">packages</span> <span class="n">here</span> <span class="k">for</span> <span class="n">linux</span><span class="o">-</span><span class="n">aarch64</span> <span class="o">...</span> <span class="mi">20</span> <span class="n">conda</span> <span class="n">packages</span><span class="p">,</span> <span class="mi">10</span> <span class="n">built</span> <span class="n">again</span> <span class="p">(</span><span class="mf">126.5</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="4">  <span class="p">[</span><span class="mi">3</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">packing</span> <span class="n">environment</span> <span class="s1">'default'</span> <span class="k">with</span> <span class="n">them</span> <span class="o">...</span> <span class="n">packed</span> <span class="mi">314</span> <span class="n">MiB</span> <span class="p">(</span><span class="mf">1.0</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="5">  <span class="p">[</span><span class="mi">4</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">sending</span> <span class="n">the</span> <span class="n">environment</span> <span class="o">...</span> <span class="n">sent</span> <span class="ow">and</span> <span class="n">unpacked</span> <span class="p">(</span><span class="mf">26.0</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="6">  <span class="p">[</span><span class="mi">5</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">sending</span> <span class="n">the</span> <span class="n">sources</span> <span class="o">...</span> <span class="n">sent</span> <span class="p">(</span><span class="mf">0.7</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="7">  <span class="p">[</span><span class="mi">6</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">putting</span> <span class="n">release</span> <span class="mi">4</span> <span class="n">together</span> <span class="o">...</span> <span class="n">together</span> <span class="p">(</span><span class="mf">0.7</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="8">  <span class="p">[</span><span class="mi">7</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">writing</span> <span class="n">the</span> <span class="n">release</span> <span class="o">...</span> <span class="n">release</span> <span class="mi">4</span> <span class="ow">is</span> <span class="n">ready</span> <span class="p">(</span><span class="mf">0.7</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="9">  <span class="p">[</span><span class="mi">8</span><span class="o">/</span><span class="mi">8</span><span class="p">]</span> <span class="n">starting</span> <span class="n">release</span> <span class="mi">4</span> <span class="o">...</span> <span class="n">up</span><span class="p">:</span> <span class="o">/</span><span class="n">metronome</span> <span class="ow">is</span> <span class="n">Active</span> <span class="ow">and</span> <span class="n">every</span> <span class="n">process</span> <span class="n">ran</span> <span class="k">for</span> <span class="mi">5</span> <span class="n">s</span> <span class="p">(</span><span class="mf">17.2</span> <span class="n">s</span><span class="p">)</span>
+</span><span data-line="10"><span class="n">release</span> <span class="mi">4</span> <span class="n">of</span> <span class="n">here_demo</span> <span class="ow">is</span> <span class="n">on</span> <span class="n">armbot</span>
+</span></pre></div>
+</div>
+<p>The sources are still sent (parameters and maps are read from them). <code class="docutils literal notranslate"><span class="pre">pixi</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pixi-pack</span></code> are needed here; <code class="docutils literal notranslate"><span class="pre">pixi-unpack</span></code> for the robot is fetched once and sent with the
+first environment.</p>
+</section>
+<section id="a-secured-network-security-on">
+<h2>A secured network: <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code><a class="headerlink" href="#a-secured-network-security-on" title="Link to this heading">#</a></h2>
+<p>Off by default. With <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code>, deploy gives each machine a certificate signed by your
+authority (the one of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code>, made the first time if you have none; your own
+computer is not secured by this), and the release carries it in <code class="docutils literal notranslate"><span class="pre">security/</span></code> with the
+certificate of the authority, never its key. On the robot, the configurations of the router
+and of the sessions are made from the <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> the robot has, and every process of the
+release, <code class="docutils literal notranslate"><span class="pre">cromd</span></code> included, gets <code class="docutils literal notranslate"><span class="pre">ZENOH_SESSION_CONFIG_URI</span></code> and <code class="docutils literal notranslate"><span class="pre">ZENOH_ROUTER_CONFIG_URI</span></code>:
+the router (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">rmw_zenoh_cpp</span> <span class="pre">rmw_zenohd</span></code> as a process) listens with TLS, and the ROS 2
+nodes the release starts join it. A node without the certificate does not get in, and is
+not seen.</p>
+<p>To see the robot from your computer, your sessions need a certificate of the same
+authority: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">enable</span></code> on your computer makes one.</p>
 </section>
 <section id="is-the-robot-ready-crom-doctor">
 <h2>Is the robot ready? <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code><a class="headerlink" href="#is-the-robot-ready-crom-doctor" title="Link to this heading">#</a></h2>
@@ -375,6 +431,8 @@ that does not come up after it, and rolls back by hand, checking each step:</p>
 </span><span data-line="4">$ crom deploy init --robot custom --ssh crom@localhost:2222 --platform linux-64
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">FAKE_ROBOT_PLATFORM=linux/arm64</span> <span class="pre">start.sh</span> <span class="pre">...</span></code> makes it an arm64 machine (a Raspberry Pi),
+emulated with qemu: slow, but what runs there is what an arm64 robot runs.</p>
 <p><code class="docutils literal notranslate"><span class="pre">start.sh</span> <span class="pre">&lt;key&gt;</span> <span class="pre">&lt;port&gt;</span> <span class="pre">&lt;name&gt;</span> <span class="pre">host</span></code> puts it on the network of this computer, as a robot on
 the same network: its daemon reaches the Zenoh router and the ROS 2 nodes here (a
 simulator), and its sshd listens on the port given; its shared memory (4 GiB) is its own,
@@ -400,8 +458,7 @@ topic cannot be made, with what was needed.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--target</span></code> names the machine when the description has several. <code class="docutils literal notranslate"><span class="pre">CROM_SSH_OPTIONS</span></code> adds
 options to every ssh and rsync (a key, a known hosts file).</p>
 <p>A description may have several machines; each is deployed with its own <code class="docutils literal notranslate"><span class="pre">--target</span></code>. Not
-there yet: every machine of a system in one go, cross compilation (the robot builds),
-signed releases.</p>
+there yet: every machine of a system in one go, signed releases.</p>
 </section>
 </section>
 
