@@ -37,14 +37,15 @@ open while you read — seeing your components from outside is half of the lesso
    ch02_topics
    ch03_cycles
    ch04_sequences
-   ch05_life_cycle
-   ch06_parameters
-   ch07_services
-   ch08_actions
-   ch09_transforms
-   ch10_time
-   ch11_watching
-   ch12_real_time
-   ch13_ros2
-   ch14_easynav
-   ch15_deploying
+   ch05_activities
+   ch06_life_cycle
+   ch07_parameters
+   ch08_services
+   ch09_actions
+   ch10_transforms
+   ch11_time
+   ch12_watching
+   ch13_real_time
+   ch14_ros2
+   ch15_easynav
+   ch16_deploying

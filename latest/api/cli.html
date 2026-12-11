@@ -73,17 +73,18 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -118,6 +119,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#crom-top"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code></a></li>
 <li><a class="reference internal" href="#crom-graph"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code></a></li>
 <li><a class="reference internal" href="#crom-why-topic"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code></a></li>
+<li><a class="reference internal" href="#crom-remap"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code></a></li>
+<li><a class="reference internal" href="#crom-seal"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code></a></li>
+<li><a class="reference internal" href="#crom-check"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></a></li>
 <li><a class="reference internal" href="#crom-topic-echo-and-crom-topic-hz"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code></a></li>
 <li><a class="reference internal" href="#crom-service-list-crom-action-list"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code></a></li>
 <li><a class="reference internal" href="#crom-param"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code></a></li>
@@ -220,21 +224,23 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="2"><span class="n">crom</span> <span class="n">top</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">period</span> <span class="n">S</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">json</span><span class="p">]</span>  <span class="n">topics</span><span class="p">,</span> <span class="n">live</span>
 </span><span data-line="3"><span class="n">crom</span> <span class="n">graph</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span><span class="o">|--</span><span class="n">table</span><span class="o">|--</span><span class="n">dot</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="nb">all</span><span class="p">]</span>  <span class="n">the</span> <span class="n">live</span> <span class="nb">map</span><span class="p">:</span> <span class="n">who</span> <span class="ow">is</span> <span class="n">connected</span> <span class="n">to</span> <span class="n">whom</span>
 </span><span data-line="4"><span class="n">crom</span> <span class="n">why</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>                       <span class="n">what</span> <span class="ow">is</span> <span class="n">going</span> <span class="n">on</span> <span class="k">with</span> <span class="n">a</span> <span class="n">topic</span>
-</span><span data-line="5"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">init</span><span class="o">|</span><span class="n">check</span><span class="o">|</span><span class="n">status</span><span class="o">|</span><span class="n">rollback</span><span class="o">|</span><span class="n">logs</span>   <span class="n">install</span> <span class="n">a</span> <span class="n">system</span> <span class="n">on</span> <span class="n">a</span> <span class="n">robot</span> <span class="p">(</span><span class="n">see</span> <span class="n">deploy</span><span class="o">.</span><span class="n">md</span><span class="p">)</span>
-</span><span data-line="6"><span class="n">crom</span> <span class="n">doctor</span>                            <span class="n">can</span> <span class="n">the</span> <span class="n">robot</span> <span class="n">take</span> <span class="n">it</span><span class="p">,</span> <span class="ow">and</span> <span class="n">what</span> <span class="n">to</span> <span class="n">change</span>
-</span><span data-line="7"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span>     <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
-</span><span data-line="8"><span class="n">crom</span> <span class="n">lifecycle</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span>            <span class="n">the</span> <span class="n">life</span> <span class="n">cycle</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
-</span><span data-line="9"><span class="n">crom</span> <span class="n">param</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span><span class="o">|</span><span class="n">describe</span>       <span class="n">the</span> <span class="n">parameters</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
-</span><span data-line="10"><span class="n">crom</span> <span class="n">node</span> <span class="nb">list</span>
-</span><span data-line="11"><span class="n">crom</span> <span class="n">topic</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
-</span><span data-line="12"><span class="n">crom</span> <span class="n">topic</span> <span class="n">info</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>
-</span><span data-line="13"><span class="n">crom</span> <span class="n">topic</span> <span class="n">echo</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span> <span class="o">|</span> <span class="o">--</span><span class="n">count</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
-</span><span data-line="14"><span class="n">crom</span> <span class="n">topic</span> <span class="n">hz</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">window</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
-</span><span data-line="15"><span class="n">crom</span> <span class="n">service</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
-</span><span data-line="16"><span class="n">crom</span> <span class="n">action</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
-</span><span data-line="17"><span class="n">crom</span> <span class="n">daemon</span> <span class="p">[</span><span class="n">stop</span><span class="o">|</span><span class="n">restart</span><span class="p">]</span>             <span class="n">the</span> <span class="n">cromd</span> <span class="n">of</span> <span class="n">the</span> <span class="n">domain</span>
-</span><span data-line="18"><span class="n">crom</span> <span class="n">security</span> <span class="p">[</span><span class="n">enable</span><span class="o">|</span><span class="n">disable</span><span class="p">]</span>         <span class="n">a</span> <span class="n">secured</span> <span class="n">network</span> <span class="p">(</span><span class="n">mutual</span> <span class="n">TLS</span><span class="p">)</span>
-</span><span data-line="19"><span class="n">crom</span> <span class="n">completion</span> <span class="n">bash</span><span class="o">|</span><span class="n">zsh</span><span class="o">|</span><span class="n">fish</span>          <span class="n">the</span> <span class="n">completion</span> <span class="n">script</span> <span class="n">of</span> <span class="n">a</span> <span class="n">shell</span>
+</span><span data-line="5"><span class="n">crom</span> <span class="n">check</span> <span class="p">[</span><span class="o">--</span><span class="n">live</span><span class="p">]</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">description</span><span class="o">&gt;...</span><span class="p">]</span>  <span class="n">whether</span> <span class="n">the</span> <span class="n">components</span> <span class="n">of</span> <span class="n">crom</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">yaml</span> <span class="n">fit</span> <span class="n">together</span>
+</span><span data-line="6"><span class="n">crom</span> <span class="n">remap</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">component</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">port</span><span class="o">&gt;:=&lt;</span><span class="n">topic</span><span class="o">&gt;...</span><span class="p">]</span>  <span class="n">point</span> <span class="n">ports</span> <span class="n">elsewhere</span> <span class="k">while</span> <span class="n">they</span> <span class="n">run</span>
+</span><span data-line="7"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">init</span><span class="o">|</span><span class="n">check</span><span class="o">|</span><span class="n">status</span><span class="o">|</span><span class="n">rollback</span><span class="o">|</span><span class="n">logs</span>   <span class="n">install</span> <span class="n">a</span> <span class="n">system</span> <span class="n">on</span> <span class="n">a</span> <span class="n">robot</span> <span class="p">(</span><span class="n">see</span> <span class="n">deploy</span><span class="o">.</span><span class="n">md</span><span class="p">)</span>
+</span><span data-line="8"><span class="n">crom</span> <span class="n">doctor</span>                            <span class="n">can</span> <span class="n">the</span> <span class="n">robot</span> <span class="n">take</span> <span class="n">it</span><span class="p">,</span> <span class="ow">and</span> <span class="n">what</span> <span class="n">to</span> <span class="n">change</span>
+</span><span data-line="9"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span>     <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
+</span><span data-line="10"><span class="n">crom</span> <span class="n">lifecycle</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span>            <span class="n">the</span> <span class="n">life</span> <span class="n">cycle</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
+</span><span data-line="11"><span class="n">crom</span> <span class="n">param</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span><span class="o">|</span><span class="n">describe</span>       <span class="n">the</span> <span class="n">parameters</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
+</span><span data-line="12"><span class="n">crom</span> <span class="n">node</span> <span class="nb">list</span>
+</span><span data-line="13"><span class="n">crom</span> <span class="n">topic</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="14"><span class="n">crom</span> <span class="n">topic</span> <span class="n">info</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span>
+</span><span data-line="15"><span class="n">crom</span> <span class="n">topic</span> <span class="n">echo</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">once</span> <span class="o">|</span> <span class="o">--</span><span class="n">count</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
+</span><span data-line="16"><span class="n">crom</span> <span class="n">topic</span> <span class="n">hz</span> <span class="o">&lt;</span><span class="n">topic</span><span class="o">&gt;</span> <span class="p">[</span><span class="o">&lt;</span><span class="nb">type</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">window</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span>
+</span><span data-line="17"><span class="n">crom</span> <span class="n">service</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="18"><span class="n">crom</span> <span class="n">action</span> <span class="nb">list</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span><span class="p">]</span>
+</span><span data-line="19"><span class="n">crom</span> <span class="n">daemon</span> <span class="p">[</span><span class="n">stop</span><span class="o">|</span><span class="n">restart</span><span class="p">]</span>             <span class="n">the</span> <span class="n">cromd</span> <span class="n">of</span> <span class="n">the</span> <span class="n">domain</span>
+</span><span data-line="20"><span class="n">crom</span> <span class="n">security</span> <span class="p">[</span><span class="n">enable</span><span class="o">|</span><span class="n">disable</span><span class="p">]</span>         <span class="n">a</span> <span class="n">secured</span> <span class="n">network</span> <span class="p">(</span><span class="n">mutual</span> <span class="n">TLS</span><span class="p">)</span>
+</span><span data-line="21"><span class="n">crom</span> <span class="n">completion</span> <span class="n">bash</span><span class="o">|</span><span class="n">zsh</span><span class="o">|</span><span class="n">fish</span>          <span class="n">the</span> <span class="n">completion</span> <span class="n">script</span> <span class="n">of</span> <span class="n">a</span> <span class="n">shell</span>
 </span></pre></div>
 </div>
 <p>The domain is taken from <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>, like the components do.</p>
@@ -290,30 +296,40 @@ what happened so far.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rt80</span></code></p></td>
 <td><p>after the state: the cycles run under real-time scheduling, with that priority</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">(deactivated:</span> <span class="pre">...)</span></code></p></td>
+<td><p>after the state: a reaction of its schedule took it out of work, and why</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
 <td><p>the last cycle did not: an input has no data recent enough for its contract</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stalled</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stalled</span></code></p></td>
 <td><p>no cycle finished for much longer than the period: a step that does not return</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
 <td><p>cycles that ran their step, and cycles that were held</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
 <td><p>cycles that finished after their deadline</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
 <td><p>scheduled cycles that never started because the previous ones took too long</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">step</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">step</span></code></p></td>
 <td><p>how long the last step took, and the longest one</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code></p></td>
+<td><p>at the end: the cycles are a stage of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, which runs in a thread of CROM next to the other loops and activities of a run (D-87)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code></p></td>
+<td><p>at the end: the cycles of a run of activities and loops that make its transitions, with no step of any of them in progress</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>The component writes these figures in shared memory as it goes, without system calls;
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads them without the component noticing. <code class="docutils literal notranslate"><span class="pre">--json</span></code> has them under <code class="docutils literal notranslate"><span class="pre">cycle</span></code>, in
-seconds, with <code class="docutils literal notranslate"><span class="pre">last_late</span></code> and <code class="docutils literal notranslate"><span class="pre">max_late</span></code> (how late a cycle started) besides.</p>
+seconds, with <code class="docutils literal notranslate"><span class="pre">last_late</span></code> and <code class="docutils literal notranslate"><span class="pre">max_late</span></code> (how late a cycle started) besides, and <code class="docutils literal notranslate"><span class="pre">role</span></code>
+(<code class="docutils literal notranslate"><span class="pre">loop</span> <span class="pre">rt</span></code>, <code class="docutils literal notranslate"><span class="pre">drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle</span></code>, or <code class="docutils literal notranslate"><span class="pre">null</span></code>).</p>
 </section>
 <section id="crom-top">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code><a class="headerlink" href="#crom-top" title="Link to this heading">#</a></h2>
@@ -416,6 +432,48 @@ is not a terminal, <code class="docutils literal notranslate"><span class="pre">
 published, endpoints that disagree on the type, no reader places left, readers that fall
 behind, publishers outside whose data has not arrived, <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not
 reaching the router (with security on: the router has to be secured too).</p>
+<p>What stays on this machine while somebody outside waits for it (an endpoint declared local,
+or a name the machine does not export or import) is a link of its own in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>,
+<code class="docutils literal notranslate"><span class="pre">(kept</span> <span class="pre">here)</span></code>, to look at, with the reason in its detail; <code class="docutils literal notranslate"><span class="pre">--table</span></code> and <code class="docutils literal notranslate"><span class="pre">--dot</span></code> show it as
+<code class="docutils literal notranslate"><span class="pre">kept</span></code>.</p>
+</section>
+<section id="crom-remap">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code><a class="headerlink" href="#crom-remap" title="Link to this heading">#</a></h2>
+<p>What each port of each component reads or writes, and pointing ports elsewhere while they
+run: see <a class="reference internal" href="#features.md#changing-connections-at-run-time"><span class="xref myst">features</span></a>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span> <span class="n">remap</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">component</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">machine</span> <span class="n">M</span><span class="p">]</span>
+</span><span data-line="2"><span class="n">crom</span> <span class="n">remap</span> <span class="o">&lt;</span><span class="n">component</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">port</span><span class="o">&gt;:=&lt;</span><span class="n">topic</span><span class="o">&gt;...</span> <span class="p">[</span><span class="o">--</span><span class="n">when</span><span class="o">-</span><span class="n">ready</span> <span class="n">S</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">timeout</span> <span class="n">S</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">machine</span> <span class="n">M</span><span class="p">]</span>
+</span><span data-line="3"><span class="n">crom</span> <span class="n">remap</span> <span class="o">&lt;</span><span class="n">component</span><span class="o">&gt;</span> <span class="o">--</span><span class="n">reset</span> <span class="p">[</span><span class="o">--</span><span class="n">machine</span> <span class="n">M</span><span class="p">]</span>
+</span></pre></div>
+</div>
+<p>A port is a topic it reads (<code class="docutils literal notranslate"><span class="pre">in</span></code>) or writes (<code class="docutils literal notranslate"><span class="pre">out</span></code>), a service it serves (<code class="docutils literal notranslate"><span class="pre">server</span></code>) or asks
+(<code class="docutils literal notranslate"><span class="pre">client</span></code>), or an action it serves (<code class="docutils literal notranslate"><span class="pre">action_server</span></code>) or asks (<code class="docutils literal notranslate"><span class="pre">action_client</span></code>); a service
+or an action moves with all its parts.</p>
+</section>
+<section id="crom-seal">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code><a class="headerlink" href="#crom-seal" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span> <span class="n">seal</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">file</span><span class="o">&gt;</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">machine</span> <span class="n">M</span><span class="p">]</span>    <span class="n">seal</span> <span class="n">the</span> <span class="n">domain</span> <span class="k">with</span> <span class="n">a</span> <span class="n">seal</span> <span class="n">of</span> <span class="n">crom</span> <span class="n">check</span> <span class="o">--</span><span class="n">seal</span><span class="p">;</span> <span class="n">no</span> <span class="n">file</span><span class="p">:</span> <span class="n">how</span> <span class="n">it</span> <span class="ow">is</span>
+</span><span data-line="2"><span class="n">crom</span> <span class="n">seal</span> <span class="o">--</span><span class="n">off</span>                     <span class="n">lift</span> <span class="n">it</span>
+</span></pre></div>
+</div>
+<p>See <a class="reference internal" href="#features.md#a-sealed-system-only-what-was-verified-runs"><span class="xref myst">features</span></a>.</p>
+</section>
+<section id="crom-check">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code><a class="headerlink" href="#crom-check" title="Link to this heading">#</a></h2>
+<p>Whether the components of a system fit together, from what each one declares: every
+process of <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code> is asked (<code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE</span></code>), all at once and off the network.
+Errors (<code class="docutils literal notranslate"><span class="pre">!</span></code>) make it fail; warnings (<code class="docutils literal notranslate"><span class="pre">~</span></code>) are said and do not.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom check
+</span><span data-line="2">crom check: 4 components in 5 processes (not described: camera)
+</span><span data-line="3">  ! /listener reads /chater (example_interfaces/msg/String): nobody writes it, and it is not external
+</span><span data-line="4">  ~ /relay reads /chatter with max_age 600ms: /talker writes it every 500ms, up to 1s old when it runs late
+</span><span data-line="5">    chain chatter_to_relay (/chatter → /relay → /relay): at most 1s (limit 1500ms)
+</span><span data-line="6">1 error, 1 warning
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">a.yaml</span> <span class="pre">b.yaml</span></code> adds descriptions written before (or checks them alone);
+<code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code> gives each process more time (15 s by default); <code class="docutils literal notranslate"><span class="pre">--live</span></code> checks the running
+domain instead; <code class="docutils literal notranslate"><span class="pre">--seal</span> <span class="pre">F</span></code> writes what fits together into F, for <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code>. What it checks: <a class="reference internal" href="#features.md#checked-before-it-runs"><span class="xref myst">features</span></a>.</p>
 </section>
 <section id="crom-topic-echo-and-crom-topic-hz">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code><a class="headerlink" href="#crom-topic-echo-and-crom-topic-hz" title="Link to this heading">#</a></h2>
@@ -544,8 +602,10 @@ again.</p>
 </span><span data-line="4">Everything has to use it, or it is not seen:
 </span><span data-line="5">  the router:   ZENOH_ROUTER_CONFIG_URI=/home/me/.config/crom/security/router.json5 ros2 run rmw_zenoh_cpp rmw_zenohd
 </span><span data-line="6">  ROS 2 nodes:  export ZENOH_SESSION_CONFIG_URI=/home/me/.config/crom/security/session.json5   (each shell, or ~/.bashrc)
-</span><span data-line="7">  cromd:        takes it when it starts (crom daemon restart)
-</span><span data-line="8">crom security disable turns it off.
+</span><span data-line="7">                export RUST_LOG=warn,zenoh_link_tls::utils=error   (optional: hides "Skipping name
+</span><span data-line="8">                verification of TLS server", expected: members are checked by certificate)
+</span><span data-line="9">  cromd:        takes it when it starts (crom daemon restart)
+</span><span data-line="10">crom security disable turns it off.
 </span></pre></div>
 </div>
 <p>Mutual TLS between the router, the ROS 2 nodes and <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, off by default. <code class="docutils literal notranslate"><span class="pre">enable</span></code> makes,
@@ -554,6 +614,11 @@ with <code class="docutils literal notranslate"><span class="pre">openssl</span>
 the ones <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> installed, with <code class="docutils literal notranslate"><span class="pre">tls/</span></code> endpoints and the certificates. Every member
 trusts the authority, not a host name, so the same files work whatever address a machine
 is reached at. Its key (<code class="docutils literal notranslate"><span class="pre">ca.key</span></code>) lets new members in: keep it private.</p>
+<p>As the name is not checked, every Zenoh session warns <code class="docutils literal notranslate"><span class="pre">Skipping</span> <span class="pre">name</span> <span class="pre">verification</span> <span class="pre">of</span> <span class="pre">TLS</span> <span class="pre">server</span></code> when it connects. It is expected: to get in, a machine needs a certificate of your
+authority, and what a member may do is the work of <code class="docutils literal notranslate"><span class="pre">access:</span></code> (see deploy), not of names.
+The <code class="docutils literal notranslate"><span class="pre">RUST_LOG</span></code> line hides that notice and nothing else: every other warning and error of
+Zenoh is still shown, and a <code class="docutils literal notranslate"><span class="pre">RUST_LOG</span></code> Zenoh cannot read falls back to it. <code class="docutils literal notranslate"><span class="pre">cromd</span></code> uses it
+when <code class="docutils literal notranslate"><span class="pre">RUST_LOG</span></code> is not set and writes Zenoh’s log on its output.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code> says whether it is on, until when the certificates are valid, whether the
 nodes of this shell would join, and whether <code class="docutils literal notranslate"><span class="pre">cromd</span></code> reaches the router, with which security,
 and whether it started before a change (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">restart</span></code> makes it take it). <code class="docutils literal notranslate"><span class="pre">disable</span></code>

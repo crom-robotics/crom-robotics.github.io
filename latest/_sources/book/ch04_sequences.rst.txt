@@ -50,7 +50,9 @@ Two sequences, each in its own thread: a fast one at 100 Hz with the sensor and 
 controller's ``fast`` cycles at 50 Hz, and a slow one at 5 Hz with the controller's main
 cycles. The rates are kept without drift, each cycle of a slower stage running in the
 first cycle of its sequence at or after its instant. ``crom ps`` shows ``/sensor``,
-``/controller`` and ``/controller:fast``, each with its rate.
+``/controller`` and ``/controller:fast``, each with its rate. Here the program starts the
+second thread itself; the next chapter lets CROM make it — and the threads of every loop and
+activity of a component — with one life and one end for all of them.
 
 One component, one life
 =======================

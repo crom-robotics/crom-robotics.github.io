@@ -107,6 +107,21 @@ transitions:
 In EasyNav on CROM, the controller is the last to go up and the first to go down: the
 robot is braked before anything else is touched.
 
+- **A fault is not a refusal.** Code for a transition that throws (or panics) does not just
+  refuse it: the transition is undone and the run ends with that error, instead of waiting
+  for ever in a state nobody can leave.
+
+Threads you do not write
+========================
+
+A component that does several things at several paces declares **activities** and
+**loops**, and CROM makes the threads, prioritizes them and stops them together. The ports
+given to an activity are **its own**: its outputs are written from its step only — from
+anywhere else it is an error, not a race. Activities cooperate through a ``Shared`` value
+(the latest state, one writer, nobody waits) or a ``Mailbox`` (notices, in order, each once,
+sending never waits): no locks in the application, no priority inversion. And no step of any
+of them runs while a transition is made.
+
 You can see what happens
 ========================
 
@@ -125,6 +140,12 @@ How CROM itself is built
 
 - **A core in Rust**, memory safe, with a C interface as the stable boundary underneath every
   language. No panic and no exception crosses it; every argument is checked.
+- **Unsafe code kept small, in known places, and only going down.** The main crate forbids
+  it. The shared-memory store keeps it in three modules: the system calls, the mapped memory
+  (seen only through checked accessors) and its layout. The C interface converts every
+  pointer it receives once, at its entry, into safe types. Every crate has a budget of
+  ``unsafe`` that CI enforces and that can only go down. What runs without the operating
+  system is checked with Miri, and the rest runs under AddressSanitizer.
 - **Few dependencies.** The core uses one third-party crate, vendored. The shared-memory store
   is model checked with ``loom``, the code of every language is tested against hundreds of
   messages serialised by ROS 2 and against corrupted ones, and the C++ tests run under

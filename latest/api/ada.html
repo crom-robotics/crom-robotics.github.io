@@ -73,17 +73,18 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -120,8 +121,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
 <li><a class="reference internal" href="#outputs">Outputs</a></li>
 <li><a class="reference internal" href="#a-cycle-crom-run">A cycle: <code class="docutils literal notranslate"><span class="pre">Crom.Run</span></code></a></li>
+<li><a class="reference internal" href="#activities-and-sequences-tasks-crom-makes">Activities and sequences: tasks CROM makes</a></li>
 <li><a class="reference internal" href="#messages-for-people-and-events">Messages for people, and events</a></li>
 <li><a class="reference internal" href="#life-cycle-and-groups">Life cycle and groups</a></li>
+<li><a class="reference internal" href="#rewiring-from-outside-crom-remote">Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Remote</span></code></a></li>
 <li><a class="reference internal" href="#exceptions">Exceptions</a></li>
 <li><a class="reference internal" href="#tasks-and-lifetime">Tasks and lifetime</a></li>
 <li><a class="reference internal" href="#crom-rate"><code class="docutils literal notranslate"><span class="pre">Crom.Rate</span></code></a></li>
@@ -387,8 +390,10 @@ both are connected through a component:</p>
 </span><span data-line="2"><span class="n">Scans</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Laser</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/scan"</span><span class="p">,</span> <span class="p">(</span><span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;));</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Crom.Options</span></code>: <code class="docutils literal notranslate"><span class="pre">Capacity</span></code> (largest message, 64 KiB by default), <code class="docutils literal notranslate"><span class="pre">Max_Readers</span></code> (8), and the
-QoS announced to ROS 2.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Options</span></code>: <code class="docutils literal notranslate"><span class="pre">Capacity</span></code> (largest message: by default what its type allows, or a small
+start that grows), <code class="docutils literal notranslate"><span class="pre">Max_Readers</span></code> (64), <code class="docutils literal notranslate"><span class="pre">Fixed</span></code> (memory reserved whole and never grown, for
+real time), <code class="docutils literal notranslate"><span class="pre">Wait_Free_Readers</span></code>, and the QoS announced to ROS 2. With <code class="docutils literal notranslate"><span class="pre">Local</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> the topic stays on this machine: an output is
+not sent outside, an input is not fed from outside, even when a ROS 2 node publishes it.</p>
 </section>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
@@ -412,16 +417,19 @@ QoS announced to ROS 2.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Get_Fresh</span> <span class="pre">(I,</span> <span class="pre">Max_Age,</span> <span class="pre">M,</span> <span class="pre">Available)</span></code></p></td>
 <td><p>the value only if it is at most that old</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Drain</span></code> (generic)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Age</span> <span class="pre">(I,</span> <span class="pre">Value,</span> <span class="pre">Available)</span></code></p></td>
+<td><p>how old the last value is, by the clock of the domain</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Drain</span></code> (generic)</p></td>
 <td><p>calls <code class="docutils literal notranslate"><span class="pre">Receive</span> <span class="pre">(M,</span> <span class="pre">Info)</span></code> with the new value of every writer, oldest first</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Info</span> <span class="pre">(I)</span></code>, <code class="docutils literal notranslate"><span class="pre">Has_Value</span> <span class="pre">(I)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Info</span> <span class="pre">(I)</span></code>, <code class="docutils literal notranslate"><span class="pre">Has_Value</span> <span class="pre">(I)</span></code></p></td>
 <td><p>sequence number, source timestamp and writer of the value last read</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Has_Writer</span> <span class="pre">(I)</span></code>, <code class="docutils literal notranslate"><span class="pre">Writers</span> <span class="pre">(I)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Has_Writer</span> <span class="pre">(I)</span></code>, <code class="docutils literal notranslate"><span class="pre">Writers</span> <span class="pre">(I)</span></code></p></td>
 <td><p>whether the topic has live writers, and how many</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Remap</span> <span class="pre">(I,</span> <span class="pre">Topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">Remap_When_Ready</span> <span class="pre">(I,</span> <span class="pre">Topic,</span> <span class="pre">Timeout)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Remap</span> <span class="pre">(I,</span> <span class="pre">Topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">Remap_When_Ready</span> <span class="pre">(I,</span> <span class="pre">Topic,</span> <span class="pre">Timeout)</span></code></p></td>
 <td><p>point the input at another topic</p></td>
 </tr>
 </tbody>
@@ -467,7 +475,7 @@ loop. It is a generic procedure, instantiated with the step:</p>
 </span><span data-line="2">   <span class="n">Fresh</span> <span class="p">:</span> <span class="kt">Boolean</span><span class="p">;</span>
 </span><span data-line="3"><span class="kr">begin</span>
 </span><span data-line="4">   <span class="n">Scans</span><span class="p">.</span><span class="n">Get</span> <span class="p">(</span><span class="n">Laser</span><span class="p">,</span> <span class="n">Scan</span><span class="p">,</span> <span class="n">Fresh</span><span class="p">);</span>       <span class="c1">--  always there: the contract says so</span>
-</span><span data-line="5">   <span class="n">Twists</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Command</span><span class="p">,</span> <span class="n">Compute</span> <span class="p">(</span><span class="n">Scan</span><span class="p">,</span> <span class="n">Cycle</span><span class="p">.</span><span class="n">Now_Ns</span><span class="p">));</span>
+</span><span data-line="5">   <span class="n">Twists</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Command</span><span class="p">,</span> <span class="n">Compute</span> <span class="p">(</span><span class="n">Scan</span><span class="p">,</span> <span class="n">Cycle</span><span class="p">.</span><span class="n">Now</span><span class="p">));</span>
 </span><span data-line="6"><span class="kr">end</span> <span class="nf">Step</span><span class="p">;</span>
 </span><span data-line="7">
 </span><span data-line="8"><span class="kd">procedure</span> <span class="nf">Run</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Run</span> <span class="p">(</span><span class="n">Step</span><span class="p">);</span>
@@ -492,6 +500,12 @@ next ones at fixed instants, without drift. Cycles that a long step ran over are
 skipped, not replayed.</p></li>
 <li><p><strong>Monitors.</strong> The <code class="docutils literal notranslate"><span class="pre">Run_Report</span></code> has <code class="docutils literal notranslate"><span class="pre">Reason</span></code>, <code class="docutils literal notranslate"><span class="pre">Steps</span></code>, <code class="docutils literal notranslate"><span class="pre">Held</span></code>, <code class="docutils literal notranslate"><span class="pre">Deadline_Misses</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Skipped</span></code>, <code class="docutils literal notranslate"><span class="pre">Max_Step</span></code> and <code class="docutils literal notranslate"><span class="pre">Max_Late</span></code>.</p></li>
+<li><p><strong>Reactions.</strong> A missed deadline is said, at most every ten seconds. With
+<code class="docutils literal notranslate"><span class="pre">On_Miss</span> <span class="pre">=&gt;</span> <span class="pre">Crom.Stop,</span> <span class="pre">Miss_After</span> <span class="pre">=&gt;</span> <span class="pre">3,</span> <span class="pre">Miss_Within</span> <span class="pre">=&gt;</span> <span class="pre">5</span></code> the run stops after 3 misses
+in the last 5 cycles (at most 64); <code class="docutils literal notranslate"><span class="pre">Crom.Deactivate</span></code> takes the component to inactive,
+and <code class="docutils literal notranslate"><span class="pre">Crom.Fault</span></code> runs the error processing of ROS 2 (the transition <code class="docutils literal notranslate"><span class="pre">Error</span></code>).
+<code class="docutils literal notranslate"><span class="pre">On_Stale</span></code> and <code class="docutils literal notranslate"><span class="pre">Stale_After</span></code> do the same after that many cycles in a row held by a stale
+input. A run stopped this way ends with <code class="docutils literal notranslate"><span class="pre">By_Deadline_Missed</span></code> or <code class="docutils literal notranslate"><span class="pre">By_Stale</span></code>.</p></li>
 <li><p><strong>An orderly end.</strong> The run ends when the step calls <code class="docutils literal notranslate"><span class="pre">Cycle.Stop</span></code>, after <code class="docutils literal notranslate"><span class="pre">Max_Cycles</span></code>,
 on SIGINT or SIGTERM (the cycle in progress finishes first), or when the step raises:
 the exception leaves <code class="docutils literal notranslate"><span class="pre">Run</span></code>.</p></li>
@@ -507,11 +521,51 @@ the step, from <code class="docutils literal notranslate"><span class="pre">Crom
 the end of the scope where it is declared. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> shows both.</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Run_Alone</span></code> is the same for a step that reads no inputs. <code class="docutils literal notranslate"><span class="pre">Cycle.Number</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Cycle.Now_Ns</span></code> and <code class="docutils literal notranslate"><span class="pre">Cycle.Late</span></code> tell the step about its cycle. <code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span></code>
+<code class="docutils literal notranslate"><span class="pre">Cycle.Now</span></code> (a <code class="docutils literal notranslate"><span class="pre">Crom.Time</span></code>) and <code class="docutils literal notranslate"><span class="pre">Cycle.Late</span></code> tell the step about its cycle. As in
+<code class="docutils literal notranslate"><span class="pre">Ada.Real_Time</span></code>, a span between two instants is a <code class="docutils literal notranslate"><span class="pre">Crom.Time_Span</span></code>, with a sign; their arithmetic
+saturates, and <code class="docutils literal notranslate"><span class="pre">Split</span></code> / <code class="docutils literal notranslate"><span class="pre">To_Time</span></code> convert to and from <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code>. <code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span></code>
 ends every run of the program.</p>
 <p>An Ada component has the same life cycle as the others, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> drives it from
 outside; code of its own for the transitions, and sequences of several components in one
 process (<code class="docutils literal notranslate"><span class="pre">Sequence</span></code> in the other languages), are not offered in Ada yet.</p>
+</section>
+<section id="activities-and-sequences-tasks-crom-makes">
+<h2>Activities and sequences: tasks CROM makes<a class="headerlink" href="#activities-and-sequences-tasks-crom-makes" title="Link to this heading">#</a></h2>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Crom.Activities</span><span class="p">;</span>
+</span><span data-line="2"><span class="p">...</span>
+</span><span data-line="3"><span class="kd">type</span> <span class="kt">Follow</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Step_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
+</span><span data-line="4"><span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Follow</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">);</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">Follower</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Follow</span><span class="p">;</span>
+</span><span data-line="7"><span class="n">Control</span>  <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
+</span><span data-line="8"><span class="n">Fast</span>     <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Sequence</span><span class="p">;</span>
+</span><span data-line="9"><span class="n">Ports</span>    <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
+</span><span data-line="10"><span class="n">Reports</span>  <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Report_List</span> <span class="p">(</span><span class="mi">1</span> <span class="p">..</span> <span class="mi">3</span><span class="p">);</span>
+</span><span data-line="11"><span class="p">...</span>
+</span><span data-line="12"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Pose</span><span class="p">);</span>       <span class="c1">--  inputs, outputs, ends of shared values and mailboxes</span>
+</span><span data-line="13"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Motors</span><span class="p">);</span>
+</span><span data-line="14"><span class="n">Control</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"control"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">500.0</span><span class="p">),</span> <span class="n">Ports</span><span class="p">,</span> <span class="n">Follower</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="15"><span class="n">Fast</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"fast"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">200.0</span><span class="p">));</span>   <span class="c1">--  a sequence (a loop: `loop` is a word of Ada)</span>
+</span><span data-line="16"><span class="n">Fast</span><span class="p">.</span><span class="n">Add</span> <span class="p">(</span><span class="n">Localizer</span><span class="p">,</span> <span class="n">Odom_Ports</span><span class="p">,</span> <span class="n">Predictor</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.01</span><span class="p">);</span>
+</span><span data-line="17"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Fast</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Reports</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>An activity is one way a component runs: its schedule, its ports and its step (a
+<code class="docutils literal notranslate"><span class="pre">Step_Handler</span></code>), in a task CROM makes; a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> runs several components one after the
+other in every cycle, the same way. The ports given become its own: while it runs, its
+outputs are written from its steps only (<code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> otherwise). <code class="docutils literal notranslate"><span class="pre">Run</span></code> runs them
+until one ends (the others with <code class="docutils literal notranslate"><span class="pre">By_Together</span></code>), while the calling task drives the life cycle
+(<code class="docutils literal notranslate"><span class="pre">On_Transition</span></code>, if given) with no step in progress. An exception of a step ends the run and
+is raised by <code class="docutils literal notranslate"><span class="pre">Run</span></code> once everything stopped. <code class="docutils literal notranslate"><span class="pre">Report_Count</span></code> says how many reports a run gives:
+one per activity, then for each sequence its whole and one per component. The handlers, the
+ports and the activities and sequences must outlive the run. <code class="docutils literal notranslate"><span class="pre">Sequence.Run</span></code> runs one alone,
+in the calling task. <code class="docutils literal notranslate"><span class="pre">activities.adb</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p>Between activities, without locks, in every instance of <code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code>: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code>
+with a capacity in bytes; one <code class="docutils literal notranslate"><span class="pre">Shared_Writer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Publish</span></code> never waits; up to 16
+<code class="docutils literal notranslate"><span class="pre">Shared_Reader</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Get</span></code> gives one value for the whole step) and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code> with
+how many messages of how many bytes; any <code class="docutils literal notranslate"><span class="pre">Mailbox_Sender</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Send</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code> when it is
+full; one <code class="docutils literal notranslate"><span class="pre">Mailbox_Receiver</span></code>, drained with <code class="docutils literal notranslate"><span class="pre">Drain_Mailbox</span></code>). A message that does not fit is
+<code class="docutils literal notranslate"><span class="pre">Crom.Too_Large_Error</span></code>.</p>
 </section>
 <section id="messages-for-people-and-events">
 <h2>Messages for people, and events<a class="headerlink" href="#messages-for-people-and-events" title="Link to this heading">#</a></h2>
@@ -534,13 +588,21 @@ a run ended by a shutdown says <code class="docutils literal notranslate"><span 
 <p>Several components of one process can have one life cycle: <code class="docutils literal notranslate"><span class="pre">Crom.Follow</span> <span class="pre">(Sensors,</span> <span class="pre">System)</span></code>,
 before <code class="docutils literal notranslate"><span class="pre">Sensors</span></code> has any cycle. With <code class="docutils literal notranslate"><span class="pre">Crom.Follow_With</span> <span class="pre">(Arm,</span> <span class="pre">Robot,</span> <span class="pre">Arm_Code'Access)</span></code> the
 follower brings its own code: a type derived from <code class="docutils literal notranslate"><span class="pre">Crom.Transition_Handler</span></code> whose
-<code class="docutils literal notranslate"><span class="pre">On_Transition</span> <span class="pre">(H,</span> <span class="pre">T)</span></code> says whether it accepts <code class="docutils literal notranslate"><span class="pre">T</span></code> (an exception refuses, and is said). The
+<code class="docutils literal notranslate"><span class="pre">On_Transition</span> <span class="pre">(H,</span> <span class="pre">T)</span></code> says whether it accepts <code class="docutils literal notranslate"><span class="pre">T</span></code> (an exception fails: refused, and the run
+that drives it ends with that error; <code class="docutils literal notranslate"><span class="pre">Make_Transition</span></code> raises it). The
 handler must live as long as the component. Going up (configure, activate) the leader makes
 it first and then its followers, in their order; if one refuses, those that made it are taken
 back in reverse order and nobody changes state. Going down (deactivate, cleanup, shutdown) no
 step of the group is in progress, in any task, and the followers make it in reverse order,
 the leader last; the group goes down whoever refuses. <code class="docutils literal notranslate"><span class="pre">Crom.Make_Transition</span> <span class="pre">(Robot,</span> <span class="pre">Crom.Configure,</span> <span class="pre">Robot_Code'Access)</span></code> makes a transition by hand, with no cycle of the group
 running. <code class="docutils literal notranslate"><span class="pre">group_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+</section>
+<section id="rewiring-from-outside-crom-remote">
+<span id="rewiring-from-outside-cromremote"></span><h2>Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Remote</span></code><a class="headerlink" href="#rewiring-from-outside-crom-remote" title="Link to this heading">#</a></h2>
+<p>For a program that rewires others while they run (a GUI, a supervisor), what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>
+does: <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Ports</span></code> (each component and its ports, with their <code class="docutils literal notranslate"><span class="pre">Kind</span></code>: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>,
+<code class="docutils literal notranslate"><span class="pre">server</span></code>, <code class="docutils literal notranslate"><span class="pre">client</span></code>, <code class="docutils literal notranslate"><span class="pre">action_server</span></code> or <code class="docutils literal notranslate"><span class="pre">action_client</span></code>; a service or an action moves as one), <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Remap</span> <span class="pre">(Node,</span> <span class="pre">Port,</span> <span class="pre">Topic,</span> <span class="pre">When_Ready,</span> <span class="pre">Timeout)</span></code> (or several rules: <code class="docutils literal notranslate"><span class="pre">(To_Rule</span> <span class="pre">(Port,</span> <span class="pre">Topic),</span> <span class="pre">...)</span></code>) and <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Reset</span> <span class="pre">(Node)</span></code>. A component of another machine is reached through the daemons, named <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code> if it is not on this one only. All or nothing; a
+failure raises <code class="docutils literal notranslate"><span class="pre">Name_Error</span></code> or <code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code> with the reason. Example: <code class="docutils literal notranslate"><span class="pre">switchboard_ada</span></code>.</p>
 </section>
 <section id="exceptions">
 <h2>Exceptions<a class="headerlink" href="#exceptions" title="Link to this heading">#</a></h2>

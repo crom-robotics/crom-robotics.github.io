@@ -73,17 +73,18 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
@@ -118,6 +119,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#determinism">Determinism</a></li>
 <li><a class="reference internal" href="#isolation-and-failures">Isolation and failures</a></li>
 <li><a class="reference internal" href="#systems-that-start-and-stop-as-one">Systems that start and stop as one</a></li>
+<li><a class="reference internal" href="#threads-you-do-not-write">Threads you do not write</a></li>
 <li><a class="reference internal" href="#you-can-see-what-happens">You can see what happens</a></li>
 <li><a class="reference internal" href="#how-crom-itself-is-built">How CROM itself is built</a></li>
 <li><a class="reference internal" href="#what-is-not-there-yet">What is not there yet</a></li>
@@ -221,9 +223,10 @@ by the middleware and checked by it, not left to the discipline of each programm
 <li><p><a class="reference internal" href="#determinism" id="id3">Determinism</a></p></li>
 <li><p><a class="reference internal" href="#isolation-and-failures" id="id4">Isolation and failures</a></p></li>
 <li><p><a class="reference internal" href="#systems-that-start-and-stop-as-one" id="id5">Systems that start and stop as one</a></p></li>
-<li><p><a class="reference internal" href="#you-can-see-what-happens" id="id6">You can see what happens</a></p></li>
-<li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id7">How CROM itself is built</a></p></li>
-<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id8">What is not there yet</a></p></li>
+<li><p><a class="reference internal" href="#threads-you-do-not-write" id="id6">Threads you do not write</a></p></li>
+<li><p><a class="reference internal" href="#you-can-see-what-happens" id="id7">You can see what happens</a></p></li>
+<li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id8">How CROM itself is built</a></p></li>
+<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id9">What is not there yet</a></p></li>
 </ul>
 </nav>
 <section id="time-is-explicit-and-it-is-checked">
@@ -318,9 +321,24 @@ stopping a robot cannot depend on one component agreeing.</p></li>
 </ul>
 <p>In EasyNav on CROM, the controller is the last to go up and the first to go down: the
 robot is braked before anything else is touched.</p>
+<ul class="simple">
+<li><p><strong>A fault is not a refusal.</strong> Code for a transition that throws (or panics) does not just
+refuse it: the transition is undone and the run ends with that error, instead of waiting
+for ever in a state nobody can leave.</p></li>
+</ul>
+</section>
+<section id="threads-you-do-not-write">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Threads you do not write</a><a class="headerlink" href="#threads-you-do-not-write" title="Link to this heading">#</a></h2>
+<p>A component that does several things at several paces declares <strong>activities</strong> and
+<strong>loops</strong>, and CROM makes the threads, prioritizes them and stops them together. The ports
+given to an activity are <strong>its own</strong>: its outputs are written from its step only — from
+anywhere else it is an error, not a race. Activities cooperate through a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> value
+(the latest state, one writer, nobody waits) or a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (notices, in order, each once,
+sending never waits): no locks in the application, no priority inversion. And no step of any
+of them runs while a transition is made.</p>
 </section>
 <section id="you-can-see-what-happens">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">You can see what happens</a><a class="headerlink" href="#you-can-see-what-happens" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">You can see what happens</a><a class="headerlink" href="#you-can-see-what-happens" title="Link to this heading">#</a></h2>
 <p>A system that cannot be observed cannot be trusted. In CROM:</p>
 <ul class="simple">
 <li><p><strong>Every step is traced</strong>, always, in a ring of shared memory that costs the component a
@@ -333,10 +351,16 @@ late and skipped cycles, step times, or a step that does not return.</p></li>
 </ul>
 </section>
 <section id="how-crom-itself-is-built">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">How CROM itself is built</a><a class="headerlink" href="#how-crom-itself-is-built" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">How CROM itself is built</a><a class="headerlink" href="#how-crom-itself-is-built" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>A core in Rust</strong>, memory safe, with a C interface as the stable boundary underneath every
 language. No panic and no exception crosses it; every argument is checked.</p></li>
+<li><p><strong>Unsafe code kept small, in known places, and only going down.</strong> The main crate forbids
+it. The shared-memory store keeps it in three modules: the system calls, the mapped memory
+(seen only through checked accessors) and its layout. The C interface converts every
+pointer it receives once, at its entry, into safe types. Every crate has a budget of
+<code class="docutils literal notranslate"><span class="pre">unsafe</span></code> that CI enforces and that can only go down. What runs without the operating
+system is checked with Miri, and the rest runs under AddressSanitizer.</p></li>
 <li><p><strong>Few dependencies.</strong> The core uses one third-party crate, vendored. The shared-memory store
 is model checked with <code class="docutils literal notranslate"><span class="pre">loom</span></code>, the code of every language is tested against hundreds of
 messages serialised by ROS 2 and against corrupted ones, and the C++ tests run under
@@ -346,7 +370,7 @@ next to Rust, C++ and Python.</p></li>
 </ul>
 </section>
 <section id="what-is-not-there-yet">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
 <p>CROM is young, and honest about it. It is not certified, and it does not claim to be
 certifiable today. On the way to critical deployments:</p>
 <ul class="simple">

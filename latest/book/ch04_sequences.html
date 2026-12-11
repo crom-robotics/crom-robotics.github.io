@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>4. Sequences: components in a fixed order - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="5. Life cycles: start, stop, and stop together" href="ch05_life_cycle.html" /><link rel="prev" title="3. Cycles: hand your loop to CROM" href="ch03_cycles.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>4. Sequences: components in a fixed order - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="5. Activities: threads CROM makes" href="ch05_activities.html" /><link rel="prev" title="3. Cycles: hand your loop to CROM" href="ch03_cycles.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/book/ch04_sequences.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -73,17 +73,18 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="ch02_topics.html">2. Topics: a value you set and get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch06_parameters.html">6. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch07_services.html">7. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch08_actions.html">8. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch09_transforms.html">9. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch11_watching.html">11. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch12_real_time.html">12. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch13_ros2.html">13. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ch15_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_activities.html">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
@@ -676,7 +677,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 controller’s <code class="docutils literal notranslate"><span class="pre">fast</span></code> cycles at 50 Hz, and a slow one at 5 Hz with the controller’s main
 cycles. The rates are kept without drift, each cycle of a slower stage running in the
 first cycle of its sequence at or after its instant. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows <code class="docutils literal notranslate"><span class="pre">/sensor</span></code>,
-<code class="docutils literal notranslate"><span class="pre">/controller</span></code> and <code class="docutils literal notranslate"><span class="pre">/controller:fast</span></code>, each with its rate.</p>
+<code class="docutils literal notranslate"><span class="pre">/controller</span></code> and <code class="docutils literal notranslate"><span class="pre">/controller:fast</span></code>, each with its rate. Here the program starts the
+second thread itself; the next chapter lets CROM make it — and the threads of every loop and
+activity of a component — with one life and one end for all of them.</p>
 </section>
 <section id="one-component-one-life">
 <h2>One component, one life<a class="headerlink" href="#one-component-one-life" title="Link to this heading">#</a></h2>
@@ -700,10 +703,10 @@ with a rate of their own; cycles with a name.</p>
         <span>Previous</span><div class="title">3. Cycles: hand your loop to CROM</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="ch05_life_cycle.html">
+    <a href="ch05_activities.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">5. Life cycles: start, stop, and stop together</div>
+        <div class="title">5. Activities: threads CROM makes</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

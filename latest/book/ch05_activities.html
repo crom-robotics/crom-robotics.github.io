@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>5. Activities: threads CROM makes - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="6. Life cycles: start, stop, and stop together" href="ch06_life_cycle.html" /><link rel="prev" title="4. Sequences: components in a fixed order" href="ch04_sequences.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch05_activities.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=589588bb" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch05_activities.html"/>
+  <meta property="og:title" content="5. Activities: threads CROM makes"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_getting_ready.html">1. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_topics.html">2. Topics: a value you set and get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#activities">Activities</a></li>
+<li><a class="reference internal" href="#what-is-given-to-an-activity-is-its-own">What is given to an activity is its own</a></li>
+<li><a class="reference internal" href="#cooperation-without-locks-shared-and-mailbox">Cooperation without locks: Shared and Mailbox</a></li>
+<li><a class="reference internal" href="#loops-sequences-in-threads-crom-makes">Loops: sequences in threads CROM makes</a></li>
+<li><a class="reference internal" href="#one-life-no-step-during-a-transition">One life, no step during a transition</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch05_activities.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">5. Activities: threads CROM makes</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="activities-threads-crom-makes">
+<h1>5. Activities: threads CROM makes<a class="headerlink" href="#activities-threads-crom-makes" title="Link to this heading">#</a></h1>
+<p>A robot does several things at several paces: it commands its motors every couple of
+milliseconds and plans every hundred. In most middlewares that means writing threads, and
+then the locks and barriers that keep them from stepping on each other — the part of a
+robot program where the worst bugs live. In CROM you <strong>declare</strong> how a component runs and
+CROM makes the threads, gives them their priority and stops them in order. Nobody writes a
+thread, a lock or a barrier.</p>
+<section id="activities">
+<h2>Activities<a class="headerlink" href="#activities" title="Link to this heading">#</a></h2>
+<p>An <strong>activity</strong> is one way a component runs: its schedule (rate, deadline, real time), the
+ports it works with, and its step. A wheel base that commands its motors at 500 Hz and plans
+at 10 Hz is one component with two activities.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-0">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/activities.rs">src/bin/activities.rs</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">msg</span><span class="p">::</span><span class="n">ExampleString</span><span class="p">;</span>
+</span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Mailbox</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">,</span><span class="w"> </span><span class="n">Shared</span><span class="p">};</span>
+</span><span data-line="3"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">atomic</span><span class="p">::{</span><span class="n">AtomicU64</span><span class="p">,</span><span class="w"> </span><span class="n">Ordering</span><span class="p">};</span>
+</span><span data-line="4"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">Arc</span><span class="p">;</span>
+</span><span data-line="5"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Duration</span><span class="p">;</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">plans</span><span class="p">:</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;</span><span class="kt">u64</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">env</span><span class="p">::</span><span class="n">args</span><span class="p">().</span><span class="n">skip</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">find_map</span><span class="p">(</span><span class="o">|</span><span class="n">a</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">parse</span><span class="p">().</span><span class="n">ok</span><span class="p">()).</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="n">n</span><span class="o">|</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="9"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Component</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"base"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">motors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">connect_out</span><span class="p">::</span><span class="o">&lt;</span><span class="n">ExampleString</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/wheels/command"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="c1">// What plan decides and control applies: the latest wins, nobody waits. Its memory is</span>
+</span><span data-line="12"><span class="w">    </span><span class="c1">// taken now: room for a text of up to 64 bytes.</span>
+</span><span data-line="13"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Shared</span><span class="p">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="s">"speed"</span><span class="p">,</span><span class="w"> </span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"0.0"</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">    </span><span class="c1">// What plan tells control once: each notice arrives once, in order.</span>
+</span><span data-line="15"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">notices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Mailbox</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"notices"</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"brake"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">AtomicU64</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">every</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">2</span><span class="p">)).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid period"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="19"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">counted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commands</span><span class="p">.</span><span class="n">clone</span><span class="p">();</span>
+</span><span data-line="20"><span class="w">    </span><span class="c1">// What goes with the step is this activity's from now on.</span>
+</span><span data-line="21"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">((</span><span class="n">motors</span><span class="p">,</span><span class="w"> </span><span class="n">speed</span><span class="p">.</span><span class="n">reader</span><span class="p">()</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">receiver</span><span class="p">()</span><span class="o">?</span><span class="p">),</span><span class="w"> </span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">motors</span><span class="p">,</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="n">notices</span><span class="p">)</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="22"><span class="w">        </span><span class="n">notices</span><span class="p">.</span><span class="n">drain</span><span class="p">(</span><span class="o">|</span><span class="n">notice</span><span class="o">|</span><span class="w"> </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Control: {} at command {}"</span><span class="p">,</span><span class="w"> </span><span class="n">notice</span><span class="p">.</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">()))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="23"><span class="w">        </span><span class="c1">// The same speed for the whole step, whatever plan decides meanwhile.</span>
+</span><span data-line="24"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">.</span><span class="n">get</span><span class="p">()</span><span class="o">?</span><span class="p">.</span><span class="n">map_or</span><span class="p">(</span><span class="s">"0.0"</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">s</span><span class="o">|</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">as_str</span><span class="p">());</span>
+</span><span data-line="25"><span class="w">        </span><span class="n">motors</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">"command {} at speed {at}"</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">())))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="26"><span class="w">        </span><span class="n">counted</span><span class="p">.</span><span class="n">fetch_add</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">);</span>
+</span><span data-line="27"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="28"><span class="w">    </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="29">
+</span><span data-line="30"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span><span class="s">"plan"</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid rate"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="31"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commands</span><span class="p">.</span><span class="n">clone</span><span class="p">();</span>
+</span><span data-line="32"><span class="w">    </span><span class="n">plan</span><span class="p">.</span><span class="n">step</span><span class="p">((</span><span class="n">speed</span><span class="p">.</span><span class="n">writer</span><span class="p">()</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">sender</span><span class="p">()),</span><span class="w"> </span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="n">notices</span><span class="p">)</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="33"><span class="w">        </span><span class="n">speed</span><span class="p">.</span><span class="n">write</span><span class="p">().</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">format!</span><span class="p">(</span><span class="s">"{:.1}"</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">()</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">10.0</span><span class="p">);</span>
+</span><span data-line="34"><span class="w">        </span><span class="n">speed</span><span class="p">.</span><span class="n">publish</span><span class="p">()</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="35"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">notices</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"brake"</span><span class="p">))</span><span class="o">?</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="36"><span class="w">            </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Plan: no room for the notice"</span><span class="p">);</span>
+</span><span data-line="37"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="38"><span class="w">        </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Plan {}: {} commands so far"</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">(),</span><span class="w"> </span><span class="n">seen</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">));</span>
+</span><span data-line="39"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">plans</span><span class="p">.</span><span class="n">is_some_and</span><span class="p">(</span><span class="o">|</span><span class="n">plans</span><span class="o">|</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">cycle</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">plans</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="40"><span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span>
+</span><span data-line="41"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="42"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="43"><span class="w">    </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="44">
+</span><span data-line="45"><span class="w">    </span><span class="c1">// Both run until one ends (here, plan): the other ends with it.</span>
+</span><span data-line="46"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">plan</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="47"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Stopped: {} plans, {} commands"</span><span class="p">,</span><span class="w"> </span><span class="n">reports</span><span class="p">[</span><span class="mi">1</span><span class="p">].</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="n">reports</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">steps</span><span class="p">);</span>
+</span><span data-line="48"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="49"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-1">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/activities.cpp">cpp/activities.cpp</a></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;atomic&gt;</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span data-line="6"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string&gt;</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="9"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"example_interfaces/msg/string.hpp"</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="k">using</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="p">;</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="c1">// One write per line: the two activities print from their own threads.</span>
+</span><span data-line="14"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">say</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">line</span><span class="p">)</span>
+</span><span data-line="15"><span class="p">{</span>
+</span><span data-line="16"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">flush</span><span class="p">;</span>
+</span><span data-line="17"><span class="p">}</span>
+</span><span data-line="18">
+</span><span data-line="19"><span class="k">static</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">text</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="p">)</span>
+</span><span data-line="20"><span class="p">{</span>
+</span><span data-line="21"><span class="w">  </span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+</span><span data-line="22"><span class="w">  </span><span class="n">message</span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">;</span>
+</span><span data-line="23"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+</span><span data-line="24"><span class="p">}</span>
+</span><span data-line="25">
+</span><span data-line="26"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="n">argv</span><span class="p">)</span>
+</span><span data-line="27"><span class="p">{</span>
+</span><span data-line="28"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">plans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="29"><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">argc</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">plans</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="30"><span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="31"><span class="w">      </span><span class="n">plans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">stoull</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span data-line="32"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">exception</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="33"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="34"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="35"><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="36"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">base</span><span class="p">(</span><span class="s">"base"</span><span class="p">);</span>
+</span><span data-line="37"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">motors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/wheels/command"</span><span class="p">);</span>
+</span><span data-line="38"><span class="w">    </span><span class="c1">// What plan decides and control applies: the latest wins, nobody waits. Its memory is</span>
+</span><span data-line="39"><span class="w">    </span><span class="c1">// taken now: room for a text of up to 64 bytes.</span>
+</span><span data-line="40"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Shared</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">speed</span><span class="p">(</span><span class="s">"speed"</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">(</span><span class="s">"0.0"</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span data-line="41"><span class="w">    </span><span class="c1">// What plan tells control once: each notice arrives once, in order.</span>
+</span><span data-line="42"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Mailbox</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">notices</span><span class="p">(</span><span class="s">"notices"</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">(</span><span class="s">"brake"</span><span class="p">));</span>
+</span><span data-line="43"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">speed_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">.</span><span class="n">writer</span><span class="p">();</span>
+</span><span data-line="44"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">speed_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">.</span><span class="n">reader</span><span class="p">();</span>
+</span><span data-line="45"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">sender</span><span class="p">();</span>
+</span><span data-line="46"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">receiver</span><span class="p">();</span>
+</span><span data-line="47"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">commands</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span data-line="48">
+</span><span data-line="49"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">milliseconds</span><span class="p">(</span><span class="mi">2</span><span class="p">)));</span>
+</span><span data-line="50"><span class="w">    </span><span class="c1">// What goes with the step is this activity's from now on.</span>
+</span><span data-line="51"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="52"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">motors</span><span class="p">,</span><span class="w"> </span><span class="n">speed_reader</span><span class="p">,</span><span class="w"> </span><span class="n">receiver</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="53"><span class="w">        </span><span class="n">receiver</span><span class="p">.</span><span class="n">drain</span><span class="p">(</span>
+</span><span data-line="54"><span class="w">          </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">notice</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="55"><span class="w">            </span><span class="n">say</span><span class="p">(</span><span class="s">"Control: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">notice</span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" at command "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">()));</span>
+</span><span data-line="56"><span class="w">          </span><span class="p">});</span>
+</span><span data-line="57"><span class="w">        </span><span class="c1">// The same speed for the whole step, whatever plan decides meanwhile.</span>
+</span><span data-line="58"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span><span data-line="59"><span class="w">        </span><span class="n">motors</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s">"command "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">())</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" at speed "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">at</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">at</span><span class="o">-&gt;</span><span class="n">data</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"0.0"</span><span class="p">)));</span>
+</span><span data-line="60"><span class="w">        </span><span class="o">++</span><span class="n">commands</span><span class="p">;</span>
+</span><span data-line="61"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span><span class="s">"plan"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">));</span>
+</span><span data-line="64"><span class="w">    </span><span class="n">plan</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="65"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">speed_writer</span><span class="p">,</span><span class="w"> </span><span class="n">sender</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="66"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">decided</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span data-line="67"><span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">snprintf</span><span class="p">(</span><span class="n">decided</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">decided</span><span class="p">),</span><span class="w"> </span><span class="s">"%.1f"</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">())</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">10.0</span><span class="p">);</span>
+</span><span data-line="68"><span class="w">        </span><span class="n">speed_writer</span><span class="p">.</span><span class="n">write</span><span class="p">().</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decided</span><span class="p">;</span>
+</span><span data-line="69"><span class="w">        </span><span class="n">speed_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="70"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">sender</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s">"brake"</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="71"><span class="w">          </span><span class="n">say</span><span class="p">(</span><span class="s">"Plan: no room for the notice"</span><span class="p">);</span>
+</span><span data-line="72"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="73"><span class="w">        </span><span class="n">say</span><span class="p">(</span><span class="s">"Plan "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">())</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">commands</span><span class="p">.</span><span class="n">load</span><span class="p">())</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" commands so far"</span><span class="p">);</span>
+</span><span data-line="74"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">plans</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">plans</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="75"><span class="w">          </span><span class="n">cycle</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span>
+</span><span data-line="76"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="77"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="78">
+</span><span data-line="79"><span class="w">    </span><span class="c1">// Both run until one ends (here, plan): the other ends with it.</span>
+</span><span data-line="80"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">plan</span><span class="p">});</span>
+</span><span data-line="81"><span class="w">    </span><span class="n">say</span><span class="p">(</span>
+</span><span data-line="82"><span class="w">      </span><span class="s">"Stopped: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">reports</span><span class="p">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">1</span><span class="p">].</span><span class="n">steps</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" plans, "</span><span class="w"> </span><span class="o">+</span>
+</span><span data-line="83"><span class="w">      </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">reports</span><span class="p">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">steps</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" commands"</span><span class="p">);</span>
+</span><span data-line="84"><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Error</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="85"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"activities: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">what</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="86"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="87"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="88"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/activities.py">py/activities.py</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
+</span><span data-line="4">
+</span><span data-line="5">
+</span><span data-line="6"><span class="k">def</span><span class="w"> </span><span class="nf">say</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="7">    <span class="c1"># One write per line: the two activities print from their own threads.</span>
+</span><span data-line="8">    <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">line</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+</span><span data-line="9">    <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+</span><span data-line="10">
+</span><span data-line="11">
+</span><span data-line="12"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span data-line="13">    <span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+</span><span data-line="14">    <span class="n">plans</span> <span class="o">=</span> <span class="n">numbers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">numbers</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="15">    <span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
+</span><span data-line="16">    <span class="n">base</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'base'</span><span class="p">)</span>
+</span><span data-line="17">    <span class="n">motors</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/wheels/command'</span><span class="p">)</span>
+</span><span data-line="18">    <span class="c1"># What plan decides and control applies: the latest wins, nobody waits. Its memory is</span>
+</span><span data-line="19">    <span class="c1"># taken now: room for a text of up to 64 bytes.</span>
+</span><span data-line="20">    <span class="n">speed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+</span><span data-line="21">    <span class="c1"># What plan tells control once: each notice arrives once, in order.</span>
+</span><span data-line="22">    <span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">prototype</span><span class="o">=</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="s1">'brake'</span><span class="p">))</span>
+</span><span data-line="23">    <span class="n">speed_writer</span><span class="p">,</span> <span class="n">speed_reader</span> <span class="o">=</span> <span class="n">speed</span><span class="o">.</span><span class="n">writer</span><span class="p">(),</span> <span class="n">speed</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>
+</span><span data-line="24">    <span class="n">sender</span><span class="p">,</span> <span class="n">receiver</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">sender</span><span class="p">(),</span> <span class="n">notices</span><span class="o">.</span><span class="n">receiver</span><span class="p">()</span>
+</span><span data-line="25">    <span class="n">commands</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="26">
+</span><span data-line="27">    <span class="k">def</span><span class="w"> </span><span class="nf">control_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="28">        <span class="k">nonlocal</span> <span class="n">commands</span>
+</span><span data-line="29">        <span class="k">for</span> <span class="n">notice</span> <span class="ow">in</span> <span class="n">receiver</span><span class="o">.</span><span class="n">drain</span><span class="p">():</span>
+</span><span data-line="30">            <span class="n">say</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Control: </span><span class="si">{</span><span class="n">notice</span><span class="o">.</span><span class="n">data</span><span class="si">}</span><span class="s1"> at command </span><span class="si">{</span><span class="n">cycle</span><span class="o">.</span><span class="n">number</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</span><span data-line="31">        <span class="c1"># The same speed for the whole step, whatever plan decides meanwhile.</span>
+</span><span data-line="32">        <span class="n">at</span> <span class="o">=</span> <span class="n">speed_reader</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+</span><span data-line="33">        <span class="n">motors</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="sa">f</span><span class="s1">'command </span><span class="si">{</span><span class="n">cycle</span><span class="o">.</span><span class="n">number</span><span class="si">}</span><span class="s1"> at speed </span><span class="si">{</span><span class="n">at</span><span class="o">.</span><span class="n">data</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">"0.0"</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+</span><span data-line="34">        <span class="n">commands</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="35">
+</span><span data-line="36">    <span class="k">def</span><span class="w"> </span><span class="nf">plan_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="37">        <span class="n">speed_writer</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">cycle</span><span class="o">.</span><span class="n">number</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">10.0</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+</span><span data-line="38">        <span class="k">if</span> <span class="n">cycle</span><span class="o">.</span><span class="n">number</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">sender</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="s1">'brake'</span><span class="p">)):</span>
+</span><span data-line="39">            <span class="n">say</span><span class="p">(</span><span class="s1">'Plan: no room for the notice'</span><span class="p">)</span>
+</span><span data-line="40">        <span class="n">say</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Plan </span><span class="si">{</span><span class="n">cycle</span><span class="o">.</span><span class="n">number</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">commands</span><span class="si">}</span><span class="s1"> commands so far'</span><span class="p">)</span>
+</span><span data-line="41">        <span class="k">if</span> <span class="n">plans</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cycle</span><span class="o">.</span><span class="n">number</span> <span class="o">&gt;=</span> <span class="n">plans</span><span class="p">:</span>
+</span><span data-line="42">            <span class="n">cycle</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+</span><span data-line="43">
+</span><span data-line="44">    <span class="c1"># What goes with the step is this activity's from now on.</span>
+</span><span data-line="45">    <span class="n">control</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span>
+</span><span data-line="46">                            <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">motors</span><span class="p">,</span> <span class="n">speed_reader</span><span class="p">,</span> <span class="n">receiver</span><span class="p">])</span>
+</span><span data-line="47">    <span class="n">plan</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'plan'</span><span class="p">,</span> <span class="n">plan_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">speed_writer</span><span class="p">,</span> <span class="n">sender</span><span class="p">])</span>
+</span><span data-line="48">    <span class="c1"># Both run until one ends (here, plan): the other ends with it.</span>
+</span><span data-line="49">    <span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="p">[</span><span class="n">control</span><span class="p">,</span> <span class="n">plan</span><span class="p">])</span>
+</span><span data-line="50">    <span class="n">say</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Stopped: </span><span class="si">{</span><span class="n">reports</span><span class="o">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">steps</span><span class="si">}</span><span class="s1"> plans, </span><span class="si">{</span><span class="n">reports</span><span class="o">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">steps</span><span class="si">}</span><span class="s1"> commands'</span><span class="p">)</span>
+</span><span data-line="51">
+</span><span data-line="52">
+</span><span data-line="53"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+</span><span data-line="54">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="55">        <span class="n">main</span><span class="p">()</span>
+</span><span data-line="56">    <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+</span><span data-line="57">        <span class="k">pass</span>
+</span><span data-line="58">    <span class="k">except</span> <span class="n">crom</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="59">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s1">'activities: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-3">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="literal-block-wrapper docutils container" id="id4">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/activities.adb">ada/activities.adb</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
+</span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
+</span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
+</span><span data-line="4"><span class="kn">with</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
+</span><span data-line="5"><span class="kn">with</span> <span class="n">Ada.Text_IO</span><span class="p">;</span>
+</span><span data-line="6"><span class="kn">with</span> <span class="n">Crom.Activities</span><span class="p">;</span>
+</span><span data-line="7"><span class="kn">with</span> <span class="n">Crom.Topics</span><span class="p">;</span>
+</span><span data-line="8"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg</span><span class="p">;</span>
+</span><span data-line="9"><span class="kn">with</span> <span class="n">Interfaces</span><span class="p">;</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="kd">procedure</span> <span class="nf">Activities</span> <span class="kr">is</span>
+</span><span data-line="12">
+</span><span data-line="13">   <span class="kn">use</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
+</span><span data-line="14">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">;</span>
+</span><span data-line="15">
+</span><span data-line="16">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">is new</span> <span class="nc">Crom.Topics</span>
+</span><span data-line="17">     <span class="p">(</span>Example_Interfaces.String_Msg.Message<span class="p">,</span> Example_Interfaces.String_Msg.Type_Name<span class="p">,</span>
+</span><span data-line="18">      Example_Interfaces.String_Msg.Encode<span class="p">,</span> Example_Interfaces.String_Msg.Decode<span class="p">);</span>
+</span><span data-line="19">
+</span><span data-line="20">   <span class="kd">function</span> <span class="nf">Image</span> <span class="p">(</span><span class="nv">N</span> <span class="p">: </span><span class="nv">Interfaces</span><span class="p">.</span><span class="nv">Unsigned_64</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">String</span> <span class="kr">is</span>
+</span><span data-line="21">     <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Fixed</span><span class="p">.</span><span class="n">Trim</span> <span class="p">(</span><span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">'</span><span class="na">Image</span> <span class="p">(</span><span class="n">N</span><span class="p">),</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Left</span><span class="p">));</span>
+</span><span data-line="22">
+</span><span data-line="23">   <span class="kd">function</span> <span class="nf">Text</span> <span class="p">(</span><span class="nv">S</span> <span class="p">: </span><span class="nv">String</span><span class="p">)</span> <span class="kr">return</span> <span class="n">Example_Interfaces</span><span class="p">.</span><span class="n">String_Msg</span><span class="p">.</span><span class="n">Message</span> <span class="kr">is</span>
+</span><span data-line="24">     <span class="p">(</span><span class="n">data</span> <span class="p">=&gt;</span> <span class="n">To_Unbounded_String</span> <span class="p">(</span><span class="n">S</span><span class="p">));</span>
+</span><span data-line="25">
+</span><span data-line="26">   <span class="n">Plans</span>        <span class="p">:</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span> <span class="p">:=</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="27">   <span class="n">Base</span>         <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
+</span><span data-line="28">   <span class="n">Motors</span>       <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Output</span><span class="p">;</span>
+</span><span data-line="29">   <span class="n">Speed</span>        <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Shared</span><span class="p">;</span>
+</span><span data-line="30">   <span class="n">Notices</span>      <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Mailbox</span><span class="p">;</span>
+</span><span data-line="31">   <span class="n">Speed_Writer</span> <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Shared_Writer</span><span class="p">;</span>
+</span><span data-line="32">   <span class="n">Speed_Reader</span> <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Shared_Reader</span><span class="p">;</span>
+</span><span data-line="33">   <span class="n">Sender</span>       <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Mailbox_Sender</span><span class="p">;</span>
+</span><span data-line="34">   <span class="n">Receiver</span>     <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Mailbox_Receiver</span><span class="p">;</span>
+</span><span data-line="35">   <span class="n">Commands</span>     <span class="p">:</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span> <span class="p">:=</span> <span class="mi">0</span> <span class="kn">with</span> <span class="n">Atomic</span><span class="p">;</span>
+</span><span data-line="36">   <span class="n">Number</span>       <span class="p">:</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span> <span class="p">:=</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="37">
+</span><span data-line="38">   <span class="c1">--  One line at a time: the two activities print from their own tasks.</span>
+</span><span data-line="39">   <span class="kd">protected</span> <span class="n">Console</span> <span class="kr">is</span>
+</span><span data-line="40">      <span class="kd">procedure</span> <span class="nf">Say</span> <span class="p">(</span><span class="nv">Line</span> <span class="p">: </span><span class="nv">String</span><span class="p">);</span>
+</span><span data-line="41">   <span class="kr">end</span> <span class="nf">Console</span><span class="p">;</span>
+</span><span data-line="42">
+</span><span data-line="43">   <span class="kd">protected</span> <span class="kr">body</span> <span class="n">Console</span> <span class="kr">is</span>
+</span><span data-line="44">      <span class="kd">procedure</span> <span class="nf">Say</span> <span class="p">(</span><span class="nv">Line</span> <span class="p">: </span><span class="nv">String</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="45">      <span class="kr">begin</span>
+</span><span data-line="46">         <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="n">Line</span><span class="p">);</span>
+</span><span data-line="47">         <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Flush</span><span class="p">;</span>
+</span><span data-line="48">      <span class="kr">end</span> <span class="nf">Say</span><span class="p">;</span>
+</span><span data-line="49">   <span class="kr">end</span> <span class="nf">Console</span><span class="p">;</span>
+</span><span data-line="50">
+</span><span data-line="51">   <span class="kd">procedure</span> <span class="nf">Say</span> <span class="p">(</span><span class="nv">Notice</span> <span class="p">: </span><span class="nv">Example_Interfaces</span><span class="p">.</span><span class="nv">String_Msg</span><span class="p">.</span><span class="nv">Message</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="52">   <span class="kr">begin</span>
+</span><span data-line="53">      <span class="n">Console</span><span class="p">.</span><span class="n">Say</span> <span class="p">(</span><span class="s">"Control: "</span> <span class="o">&amp;</span> <span class="n">To_String</span> <span class="p">(</span><span class="n">Notice</span><span class="p">.</span><span class="n">data</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">" at command "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Number</span><span class="p">));</span>
+</span><span data-line="54">   <span class="kr">end</span> <span class="nf">Say</span><span class="p">;</span>
+</span><span data-line="55">
+</span><span data-line="56">   <span class="kd">procedure</span> <span class="nf">Take_Notices</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Drain_Mailbox</span> <span class="p">(</span><span class="n">Say</span><span class="p">);</span>
+</span><span data-line="57">
+</span><span data-line="58">   <span class="kd">type</span> <span class="kt">Control_Step</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Step_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
+</span><span data-line="59">   <span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Control_Step</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">);</span>
+</span><span data-line="60">   <span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Control_Step</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="61">      <span class="kr">pragma</span> <span class="cp">Unreferenced</span> <span class="p">(</span><span class="n">H</span><span class="p">);</span>
+</span><span data-line="62">      <span class="n">At_Speed</span> <span class="p">:</span> <span class="n">Example_Interfaces</span><span class="p">.</span><span class="n">String_Msg</span><span class="p">.</span><span class="n">Message</span> <span class="p">:=</span> <span class="n">Text</span> <span class="p">(</span><span class="s">"0.0"</span><span class="p">);</span>
+</span><span data-line="63">      <span class="n">Known</span>    <span class="p">:</span> <span class="kt">Boolean</span><span class="p">;</span>
+</span><span data-line="64">      <span class="kt">Count</span>    <span class="p">:</span> <span class="kt">Natural</span><span class="p">;</span>
+</span><span data-line="65">   <span class="kr">begin</span>
+</span><span data-line="66">      <span class="n">Number</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Number</span> <span class="p">(</span><span class="n">C</span><span class="p">);</span>
+</span><span data-line="67">      <span class="n">Take_Notices</span> <span class="p">(</span><span class="n">Receiver</span><span class="p">,</span> <span class="kt">Count</span><span class="p">);</span>
+</span><span data-line="68">      <span class="c1">--  The same speed for the whole step, whatever plan decides meanwhile.</span>
+</span><span data-line="69">      <span class="n">Strings</span><span class="p">.</span><span class="n">Get</span> <span class="p">(</span><span class="n">Speed_Reader</span><span class="p">,</span> <span class="n">At_Speed</span><span class="p">,</span> <span class="n">Known</span><span class="p">);</span>
+</span><span data-line="70">      <span class="n">Strings</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Motors</span><span class="p">,</span> <span class="n">Text</span> <span class="p">(</span><span class="s">"command "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Number</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">" at speed "</span> <span class="o">&amp;</span> <span class="n">To_String</span> <span class="p">(</span><span class="n">At_Speed</span><span class="p">.</span><span class="n">data</span><span class="p">)));</span>
+</span><span data-line="71">      <span class="n">Commands</span> <span class="p">:=</span> <span class="n">Commands</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="72">   <span class="kr">end</span> <span class="nf">On_Step</span><span class="p">;</span>
+</span><span data-line="73">
+</span><span data-line="74">   <span class="kd">type</span> <span class="kt">Plan_Step</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Step_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
+</span><span data-line="75">   <span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Plan_Step</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">);</span>
+</span><span data-line="76">   <span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Plan_Step</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="77">      <span class="kr">pragma</span> <span class="cp">Unreferenced</span> <span class="p">(</span><span class="n">H</span><span class="p">);</span>
+</span><span data-line="78">      <span class="no">N</span> <span class="p">:</span> <span class="kr">constant</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Number</span> <span class="p">(</span><span class="n">C</span><span class="p">);</span>
+</span><span data-line="79">   <span class="kr">begin</span>
+</span><span data-line="80">      <span class="n">Strings</span><span class="p">.</span><span class="n">Publish</span> <span class="p">(</span><span class="n">Speed_Writer</span><span class="p">,</span> <span class="n">Text</span> <span class="p">(</span><span class="n">Image</span> <span class="p">(</span><span class="n">N</span> <span class="o">/</span> <span class="mi">10</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">"."</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">N</span> <span class="ow">mod</span> <span class="mi">10</span><span class="p">)));</span>
+</span><span data-line="81">      <span class="kr">if</span> <span class="n">N</span> <span class="o">=</span> <span class="mi">3</span> <span class="ow">and then</span> <span class="ow">not</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Send</span> <span class="p">(</span><span class="n">Sender</span><span class="p">,</span> <span class="n">Text</span> <span class="p">(</span><span class="s">"brake"</span><span class="p">))</span> <span class="kr">then</span>
+</span><span data-line="82">         <span class="n">Console</span><span class="p">.</span><span class="n">Say</span> <span class="p">(</span><span class="s">"Plan: no room for the notice"</span><span class="p">);</span>
+</span><span data-line="83">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="84">      <span class="n">Console</span><span class="p">.</span><span class="n">Say</span> <span class="p">(</span><span class="s">"Plan "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">N</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">": "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Commands</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">" commands so far"</span><span class="p">);</span>
+</span><span data-line="85">      <span class="kr">if</span> <span class="n">Plans</span> <span class="o">/=</span> <span class="mi">0</span> <span class="ow">and then</span> <span class="n">N</span> <span class="o">&gt;=</span> <span class="n">Plans</span> <span class="kr">then</span>
+</span><span data-line="86">         <span class="n">Crom</span><span class="p">.</span><span class="n">Stop</span> <span class="p">(</span><span class="n">C</span><span class="p">);</span>
+</span><span data-line="87">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="88">   <span class="kr">end</span> <span class="nf">On_Step</span><span class="p">;</span>
+</span><span data-line="89">
+</span><span data-line="90">   <span class="n">Controlling</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Control_Step</span><span class="p">;</span>
+</span><span data-line="91">   <span class="n">Planning</span>    <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Plan_Step</span><span class="p">;</span>
+</span><span data-line="92">   <span class="n">Control</span>     <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
+</span><span data-line="93">   <span class="n">Plan</span>        <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
+</span><span data-line="94">   <span class="n">To_Control</span>  <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
+</span><span data-line="95">   <span class="n">To_Plan</span>     <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
+</span><span data-line="96">   <span class="n">Reports</span>     <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Report_List</span> <span class="p">(</span><span class="mi">1</span> <span class="p">..</span> <span class="mi">2</span><span class="p">);</span>
+</span><span data-line="97">
+</span><span data-line="98"><span class="kr">begin</span>
+</span><span data-line="99">   <span class="kr">for</span> <span class="n">I</span> <span class="ow">in</span> <span class="mi">1</span> <span class="p">..</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Argument_Count</span> <span class="kr">loop</span>
+</span><span data-line="100">      <span class="kr">begin</span>
+</span><span data-line="101">         <span class="n">Plans</span> <span class="p">:=</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">'</span><span class="na">Value</span> <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Argument</span> <span class="p">(</span><span class="n">I</span><span class="p">));</span>
+</span><span data-line="102">         <span class="kr">exit</span> <span class="kr">when</span> <span class="n">Plans</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="103">      <span class="kr">exception</span>
+</span><span data-line="104">         <span class="kr">when</span> <span class="n">Constraint_Error</span> <span class="p">=&gt;</span> <span class="kc">null</span><span class="p">;</span>
+</span><span data-line="105">      <span class="kr">end</span><span class="p">;</span>
+</span><span data-line="106">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="107">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"base"</span><span class="p">);</span>
+</span><span data-line="108">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Motors</span><span class="p">,</span> <span class="n">Base</span><span class="p">,</span> <span class="s">"/wheels/command"</span><span class="p">);</span>
+</span><span data-line="109">   <span class="c1">--  What plan decides and control applies: the latest wins, nobody waits. Its memory is</span>
+</span><span data-line="110">   <span class="c1">--  taken now: room for a text of up to 64 bytes.</span>
+</span><span data-line="111">   <span class="n">Strings</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Speed</span><span class="p">,</span> <span class="s">"speed"</span><span class="p">,</span> <span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">64</span><span class="p">);</span>
+</span><span data-line="112">   <span class="c1">--  What plan tells control once: each notice arrives once, in order.</span>
+</span><span data-line="113">   <span class="n">Strings</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Notices</span><span class="p">,</span> <span class="s">"notices"</span><span class="p">,</span> <span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">4</span><span class="p">,</span> <span class="n">Size</span> <span class="p">=&gt;</span> <span class="mi">64</span><span class="p">);</span>
+</span><span data-line="114">   <span class="n">Strings</span><span class="p">.</span><span class="n">Writer</span> <span class="p">(</span><span class="n">Speed</span><span class="p">,</span> <span class="n">Speed_Writer</span><span class="p">);</span>
+</span><span data-line="115">   <span class="n">Strings</span><span class="p">.</span><span class="n">Reader</span> <span class="p">(</span><span class="n">Speed</span><span class="p">,</span> <span class="n">Speed_Reader</span><span class="p">);</span>
+</span><span data-line="116">   <span class="n">Strings</span><span class="p">.</span><span class="n">Sender</span> <span class="p">(</span><span class="n">Notices</span><span class="p">,</span> <span class="n">Sender</span><span class="p">);</span>
+</span><span data-line="117">   <span class="n">Strings</span><span class="p">.</span><span class="n">Receiver</span> <span class="p">(</span><span class="n">Notices</span><span class="p">,</span> <span class="n">Receiver</span><span class="p">);</span>
+</span><span data-line="118">   <span class="c1">--  What goes with the step is this activity's from now on.</span>
+</span><span data-line="119">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">To_Control</span><span class="p">,</span> <span class="n">Motors</span><span class="p">);</span>
+</span><span data-line="120">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">To_Control</span><span class="p">,</span> <span class="n">Speed_Reader</span><span class="p">);</span>
+</span><span data-line="121">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">To_Control</span><span class="p">,</span> <span class="n">Receiver</span><span class="p">);</span>
+</span><span data-line="122">   <span class="n">Control</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"control"</span><span class="p">,</span> <span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;),</span> <span class="n">To_Control</span><span class="p">,</span> <span class="n">Controlling</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="123">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">To_Plan</span><span class="p">,</span> <span class="n">Speed_Writer</span><span class="p">);</span>
+</span><span data-line="124">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">To_Plan</span><span class="p">,</span> <span class="n">Sender</span><span class="p">);</span>
+</span><span data-line="125">   <span class="n">Plan</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"plan"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">),</span> <span class="n">To_Plan</span><span class="p">,</span> <span class="n">Planning</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="126">   <span class="c1">--  Both run until one ends (here, plan): the other ends with it.</span>
+</span><span data-line="127">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="128">     <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="p">(</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Plan</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">No_Sequences</span><span class="p">,</span> <span class="n">Reports</span><span class="p">);</span>
+</span><span data-line="129">   <span class="n">Console</span><span class="p">.</span><span class="n">Say</span>
+</span><span data-line="130">     <span class="p">(</span><span class="s">"Stopped: "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Reports</span> <span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">Steps</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">" plans, "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Reports</span> <span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">Steps</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">" commands"</span><span class="p">);</span>
+</span><span data-line="131"><span class="kr">exception</span>
+</span><span data-line="132">   <span class="kr">when</span> <span class="n">Error</span> <span class="p">:</span> <span class="kr">others</span> <span class="p">=&gt;</span>
+</span><span data-line="133">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
+</span><span data-line="134">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"activities: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
+</span><span data-line="135">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span data-line="136"><span class="kr">end</span> <span class="nf">Activities</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>activities<span class="w"> </span><span class="m">5</span>
+</span><span data-line="2"><span class="go">Plan 1: 0 commands so far</span>
+</span><span data-line="3"><span class="go">Plan 2: 50 commands so far</span>
+</span><span data-line="4"><span class="go">Plan 3: 100 commands so far</span>
+</span><span data-line="5"><span class="go">Control: brake at command 102</span>
+</span><span data-line="6"><span class="go">Plan 4: 151 commands so far</span>
+</span><span data-line="7"><span class="go">Plan 5: 201 commands so far</span>
+</span><span data-line="8"><span class="go">Stopped: 5 plans, 201 commands</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> runs them until one ends — here plan, after five plans — and <strong>the others end with
+it</strong>: their report says <code class="docutils literal notranslate"><span class="pre">Together</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows <code class="docutils literal notranslate"><span class="pre">/base</span></code>, <code class="docutils literal notranslate"><span class="pre">/base:control</span></code> and
+<code class="docutils literal notranslate"><span class="pre">/base:plan</span></code>, each with its rate.</p>
+</section>
+<section id="what-is-given-to-an-activity-is-its-own">
+<h2>What is given to an activity is its own<a class="headerlink" href="#what-is-given-to-an-activity-is-its-own" title="Link to this heading">#</a></h2>
+<p>The ports given to an activity become <strong>its own</strong> while it runs:</p>
+<ul class="simple">
+<li><p>its outputs are written from its step only; writing <code class="docutils literal notranslate"><span class="pre">/wheels/command</span></code> from plan, or from
+anywhere else, is an error (<code class="docutils literal notranslate"><span class="pre">Activity</span></code>) instead of a race;</p></li>
+<li><p>its inputs show, during each step, what their topics held when its cycle began — the same
+value from the start of the step to its end, whatever arrives meanwhile.</p></li>
+</ul>
+<p>That is how two activities share a component without sharing data by accident: each piece
+of state has one owner, and the owner is written in the code.</p>
+</section>
+<section id="cooperation-without-locks-shared-and-mailbox">
+<h2>Cooperation without locks: Shared and Mailbox<a class="headerlink" href="#cooperation-without-locks-shared-and-mailbox" title="Link to this heading">#</a></h2>
+<p>Activities still need to tell each other things. Two kinds of channel cover what robots do,
+and neither ever makes anybody wait:</p>
+<ul class="simple">
+<li><p>a <strong>Shared</strong> value is the latest state of something — a speed, a pose, a plan. One writer,
+up to 16 readers; the reader sees one value for its whole step. In the example, plan
+decides the speed and control applies the latest one.</p></li>
+<li><p>a <strong>Mailbox</strong> carries notices — “brake”, “abort the mission”. Anybody sends, the owner of
+the receiver takes them in order, each once; sending to a full mailbox says so instead of
+waiting. In the example, plan tells control to brake, once.</p></li>
+</ul>
+<p>Their memory is taken when they are made and never grows: a value that does not fit is an
+error, never an allocation in a real-time step. They contain no <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> code: even a
+fault in their (model-checked) protocols could only give wrong bytes, never undefined
+behaviour.</p>
+</section>
+<section id="loops-sequences-in-threads-crom-makes">
+<h2>Loops: sequences in threads CROM makes<a class="headerlink" href="#loops-sequences-in-threads-crom-makes" title="Link to this heading">#</a></h2>
+<p>A <strong>loop</strong> is a sequence (chapter 4) with a name and a schedule that <code class="docutils literal notranslate"><span class="pre">run</span></code> runs next to
+the activities, in a thread of its own, with the same life and the same end. EasyNav runs
+on three of them: a real-time loop with the sensors, the localizer’s prediction and the
+controller; a main loop with supervision and goals; and a slow loop with mapping and
+planning (chapter 15).</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> tells which loop each stage belongs to, and which cycles drive the life cycle:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">/controller_node:rt       running: 30 Hz, 234 steps, 1 held, ... [loop rt]</span>
+</span><span data-line="2"><span class="go">/planner_node             running: 3.0 Hz, 19 steps, 0 held, ...  [loop slow]</span>
+</span><span data-line="3"><span class="go">/system_node              running: 100 Hz, ...                     [drives the life cycle]</span>
+</span></pre></div>
+</div>
+</section>
+<section id="one-life-no-step-during-a-transition">
+<h2>One life, no step during a transition<a class="headerlink" href="#one-life-no-step-during-a-transition" title="Link to this heading">#</a></h2>
+<p>The thread that calls <code class="docutils literal notranslate"><span class="pre">run</span></code> drives the life cycle of the component (chapter 6). When a
+transition is made — configure, activate, deactivate — <strong>no step of any activity or loop is
+in progress</strong>: a step that would start meanwhile is held, counted in <code class="docutils literal notranslate"><span class="pre">held</span></code>, and the
+transition goes on. A real-time activity never waits for a transition, and the code of a
+transition never sees half a step. That is what lets a component change its configuration
+without a lock: nothing reads it while it changes.</p>
+<p><strong>What you learned:</strong> activities and loops instead of threads; ports owned by their
+activity; <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for state and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices, without locks or waits; no step
+runs during a transition.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch04_sequences.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">4. Sequences: components in a fixed order</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch06_life_cycle.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">6. Life cycles: start, stop, and stop together</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+</html>

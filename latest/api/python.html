@@ -73,17 +73,18 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_life_cycle.html">5. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_parameters.html">6. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_services.html">7. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_actions.html">8. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_transforms.html">9. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_watching.html">11. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_real_time.html">12. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_ros2.html">13. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_easynav.html">14. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -122,6 +123,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#a-life-cycle">A life cycle</a></li>
 <li><a class="reference internal" href="#several-components-in-a-fixed-order-crom-sequence">Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom.Sequence</span></code></a></li>
 <li><a class="reference internal" href="#a-fast-loop-and-a-slow-one-in-one-component">A fast loop and a slow one in one component</a></li>
+<li><a class="reference internal" href="#activities-and-loops-threads-crom-makes">Activities and loops: threads CROM makes</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#actions">Actions</a></li>
@@ -131,6 +133,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#messages-for-people">Messages for people</a></li>
 <li><a class="reference internal" href="#events-outputs-that-keep-their-messages">Events: outputs that keep their messages</a></li>
 <li><a class="reference internal" href="#services">Services</a></li>
+<li><a class="reference internal" href="#rewiring-from-outside-crom-remote">Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">crom.remote</span></code></a></li>
 <li><a class="reference internal" href="#lifetime-and-threads">Lifetime and threads</a></li>
 <li><a class="reference internal" href="#crom-rate"><code class="docutils literal notranslate"><span class="pre">crom.Rate</span></code></a></li>
 </ul>
@@ -331,8 +334,11 @@ is published. <code class="docutils literal notranslate"><span class="pre">wstri
 </table>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">message_type</span></code> is a class from <code class="docutils literal notranslate"><span class="pre">crom.message()</span></code> or the type name. <code class="docutils literal notranslate"><span class="pre">crom.Options</span></code>:
-<code class="docutils literal notranslate"><span class="pre">capacity</span></code> (largest message, 64 KiB by default), <code class="docutils literal notranslate"><span class="pre">max_readers</span></code> (8), and the QoS announced
-to ROS 2 (<code class="docutils literal notranslate"><span class="pre">depth</span></code>, <code class="docutils literal notranslate"><span class="pre">reliable</span></code>, <code class="docutils literal notranslate"><span class="pre">transient_local</span></code>).</p>
+<code class="docutils literal notranslate"><span class="pre">capacity</span></code> (largest message: by default what its type allows, or a small start that grows),
+<code class="docutils literal notranslate"><span class="pre">max_readers</span></code> (64), <code class="docutils literal notranslate"><span class="pre">fixed</span></code> (memory reserved whole and never grown, for real time),
+<code class="docutils literal notranslate"><span class="pre">wait_free_readers</span></code>, and the QoS announced to ROS 2 (<code class="docutils literal notranslate"><span class="pre">depth</span></code>, <code class="docutils literal notranslate"><span class="pre">reliable</span></code>, <code class="docutils literal notranslate"><span class="pre">transient_local</span></code>). <code class="docutils literal notranslate"><span class="pre">crom.Options(local=True)</span></code> keeps a topic on
+this machine: an output is not sent outside, an input is not fed from outside, even when a
+ROS 2 node publishes the topic.</p>
 </section>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
@@ -356,19 +362,22 @@ to ROS 2 (<code class="docutils literal notranslate"><span class="pre">depth</sp
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
 <td><p>the value only if it is at most that many seconds old</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<td><p>how many seconds old the last value is, by the clock of the domain</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
 <td><p>the new value of every writer, oldest first, as a list of <code class="docutils literal notranslate"><span class="pre">(message,</span> <span class="pre">info)</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">drain(receive)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain(receive)</span></code></p></td>
 <td><p>the same through <code class="docutils literal notranslate"><span class="pre">receive(message,</span> <span class="pre">info)</span></code>; returns how many there were</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">info</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">info</span></code></p></td>
 <td><p>sequence number, source timestamp and writer of the value last read</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">writers</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">writers</span></code></p></td>
 <td><p>whether the topic has live writers, and how many</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
 <td><p>point the input at another topic</p></td>
 </tr>
 </tbody>
@@ -411,7 +420,7 @@ to ROS 2 (<code class="docutils literal notranslate"><span class="pre">depth</sp
 </span><span data-line="4">
 </span><span data-line="5"><span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
 </span><span data-line="6">    <span class="n">reading</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>          <span class="c1"># never None here: the contract says so</span>
-</span><span data-line="7">    <span class="n">cmd</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="n">reading</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now_ns</span><span class="p">))</span>
+</span><span data-line="7">    <span class="n">cmd</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="n">reading</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span><span class="p">))</span>
 </span><span data-line="8">
 </span><span data-line="9"><span class="n">report</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">])</span>
 </span></pre></div>
@@ -428,6 +437,12 @@ skipped, not replayed.</p></li>
 <li><p><strong>Monitors.</strong> <code class="docutils literal notranslate"><span class="pre">deadline=</span></code> says how long a cycle may take (by default, the period). The
 <code class="docutils literal notranslate"><span class="pre">RunReport</span></code> has <code class="docutils literal notranslate"><span class="pre">stop</span></code>, <code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code>, <code class="docutils literal notranslate"><span class="pre">deadline_misses</span></code>, <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, <code class="docutils literal notranslate"><span class="pre">max_step</span></code> and
 <code class="docutils literal notranslate"><span class="pre">max_late</span></code>.</p></li>
+<li><p><strong>Reactions.</strong> A missed deadline is said, at most every ten seconds.
+<code class="docutils literal notranslate"><span class="pre">on_miss=('stop',</span> <span class="pre">3,</span> <span class="pre">5)</span></code> stops after 3 misses in the last 5 cycles (at most 64);
+<code class="docutils literal notranslate"><span class="pre">'deactivate'</span></code> takes the component to inactive, and <code class="docutils literal notranslate"><span class="pre">'fault'</span></code> runs the error processing
+of ROS 2 (<code class="docutils literal notranslate"><span class="pre">on_transition</span></code> gets <code class="docutils literal notranslate"><span class="pre">'error'</span></code>: accepted, unconfigured; refused, finalized).
+<code class="docutils literal notranslate"><span class="pre">on_stale=('stop',</span> <span class="pre">n)</span></code> does the same after <code class="docutils literal notranslate"><span class="pre">n</span></code> cycles in a row held by a stale input. A
+run stopped this way ends with <code class="docutils literal notranslate"><span class="pre">Stop.DEADLINE_MISSED</span></code> or <code class="docutils literal notranslate"><span class="pre">Stop.STALE</span></code>.</p></li>
 <li><p><strong>An orderly end.</strong> The run ends when the step calls <code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code>, after
 <code class="docutils literal notranslate"><span class="pre">max_cycles=</span></code>, on SIGINT or SIGTERM, or when the step raises: the exception leaves
 <code class="docutils literal notranslate"><span class="pre">run()</span></code>. On a signal the cycle in progress finishes and <code class="docutils literal notranslate"><span class="pre">run()</span></code> returns with
@@ -437,7 +452,10 @@ thread; elsewhere, or with <code class="docutils literal notranslate"><span clas
 <li><p><strong>Traces.</strong> Every step is traced without asking. <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">cycle.span('plan'):</span></code> marks a
 stretch inside the step. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> shows both.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">cycle.number</span></code>, <code class="docutils literal notranslate"><span class="pre">cycle.now_ns</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.late</span></code> tell the step about its cycle.
+<p><code class="docutils literal notranslate"><span class="pre">cycle.number</span></code>, <code class="docutils literal notranslate"><span class="pre">cycle.now</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.late</span></code> tell the step about its cycle. <code class="docutils literal notranslate"><span class="pre">cycle.now</span></code> is a
+<code class="docutils literal notranslate"><span class="pre">crom.Time</span></code>, an instant of the clock of the domain; what is between two is a <code class="docutils literal notranslate"><span class="pre">crom.Duration</span></code>
+(<code class="docutils literal notranslate"><span class="pre">crom.Duration(0.5)</span></code> is half a second), with a sign. Their arithmetic saturates instead of
+overflowing, and <code class="docutils literal notranslate"><span class="pre">to_msg()</span></code> / <code class="docutils literal notranslate"><span class="pre">from_msg()</span></code> convert to and from <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code>.
 <code class="docutils literal notranslate"><span class="pre">crom.request_shutdown()</span></code> ends every run of the process. Python is never real time, and
 real-time scheduling is not offered in it: expect a jitter of the order of a millisecond
 (<code class="docutils literal notranslate"><span class="pre">metronome_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> measures it).</p>
@@ -453,7 +471,9 @@ state it starts in:</p>
 </span><span data-line="5"><span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">on_transition</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s1">'unconfigured'</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The run ends with <code class="docutils literal notranslate"><span class="pre">crom.Stop.FINALIZED</span></code> when the component is shut down. <code class="docutils literal notranslate"><span class="pre">heater.py</span></code> in
+<p>An exception in <code class="docutils literal notranslate"><span class="pre">on_transition</span></code> is a failure, not a refusal: the transition is refused and
+the exception leaves the run, also from <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> and from the code of a follower (the run of
+its leader ends with it). The run ends with <code class="docutils literal notranslate"><span class="pre">crom.Stop.FINALIZED</span></code> when the component is shut down. <code class="docutils literal notranslate"><span class="pre">heater.py</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p>A component with <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>, or with a <code class="docutils literal notranslate"><span class="pre">start</span></code> other than <code class="docutils literal notranslate"><span class="pre">'active'</span></code>, is a managed
 node for ROS 2 as well: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">nodes|get|list|set</span></code> work on it.</p>
@@ -462,7 +482,7 @@ before <code class="docutils literal notranslate"><span class="pre">sensors</spa
 <code class="docutils literal notranslate"><span class="pre">sensors</span></code> then follows where the main cycles of <code class="docutils literal notranslate"><span class="pre">system</span></code> take it, and it is <code class="docutils literal notranslate"><span class="pre">system</span></code> that
 is asked for transitions. <code class="docutils literal notranslate"><span class="pre">component.state</span></code> tells where a component is; <code class="docutils literal notranslate"><span class="pre">component.name</span></code>
 and <code class="docutils literal notranslate"><span class="pre">component.namespace</span></code>, what it is called.</p>
-<p>Each one can bring its own code for the transitions: <code class="docutils literal notranslate"><span class="pre">sensors.follow_with(system,</span> <span class="pre">on_transition)</span></code> (<code class="docutils literal notranslate"><span class="pre">False</span></code> or an exception refuses). Going up (configure, activate) the
+<p>Each one can bring its own code for the transitions: <code class="docutils literal notranslate"><span class="pre">sensors.follow_with(system,</span> <span class="pre">on_transition)</span></code> (<code class="docutils literal notranslate"><span class="pre">False</span></code> refuses; an exception fails, and the run of the leader ends with it). Going up (configure, activate) the
 leader makes it first and then its followers, in the order they followed; if one refuses,
 those that made it are taken back (cleanup, deactivate) in reverse order and nobody
 changes state. Going down (deactivate, cleanup, shutdown) the group stops starting steps
@@ -519,6 +539,38 @@ component is active, and they take neither <code class="docutils literal notrans
 served by the main cycles. <code class="docutils literal notranslate"><span class="pre">component.tf('fast')</span></code> is the picture of the frames those cycles
 keep. <code class="docutils literal notranslate"><span class="pre">two_rates.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
+<section id="activities-and-loops-threads-crom-makes">
+<h3>Activities and loops: threads CROM makes<a class="headerlink" href="#activities-and-loops-threads-crom-makes" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">control</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">follow</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">pose</span><span class="p">,</span> <span class="n">motors</span><span class="p">])</span>
+</span><span data-line="2"><span class="n">plan</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'plan'</span><span class="p">,</span> <span class="n">replan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">goal</span><span class="p">,</span> <span class="n">path</span><span class="p">])</span>
+</span><span data-line="3"><span class="n">fast</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Loop</span><span class="p">(</span><span class="s1">'fast'</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">200.0</span><span class="p">)</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">localizer</span><span class="p">,</span> <span class="n">predict</span><span class="p">,</span> <span class="p">[</span><span class="n">odom</span><span class="p">])</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="p">[</span><span class="n">pose</span><span class="p">],</span> <span class="n">hz</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="p">[</span><span class="n">control</span><span class="p">,</span> <span class="n">plan</span><span class="p">],</span> <span class="p">[</span><span class="n">fast</span><span class="p">])</span>     <span class="c1"># start=..., on_transition=...</span>
+</span></pre></div>
+</div>
+<p>An activity is one way a component runs: its schedule, its ports (<code class="docutils literal notranslate"><span class="pre">inputs</span></code>) and its step, in
+a thread CROM makes; a <code class="docutils literal notranslate"><span class="pre">crom.Loop</span></code> is a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> with a name and its schedule, run the same
+way. The ports given become the activity’s or the loop’s own: while it runs, its outputs are
+written from its steps only (<code class="docutils literal notranslate"><span class="pre">crom.Status.ACTIVITY</span></code> otherwise), and its inputs show, during
+each step, what their topics held when its cycle began. <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> runs them until one ends:
+the others end with it (<code class="docutils literal notranslate"><span class="pre">crom.Stop.TOGETHER</span></code>). The thread that calls it looks after the life
+cycle and the parameters, with no step in progress. An exception of a step ends the run and
+leaves <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> as it was raised, once everything stopped. <code class="docutils literal notranslate"><span class="pre">reports.activities</span></code> has one
+report per activity, and <code class="docutils literal notranslate"><span class="pre">reports.loops</span></code> one <code class="docutils literal notranslate"><span class="pre">(whole,</span> <span class="pre">stages)</span></code> per loop. <code class="docutils literal notranslate"><span class="pre">activities.py</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program. <code class="docutils literal notranslate"><span class="pre">Sequence.run</span></code> goes through the same engine, and its
+stages accept the same ports.</p>
+<p>Between activities, without locks:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">speed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">,</span> <span class="n">Twist</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>       <span class="c1"># the latest value</span>
+</span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>   <span class="c1"># notices, in order</span>
+</span><span data-line="3"><span class="n">writer</span><span class="p">,</span> <span class="n">reader</span> <span class="o">=</span> <span class="n">speed</span><span class="o">.</span><span class="n">writer</span><span class="p">(),</span> <span class="n">speed</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>         <span class="c1"># writer.publish(value); reader.get() (None before the first)</span>
+</span><span data-line="4"><span class="n">sender</span><span class="p">,</span> <span class="n">receiver</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">sender</span><span class="p">(),</span> <span class="n">notices</span><span class="o">.</span><span class="n">receiver</span><span class="p">()</span> <span class="c1"># sender.send(value) is False when full; receiver.drain()</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> is the latest state of something: one writer, up to 16 readers, nobody waits, and a
+reader sees one value for the whole step. <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> carries notices: anybody sends, and the
+one that holds the receiver takes them in order, each once. Their memory is taken when they
+are made (the prototype, by default an empty message, or <code class="docutils literal notranslate"><span class="pre">capacity</span></code>/<code class="docutils literal notranslate"><span class="pre">size</span></code> bytes); a value
+that does not fit is <code class="docutils literal notranslate"><span class="pre">crom.Status.TOO_LARGE</span></code> and changes nothing.</p>
+</section>
 </section>
 <section id="actions">
 <h2>Actions<a class="headerlink" href="#actions" title="Link to this heading">#</a></h2>
@@ -560,10 +612,15 @@ also what attends whoever asks for results or asks to stop: call it in every ste
 (<code class="docutils literal notranslate"><span class="pre">Status.UNANSWERED</span></code>) if nobody serves, the goal is not taken, or it does not end in time,
 and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Status.WOULD_BLOCK</span></code>). <code class="docutils literal notranslate"><span class="pre">fibonacci_action_server.py</span></code> and
 <code class="docutils literal notranslate"><span class="pre">fibonacci_action_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+<p>A server that pursues <strong>several goals at once</strong> has them by name (16 bytes):
+<code class="docutils literal notranslate"><span class="pre">component.serve_action_goals(Fibonacci,</span> <span class="pre">'/fibonacci')</span></code> gives a <code class="docutils literal notranslate"><span class="pre">GoalsServer</span></code> with
+<code class="docutils literal notranslate"><span class="pre">take_goal()</span></code> (<code class="docutils literal notranslate"><span class="pre">(goal_id,</span> <span class="pre">goal)</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>, to <code class="docutils literal notranslate"><span class="pre">accept(goal_id)</span></code> or <code class="docutils literal notranslate"><span class="pre">reject(goal_id)</span></code>),
+<code class="docutils literal notranslate"><span class="pre">take_cancel()</span></code>, <code class="docutils literal notranslate"><span class="pre">pursued()</span></code>, <code class="docutils literal notranslate"><span class="pre">status(goal_id)</span></code> and <code class="docutils literal notranslate"><span class="pre">feedback</span></code>, <code class="docutils literal notranslate"><span class="pre">succeed</span></code>, <code class="docutils literal notranslate"><span class="pre">abort</span></code>,
+<code class="docutils literal notranslate"><span class="pre">canceled</span></code>, each with the name of the goal first.</p>
 </section>
 <section id="time">
 <h2>Time<a class="headerlink" href="#time" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">component.now_ns()</span></code> and, inside a step, <code class="docutils literal notranslate"><span class="pre">cycle.now_ns</span></code> (the same for the whole step) are
+<p><code class="docutils literal notranslate"><span class="pre">component.now()</span></code> and, inside a step, <code class="docutils literal notranslate"><span class="pre">cycle.now</span></code> (the same for the whole step) are
 the time of the domain: the clock of the system, or what a simulator or a recording that
 is played back say, for every component at once. What is published is stamped with it,
 cycles are its instants and freshness is judged by it; nothing has to be set in the
@@ -579,15 +636,15 @@ component.</p>
 </span><span data-line="6"><span class="n">tf</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">tf</span><span class="p">()</span>
 </span><span data-line="7">
 </span><span data-line="8"><span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
-</span><span data-line="9">    <span class="n">told</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="s1">'odom'</span><span class="p">,</span> <span class="s1">'base_link'</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now_ns</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">Transform</span><span class="o">.</span><span class="n">from_xy_yaw</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">yaw</span><span class="p">))</span>
-</span><span data-line="10">    <span class="n">found</span> <span class="o">=</span> <span class="n">tf</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="s1">'map'</span><span class="p">,</span> <span class="s1">'laser'</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now_ns</span><span class="p">)</span>
+</span><span data-line="9">    <span class="n">told</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="s1">'odom'</span><span class="p">,</span> <span class="s1">'base_link'</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">Transform</span><span class="o">.</span><span class="n">from_xy_yaw</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">yaw</span><span class="p">))</span>
+</span><span data-line="10">    <span class="n">found</span> <span class="o">=</span> <span class="n">tf</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="s1">'map'</span><span class="p">,</span> <span class="s1">'laser'</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
 </span><span data-line="11">    <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 </span><span data-line="12">        <span class="o">...</span>  <span class="c1"># tf.why says what is missing: ask again in the next cycle</span>
 </span><span data-line="13">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="14">        <span class="o">...</span>  <span class="c1"># found.transform, found.stamp_ns, found.extrapolated</span>
+</span><span data-line="14">        <span class="o">...</span>  <span class="c1"># found.transform, found.stamp, found.extrapolated</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">tf.at(target,</span> <span class="pre">source,</span> <span class="pre">when_ns)</span></code> is what takes data in <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">target</span></code> at an instant,
+<p><code class="docutils literal notranslate"><span class="pre">tf.at(target,</span> <span class="pre">source,</span> <span class="pre">when)</span></code> is what takes data in <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">target</span></code> at an instant,
 interpolated between the two transforms that surround it, as <code class="docutils literal notranslate"><span class="pre">tf2</span></code> does; <code class="docutils literal notranslate"><span class="pre">tf.latest(target,</span> <span class="pre">source)</span></code> is the latest there is; <code class="docutils literal notranslate"><span class="pre">tf.at_through(...)</span></code> goes through a frame that does not
 move, for “where is now what I saw then”. They return <code class="docutils literal notranslate"><span class="pre">None</span></code> when the transform is not
 known, which is not an error, and <code class="docutils literal notranslate"><span class="pre">tf.why</span></code> says what is missing. <code class="docutils literal notranslate"><span class="pre">crom.Transform</span></code> has
@@ -601,7 +658,7 @@ between the transforms of the slowest frame on the way if that is further (75 ms
 frame told at 20 Hz). <code class="docutils literal notranslate"><span class="pre">tf.set_future_extrapolation(seconds)</span></code> changes the 50 ms, and zero
 turns it off; <code class="docutils literal notranslate"><span class="pre">set_extrapolation_window</span></code> is the stretch of the past the speed
 is measured over, and <code class="docutils literal notranslate"><span class="pre">set_cache</span></code> how long transforms are kept (ten seconds).
-<code class="docutils literal notranslate"><span class="pre">tf.set(parent,</span> <span class="pre">child,</span> <span class="pre">stamp_ns,</span> <span class="pre">transform)</span></code> and <code class="docutils literal notranslate"><span class="pre">tf.set_static(..)</span></code> tell this buffer, and
+<code class="docutils literal notranslate"><span class="pre">tf.set(parent,</span> <span class="pre">child,</span> <span class="pre">stamp,</span> <span class="pre">transform)</span></code> and <code class="docutils literal notranslate"><span class="pre">tf.set_static(..)</span></code> tell this buffer, and
 nobody else, what its component already knows, before it comes back on <code class="docutils literal notranslate"><span class="pre">/tf</span></code>.
 <code class="docutils literal notranslate"><span class="pre">tf_broadcaster.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
@@ -686,6 +743,16 @@ asked to nobody, and a server does not do what was asked before it started. Ever
 gets only its own answers. <code class="docutils literal notranslate"><span class="pre">Options.capacity</span></code> is the largest request and the largest
 response. <code class="docutils literal notranslate"><span class="pre">add_two_ints_server.py</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
 complete programs.</p>
+</section>
+<section id="rewiring-from-outside-crom-remote">
+<span id="rewiring-from-outside-cromremote"></span><h2>Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">crom.remote</span></code><a class="headerlink" href="#rewiring-from-outside-crom-remote" title="Link to this heading">#</a></h2>
+<p>For a program that rewires others while they run (a GUI, a supervisor), what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>
+does: <code class="docutils literal notranslate"><span class="pre">crom.remote.ports()</span></code> (each component and its ports: declared, current, type,
+and <code class="docutils literal notranslate"><span class="pre">kind</span></code>: <code class="docutils literal notranslate"><span class="pre">'in'</span></code>, <code class="docutils literal notranslate"><span class="pre">'out'</span></code>, <code class="docutils literal notranslate"><span class="pre">'server'</span></code>, <code class="docutils literal notranslate"><span class="pre">'client'</span></code>, <code class="docutils literal notranslate"><span class="pre">'action_server'</span></code> or <code class="docutils literal notranslate"><span class="pre">'action_client'</span></code>;
+a service or an action moves as one),
+<code class="docutils literal notranslate"><span class="pre">crom.remote.remap(node,</span> <span class="pre">{port:</span> <span class="pre">topic},</span> <span class="pre">when_ready=None,</span> <span class="pre">timeout=5.0)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">crom.remote.reset(node)</span></code>. A component of another machine is reached through the daemons, named <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code> if it is not on this one only. All or nothing; a failure is a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> that says why.
+Example: <code class="docutils literal notranslate"><span class="pre">switchboard_py</span></code>.</p>
 </section>
 <section id="lifetime-and-threads">
 <h2>Lifetime and threads<a class="headerlink" href="#lifetime-and-threads" title="Link to this heading">#</a></h2>
