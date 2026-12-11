@@ -56,5 +56,51 @@ Message types are those of ROS 2 interface packages. For your own package, call
 the CROM types are generated once, when the package is built, and both sides use the same
 definitions.
 
+CROM in a ROS 2 program
+=======================
+
+A ROS 2 node keeps being one, and takes from CROM what ROS 2 does not give it. The types
+of CROM live in ``crom::`` and in ``crom/`` (``crom::geometry_msgs::msg::TwistStamped``,
+``#include "crom/geometry_msgs/msg/twist_stamped.hpp"``), so they sit next to those of
+``rosidl`` in the same program, and each has its conversion in ``crom/ros/...``:
+
+.. code-block:: cpp
+
+   #include "crom/ros/geometry_msgs/msg/twist_stamped.hpp"  // both types, and the conversion
+
+   geometry_msgs::msg::TwistStamped theirs = crom::to_ros(ours);
+   crom::geometry_msgs::msg::TwistStamped ours = crom::from_ros(theirs);
+
+``ros2_with_crom`` in ``crom_examples`` is an ``rclcpp`` node — subscription to
+``/cmd_vel``, publisher on ``/motor/velocity``, parameter ``max_accel`` — with three CROM
+activities:
+
+.. list-table::
+   :widths: 25 75
+
+   * - ``control``, 500 Hz
+     - real time where permitted, a 1 ms deadline: drives the motor toward the order
+       within ``max_accel``, and brakes when the order is older than 0.2 s
+   * - ``ros``, 100 Hz
+     - spins the executor of ``rclcpp``: its callbacks run in this activity
+   * - ``report``, 10 Hz
+     - publishes what the motor does, through ``rclcpp``
+
+The subscription writes the latest order into a ``crom::Shared``, and the control loop
+reads it without waiting:
+
+.. literalinclude:: ../_external/crom_examples/cpp/ros2_with_crom.cpp
+   :language: cpp
+   :start-at: // What a teleop or a planner asks
+   :end-before: // ROS 2 itself, scheduled by CROM
+
+.. code-block:: console
+
+   $ ros2 run crom_examples ros2_with_crom
+   $ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: {linear: {x: 0.5}}}"
+   $ ros2 topic echo /motor/velocity --field twist.linear.x
+   $ crom ps
+
 **What you learned:** what to set to share a graph; namespaces and parameters from the
-command line; the ROS 2 tools on CROM components; your own interfaces.
+command line; the ROS 2 tools on CROM components; your own interfaces; CROM activities
+inside an ``rclcpp`` node, and ``crom::to_ros`` / ``crom::from_ros``.

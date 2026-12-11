@@ -118,6 +118,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#namespaces-names-and-parameters">Namespaces, names and parameters</a></li>
 <li><a class="reference internal" href="#the-ros-2-tools">The ROS 2 tools</a></li>
 <li><a class="reference internal" href="#your-interfaces">Your interfaces</a></li>
+<li><a class="reference internal" href="#crom-in-a-ros-2-program">CROM in a ROS 2 program</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -269,8 +270,89 @@ CROM system works next to ROS 2 software — which is the usual case. See also
 <code class="docutils literal notranslate"><span class="pre">crom_interface_package</span></code> in its <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> next to the usual <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> generation:
 the CROM types are generated once, when the package is built, and both sides use the same
 definitions.</p>
+</section>
+<section id="crom-in-a-ros-2-program">
+<h2>CROM in a ROS 2 program<a class="headerlink" href="#crom-in-a-ros-2-program" title="Link to this heading">#</a></h2>
+<p>A ROS 2 node keeps being one, and takes from CROM what ROS 2 does not give it. The types
+of CROM live in <code class="docutils literal notranslate"><span class="pre">crom::</span></code> and in <code class="docutils literal notranslate"><span class="pre">crom/</span></code> (<code class="docutils literal notranslate"><span class="pre">crom::geometry_msgs::msg::TwistStamped</span></code>,
+<code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&quot;crom/geometry_msgs/msg/twist_stamped.hpp&quot;</span></code>), so they sit next to those of
+<code class="docutils literal notranslate"><span class="pre">rosidl</span></code> in the same program, and each has its conversion in <code class="docutils literal notranslate"><span class="pre">crom/ros/...</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/ros/geometry_msgs/msg/twist_stamped.hpp"</span><span class="w">  </span><span class="c1">// both types, and the conversion</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">theirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="n">ours</span><span class="p">);</span>
+</span><span data-line="4"><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">ours</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">theirs</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node — subscription to
+<code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, publisher on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code>, parameter <code class="docutils literal notranslate"><span class="pre">max_accel</span></code> — with three CROM
+activities:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<tbody>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">control</span></code>, 500 Hz</p></td>
+<td><p>real time where permitted, a 1 ms deadline: drives the motor toward the order
+within <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>, and brakes when the order is older than 0.2 s</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros</span></code>, 100 Hz</p></td>
+<td><p>spins the executor of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>: its callbacks run in this activity</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code>, 10 Hz</p></td>
+<td><p>publishes what the motor does, through <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The subscription writes the latest order into a <code class="docutils literal notranslate"><span class="pre">crom::Shared</span></code>, and the control loop
+reads it without waiting:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="w">    </span><span class="c1">// What a teleop or a planner asks, stamped when it arrives: its age is ours to judge.</span>
+</span><span data-line="2"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">RosTwist</span><span class="o">&gt;</span><span class="p">(</span>
+</span><span data-line="3"><span class="w">      </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">RosTwist</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">asked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">asked</span><span class="p">);</span>
+</span><span data-line="5"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">().</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">motor</span><span class="p">.</span><span class="n">now</span><span class="p">().</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="6"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="7"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="w">    </span><span class="c1">// The motor: its speed, only the control loop touches it while it runs.</span>
+</span><span data-line="10"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">braking</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span><span class="w">  </span><span class="c1">// read by report, in another thread</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">brakes</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span data-line="13"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="w"> </span><span class="n">too_old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="n">ms</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">motor</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span>
+</span><span data-line="17"><span class="w">      </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
+</span><span data-line="18"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="19"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">,</span><span class="w"> </span><span class="n">state_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="20"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="21"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Twist</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span><span data-line="22"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="o">::</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">too_old</span><span class="p">;</span>
+</span><span data-line="23"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">fresh</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">braking</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="24"><span class="w">          </span><span class="o">++</span><span class="n">brakes</span><span class="p">;</span>
+</span><span data-line="25"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="26"><span class="w">        </span><span class="n">braking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="n">fresh</span><span class="p">;</span>
+</span><span data-line="27"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="28"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">most</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_accel</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">period</span><span class="p">;</span>
+</span><span data-line="29"><span class="w">        </span><span class="n">speed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">clamp</span><span class="p">(</span><span class="n">wanted</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">most</span><span class="p">,</span><span class="w"> </span><span class="n">most</span><span class="p">);</span>
+</span><span data-line="30"><span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">now_state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state_writer</span><span class="p">.</span><span class="n">write</span><span class="p">();</span>
+</span><span data-line="31"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="32"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">;</span>
+</span><span data-line="33"><span class="w">        </span><span class="n">state_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="34"><span class="w">      </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/TwistStamped<span class="w"> </span><span class="s2">"{twist: {linear: {x: 0.5}}}"</span>
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/motor/velocity<span class="w"> </span>--field<span class="w"> </span>twist.linear.x
+</span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span></pre></div>
+</div>
 <p><strong>What you learned:</strong> what to set to share a graph; namespaces and parameters from the
-command line; the ROS 2 tools on CROM components; your own interfaces.</p>
+command line; the ROS 2 tools on CROM components; your own interfaces; CROM activities
+inside an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> / <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code>.</p>
 </section>
 </section>
 
