@@ -60,5 +60,8 @@ Because a callback runs when a message arrives, and a control loop must run when
 comes. With a step, the **schedule** decides when the code runs, the **contracts** decide on
 what data, and CROM measures it all. The rest of the book builds on that.
 
+Chapter 5 puts every way of running code side by side: this ``run``, sequences,
+activities, loops and ``crom::run``, and when to use each.
+
 **What you learned:** ``run`` with a schedule and a step; the picture of the inputs;
 freshness contracts and held cycles; deadlines, late and skipped cycles; spans.
