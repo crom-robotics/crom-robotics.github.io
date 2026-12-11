@@ -102,4 +102,4 @@ a safety monitor, a sensor pipeline — and they join the graph like any node.
 
 That is how EasyNav was moved to CROM: the same algorithms, plugins and parameters, its
 components now running in CROM sequences, while RViz, the ROS 2 command line, Gazebo and
-its own terminal UI keep working with it. See :doc:`../book/ch14_easynav`.
+its own terminal UI keep working with it. See :doc:`../book/ch15_easynav`.

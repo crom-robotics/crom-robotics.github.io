@@ -1,4 +1,4 @@
-7. Services: answering in the step
+8. Services: answering in the step
 ##################################
 
 A **service** is a request with its answer. In CROM there are no callbacks for them either:

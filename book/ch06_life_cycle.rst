@@ -1,4 +1,4 @@
-5. Life cycles: start, stop, and stop together
+6. Life cycles: start, stop, and stop together
 ##############################################
 
 A component that drives a motor should not drive it before it is configured, nor after it
@@ -31,6 +31,12 @@ same way.
 
 Transitions are attended between cycles, never inside a step: the code of a transition never
 runs at the same time as the step of its component.
+
+Refusing is a decision; **failing** is a fault. Returning ``false`` refuses a transition, and
+the component stays where it was. An exception in the code of a transition (a panic in
+Rust) is not a refusal: the transition is refused and undone in the same way, and the run
+**ends with that error** — instead of waiting for ever, unconfigured, for a transition that
+will never be accepted. The exception leaves ``run`` as it was thrown.
 
 Several components, one life
 ============================
@@ -83,4 +89,5 @@ the code of the leader and of its followers, exactly as the cycles would — as 
 cycle of the group is running.
 
 **What you learned:** the managed life cycle of every component; code for transitions that
-can refuse; groups that go up all or none and go down always, never during a step.
+can refuse, and that ends the run when it fails; groups that go up all or none and go down
+always, never during a step.

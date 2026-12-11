@@ -1,5 +1,5 @@
-9. Where things are: transforms
-###############################
+10. Where things are: transforms
+################################
 
 A robot needs to know where its frames are with respect to each other: the laser on the
 base, the base on the map. CROM speaks the **TF** of ROS 2, on its topics (``/tf``,

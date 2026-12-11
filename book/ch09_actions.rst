@@ -1,4 +1,4 @@
-8. Actions: goals that take time
+9. Actions: goals that take time
 ################################
 
 An **action** is a goal that takes a while: news while it is pursued, and a result at the

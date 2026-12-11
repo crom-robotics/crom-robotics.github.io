@@ -1,4 +1,4 @@
-10. Time: one clock for the whole system
+11. Time: one clock for the whole system
 ########################################
 
 What time is it? In CROM the answer is the same for every component of a system: the time
@@ -10,13 +10,33 @@ them.
 What depends on that time
 =========================
 
-- what is published is stamped with it, and "now" in a step (``ctx.now_ns``) is that time;
+- what is published is stamped with it, and "now" in a step (``cycle.now()``) is that time;
 - **cycles are instants of that time**: a component at 100 Hz runs a hundred times per
   second of simulation, slower if the simulation is slow, not at all while it is paused;
 - **freshness is judged by that time**: pausing a simulator makes no data stale;
 - **deadlines are still measured on the wall**: computing takes what it takes;
 - when time is reset (a simulator that starts again, a recording played from its start)
   everybody is told: cycles start afresh and transforms of the old time are forgotten.
+
+Instants and spans
+==================
+
+An instant of that clock is a ``Time``; what is between two is a ``Duration``, with a sign —
+the same pair in every language (``crom::Time`` and ``crom::Duration`` in C++ and Rust,
+``crom.Time`` and ``crom.Duration`` in Python, ``Crom.Time`` and ``Crom.Time_Span`` in Ada,
+as in ``Ada.Real_Time``). No bare count of nanoseconds that might be a stamp, an age or a
+period:
+
+.. code-block:: cpp
+
+   const crom::Time now = cycle.now();
+   if (now - last_seen > crom::Duration(500ms)) {/* it is stale */}
+   msg.header.stamp = now.to_msg<builtin_interfaces::msg::Time>();
+
+Their arithmetic **saturates instead of overflowing**, and they go to and from the stamps of
+``builtin_interfaces`` the way ROS 2 writes them: whole seconds and the nanoseconds within
+the second, never negative. The rules are written once, in the core, and every language uses
+them: the same instant prints, compares and converts the same everywhere.
 
 A simulator
 ===========

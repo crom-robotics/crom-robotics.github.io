@@ -1,4 +1,4 @@
-11. Watching a system
+12. Watching a system
 #####################
 
 A system you cannot see is a system you cannot trust. The ``crom`` command shows a CROM
@@ -20,7 +20,15 @@ What is there
 
 ``crom ps`` shows each cycle of each component with its rate, steps, held, late and skipped
 cycles and its step times — or a step that does not return. ROS 2 nodes are listed too,
-with less detail.
+with less detail. A stage of a loop ends its line with ``[loop rt]``, and the
+cycles that drive the life cycle of a run with ``[drives the life cycle]`` (chapter 5).
+
+Before running anything, a program can say what it declares: ``--crom-describe`` writes its
+components, their cycles, the topics they read and write, and for each activity or stage of a
+loop **what is its own** (``owns: [output /wheels/command, shared reader speed]``).
+``crom check`` puts the descriptions of a whole system together and says what does not fit —
+an input that wants data at most 50 ms old, from an output that the activity owning it
+writes every 500 ms, is an error before the robot ever moves.
 
 How the data flows
 ==================

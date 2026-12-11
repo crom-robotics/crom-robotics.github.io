@@ -1,4 +1,4 @@
-14. A real system: EasyNav on CROM
+15. A real system: EasyNav on CROM
 ##################################
 
 Everything in this book comes together in a navigation stack. `EasyNav
@@ -6,32 +6,44 @@ Everything in this book comes together in a navigation stack. `EasyNav
 A* planning and an MPC controller — runs on CROM with the same algorithms, plugins and
 parameters it has on ROS 2, and drives a simulated Kobuki through a house.
 
-Seven components, two loops
-===========================
+Seven components, three loops
+=============================
 
 EasyNav is seven components in one process: ``system_node``, ``sensors_node``,
 ``maps_manager_node``, ``localizer_node``, ``planner_node``, ``controller_node`` and
-``recovery_node``. Their work runs in **two sequences** (chapter 4), each stage at the rate
-of its plugin:
+``recovery_node``. Their work runs in **three loops** (chapter 5) that CROM runs, each in a
+thread it makes: EasyNav writes no thread and no lock. Each stage goes at the rate of its
+plugin:
 
 .. code-block:: text
 
-   real time, 200 Hz:
+   loop rt, 200 Hz, real time:
      /sensors_node:rt          every cycle     the sensors are read
      /localizer_node:rt        50 Hz           where the robot is
      /controller_node:rt       30 Hz           the command is computed
      /recovery_node:rt         10 Hz           the recovery system has its say
      /controller_node:cmd_vel  every cycle     the command is selected, smoothed, sent
 
-   the rest, 200 Hz:
-     /system_node              every cycle     life cycle, supervision
+   loop main, 200 Hz:
+     /system_node:supervise    every cycle     supervision
      /sensors_node             every cycle     points for whoever looks
+     /system_node:goals        every cycle     goals: requests, progress, arrival
+
+   loop slow, 10 Hz:
      /localizer_node           5 Hz            localization that is not real-time
      /maps_manager_node        10 Hz           the costmap and its filters
-     /system_node:goals        every cycle     goals: requests, progress, arrival
      /planner_node             3 Hz            the path to the goals
      /recovery_node            10 Hz           the recovery system looks at it all
      /system_node:views        5 Hz            the text of each topic, for people
+
+   /system_node                                drives the life cycle of all of them
+
+The slow work never delays the real-time loop: it is in another thread, with another
+priority. When the recovery system decides to abort the mission, from the real-time loop or
+the slow one, it sends a notice through a ``Mailbox`` to the goals stage, the only one that
+touches the mission; sending never waits. And because no step runs while a transition is
+made, what only changes in transitions — the plugins, the robot limits, the frames — is read
+without locks.
 
 A stage works on what the stages before it published **in that very cycle**. Nothing runs
 because a message arrived: every stage runs when the schedule says, and ``crom ps`` shows
@@ -48,7 +60,7 @@ passes. ``crom why odometry/filtered`` says so.
 One life cycle
 ==============
 
-The seven components form a **group** (chapter 5) led by ``system_node``. Going up: sensors,
+The seven components form a **group** (chapter 6) led by ``system_node``. Going up: sensors,
 maps, localizer, planner, recovery, controller — all or none. Going down, the other way
 round, once no step of EasyNav is running: **the controller first**, so the robot is stopped
 before anything else is touched.

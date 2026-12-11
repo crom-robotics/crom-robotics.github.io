@@ -1,4 +1,4 @@
-6. Parameters with a type and limits
+7. Parameters with a type and limits
 ####################################
 
 A component is configured with **parameters**, as a ROS 2 node is. In CROM a parameter is

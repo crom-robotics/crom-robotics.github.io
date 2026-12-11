@@ -56,7 +56,7 @@ that cannot harm each other**.
       the component said it accepts.
 
    .. grid-item-card:: :octicon:`zap` Real time, measured
-      :link: book/ch12_real_time
+      :link: book/ch13_real_time
       :link-type: doc
 
       Priorities derived from deadlines, memory locked, cycles counted when late or
@@ -84,7 +84,7 @@ that cannot harm each other**.
       examples in Rust, C++, Python and Ada.
 
    .. grid-item-card:: :octicon:`telescope` See what really happens
-      :link: book/ch11_watching
+      :link: book/ch12_watching
       :link-type: doc
 
       ``crom ps``, ``crom top``, ``crom why`` and ``crom trace`` read the system from shared
@@ -99,7 +99,7 @@ CROM as seven components in two sequences â€” a real-time one and a normal one â
 plugin at its own rate. It drives a simulated Kobuki through a house while ``crom ps``
 shows the schedule it really keeps, and RViz, the ROS 2 tools and its terminal UI see it
 as they always did. It is the proof that CROM is meant for real robots, and the last
-chapter of :doc:`the Book <book/ch14_easynav>`.
+chapter of :doc:`the Book <book/ch15_easynav>`.
 
 .. note::
 

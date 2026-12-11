@@ -1,4 +1,4 @@
-13. Living with ROS 2
+14. Living with ROS 2
 #####################
 
 Everything in this book was a ROS 2 node too. This chapter gathers what matters when a
