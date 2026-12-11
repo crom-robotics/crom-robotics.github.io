@@ -8,6 +8,100 @@ robot program where the worst bugs live. In CROM you **declare** how a component
 CROM makes the threads, gives them their priority and stops them in order. Nobody writes a
 thread, a lock or a barrier.
 
+How code runs in CROM: the whole picture
+========================================
+
+Chapters 3 and 4 ran code in the thread that called ``run``. This chapter adds the
+ways that run it in threads CROM makes. All of them share one idea: you write a **step**,
+and a **schedule** says when it runs. What changes is how many components a thread runs,
+who makes that thread, and who drives the life cycle.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 26 14 36
+
+   * - Primitive
+     - What it runs
+     - Thread
+     - Use it for
+   * - ``component.run(schedule, inputs, step)``
+       (chapter 3)
+     - one component, one step per cycle
+     - the caller's
+     - a component that does one thing at one rate: a driver, a relay, a monitor
+   * - ``Sequence`` + ``add`` + ``run(schedule)``
+       (chapter 4)
+     - several components, one after the other, in an order you give, in every cycle
+     - the caller's
+     - a pipeline whose order matters: sensor, filter, controller
+   * - ``component.activity(name, schedule)`` + ``step(ports, step)``
+     - one component, one step per cycle
+     - one CROM makes
+     - one more way the *same* component runs, at a pace of its own: control at 500 Hz
+       and planning at 10 Hz
+   * - ``Loop(name, schedule)`` + ``add(component, ports, step)``
+     - a sequence: several components in a fixed order
+     - one CROM makes
+     - a pipeline that runs next to other work: EasyNav's real-time loop of sensors,
+       localizer and controller
+   * - ``crom::run(component, activities, loops)``
+     - all the activities and loops given, together
+     - one per activity and per loop; the caller's drives the life cycle
+     - starting them, stopping them as one, and making transitions with no step in
+       progress
+
+**Activity or loop?** An activity is *one* component doing *one* thing in its own thread.
+A loop is *several* components (or several kinds of cycles of one) that must run **in
+order** in the same thread, so that what one writes, the next reads in the same cycle.
+If the order between two steps matters, put them in a loop; if they only need to run at
+their own pace and exchange data, make them activities and let them talk through a
+``Shared`` or a ``Mailbox``.
+
+**``run`` of a component or ``crom::run``?** ``component.run`` (and ``Sequence::run``)
+runs in your thread and returns when that cycle ends; it is the simplest thing, and
+enough for a component that does one thing. ``crom::run`` (``crom.run`` in Python,
+``crom::run_all`` in Rust when there are loops, ``Crom.Activities.Run`` in Ada) starts
+every activity and loop in a thread of its own, keeps your thread for the life cycle,
+and returns when all of them stopped: when one ends — a ``stop()``, an exception, Ctrl-C
+— the others end with it (``Together`` in their reports).
+
+What each ``add`` of a sequence or a loop gives back is a **stage**, which can be told:
+
+- ``hz(n)`` / ``every(period)``: a rate of its own, slower than the loop's. It runs in
+  the first cycle of the loop at or after each of its instants, without drift: 30 Hz in a
+  loop at 100 Hz is 30 Hz.
+- ``cycle(name)``: not the main cycles of the component but others with this name, so
+  that the same component can also run elsewhere (``/controller:fast`` in ``crom ps``).
+- ``deadline(d)``: how long after the start of the loop's cycle it may end.
+- ``start_in(state)``: the state it starts in.
+
+And the **schedule**, the same for all of them, says:
+
+.. list-table::
+   :widths: 30 70
+
+   * - ``hz(n)``, ``every(period)``
+     - how often. The instants are fixed: a late cycle does not move the next ones, and a
+       cycle that cannot start at all is *skipped*
+   * - ``deadline(d)``
+     - how long a cycle may take from its instant before it counts as *late* (by
+       default, the period); also its real-time priority (chapter 13)
+   * - ``on_miss(action, after, within)``
+     - what a late cycle does when it happens too often: warn, deactivate, fault or stop
+       (``watchdog``)
+   * - ``on_stale(action, after)``
+     - what to do when inputs break their freshness contract and cycles are *held*
+   * - ``realtime(...)``, ``cpu(n)``
+     - real-time scheduling, memory locked in RAM, tied to a processor (chapter 13)
+   * - ``start_in(state)``
+     - the life-cycle state it starts in (chapter 6)
+   * - ``max_cycles(n)``, ``handle_signals(b)``
+     - stop after *n* cycles; whether Ctrl-C stops it in order
+
+Everything else is the same whichever you choose: the picture of the inputs at the start
+of each step, freshness contracts and held cycles, deadlines, spans, the counters in
+``crom ps`` and the traces of ``crom trace``.
+
 Activities
 ==========
 
@@ -72,7 +166,20 @@ on three of them: a real-time loop with the sensors, the localizer's prediction 
 controller; a main loop with supervision and goals; and a slow loop with mapping and
 planning (chapter 15).
 
-``crom ps`` tells which loop each stage belongs to, and which cycles drive the life cycle:
+``two_rates`` mixes both: a loop ``fast`` at 100 Hz with a sensor and the controller's
+``fast`` cycles at 50 Hz, and an activity ``plan`` of the controller at 5 Hz.
+
+.. example:: two_rates
+
+.. code-block:: console
+
+   /controller       running: 100 Hz, 200 steps, ...  [drives the life cycle]
+   /controller:fast  running: 50 Hz, 99 steps, ...    [loop fast]
+   /controller:plan  running: 5.0 Hz, 10 steps, ...
+   /sensor           running: 100 Hz, 200 steps, ...  [loop fast]
+
+``crom ps`` tells which loop each stage belongs to, and which cycles drive the life cycle.
+In EasyNav:
 
 .. code-block:: console
 

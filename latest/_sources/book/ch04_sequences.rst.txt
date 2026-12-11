@@ -44,15 +44,10 @@ A fast loop and a slow one
 Real systems mix rates. A component can have **cycles with a name** besides its main ones —
 a fast loop next to a slow one — and a stage of a sequence can go **at a rate of its own**.
 
-.. example:: two_rates
-
-Two sequences, each in its own thread: a fast one at 100 Hz with the sensor and the
-controller's ``fast`` cycles at 50 Hz, and a slow one at 5 Hz with the controller's main
-cycles. The rates are kept without drift, each cycle of a slower stage running in the
-first cycle of its sequence at or after its instant. ``crom ps`` shows ``/sensor``,
-``/controller`` and ``/controller:fast``, each with its rate. Here the program starts the
-second thread itself; the next chapter lets CROM make it — and the threads of every loop and
-activity of a component — with one life and one end for all of them.
+Two sequences at two rates need two threads, and CROM makes them: the next chapter
+runs ``two_rates``, with a fast **loop** (the sensor, and the controller's ``fast``
+cycles at 50 Hz) and a slow **activity** of the controller, and one life and one end for
+all of it.
 
 One component, one life
 =======================
@@ -60,6 +55,9 @@ One component, one life
 The cycles of a component share one life cycle (the next chapter): the main ones take the
 component through it, and the named ones follow — they only run while the component is
 active.
+
+Chapter 5 compares sequences with the other ways of running code: activities, loops and
+``crom::run``.
 
 **What you learned:** ``Sequence``; the order of execution is part of the design; stages
 with a rate of their own; cycles with a name.
