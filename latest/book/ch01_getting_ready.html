@@ -256,8 +256,14 @@ starts it; it leaves by itself when the domain has been empty for a while.</p>
 </section>
 <section id="one-more-terminal">
 <h2>One more terminal<a class="headerlink" href="#one-more-terminal" title="Link to this heading">#</a></h2>
-<p>Keep one terminal for watching:</p>
+<p>Start something to look at — a talker, which publishes on <code class="docutils literal notranslate"><span class="pre">/chatter</span></code> twice per second:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>talker
+</span></pre></div>
+</div>
+<p>and keep another terminal for watching:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
+</span><span data-line="3"><span class="go">/talker    local  612034  alive  0   1    0    -</span>
 </span></pre></div>
 </div>
 <p>It lists the components and the ROS 2 nodes of the domain, their state and what their

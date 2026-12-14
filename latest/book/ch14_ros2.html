@@ -118,6 +118,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#namespaces-names-and-parameters">Namespaces, names and parameters</a></li>
 <li><a class="reference internal" href="#the-ros-2-tools">The ROS 2 tools</a></li>
 <li><a class="reference internal" href="#your-interfaces">Your interfaces</a></li>
+<li><a class="reference internal" href="#hardware-that-speaks-only-dds">Hardware that speaks only DDS</a></li>
 <li><a class="reference internal" href="#crom-in-a-ros-2-program">CROM in a ROS 2 program</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -271,6 +272,21 @@ CROM system works next to ROS 2 software — which is the usual case. See also
 the CROM types are generated once, when the package is built, and both sides use the same
 definitions.</p>
 </section>
+<section id="hardware-that-speaks-only-dds">
+<h2>Hardware that speaks only DDS<a class="headerlink" href="#hardware-that-speaks-only-dds" title="Link to this heading">#</a></h2>
+<p>Some hardware comes with a ROS 2 driver over DDS that cannot be changed: the base of an
+iRobot Create 3 (and of a TurtleBot 4) is one. <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code> runs next to it, on the
+robot, and passes its topics to CROM and back:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_fastrtps_cpp<span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_dds_bridge<span class="w"> </span>crom_dds_bridge<span class="w"> </span><span class="se">\</span>
+</span><span data-line="2"><span class="w">    </span>--to-crom<span class="w"> </span>/odom<span class="w"> </span>/tf<span class="w"> </span>/tf_static<span class="w"> </span>--to-dds<span class="w"> </span>/cmd_vel
+</span></pre></div>
+</div>
+<p>The messages pass as they travel, with one copy and no code per type; from there on, the
+components of CROM read them from shared memory, and your computer sees them over Zenoh.
+Each DDS publisher becomes a writer of its own in CROM, with its history and durability, so
+<code class="docutils literal notranslate"><span class="pre">/tf</span></code> and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> lose nothing. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">init</span> <span class="pre">--robot</span> <span class="pre">icreate3</span></code> puts it in the
+description of the robot (chapter 16).</p>
+</section>
 <section id="crom-in-a-ros-2-program">
 <h2>CROM in a ROS 2 program<a class="headerlink" href="#crom-in-a-ros-2-program" title="Link to this heading">#</a></h2>
 <p>A ROS 2 node keeps being one, and takes from CROM what ROS 2 does not give it. The types
@@ -352,7 +368,8 @@ reads it without waiting:</p>
 </div>
 <p><strong>What you learned:</strong> what to set to share a graph; namespaces and parameters from the
 command line; the ROS 2 tools on CROM components; your own interfaces; CROM activities
-inside an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> / <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code>.</p>
+inside an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> / <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code>
+for hardware that speaks only DDS.</p>
 </section>
 </section>
 

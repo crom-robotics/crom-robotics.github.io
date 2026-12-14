@@ -122,7 +122,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#is-the-robot-ready-crom-doctor">Is the robot ready? <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code></a></li>
 <li><a class="reference internal" href="#what-happens-on-the-robot">What happens on the robot</a></li>
-<li><a class="reference internal" href="#starting-from-a-robot-crom-deploy-init">Starting from a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">init</span></code></a></li>
+<li><a class="reference internal" href="#starting-from-a-robot-crom-deploy-init">Starting from a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">init</span></code></a><ul>
+<li><a class="reference internal" href="#hardware-that-speaks-only-dds-crom-dds-bridge">Hardware that speaks only DDS: <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#trying-it-without-a-robot">Trying it without a robot</a></li>
 <li><a class="reference internal" href="#commands">Commands</a></li>
 </ul>
@@ -335,6 +338,12 @@ them and what your environment asks for: what they need to run is added, compile
 colcon are not (the environment of the CROM examples is 314 MiB this way, 1.4 GiB with
 what it takes to build);</p></li>
 <li><p>a package is built again when its sources change, and what depends on it with it;</p></li>
+<li><p>what the tests of a package need (<code class="docutils literal notranslate"><span class="pre">test_depend</span></code>) of the workspace is built from its
+sources too (the backend puts it in the environment it builds in, and would otherwise
+take the published package: another version of the same code);</p></li>
+<li><p>interfaces cross compiled for the robot get NumPy and <code class="docutils literal notranslate"><span class="pre">cross-python</span></code>, as RoboStack
+builds them, and nothing installed for the user of this computer (<code class="docutils literal notranslate"><span class="pre">~/.local</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code>) gets into a build;</p></li>
 <li><p>the environment goes to the robot as a plain archive, always the same file there: rsync
 sends what changed.</p></li>
 </ul>
@@ -478,7 +487,24 @@ of the distribution given (RoboStack), <code class="docutils literal notranslate
 The lines marked <code class="docutils literal notranslate"><span class="pre">CHECK</span></code> are what depends on your robot: drivers, ports, parameters. A
 driver that RoboStack does not have goes in <code class="docutils literal notranslate"><span class="pre">src/</span></code> and is built on the robot.</p>
 <p>The Create 3 base (iCreate 3, TurtleBot 4) speaks ROS 2 over DDS, and CROM meets ROS 2
-over Zenoh: their profiles run <code class="docutils literal notranslate"><span class="pre">zenoh-bridge-ros2dds</span></code> between both.</p>
+over Zenoh: their profiles run <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code>, a package of CROM, which passes the topics
+of the base to CROM (<code class="docutils literal notranslate"><span class="pre">/odom</span></code>, <code class="docutils literal notranslate"><span class="pre">/tf</span></code>, <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code>, <code class="docutils literal notranslate"><span class="pre">/imu</span></code>…) and <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code> back, on the
+robot itself. <code class="docutils literal notranslate"><span class="pre">zenoh-bridge-ros2dds</span></code> does not do: what it puts in Zenoh is not named as
+<code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> names it, so neither <code class="docutils literal notranslate"><span class="pre">cromd</span></code> nor the nodes of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> would see it.</p>
+<section id="hardware-that-speaks-only-dds-crom-dds-bridge">
+<span id="hardware-that-speaks-only-dds-crom_dds_bridge"></span><h3>Hardware that speaks only DDS: <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code><a class="headerlink" href="#hardware-that-speaks-only-dds-crom-dds-bridge" title="Link to this heading">#</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">RMW_IMPLEMENTATION</span><span class="o">=</span><span class="n">rmw_fastrtps_cpp</span> <span class="n">crom_dds_bridge</span> <span class="o">--</span><span class="n">to</span><span class="o">-</span><span class="n">crom</span> <span class="o">/</span><span class="n">odom</span> <span class="o">/</span><span class="n">tf</span> <span class="o">/</span><span class="n">tf_static</span> <span class="o">--</span><span class="n">to</span><span class="o">-</span><span class="n">dds</span> <span class="o">/</span><span class="n">cmd_vel</span>
+</span></pre></div>
+</div>
+<p>One process, a node of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> over DDS on one side (<code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code>) and a component of
+CROM on the other (<code class="docutils literal notranslate"><span class="pre">dds_bridge</span></code>, a cycle at 200 Hz, <code class="docutils literal notranslate"><span class="pre">--rate</span></code> to change it). The messages
+pass as they travel, CDR bytes, with one copy: no code per type, the types come from the
+DDS graph. Each DDS publisher becomes a writer of the CROM topic of its own, with its
+history and durability: <code class="docutils literal notranslate"><span class="pre">/tf</span></code> of several publishers loses none, and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> keeps what
+each said. To DDS, one publisher per topic sends what CROM writers write, as soon as a DDS
+subscriber says the type. A topic goes one way only; with <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> it refuses to start
+(there is nothing to bridge). Topics only: services and actions of the base do not pass.</p>
+</section>
 </section>
 <section id="trying-it-without-a-robot">
 <h2>Trying it without a robot<a class="headerlink" href="#trying-it-without-a-robot" title="Link to this heading">#</a></h2>
@@ -497,7 +523,7 @@ emulated with qemu: slow, but what runs there is what an arm64 robot runs.</p>
 the same network: its daemon reaches the Zenoh router and the ROS 2 nodes here (a
 simulator), and its sshd listens on the port given; its shared memory (4 GiB) is its own,
 as another machine’s. EasyNav has a workspace that does it all with a simulated Kobuki
-(<code class="docutils literal notranslate"><span class="pre">deploy/kobuki_simulation</span></code> of EasyNavigation, branch <code class="docutils literal notranslate"><span class="pre">crom</span></code>): the robot, Gazebo, the
+(<code class="docutils literal notranslate"><span class="pre">robots/kobuki_simulation</span></code> of <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>): the robot, Gazebo, the
 deploy, a goal sent, and the Kobuki arriving.</p>
 <p>How much shared memory a robot needs is how much its topics take: a navigation stack takes
 more than 512 MiB. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> warns below 1 GiB; a robot without enough is told when a
@@ -512,9 +538,22 @@ topic cannot be made, with what was needed.</p>
 </span><span data-line="5"><span class="n">crom</span> <span class="n">deploy</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">dry</span><span class="o">-</span><span class="n">run</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">check</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
 </span><span data-line="6"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">status</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
 </span><span data-line="7"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">rollback</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
-</span><span data-line="8"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">logs</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">process</span><span class="o">&gt;|</span><span class="n">cromd</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">f</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">n</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
+</span><span data-line="8"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">stop</span><span class="o">|</span><span class="n">start</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
+</span><span data-line="9"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">enable</span><span class="o">|</span><span class="n">disable</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
+</span><span data-line="10"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">remove</span> <span class="p">[</span><span class="o">--</span><span class="n">yes</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
+</span><span data-line="11"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">logs</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">process</span><span class="o">&gt;|</span><span class="n">cromd</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">f</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">n</span> <span class="n">N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">target</span> <span class="n">M</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">file</span> <span class="n">F</span><span class="p">]</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">stop</span></code> and <code class="docutils literal notranslate"><span class="pre">start</span></code> act now (<code class="docutils literal notranslate"><span class="pre">start</span></code> waits for the system to come up, as a deploy does);
+<code class="docutils literal notranslate"><span class="pre">enable</span></code> and <code class="docutils literal notranslate"><span class="pre">disable</span></code> say whether it starts when the machine does; <code class="docutils literal notranslate"><span class="pre">status</span></code> says both.
+<code class="docutils literal notranslate"><span class="pre">remove</span></code> stops the system, keeps it from starting at boot, takes its units away and
+deletes everything deploy put in its root there (releases, environments, the build),
+saying how much it frees. It asks first (<code class="docutils literal notranslate"><span class="pre">--yes</span></code> does not), and refuses, touching
+nothing, when the root holds anything deploy did not put there or a release of another
+system, or is the home itself. What was set up with sudo (lingering, limits) stays.</p>
+<p>One deploy at a time goes to a machine: the lock says who holds it (computer and
+process). A deploy of this computer that died without letting it go (killed) leaves it
+behind; the next one from here sees that process is gone and takes it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--target</span></code> names the machine when the description has several. <code class="docutils literal notranslate"><span class="pre">CROM_SSH_OPTIONS</span></code> adds
 options to every ssh and rsync (a key, a known hosts file).</p>
 <p>A description may have several machines; each is deployed with its own <code class="docutils literal notranslate"><span class="pre">--target</span></code>. Not

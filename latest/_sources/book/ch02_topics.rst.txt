@@ -30,6 +30,25 @@ talker both write ``/chatter``, the listener hears both. Run two talkers and see
    $ ros2 run crom_examples talker_py
    $ ros2 run crom_examples listener_cpp
 
+Reading the latest value
+========================
+
+``get`` returns the latest value, or nothing if no writer has published yet:
+
+.. code-block:: cpp
+
+   auto chatter = component.connect<crom::example_interfaces::msg::String>("/chatter");
+   if (const auto * message = chatter.get()) {   // null until somebody writes
+     std::cout << "Last said: " << message->data << std::endl;
+   }
+
+.. code-block:: python
+
+   chatter = component.connect(String, '/chatter')
+   message = chatter.get()          # None until somebody writes
+   if message is not None:
+       print(f'Last said: {message.data}')
+
 Reading, in every way
 =====================
 
@@ -65,10 +84,18 @@ down, and cannot.
 Sizes
 =====
 
-A writer says the largest message it will publish (64 KiB by default; an option of
-``connect_out``). A larger one is refused with an error that says both sizes, and nothing is
-published. For an image or a point cloud, give it room: the size of the largest message you
-expect, with some margin.
+A topic takes its memory when its writer connects. By default it is **elastic**: it starts
+small and grows when a message does not fit, with nothing lost. For real time, or when the
+size is known, declare it: ``capacity`` is the largest message, and ``fixed`` takes that
+memory once, at the start, and never again — a message that does not fit is refused with
+an error that says both sizes, and nothing is published.
+
+A camera is the typical case: 640x480 color images are 900 KiB each, ten times per second.
+
+.. example:: camera
+
+The capacity is the pixels plus some room for the header. ``crom topic info /image`` says
+the size of the topic and how often an elastic one grew; ``crom topic hz /image`` its rate.
 
 Events that must not be lost
 ============================
@@ -81,10 +108,23 @@ and the sequence numbers tell the reader.
 Try it
 ======
 
-- Run ``crom top`` while the talker and the listener run: the rate, the age of the last
-  value, its size and how far behind each reader is.
-- Kill the talker and run the listener's ``crom why /chatter``: it says the topic has no
-  writer, and since when.
+In three terminals, a talker, a listener, and the tools:
+
+.. code-block:: console
+
+   $ ros2 run crom_examples talker
+   $ ros2 run crom_examples listener
+   $ crom ps                    # the components, their state
+   $ crom graph                 # who is connected to whom, live
+   $ crom top                   # each topic: rate, age of the last value, size, readers behind
+   $ crom topic echo /chatter   # what is said
+   $ crom topic hz /chatter     # how often
+   $ crom topic info /chatter   # its writers, readers and memory
+
+- Kill the talker and run ``crom why /chatter``: it says the topic has no writer, and since
+  when.
+- Run ``ros2 run crom_examples camera_cpp`` and look at ``/image`` with ``crom topic hz``
+  and ``crom topic info``.
 
 **What you learned:** a topic holds a value; ``set`` and ``get``; ``drain`` for several
 writers; the same types as ROS 2.
