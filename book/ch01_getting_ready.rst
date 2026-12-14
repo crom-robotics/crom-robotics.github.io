@@ -44,11 +44,19 @@ starts it; it leaves by itself when the domain has been empty for a while.
 One more terminal
 =================
 
-Keep one terminal for watching:
+Start something to look at — a talker, which publishes on ``/chatter`` twice per second:
+
+.. code-block:: console
+
+   $ ros2 run crom_examples talker
+
+and keep another terminal for watching:
 
 .. code-block:: console
 
    $ crom ps
+   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE
+   /talker    local  612034  alive  0   1    0    -
 
 It lists the components and the ROS 2 nodes of the domain, their state and what their
 cycles are doing. Run it whenever a chapter starts something.

@@ -56,6 +56,24 @@ Message types are those of ROS 2 interface packages. For your own package, call
 the CROM types are generated once, when the package is built, and both sides use the same
 definitions.
 
+Hardware that speaks only DDS
+=============================
+
+Some hardware comes with a ROS 2 driver over DDS that cannot be changed: the base of an
+iRobot Create 3 (and of a TurtleBot 4) is one. ``crom_dds_bridge`` runs next to it, on the
+robot, and passes its topics to CROM and back:
+
+.. code-block:: console
+
+   $ RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 run crom_dds_bridge crom_dds_bridge \
+       --to-crom /odom /tf /tf_static --to-dds /cmd_vel
+
+The messages pass as they travel, with one copy and no code per type; from there on, the
+components of CROM read them from shared memory, and your computer sees them over Zenoh.
+Each DDS publisher becomes a writer of its own in CROM, with its history and durability, so
+``/tf`` and ``/tf_static`` lose nothing. ``crom deploy init --robot icreate3`` puts it in the
+description of the robot (chapter 16).
+
 CROM in a ROS 2 program
 =======================
 
@@ -103,4 +121,5 @@ reads it without waiting:
 
 **What you learned:** what to set to share a graph; namespaces and parameters from the
 command line; the ROS 2 tools on CROM components; your own interfaces; CROM activities
-inside an ``rclcpp`` node, and ``crom::to_ros`` / ``crom::from_ros``.
+inside an ``rclcpp`` node, and ``crom::to_ros`` / ``crom::from_ros``; ``crom_dds_bridge``
+for hardware that speaks only DDS.
