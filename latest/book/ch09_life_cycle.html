@@ -310,6 +310,59 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 </span></pre></div>
 </div>
 </div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">run_managed</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">    </span><span class="n">me</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">    </span><span class="n">State</span><span class="p">::</span><span class="n">Active</span><span class="p">,</span>
+</span><span data-line="4"><span class="w">    </span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">transition</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="fm">matches!</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="6"><span class="w">            </span><span class="n">braked</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">0</span><span class="k">f64</span><span class="p">.</span><span class="n">to_bits</span><span class="p">(),</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">);</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
+</span><span data-line="7"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="8"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span><span class="w">   </span><span class="c1">// an error: refuse it</span>
+</span><span data-line="9"><span class="w">    </span><span class="p">},</span>
+</span><span data-line="10"><span class="w">    </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">],</span>
+</span><span data-line="11"><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-3">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">type</span> <span class="kt">Braking</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Transition_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kr">overriding</span> <span class="kd">function</span> <span class="nf">On_Transition</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Braking</span><span class="p">;</span> <span class="nv">T</span> <span class="p">: </span><span class="nv">Crom</span><span class="p">.</span><span class="nv">Transition</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">Boolean</span> <span class="kr">is</span>
+</span><span data-line="4"><span class="kr">begin</span>
+</span><span data-line="5">   <span class="kr">if</span> <span class="n">T</span> <span class="o">=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Deactivate</span> <span class="ow">or else</span> <span class="n">T</span> <span class="o">=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Shutdown</span> <span class="kr">then</span>
+</span><span data-line="6">      <span class="n">Speed</span> <span class="p">:=</span> <span class="mf">0.0</span><span class="p">;</span>   <span class="c1">--  out of work, the motor braked</span>
+</span><span data-line="7">   <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="8">   <span class="kr">return</span> <span class="kc">True</span><span class="p">;</span>       <span class="c1">--  False: refuse it</span>
+</span><span data-line="9"><span class="kr">end</span> <span class="nf">On_Transition</span><span class="p">;</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="12">  <span class="p">((</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Done</span><span class="p">,</span>
+</span><span data-line="13">   <span class="n">Start</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Active</span><span class="p">,</span> <span class="n">On_Transition</span> <span class="p">=&gt;</span> <span class="n">Brakes</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-4" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ts" for="sd-tab-item-4">
+TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-typescript notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">const</span><span class="w"> </span><span class="nx">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">run</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">  </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="nx">hz</span><span class="o">:</span><span class="w"> </span><span class="kt">500</span><span class="p">,</span>
+</span><span data-line="4"><span class="w">    </span><span class="nx">onTransition</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">transition</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">transition</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'deactivate'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">transition</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'shutdown'</span><span class="p">)</span><span class="w"> </span><span class="nx">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+</span><span data-line="6"><span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w">   </span><span class="c1">// false: refuse it</span>
+</span><span data-line="7"><span class="w">    </span><span class="p">},</span>
+</span><span data-line="8"><span class="w">  </span><span class="p">},</span>
+</span><span data-line="9"><span class="w">  </span><span class="nx">step</span><span class="p">,</span>
+</span><span data-line="10"><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>The run without a name is the main one of the process: it drives its life cycle.</p>
+</div>
 </div>
 <p>With no function, a transition is simply made when it is asked for. With one, the function
 decides, and there are three outcomes:</p>
@@ -381,6 +434,8 @@ transition can be made, not even <code class="docutils literal notranslate"><spa
 </span><span data-line="8"><span class="go">/ros2_with_crom: inactive -&gt; active</span>
 </span></pre></div>
 </div>
+<p>The Python program is <code class="docutils literal notranslate"><span class="pre">/ros2_with_crom_py</span></code>, and those of <code class="docutils literal notranslate"><span class="pre">motor</span></code> are <code class="docutils literal notranslate"><span class="pre">/motor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">/motor_cpp</span></code> and so on: CROM names the program as its executable.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> the loop stops with the motor braked, and with <code class="docutils literal notranslate"><span class="pre">activate</span></code> it goes on.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list</span></code> shows every program with a life cycle and its state.</p>
 <p><code class="docutils literal notranslate"><span class="pre">set</span></code> leaves the request in the shared memory of the program, and the thread that called
@@ -403,17 +458,40 @@ CROM component (chapter 11).</p>
 <section id="starting-without-activating">
 <h2>Starting without activating<a class="headerlink" href="#starting-without-activating" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<input checked="checked" id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-5">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">({</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">report</span><span class="p">},</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Unconfigured</span><span class="p">,</span><span class="w"> </span><span class="n">on_transition</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<input id="sd-tab-item-6" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-6">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="s1">'unconfigured'</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">on_transition</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-7" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-7">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="p">::</span><span class="n">run_managed</span><span class="p">(</span><span class="n">me</span><span class="p">,</span><span class="w"> </span><span class="n">State</span><span class="p">::</span><span class="n">Unconfigured</span><span class="p">,</span><span class="w"> </span><span class="n">on_transition</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-8" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-8">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="2">  <span class="p">((</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Done</span><span class="p">,</span>
+</span><span data-line="3">   <span class="n">Start</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Unconfigured</span><span class="p">,</span> <span class="n">On_Transition</span> <span class="p">=&gt;</span> <span class="n">Brakes</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-9" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ts" for="sd-tab-item-9">
+TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
+<div class="highlight-typescript notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nx">run</span><span class="p">({</span><span class="w"> </span><span class="nx">hz</span><span class="o">:</span><span class="w"> </span><span class="kt">500</span><span class="p">,</span><span class="w"> </span><span class="nx">start</span><span class="o">:</span><span class="w"> </span><span class="s1">'unconfigured'</span><span class="p">,</span><span class="w"> </span><span class="nx">onTransition</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">step</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>

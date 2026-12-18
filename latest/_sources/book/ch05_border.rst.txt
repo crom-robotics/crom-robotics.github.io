@@ -36,6 +36,27 @@ Shared: the latest value of something
          order_writer = order.writer()   # only one
          order_reader = order.reader()   # up to 16
 
+   .. tab-item:: Rust
+      :sync: rust
+
+      With the message type of the Rust example of chapter 6:
+
+      .. code-block:: rust
+
+         let state = Shared::with_capacity("state", ExampleString::new("0.00"), 64)?;
+         let state_writer = state.writer()?;   // only one
+         let state_reader = state.reader()?;   // up to 16
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         --  Strings is Crom.Topics for one message type.
+         Strings.Create (State, "state", Capacity => 64);
+         Strings.Writer (State, State_Writer);   --  only one
+         Strings.Reader (State, State_Reader);   --  up to 16
+
 A ``Shared`` is **state**: the latest value of something, and only the latest. What it
 gives:
 
@@ -255,6 +276,30 @@ mailbox:
          sender.send(msg)                # False when full: it never waits
          for notice in receiver.drain():
              ...                         # in order, each notice once
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let orders = Mailbox::new("orders", 8, ExampleString::new("0.00"))?;
+         let mut sender = orders.sender();        // anybody may send
+         let mut receiver = orders.receiver()?;   // only one receives
+
+         sender.send(&ExampleString::new("0.50"))?;   // Ok(false) when full: it never waits
+         receiver.drain(|order| { /* in order, each notice once */ })?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Strings.Create (Orders, "orders", Capacity => 8, Size => 64);
+         Strings.Sender (Orders, Sender);       --  anybody may send
+         Strings.Receiver (Orders, Receiver);   --  only one receives
+
+         Sent := Strings.Send (Sender, Text ("0.50"));   --  False when full: it never waits
+         Take_Orders (Receiver, Count);   --  an instance of Strings.Drain_Mailbox: in order, each once
 
 Here it holds 8 notices of up to 64 bytes each, with their memory taken when it is made.
 What a ``Mailbox`` gives:

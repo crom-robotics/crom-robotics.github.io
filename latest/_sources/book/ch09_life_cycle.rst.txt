@@ -95,6 +95,60 @@ the transitions:
 
          reports = crom.run([control, ros, report], start='active', on_transition=on_transition)
 
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let done = crom::run_managed(
+             me,
+             State::Active,
+             move |transition| {
+                 if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
+                     braked.store(0f64.to_bits(), Ordering::Relaxed);   // out of work, the motor braked
+                 }
+                 Ok(())   // an error: refuse it
+             },
+             vec![control, teleop, report],
+         )?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         type Braking is new Crom.Transition_Handler with null record;
+
+         overriding function On_Transition (H : in out Braking; T : Crom.Transition) return Boolean is
+         begin
+            if T = Crom.Deactivate or else T = Crom.Shutdown then
+               Speed := 0.0;   --  out of work, the motor braked
+            end if;
+            return True;       --  False: refuse it
+         end On_Transition;
+
+         Crom.Activities.Run
+           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done,
+            Start => Crom.Active, On_Transition => Brakes'Access);
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         const control = run(
+           {
+             hz: 500,
+             onTransition: (transition) => {
+               if (transition === 'deactivate' || transition === 'shutdown') speed = 0;
+               return true;   // false: refuse it
+             },
+           },
+           step,
+         );
+
+      The run without a name is the main one of the process: it drives its life cycle.
+
 With no function, a transition is simply made when it is asked for. With one, the function
 decides, and there are three outcomes:
 
@@ -159,6 +213,9 @@ With ``crom lifecycle``, by the name of your program:
    $ crom lifecycle set /ros2_with_crom activate
    /ros2_with_crom: inactive -> active
 
+The Python program is ``/ros2_with_crom_py``, and those of ``motor`` are ``/motor``,
+``/motor_cpp`` and so on: CROM names the program as its executable.
+
 With ``deactivate`` the loop stops with the motor braked, and with ``activate`` it goes on.
 ``crom lifecycle list`` shows every program with a life cycle and its state.
 
@@ -198,6 +255,29 @@ Starting without activating
       .. code-block:: python
 
          crom.run([control, ros, report], start='unconfigured', on_transition=on_transition)
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         crom::run_managed(me, State::Unconfigured, on_transition, vec![control, teleop, report])?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Crom.Activities.Run
+           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done,
+            Start => Crom.Unconfigured, On_Transition => Brakes'Access);
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, start: 'unconfigured', onTransition }, step);
 
 The program starts, is seen in ``crom ps`` and does nothing until somebody configures it
 and activates it. That is what you want for a driver that must only move when the rest of

@@ -258,9 +258,33 @@ and <code class="docutils literal notranslate"><span class="pre">on_stuck</span>
 </section>
 <section id="asking-for-it">
 <h2>Asking for it<a class="headerlink" href="#asking-for-it" title="Link to this heading">#</a></h2>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span>
 </span><span data-line="2"><span class="w">  </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
 </span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-1">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">every</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">every</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">2</span><span class="p">)).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid period"</span><span class="p">);</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">me</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span>
+</span><span data-line="3"><span class="w">    </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">)).</span><span class="n">realtime</span><span class="p">(</span><span class="n">Realtime</span><span class="p">::</span><span class="n">IfPermitted</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-2">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Control</span><span class="p">.</span><span class="n">Create</span>
+</span><span data-line="2">  <span class="p">(</span><span class="s">"control"</span><span class="p">,</span> <span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">Deadline</span> <span class="p">=&gt;</span> <span class="mf">0.001</span><span class="p">,</span> <span class="n">Realtime</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">If_Permitted</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;),</span>
+</span><span data-line="3">   <span class="n">To_Control</span><span class="p">,</span> <span class="n">Controlling</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">crom::Realtime::IfPermitted</span></code>: real time if the system allows it; if not, the activity

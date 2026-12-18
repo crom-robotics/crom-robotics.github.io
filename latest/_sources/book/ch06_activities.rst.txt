@@ -102,7 +102,7 @@ three activities of CROM:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples ros2_with_crom
+   $ ros2 run crom_examples ros2_with_crom        # or ros2_with_crom_py
    $ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: {linear: {x: 0.5}}}"
    $ ros2 topic echo /motor/velocity --field twist.linear.x
    $ ros2 node list
@@ -115,6 +115,39 @@ publisher: the program then prints ``(no fresh order: braking)`` next to the spe
 ``/ros2_with_crom``, and its three activities. Ctrl-C stops them in order and says how
 many control steps there were, how many missed their deadline and how many times it
 braked. With a number, ``ros2_with_crom 30``, it stops by itself after that many reports.
+
+The same loop in a program that is not a node
+=============================================
+
+The loop does not need the ROS 2 node around it. ``motor`` in ``crom_examples`` is the same
+control loop in a program that is neither a node nor a component, in the five languages
+of CROM. A ``teleop`` activity stands for whoever gives the orders: it asks for 0.5 m/s
+for two seconds and then goes silent, as a teleop that died would.
+
+.. example:: motor
+
+.. code-block:: console
+
+   $ ros2 run crom_examples motor 30        # or motor_cpp, motor_py, motor_ada, motor_ts
+   Report 2: speed 0.20 m/s
+   Report 3: speed 0.40 m/s
+   Report 4: speed 0.50 m/s
+   ...
+   Report 22: speed 0.50 m/s
+   Report 23: speed 0.30 m/s
+   Report 24: speed 0.10 m/s
+   Report 25: speed 0.00 m/s
+   ...
+   Stopped: 1450 control steps, 0 late
+
+The motor climbs at 2 m/s², holds what was asked, and brakes by itself 0.2 s after the
+last order. Two things differ from ``ros2_with_crom``, and both follow from chapter 5:
+
+- **The orders come through a mailbox**, not through a ``Shared``. There is no callback
+  to stamp them on arrival, so the loop notes when it took each one from the mailbox,
+  with the instant of its cycle. That is the age it judges.
+- **In TypeScript there is no mailbox and no shared state.** Every step runs in the thread
+  of Node, one after another, so what one decides and another uses is a plain variable.
 
 One more activity, or not?
 ==========================

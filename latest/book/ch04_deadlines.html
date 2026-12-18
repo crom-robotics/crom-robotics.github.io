@@ -228,7 +228,28 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 </span></pre></div>
 </div>
 </div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">every</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">every</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">2</span><span class="p">)).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid period"</span><span class="p">);</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">me</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
 </div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-3">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Control</span><span class="p">.</span><span class="n">Create</span>
+</span><span data-line="2">  <span class="p">(</span><span class="s">"control"</span><span class="p">,</span> <span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">Deadline</span> <span class="p">=&gt;</span> <span class="mf">0.001</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;),</span>
+</span><span data-line="3">   <span class="n">To_Control</span><span class="p">,</span> <span class="n">Controlling</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The Rust and Ada tabs of this chapter are for a program of those languages that takes
+its schedule from CROM in the same way (chapter 6 has one, complete). In TypeScript a
+schedule has only its rate: the deadline is the period, and there are no reactions, budgets
+or marks.</p>
 <p>Without a deadline of its own, the deadline is the period: each step must have finished
 before the next one starts. Here we ask for more: that it finishes within 1 ms.</p>
 <p>A step that goes over its deadline <strong>is said</strong> on the console, at once and then at most
@@ -240,21 +261,38 @@ every ten seconds, and it is counted: <code class="docutils literal notranslate"
 <p>A slow step now and then does not have to be a failure. What usually matters is that it
 repeats. The schedule says what to do when it happens several times in the last cycles:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">)</span>
 </span><span data-line="2"><span class="w">  </span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">)</span>
 </span><span data-line="3"><span class="w">  </span><span class="p">.</span><span class="n">on_miss</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Miss</span><span class="o">::</span><span class="n">Stop</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span><span class="w">   </span><span class="c1">// 3 misses in the last 5 cycles: stop</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">control</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span>
 </span><span data-line="2">    <span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
 </span><span data-line="3">    <span class="n">on_miss</span><span class="o">=</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>             <span class="c1"># 3 misses in the last 5 cycles: stop</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-6" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-6">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">.</span><span class="n">on_miss</span><span class="p">(</span><span class="n">Miss</span><span class="p">::</span><span class="n">Stop</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w">   </span><span class="c1">// 3 misses in the last 5 cycles: stop</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-7" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-7">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">--  3 misses in the last 5 cycles: stop</span>
+</span><span data-line="2"><span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">Deadline</span> <span class="p">=&gt;</span> <span class="mf">0.001</span><span class="p">,</span>
+</span><span data-line="3"> <span class="n">On_Miss</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Stop</span><span class="p">,</span> <span class="n">Miss_After</span> <span class="p">=&gt;</span> <span class="mi">3</span><span class="p">,</span> <span class="n">Miss_Within</span> <span class="p">=&gt;</span> <span class="mi">5</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;)</span>
 </span></pre></div>
 </div>
 </div>
@@ -301,17 +339,31 @@ component (chapter 11), but its schedule is the one you are reading about:</p>
 <p>The deadline is when the step must have finished. The budget is how much <strong>computing</strong> the
 step itself needs at most:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-8">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">budget</span><span class="p">(</span><span class="mi">300u</span><span class="n">s</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<input id="sd-tab-item-9" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-9">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">budget</span><span class="o">=</span><span class="mf">0.0003</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-10" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-10">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">)).</span><span class="n">budget</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_micros</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-11">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">Deadline</span> <span class="p">=&gt;</span> <span class="mf">0.001</span><span class="p">,</span> <span class="n">Budget</span> <span class="p">=&gt;</span> <span class="mf">0.0003</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;)</span>
 </span></pre></div>
 </div>
 </div>
@@ -419,18 +471,32 @@ still running after ten times its deadline (at least one second), it is said and
 <span class="pre">ps</span></code> marks it as stuck. If you prefer the process to end, so that whoever supervises it
 starts it again:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-6">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-12">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">on_stuck</span><span class="p">(</span><span class="mi">2</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Stuck</span><span class="o">::</span><span class="n">Exit</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-7">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
+<input id="sd-tab-item-13" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-13-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-13">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-13-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
 </span><span data-line="2">              <span class="n">on_stuck</span><span class="o">=</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="s1">'exit'</span><span class="p">))</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-14" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-14-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-14">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-14-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">)).</span><span class="n">on_stuck</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_secs</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="n">Stuck</span><span class="p">::</span><span class="n">Exit</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-15" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-15-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-15">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-15-content">
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">(</span><span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">Deadline</span> <span class="p">=&gt;</span> <span class="mf">0.001</span><span class="p">,</span> <span class="n">Stuck_After</span> <span class="p">=&gt;</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">On_Stuck</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Stuck_Exit</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;)</span>
 </span></pre></div>
 </div>
 </div>
@@ -443,9 +509,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <p>Every step is traced without writing anything. If you want to know which part of a step
 takes the time, mark it:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
-<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-8">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
+<input checked="checked" id="sd-tab-item-16" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-16-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-16">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-16-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="2"><span class="w">  </span><span class="p">{</span>
 </span><span data-line="3"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">span</span><span class="p">(</span><span class="s">"filter"</span><span class="p">);</span>
@@ -458,9 +524,9 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 </div>
 <p>Each mark lasts until its value is destroyed.</p>
 </div>
-<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
-<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-9">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
+<input id="sd-tab-item-17" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-17-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-17">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-17-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">control_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
 </span><span data-line="2">    <span class="k">with</span> <span class="n">cycle</span><span class="o">.</span><span class="n">span</span><span class="p">(</span><span class="s1">'filter'</span><span class="p">):</span>
 </span><span data-line="3">        <span class="nb">filter</span><span class="p">()</span>
@@ -468,6 +534,20 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 </span><span data-line="5">        <span class="n">command</span><span class="p">()</span>
 </span></pre></div>
 </div>
+</div>
+<input id="sd-tab-item-18" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-18-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-18">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-18-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// In the step:</span>
+</span><span data-line="2"><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">_filtering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">span</span><span class="p">(</span><span class="s">"filter"</span><span class="p">);</span>
+</span><span data-line="4"><span class="w">    </span><span class="n">filter</span><span class="p">();</span>
+</span><span data-line="5"><span class="p">}</span>
+</span><span data-line="6"><span class="kd">let</span><span class="w"> </span><span class="n">_commanding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">span</span><span class="p">(</span><span class="s">"command"</span><span class="p">);</span>
+</span><span data-line="7"><span class="n">command</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p>Each mark lasts until its value is dropped.</p>
 </div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> (chapter 8) shows the steps and their marks.</p>
