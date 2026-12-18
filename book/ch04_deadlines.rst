@@ -25,6 +25,28 @@ Declaring the deadline
 
          control = crom.activity('control', control_step, period=0.002, deadline=0.001)
 
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let mut control = me.activity("control", every.deadline(Duration::from_millis(1)))?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Control.Create
+           ("control", (Period => 0.002, Deadline => 0.001, others => <>),
+            To_Control, Controlling'Access);
+
+The Rust and Ada tabs of this chapter are for a program of those languages that takes
+its schedule from CROM in the same way (chapter 6 has one, complete). In TypeScript a
+schedule has only its rate: the deadline is the period, and there are no reactions, budgets
+or marks.
+
 Without a deadline of its own, the deadline is the period: each step must have finished
 before the next one starts. Here we ask for more: that it finishes within 1 ms.
 
@@ -58,6 +80,23 @@ repeats. The schedule says what to do when it happens several times in the last 
          control = crom.activity(
              'control', control_step, period=0.002, deadline=0.001,
              on_miss=('stop', 3, 5))             # 3 misses in the last 5 cycles: stop
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1))
+             .on_miss(Miss::Stop, 3, 5)   // 3 misses in the last 5 cycles: stop
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         --  3 misses in the last 5 cycles: stop
+         (Period => 0.002, Deadline => 0.001,
+          On_Miss => Crom.Stop, Miss_After => 3, Miss_Within => 5, others => <>)
 
 .. list-table::
    :header-rows: 1
@@ -108,6 +147,20 @@ step itself needs at most:
       .. code-block:: python
 
          crom.activity('control', control_step, period=0.002, deadline=0.001, budget=0.0003)
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1)).budget(Duration::from_micros(300))
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         (Period => 0.002, Deadline => 0.001, Budget => 0.0003, others => <>)
 
 A step that takes longer than its budget is counted (``budget_overruns``) and said.
 
@@ -224,6 +277,20 @@ starts it again:
          crom.activity('control', control_step, period=0.002, deadline=0.001,
                        on_stuck=(2.0, 'exit'))
 
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1)).on_stuck(Duration::from_secs(2), Stuck::Exit)
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         (Period => 0.002, Deadline => 0.001, Stuck_After => 2.0, On_Stuck => Crom.Stuck_Exit, others => <>)
+
 The process ends with code 70. The units ``crom deploy`` creates start it again
 (:doc:`deploying`).
 
@@ -262,6 +329,21 @@ takes the time, mark it:
                  filter()
              with cycle.span('command'):
                  command()
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         // In the step:
+         {
+             let _filtering = ctx.span("filter");
+             filter();
+         }
+         let _commanding = ctx.span("command");
+         command();
+
+      Each mark lasts until its value is dropped.
 
 ``crom trace`` (chapter 8) shows the steps and their marks.
 

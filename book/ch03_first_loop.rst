@@ -363,6 +363,57 @@ program with Ctrl-C: the latest start of its report (``max_late``) has grown, an
 ps`` may have shown cycles ``late`` or ``skipped``. We will fix that in chapter 7 with real time. What matters now is
 that **you see it**: before, you did not even have the figure.
 
+In Rust, Ada and TypeScript
+===========================
+
+This part of the book is written with ``rclcpp`` and ``rclpy``, because that is where most
+ROS 2 nodes are. The activities themselves do not need them: a program in any language of
+CROM can take a schedule for some of its code in the same way, without being a node and
+without making a component. Where a fragment of the next chapters is only CROM, its tabs
+show it in Rust and Ada too, and in TypeScript where it has it:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         // The component of the process: made the first time it is asked for.
+         let me = crom::process::component()?;
+         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let mut control = me.activity("control", every)?;
+         control.step(ports, |ctx, ports| { /* the step */ Ok(()) })?;
+         let done = crom::run(me, vec![control, teleop, report])?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         --  The step is the On_Step of a Crom.Activities.Step_Handler.
+         Control.Create ("control", (Period => 0.002, others => <>), To_Control, Controlling'Access);
+         Crom.Activities.Run
+           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done);
+
+      Each activity runs in a task CROM makes.
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         import { run } from '@crom/node';
+
+         const control = run({ hz: 500 }, (cycle) => { /* the step */ });
+         const report = run({ hz: 10, name: 'report' }, (cycle) => { /* the step */ });
+
+      A thread of CROM keeps each rate, and every step runs in the thread of Node, one
+      after another. There is no real time in TypeScript, as in Python.
+
+Chapter 6 has the whole program in the five languages.
+
 What still fails
 ================
 

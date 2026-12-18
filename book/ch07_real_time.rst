@@ -43,10 +43,34 @@ and ``on_stuck`` (chapter 4) is there for the day it is not.
 Asking for it
 =============
 
-.. code-block:: cpp
+.. tab-set::
+   :sync-group: language
 
-   crom::Activity control(
-     "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Activity control(
+           "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let mut control = me.activity(
+             "control", every.deadline(Duration::from_millis(1)).realtime(Realtime::IfPermitted))?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Control.Create
+           ("control", (Period => 0.002, Deadline => 0.001, Realtime => Crom.If_Permitted, others => <>),
+            To_Control, Controlling'Access);
 
 - ``crom::Realtime::IfPermitted``: real time if the system allows it; if not, the activity
   runs with ordinary scheduling. Which of the two it was is in the report of
