@@ -114,11 +114,13 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#start-inside-the-nodes-you-have">Start inside the nodes you have</a></li>
+<li><a class="reference internal" href="#then-the-component">Then, the component</a></li>
 <li><a class="reference internal" href="#one-graph">One graph</a></li>
 <li><a class="reference internal" href="#the-same-interfaces">The same interfaces</a></li>
 <li><a class="reference internal" href="#everything-a-node-has">Everything a node has</a></li>
-<li><a class="reference internal" href="#what-crom-brings-to-a-ros-2-system">What CROM brings to a ROS 2 system</a></li>
-<li><a class="reference internal" href="#adopting-crom-one-component-at-a-time">Adopting CROM, one component at a time</a></li>
+<li><a class="reference internal" href="#what-crom-adds-to-a-ros-2-system">What CROM adds to a ROS 2 system</a></li>
+<li><a class="reference internal" href="#adopting-crom-one-loop-at-a-time">Adopting CROM, one loop at a time</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -203,24 +205,135 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="crom-and-ros-2">
 <h1>CROM and ROS 2<a class="headerlink" href="#crom-and-ros-2" title="Link to this heading">#</a></h1>
-<p>CROM is an extension of ROS 2. It brings a different way of writing the components that
-need it — cycles, contracts, shared memory — and keeps them inside the ROS 2 world: same
-messages, same graph, same tools, same conventions. A robot can be all ROS 2, all CROM, or
-anything in between, and every part sees every other.</p>
+<p>CROM is an extension of ROS 2. It adds to a ROS 2 system a way to say <strong>when</strong> code runs
+(rates, deadlines, real time), contracts on how old the data may be, and shared memory
+between the parts of one machine. Everything it adds stays inside the ROS 2 world: the same
+messages, the same graph, the same tools, the same conventions.</p>
+<p>Nothing you have has to change. Your nodes, launch files, packages, recordings and
+visualisations stay as they are. A robot can use CROM in one loop of one node, in a few
+components, or in most of its software, and every part sees every other.</p>
 <nav class="contents local" id="on-this-page">
 <p class="topic-title">On this page</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#one-graph" id="id1">One graph</a></p></li>
-<li><p><a class="reference internal" href="#the-same-interfaces" id="id2">The same interfaces</a></p></li>
-<li><p><a class="reference internal" href="#everything-a-node-has" id="id3">Everything a node has</a></p></li>
-<li><p><a class="reference internal" href="#what-crom-brings-to-a-ros-2-system" id="id4">What CROM brings to a ROS 2 system</a></p></li>
-<li><p><a class="reference internal" href="#adopting-crom-one-component-at-a-time" id="id5">Adopting CROM, one component at a time</a></p></li>
+<li><p><a class="reference internal" href="#start-inside-the-nodes-you-have" id="id1">Start inside the nodes you have</a></p></li>
+<li><p><a class="reference internal" href="#then-the-component" id="id2">Then, the component</a></p></li>
+<li><p><a class="reference internal" href="#one-graph" id="id3">One graph</a></p></li>
+<li><p><a class="reference internal" href="#the-same-interfaces" id="id4">The same interfaces</a></p></li>
+<li><p><a class="reference internal" href="#everything-a-node-has" id="id5">Everything a node has</a></p></li>
+<li><p><a class="reference internal" href="#what-crom-adds-to-a-ros-2-system" id="id6">What CROM adds to a ROS 2 system</a></p></li>
+<li><p><a class="reference internal" href="#adopting-crom-one-loop-at-a-time" id="id7">Adopting CROM, one loop at a time</a></p></li>
 </ul>
 </nav>
+<section id="start-inside-the-nodes-you-have">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Start inside the nodes you have</a><a class="headerlink" href="#start-inside-the-nodes-you-have" title="Link to this heading">#</a></h2>
+<p>The first way to use CROM is inside an ordinary <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> or <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> program. The node
+keeps its subscriptions, publishers and parameters. You give CROM the code that has to run
+on time, as an <strong>activity</strong>: a step and a schedule.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
+</span><span data-line="2"><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="cm">/* ... */</span><span class="p">});</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
+</span><span data-line="4"><span class="n">ros</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);});</span>
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">({</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">});</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ros</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'ros'</span><span class="p">,</span> <span class="n">ros_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">control</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">])</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>There are two activities here. <code class="docutils literal notranslate"><span class="pre">control</span></code> is the loop: it runs every 2 ms, in a thread
+CROM makes, with a deadline that is watched. <code class="docutils literal notranslate"><span class="pre">ros</span></code> spins the executor of ROS 2, so the
+callbacks of the node run in its steps, as they always did, a hundred times per second. A
+slow callback delays <code class="docutils literal notranslate"><span class="pre">ros</span></code> and not <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p>What the program gains, without becoming anything else:</p>
+<ul class="simple">
+<li><p>a loop at a fixed rate, without drift, with late and skipped cycles counted;</p></li>
+<li><p>a deadline, and a reaction when it is missed too often (warn, deactivate, fault, stop);</p></li>
+<li><p>real-time scheduling asked for in the schedule, with the priority derived from the
+deadline (C++; Python is never real time);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> to pass data between the callbacks and the loop without locks;</p></li>
+<li><p>a line per activity in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, and every step in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>.</p></li>
+</ul>
+<p>In the graph of ROS 2 nothing changes: the program still has only its own nodes. CROM sees
+the program as one more component, called as the executable; ROS 2 does not see that one.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a> is a complete program in C++: an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>
+node that takes <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, and an activity that drives a simulated motor at 500 Hz and
+brakes by itself when the last order is older than 0.2 s.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
+</span></pre></div>
+</div>
+<p>The first part of <a class="reference internal" href="../book/index.html"><span class="doc">the Book</span></a> is about this way of using CROM, from
+<a class="reference internal" href="../book/ch03_first_loop.html"><span class="doc">3. A loop at a fixed rate inside your node</span></a> on.</p>
+</section>
+<section id="then-the-component">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Then, the component</a><a class="headerlink" href="#then-the-component" title="Link to this heading">#</a></h2>
+<p>Activities give your code its time. The data still reaches it through the callbacks of
+ROS 2: it arrives when the executor delivers it, and your step decides whether it is recent
+enough. That is how ROS 2 is meant to work, and for most of a robot it is what you want.</p>
+<p>For the parts where the data has to be as predictable as the time (a controller, a safety
+monitor, a chain sensor → filter → control), there is the <strong>CROM component</strong>. It reads and
+writes its topics through CROM, and it is a node of the ROS 2 graph.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 38.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Activities in a ROS 2 program</p></th>
+<th class="head"><p>A CROM component</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>What you write</p></td>
+<td><p>Your <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> or <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> node, plus the steps</p></td>
+<td><p>The steps, and the inputs and outputs they use</p></td>
+</tr>
+<tr class="row-odd"><td><p>How data arrives</p></td>
+<td><p>In the callbacks of the node</p></td>
+<td><p>In a picture of the inputs, taken when each cycle begins</p></td>
+</tr>
+<tr class="row-even"><td><p>Stale data</p></td>
+<td><p>The step looks at the stamp and decides</p></td>
+<td><p>A contract on the input: without recent data the step does not run</p></td>
+</tr>
+<tr class="row-odd"><td><p>Between programs of one machine</p></td>
+<td><p>As your RMW carries it</p></td>
+<td><p>In shared memory, with large messages read in place</p></td>
+</tr>
+<tr class="row-even"><td><p>Replaying a recording</p></td>
+<td><p>The loops repeat; the callbacks arrive when they arrive</p></td>
+<td><p>The same run, bit by bit, in lockstep</p></td>
+</tr>
+<tr class="row-odd"><td><p>In <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code></p></td>
+<td><p>The nodes the program had</p></td>
+<td><p>One node per component</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>When to use each: start with activities, in the node you already have. Write a component
+when a loop needs its inputs fresh by contract, when several steps must run in a fixed
+order on the same data, or when a failure has to be reproduced from a recording. Both live
+in the same system, and in the same graph. The second part of the Book starts at
+<a class="reference internal" href="../book/ch11_component.html"><span class="doc">11. The CROM component</span></a>.</p>
+</section>
 <section id="one-graph">
-<h2><a class="toc-backref" href="#id1" role="doc-backlink">One graph</a><a class="headerlink" href="#one-graph" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">One graph</a><a class="headerlink" href="#one-graph" title="Link to this heading">#</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">cromd</span></code> daemon connects a CROM system with ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>, in both
-directions.</p>
+directions. It is started by the first program that needs it: there is nothing to launch.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">     ROS 2 nodes                       one machine
 </span><span data-line="2">┌──────────────────┐      ┌──────────────────────────────────────┐
 </span><span data-line="3">│ rviz2, nav2,     │      │  cromd ── shared memory ── component │
@@ -237,18 +350,39 @@ somebody outside subscribes to it. Between components of the same machine, the d
 leaves shared memory.</p></li>
 <li><p>The daemon is not in the local data path. Components keep exchanging data if it stops;
 only the link with ROS 2 waits for it to come back.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> list the ROS 2 nodes of the graph too, next to the
+components.</p></li>
 </ul>
+<p>The ROS 2 side uses <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>: set <code class="docutils literal notranslate"><span class="pre">RMW_IMPLEMENTATION=rmw_zenoh_cpp</span></code> and start its
+router, as in any system on that RMW (<a class="reference internal" href="../getting_started/index.html"><span class="doc">Get started</span></a>).</p>
+<p><strong>Hardware that speaks only DDS.</strong> Some robot bases publish over DDS and cannot change.
+<code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code> is one process with an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node over DDS on one side and a CROM
+component on the other. It passes the topics you name, in the direction you say, as the
+bytes they travel in. It carries topics only: services and actions do not pass.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_fastrtps_cpp<span class="w"> </span>crom_dds_bridge<span class="w"> </span>--to-crom<span class="w"> </span>/odom<span class="w"> </span>/tf<span class="w"> </span>/tf_static<span class="w"> </span>--to-dds<span class="w"> </span>/cmd_vel
+</span></pre></div>
+</div>
 </section>
 <section id="the-same-interfaces">
-<h2><a class="toc-backref" href="#id2" role="doc-backlink">The same interfaces</a><a class="headerlink" href="#the-same-interfaces" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">The same interfaces</a><a class="headerlink" href="#the-same-interfaces" title="Link to this heading">#</a></h2>
 <p>CROM uses the <code class="docutils literal notranslate"><span class="pre">.msg</span></code>, <code class="docutils literal notranslate"><span class="pre">.srv</span></code> and <code class="docutils literal notranslate"><span class="pre">.action</span></code> definitions of ROS 2, with <strong>the same type
 identity</strong> (the RIHS01 type hash): a <code class="docutils literal notranslate"><span class="pre">sensor_msgs/msg/LaserScan</span></code> is the same type on both
 sides. The types of an interface package are generated once, when it is built, under their
-ROS names. Your own interface packages work the same way, and keep their <code class="docutils literal notranslate"><span class="pre">rosidl</span></code>
-generation for the ROS 2 side.</p>
+ROS names: <code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code> for <code class="docutils literal notranslate"><span class="pre">sensor_msgs</span></code>, and so on. Your own interface packages
+work the same way, with one call in CMake, and keep their <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> generation for the
+ROS 2 side.</p>
+<p>In C++ the types of CROM live in <code class="docutils literal notranslate"><span class="pre">crom::</span></code> (<code class="docutils literal notranslate"><span class="pre">crom::geometry_msgs::msg::TwistStamped</span></code>), so
+a program can use them next to those of <code class="docutils literal notranslate"><span class="pre">rosidl</span></code>. Each one has its conversion:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/ros/geometry_msgs/msg/twist_stamped.hpp"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">theirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="n">ours</span><span class="p">);</span><span class="w">         </span><span class="c1">// CROM -&gt; ROS 2</span>
+</span><span data-line="4"><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">ours</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">theirs</span><span class="p">);</span><span class="w">  </span><span class="c1">// ROS 2 -&gt; CROM</span>
+</span></pre></div>
+</div>
 </section>
 <section id="everything-a-node-has">
-<h2><a class="toc-backref" href="#id3" role="doc-backlink">Everything a node has</a><a class="headerlink" href="#everything-a-node-has" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Everything a node has</a><a class="headerlink" href="#everything-a-node-has" title="Link to this heading">#</a></h2>
+<p>A CROM component offers what a ROS 2 node offers, and the tools of ROS 2 work on it.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -277,7 +411,8 @@ a ROS 2 action server.</p></td>
 ROS 2 parameter files: <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">--params-file</span> <span class="pre">file.yaml</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>Command line</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-p</span> <span class="pre">name:=value</span></code>, <code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__ns:=/robot1</span></code> and <code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__node:=name</span></code>, as in any node.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-p</span> <span class="pre">name:=value</span></code>, <code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__ns:=/robot1</span></code>, <code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__node:=name</span></code> and
+remapping (<code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">chatter:=/robot/chatter</span></code>), resolved as ROS 2 resolves them.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Life cycle</p></td>
 <td><p>A managed component offers the <code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code> services and topic:
@@ -301,30 +436,61 @@ every CROM component, with nothing to set.</p></td>
 </tbody>
 </table>
 </div>
-</section>
-<section id="what-crom-brings-to-a-ros-2-system">
-<h2><a class="toc-backref" href="#id4" role="doc-backlink">What CROM brings to a ROS 2 system</a><a class="headerlink" href="#what-crom-brings-to-a-ros-2-system" title="Link to this heading">#</a></h2>
+<p>Three things to know when you come from a ROS 2 subscription:</p>
 <ul class="simple">
-<li><p><strong>A component model for the parts that must be predictable</strong>: cycles at a fixed rate, a
-consistent picture of the inputs per cycle, freshness contracts, deadlines, real-time
-priorities, life cycles that are enforced. See <a class="reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a>.</p></li>
-<li><p><strong>Shared-memory transport between local components</strong>, with reads of large messages in
-place, and a writer that never waits for its readers.</p></li>
-<li><p><strong>Tools that show the real schedule</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and
-<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> read rates, ages, lateness and traces from shared memory. They see the
-ROS 2 nodes of the graph too.</p></li>
-<li><p><strong>Rust, C++, Python and Ada</strong> with the same model, and a C interface for any other
-language.</p></li>
+<li><p><strong>A topic holds its latest value.</strong> A reader that looks less often than the writer
+writes sees the newest message, not a backlog. That is what state needs (a scan, a
+velocity command). For events where every message counts, an output keeps its last
+messages and the reader drains them.</p></li>
+<li><p><strong>Services and actions have no callbacks.</strong> A server looks at the requests in its step
+and answers them; a client asks with one call. When each request is served is decided by
+the schedule of the server.</p></li>
+<li><p><strong>A clock that comes from another machine is handled.</strong> A ROS 2 node stamps with the
+clock of its own machine. When that clock is off, the daemon measures by how much and
+moves the stamps of the headers, so that ages and TF mean what they say. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code>
+lists it.</p></li>
 </ul>
 </section>
-<section id="adopting-crom-one-component-at-a-time">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">Adopting CROM, one component at a time</a><a class="headerlink" href="#adopting-crom-one-component-at-a-time" title="Link to this heading">#</a></h2>
-<p>Nothing has to change at once. Keep your ROS 2 nodes, launch files, tools and visualisations;
-write in CROM the components where timing, isolation or predictability matter — a controller,
-a safety monitor, a sensor pipeline — and they join the graph like any node.</p>
-<p>That is how EasyNav was moved to CROM: the same algorithms, plugins and parameters, its
-components now running in CROM sequences, while RViz, the ROS 2 command line, Gazebo and
-its own terminal UI keep working with it. See <a class="reference internal" href="../book/ch14_system.html"><span class="doc">14. A system checked before it starts</span></a>.</p>
+<section id="what-crom-adds-to-a-ros-2-system">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">What CROM adds to a ROS 2 system</a><a class="headerlink" href="#what-crom-adds-to-a-ros-2-system" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Time you can declare</strong>: loops at a fixed rate, deadlines with reactions, budgets, and
+real-time priorities derived from the deadlines. In your nodes, or in components.</p></li>
+<li><p><strong>Data with a contract</strong>: a consistent picture of the inputs per cycle, and inputs that
+say how old their value may be.</p></li>
+<li><p><strong>Shared-memory transport between local components</strong>, with large messages read in place
+(Rust and C++), and a writer that never waits for its readers.</p></li>
+<li><p><strong>Tools that show the real schedule</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> read rates, ages, lateness and traces from shared memory,
+without subscribing to anything. They list the ROS 2 nodes of the graph too.</p></li>
+<li><p><strong>A system that is checked before it starts</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks every program what it
+declares and says whether they fit together, in data and in time.</p></li>
+<li><p><strong>What the system does when a part fails</strong>, declared in one file: modes, restarts, a
+black box.</p></li>
+<li><p><strong>From the desk to the robot</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> installs a workspace on a robot and runs
+it as a service; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code> turns on mutual TLS for the <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> network.</p></li>
+<li><p><strong>More languages for the same graph</strong>: Rust, C++, Python, Ada and TypeScript (for Node),
+with the same model, and a C interface for any other language.</p></li>
+</ul>
+<p><a class="reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a> explains each guarantee in detail.</p>
+</section>
+<section id="adopting-crom-one-loop-at-a-time">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Adopting CROM, one loop at a time</a><a class="headerlink" href="#adopting-crom-one-loop-at-a-time" title="Link to this heading">#</a></h2>
+<p>Nothing has to change at once.</p>
+<ol class="arabic simple">
+<li><p>Keep your ROS 2 nodes, launch files, tools and visualisations.</p></li>
+<li><p>Give the loop that matters most to CROM, inside its node, as an activity. Look at it
+with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. This alone tells you how late it runs today.</p></li>
+<li><p>Add a deadline, a reaction, real time, as the loop needs them.</p></li>
+<li><p>Write as components the parts where the data must be fresh by contract, or the order
+fixed. They join the graph like any node.</p></li>
+<li><p>When the system matters as a whole, describe it in a system file and let <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
+verify it.</p></li>
+</ol>
+<p>You can stop at any step, and what you have is still a ROS 2 system.</p>
+<p>That is how EasyNav runs on CROM: the same algorithms, plugins and parameters, its
+components in CROM loops, while RViz, the ROS 2 command line, Gazebo and its own terminal
+UI keep working with it. See <a class="reference internal" href="../book/ch14_system.html"><span class="doc">14. A system checked before it starts</span></a>.</p>
 </section>
 </section>
 

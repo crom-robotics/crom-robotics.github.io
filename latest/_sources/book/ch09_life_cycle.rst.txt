@@ -3,12 +3,61 @@
 
 You know the managed nodes of ROS 2: ``unconfigured``, ``inactive``, ``active``,
 ``finalized``, and the transitions ``configure``, ``activate``, ``deactivate``, ``cleanup``
-and ``shutdown``. In ROS 2 it is a class of its own (``LifecycleNode``), and making your
-code respect the state is up to you: if the node is inactive but its timer keeps firing,
-nothing prevents it.
+and ``shutdown``. In ROS 2 it is a class of its own (``LifecycleNode``), and what each
+state means for your code is yours to write: stopping the timer of an inactive node, for
+instance, is a line in ``on_deactivate``.
 
 The loops of CROM have that same life cycle, with the same states and transitions, and
 **it is enforced**: a step only runs while the program is active.
+
+The states and the transitions
+==============================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 26 52
+
+   * - Transition
+     - From
+     - To
+   * - ``configure``
+     - unconfigured
+     - inactive
+   * - ``activate``
+     - inactive
+     - active
+   * - ``deactivate``
+     - active
+     - inactive
+   * - ``cleanup``
+     - inactive
+     - unconfigured
+   * - ``shutdown``
+     - any
+     - finalized: the run ends
+
+There is one life cycle for the whole program, not one per activity: ``control``, ``ros``
+and ``report`` are active together or not at all. A program that says nothing is active
+from its first cycle, which is what you had until now.
+
+What "enforced" means
+=====================
+
+While the program is not active:
+
+- **No step of any activity starts.** That is decided by CROM before the step is called,
+  not by an ``if`` in your code. There is no way to forget it in one of the loops.
+- **The threads are still there**, waiting, and the program is still in ``crom ps``, which
+  says ``inactive`` (or ``unconfigured``) where it said ``running``.
+- **Nothing is owed.** When the program is activated again the schedule starts afresh at
+  that moment. The cycles that did not run while it was inactive are not counted as
+  skipped and are not caught up.
+- **The thread that called** ``run`` **goes on**, because it is the one that listens for
+  the next transition.
+
+What it does not cover is what is not a loop of CROM: your ROS 2 node is still in the
+graph, its publishers and subscriptions exist, and the threads of the middleware keep
+receiving. We come back to this below.
 
 Code for the transitions
 ========================
@@ -46,14 +95,53 @@ the transitions:
 
          reports = crom.run([control, ros, report], start='active', on_transition=on_transition)
 
-- Returning ``false`` refuses the transition: the program stays in the state it was in,
-  and whoever asked is told.
-- An exception is not a refusal but a failure: the transition is not made and the run ends
-  with that exception.
-- The code of the transitions runs in the thread that called ``run`` (chapter 3), and
-  **never at the same time as a step**. CROM waits until no step is in progress, in any
-  thread; a real-time step whose time comes meanwhile holds that cycle instead of waiting.
-  So this code may touch what the steps use (``speed``, here) without a lock.
+With no function, a transition is simply made when it is asked for. With one, the function
+decides, and there are three outcomes:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
+
+   * - The function
+     - What happens
+     - What whoever asked sees
+   * - returns ``true``
+     - The transition is made
+     - The change: ``/ros2_with_crom: active -> inactive``
+   * - returns ``false``: a **refusal**
+     - The program stays in the state it was in, and goes on working as before
+     - That it was refused, and the state it stays in
+   * - throws: a **failure**
+     - The transition is not made **and the run ends**: the exception leaves ``run``
+     - That it was refused
+
+A refusal is a normal answer: "not now" (a heater that refuses to clean up while it is
+still hot). A failure is a defect: the code that had to open the device broke. The run
+ends because the alternative is worse: a program whose ``configure`` failed would stay
+there for ever, alive and waiting, with nobody knowing why.
+
+Where that code runs, and why it needs no lock
+==============================================
+
+The code of the transitions runs in the thread that called ``run`` (chapter 3), and
+**never at the same time as a step**. When a transition is asked for, CROM does this:
+
+#. It closes the door: from now on no step of any activity starts. A cycle whose instant
+   comes meanwhile is not made to wait. It is **held**: it does not run, it is counted
+   (``held`` in ``crom ps``), and its thread goes on to the next instant. So a real-time
+   loop never waits for a transition.
+#. It waits until the steps that were already in progress have ended, in every thread.
+#. It calls your function, and makes the transition or not.
+#. It opens the door again.
+
+So this code may touch what the steps use (``speed``, here) without a lock, and the steps
+need no lock either. It is not a real-time thread: the code of a transition may allocate,
+open a device or load a file. But no step runs while it does, so what is slow belongs in
+``configure``, when nothing is active yet, and ``deactivate`` should be short.
+
+One consequence: a transition waits for the step in progress. If a step never ends, no
+transition can be made, not even ``deactivate``. That is the case ``on_stuck`` of chapter
+4 is for.
 
 Asking from outside
 ===================
@@ -63,11 +151,28 @@ With ``crom lifecycle``, by the name of your program:
 .. code-block:: console
 
    $ crom lifecycle set /ros2_with_crom deactivate
+   /ros2_with_crom: active -> inactive
    $ crom lifecycle get /ros2_with_crom
    inactive
+   $ crom lifecycle set /ros2_with_crom configure
+   crom: /ros2_with_crom is inactive: it cannot configure from there
    $ crom lifecycle set /ros2_with_crom activate
+   /ros2_with_crom: inactive -> active
 
 With ``deactivate`` the loop stops with the motor braked, and with ``activate`` it goes on.
+``crom lifecycle list`` shows every program with a life cycle and its state.
+
+``set`` leaves the request in the shared memory of the program, and the thread that called
+``run`` looks at it a hundred times per second. Then ``set`` waits for the answer (5
+seconds, or ``--timeout``) and prints one of these:
+
+- the change, as above;
+- that the transition does not start from the state the program is in (the third command
+  above). This is answered before any code of yours runs;
+- that the program refused it, and the state it stays in;
+- that the program did not answer in time. Then the request is not left behind: if the
+  program had not taken it, it is withdrawn and will not be made later by surprise; if
+  it had, ``set`` says it is still being made.
 
 The activities of your program are not one more node of the graph, so ``ros2 lifecycle``
 does not list them: your ROS 2 node is still what it was. If you want that part to be a
@@ -101,10 +206,10 @@ the system is ready.
 .. note::
 
    While the program is not active, **no** step runs, and that includes ``ros``: its
-   callbacks wait in the queues of ROS 2 until it is active again, and are served then.
-   Remember that the stamp of chapter 5 is put when the callback runs: an order that
-   waited in a queue looks new. Chapter 10 comes back to this limit, and chapter 11
-   removes it.
+   callbacks wait in the queues of ROS 2 until it is active again, and are served then,
+   up to the depth of each subscription. Remember that the stamp of chapter 5 is put when
+   the callback runs: an order that waited in a queue looks new. Chapter 10 comes back to
+   this limit, and chapter 11 removes it.
 
 The reactions use the life cycle
 ================================
@@ -113,17 +218,45 @@ The reactions of chapter 4 rest on this:
 
 - ``Miss::Deactivate`` takes the program to ``inactive``: no step runs until something
   activates it again.
-- ``Miss::Fault`` makes the ``error`` transition of managed nodes: if your code accepts
-  it, the program is left ``unconfigured`` (it recovered); if it refuses, ``finalized``.
+- ``Miss::Fault`` is the error processing of managed nodes, the ``error`` transition:
+  accepted, the program is left ``unconfigured`` (it recovered); refused, ``finalized``.
+  It is never asked for from outside.
 
-So control being late three times in a row can mean, without writing anything else, that
-the motor stops receiving orders and that whoever supervises the system sees it.
+``crom ps`` shows the cause next to the state, for instance ``(deactivated: deadline: 3 of
+the last 5 cycles over 1ms)``, until the program is active again. So control being late
+three times in a row can mean, without writing anything else, that the motor stops
+receiving orders and that whoever supervises the system sees it and can decide: look at
+the cause, and ``crom lifecycle set ... activate`` when it is safe.
 
 The end
 =======
 
-A run ends with ``crom::Stop::Finalized`` when the program is shut down (``shutdown``).
+``shutdown`` can be asked from any state. The program becomes ``finalized``, every
+activity ends and ``run`` returns. The report of each activity says why it ended
+(``stop``):
 
-**What you learned:** the life cycle of managed nodes, which CROM enforces; the code of the
-transitions in ``run``, and where it runs; asking for them with ``crom lifecycle``;
-starting without activating; and the reactions that use it.
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - ``stop``
+     - Why the run ended
+   * - ``Stop::Finalized``
+     - The program was shut down (``shutdown``)
+   * - ``Stop::Shutdown``
+     - Ctrl-C (SIGINT or SIGTERM), or ``crom::request_shutdown()``
+   * - ``Stop::Step``
+     - Its step asked for it with ``cycle.stop()``
+   * - ``Stop::DeadlineMissed``
+     - The reaction ``Miss::Stop`` of chapter 4
+   * - ``Stop::Together``
+     - Another activity of the run ended, and this one ended with it
+
+In Python they are ``crom.Stop.FINALIZED``, ``SHUTDOWN``, ``STEP``, ``DEADLINE_MISSED`` and
+``TOGETHER``. Ctrl-C is not a transition: it ends the run in order, whatever state the
+program is in.
+
+**What you learned:** the states and transitions of managed nodes, and what it means that
+CROM enforces them; the code of the transitions in ``run``, where it runs and why it needs
+no lock; a refusal and a failure; asking for transitions with ``crom lifecycle`` and what
+it answers; starting without activating; the reactions that use it; and how a run ends.

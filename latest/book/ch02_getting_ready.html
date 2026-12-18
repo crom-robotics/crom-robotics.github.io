@@ -225,9 +225,11 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="6"><span class="gp">$ </span><span class="nb">source</span><span class="w"> </span>install/setup.bash
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">rosdep</span></code> brings what is missing: the Rust toolchain for the core of CROM, <code class="docutils literal notranslate"><span class="pre">rmw_zenoh_cpp</span></code>
-and the ROS 2 demo nodes the examples talk to. Source <code class="docutils literal notranslate"><span class="pre">install/setup.bash</span></code> in every
-terminal you use.</p>
+<p><code class="docutils literal notranslate"><span class="pre">rosdep</span></code> brings what is missing: <code class="docutils literal notranslate"><span class="pre">cargo</span></code> for the core of CROM, which is written in
+Rust, <code class="docutils literal notranslate"><span class="pre">rmw_zenoh_cpp</span></code> and the ROS 2 demo nodes the examples talk to. Source
+<code class="docutils literal notranslate"><span class="pre">install/setup.bash</span></code> in every terminal you use. The Ada examples are built only where
+there is an Ada compiler (<code class="docutils literal notranslate"><span class="pre">gnat</span></code> and <code class="docutils literal notranslate"><span class="pre">gprbuild</span></code>); this part of the book does not need
+them.</p>
 </section>
 <section id="one-graph">
 <h2>One graph<a class="headerlink" href="#one-graph" title="Link to this heading">#</a></h2>
@@ -243,7 +245,10 @@ where a node or a <code class="docutils literal notranslate"><span class="pre">r
 </div>
 <p>Use the same <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> everywhere (0 if you say nothing). There is nothing else to
 do. The daemon of CROM, <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, is started by the first program that needs it, and it
-connects to the router as soon as it finds it.</p>
+connects to the router as soon as it finds it. There is one per domain, and it leaves by
+itself when the domain has been empty for a while. It is what lets the tools of CROM see
+the ROS 2 nodes, and it cleans up after a program that died. It is not in the path of the
+data: the programs of a machine keep working if it is not running.</p>
 </section>
 <section id="a-first-look">
 <h2>A first look<a class="headerlink" href="#a-first-look" title="Link to this heading">#</a></h2>
@@ -256,12 +261,15 @@ connects to the router as soon as it finds it.</p>
 </div>
 <p>The listener hears the talker, as always. Now look at the system:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>node<span class="w"> </span>list<span class="w">            </span><span class="c1"># the two nodes</span>
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>ps<span class="w">                   </span><span class="c1"># each program and each node: where it runs, what it reads and writes</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>ps<span class="w">                   </span><span class="c1"># each program and each node: where it runs, how many topics it reads and writes</span>
 </span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>top<span class="w">                  </span><span class="c1"># the topics, live: writers, readers, rate, age</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> read the shared memory of the machine. They do not subscribe to
-anything, so looking does not change what you look at. You will use them in every chapter.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> has one line for each of the two. Its column <code class="docutils literal notranslate"><span class="pre">WHERE</span></code> says <code class="docutils literal notranslate"><span class="pre">local</span></code> for what
+CROM runs on this machine, which it knows in detail, and <code class="docutils literal notranslate"><span class="pre">ros2</span></code> for a ROS 2 node, which
+it sees through the daemon. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> read the shared memory of the
+machine. They do not subscribe to anything, so looking does not change what you look at.
+You will use them in every chapter, and chapter 8 goes through them one by one.</p>
 </section>
 <section id="what-your-package-adds">
 <h2>What your package adds<a class="headerlink" href="#what-your-package-adds" title="Link to this heading">#</a></h2>
@@ -292,7 +300,9 @@ message types, on the CROM package of each interface package
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code> is headers only (C++17). The message types of CROM live in a namespace of
 their own, <code class="docutils literal notranslate"><span class="pre">crom::geometry_msgs::msg::Twist</span></code>, in <code class="docutils literal notranslate"><span class="pre">crom/geometry_msgs/msg/twist.hpp</span></code>,
-so they sit next to those of <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> in the same program without clashing.</p>
+so they sit next to those of <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> in the same program without clashing.
+<code class="docutils literal notranslate"><span class="pre">crom/ros/geometry_msgs/msg/twist.hpp</span></code> includes both and adds the conversion
+between them (chapter 5).</p>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
@@ -304,8 +314,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 </span></pre></div>
 </div>
 <p>The module is <code class="docutils literal notranslate"><span class="pre">crom</span></code>. A message type is asked by its ROS 2 name,
-<code class="docutils literal notranslate"><span class="pre">crom.message('geometry_msgs/msg/Twist')</span></code>, and it is a class of its own, made from
-the definition of the interface package, next to the one <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> uses.</p>
+<code class="docutils literal notranslate"><span class="pre">crom.message('geometry_msgs/msg/Twist')</span></code>, and it is a class of its own, next to
+the one <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> uses. There is no generation step: the class is built from the
+installed definition of the interface package the first time it is asked for.</p>
 </div>
 </div>
 <p>For your own interface packages one line in their <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> is enough, next to the
@@ -314,10 +325,13 @@ usual <code class="docutils literal notranslate"><span class="pre">rosidl</span>
 </span><span data-line="2"><span class="nb">crom_interface_package</span><span class="p">(</span><span class="s">my_interfaces</span><span class="w"> </span><span class="s">DEPENDS</span><span class="w"> </span><span class="s">std_msgs</span><span class="w"> </span><span class="s">geometry_msgs</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The types of CROM are generated once, when the package is built, from the same <code class="docutils literal notranslate"><span class="pre">.msg</span></code>,
-<code class="docutils literal notranslate"><span class="pre">.srv</span></code> and <code class="docutils literal notranslate"><span class="pre">.action</span></code> files: both sides use the same definitions.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DEPENDS</span></code> names the other interface packages its types contain. Their CROM types come
+from the packages <code class="docutils literal notranslate"><span class="pre">crom_std_msgs</span></code> and <code class="docutils literal notranslate"><span class="pre">crom_geometry_msgs</span></code>, which the <code class="docutils literal notranslate"><span class="pre">package.xml</span></code>
+has to depend on. The types of CROM are generated once, when the package is built, from
+the same <code class="docutils literal notranslate"><span class="pre">.msg</span></code>, <code class="docutils literal notranslate"><span class="pre">.srv</span></code> and <code class="docutils literal notranslate"><span class="pre">.action</span></code> files: both sides use the same definitions.</p>
 <p><strong>What you learned:</strong> how to build CROM, one graph for everything (<code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>, the same
-domain), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, and which dependencies a package of yours adds.</p>
+domain), what <code class="docutils literal notranslate"><span class="pre">cromd</span></code> is for, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, and which dependencies a
+package of yours adds.</p>
 </section>
 </section>
 

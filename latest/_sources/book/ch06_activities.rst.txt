@@ -4,8 +4,8 @@
 Since chapter 3 your program has two activities: ``control``, the loop, and ``ros``, which
 spins the executor of ROS 2. A real program usually has more, each at its rate. This
 chapter puts the pieces together: publishing the state without touching the loop, the
-complete program, large state between activities, and what happens with the multi-threaded
-executor.
+complete program, when one more activity is the right answer and when it is not, large
+state between activities, and what happens with the multi-threaded executor.
 
 Publishing the state without touching the loop
 ==============================================
@@ -64,6 +64,11 @@ in its thread, none of them yours. The loop does not publish through ROS 2 itsel
 publishing allocates memory and may take long, and in chapter 7 the loop is going to run
 in real time.
 
+What crosses from ``control`` to ``report`` is a ``Shared``, so it is the latest state and
+nothing more: ``control`` publishes 500 values per second and ``report`` sees one in fifty,
+the one there is when each of its cycles begins. That is what a topic of state wants, and
+the value it takes is normally no more than one period of ``control`` old (2 ms).
+
 The complete program
 ====================
 
@@ -73,21 +78,25 @@ three activities of CROM:
 
 .. list-table::
    :header-rows: 1
-   :widths: 15 25 60
+   :widths: 13 20 37 30
 
    * - Activity
      - Rate
      - What it does
+     - What is its own
    * - ``control``
      - 500 Hz, 1 ms deadline
      - takes the motor toward the order within ``max_accel``; brakes when the order is
        older than 0.2 s
+     - the reader of ``order``, the writer of ``state``
    * - ``ros``
      - 100 Hz
      - spins the executor of ROS 2: its callbacks run here
+     - the writer of ``order``
    * - ``report``
      - 10 Hz
      - publishes what the motor does, through ROS 2
+     - the reader of ``state``
 
 .. example:: ros2_with_crom
 
@@ -101,9 +110,64 @@ three activities of CROM:
    $ crom ps
 
 The motor climbs to 0.5 m/s, at most at ``max_accel``, and brakes to 0 when you stop the
-publisher. ``ros2 node list`` shows your node, and only your node. ``crom ps`` shows the
-program and its three activities. Ctrl-C stops them in order and says how many control
-steps missed their deadline.
+publisher: the program then prints ``(no fresh order: braking)`` next to the speed.
+``ros2 node list`` shows your node, and only your node. ``crom ps`` shows the program,
+``/ros2_with_crom``, and its three activities. Ctrl-C stops them in order and says how
+many control steps there were, how many missed their deadline and how many times it
+braked. With a number, ``ros2_with_crom 30``, it stops by itself after that many reports.
+
+One more activity, or not?
+==========================
+
+An activity costs little to write, so it is tempting to make one for every piece of the
+program. It is the right answer for some things and the wrong one for others.
+
+**An activity is a thread with a schedule.** What it gives is that its step starts at its
+own instants, with its own deadline and its own priority, and that a slow step of another
+activity does not delay it. What it does not give is an order: two activities are two
+threads, each woken at its instants, and nothing says which of the two runs first when
+both are due.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - One more activity, when
+     - The same activity, when
+   * - The work has **another rate**: control at 500 Hz, a report at 10 Hz
+     - Two pieces run at the same rate, one after the other, on the same data: they are
+       one step with two functions (and two marks, chapter 4)
+   * - The work has **another urgency**: one part must meet 1 ms and run in real time,
+       another may take 50 ms now and then
+     - The second piece needs what the first just computed, **in this same cycle**
+   * - The work **may block or allocate** (publishing through ROS 2, writing a file,
+       printing) and must stay away from a loop that must not
+     - The pieces would share so much state that most of the step would be inside a
+       ``Guarded``
+   * - You want its figures **apart**: its own line in ``crom ps``, its own deadline and
+       reaction
+     - You only want the computation to go faster on several cores: an activity is not
+       a pool of workers
+
+Three consequences of splitting that are easy to forget:
+
+- **What crosses takes time.** A value published in a ``Shared`` is seen by the other
+  activity when its next cycle begins: up to one period of the reader later. A chain of
+  three activities is not three steps in a row. It is three loops that each look at what
+  the one before left.
+- **What crosses is the latest.** Through a ``Shared`` the slower one sees some values and
+  not others. If every value counts, it is a ``Mailbox``, or it is one activity.
+- **A deadline belongs to one activity.** It says nothing about the whole way of a piece
+  of data through several of them. A limit on that way is declared for the system, in
+  part two (chapter 14).
+
+In ``ros2_with_crom`` the three are well apart: three rates, one of them in real time, one
+that runs callbacks of unknown length and one that publishes through ROS 2. The filter and
+the command of chapter 4 are the opposite case: same rate, one after the other, one step.
+
+When the pieces *are* different parts of the system and still have to run in a fixed order
+in every cycle, the answer is not more activities but a sequence of components, which is
+chapter 12.
 
 Large state between activities
 ==============================
@@ -115,11 +179,27 @@ If ``control`` and another activity need the same map, do not copy it: use
 
    crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
 
-Only those activities can touch it while they run. From anywhere else it is an error, not
-a race. A ``with`` inside another one is an error too: two guarded states never lock each
-other. ``crom ps`` shows, for each activity, how long it waited for it and how long it
-held it. ``costmap_guard`` in ``crom_examples`` is a complete program, in Rust, C++ and
-Ada.
+Only those activities can touch it while they run; before and after, any thread. From
+anywhere else it is an error, not a race. A ``with`` inside another one is an error too:
+two guarded states never lock each other.
+
+A ``Guarded`` is the one piece of chapter 5 where an activity may wait, so CROM measures
+it. ``crom ps`` adds to the line of each activity how often it waited, the longest wait
+and the longest it held the state:
+
+.. code-block:: text
+
+   ... step 3 us (max 41 us), guarded: 12 waits (max 85 us), held max 310 us
+
+and a cycle that is late because it waited says for what, and who held it (``it waited
+1.8ms for 'costmap', held by map``). How to read it: ``held max`` of the *other* activity
+is the longest your loop may have to wait. If that figure does not fit in the deadline of
+the loop, less has to be done inside ``with``.
+
+Sharing a ``Guarded`` between a real-time activity (chapter 7) and one that is not works,
+thanks to the priority the lock inherits, but the real-time one then waits for as long as
+the other holds it: ``crom check`` (chapter 14) warns about it. ``costmap_guard`` in
+``crom_examples`` is a complete program, in Rust, C++ and Ada.
 
 And the multi-threaded executor?
 ================================
@@ -128,8 +208,11 @@ You can keep using it inside an activity if your callbacks need it. But think fi
 whether what you wanted was real parallelism, or only that control did not wait for the
 callbacks. The second you already have: each activity is a thread with its schedule, and
 what they share goes through ``Shared``, ``Mailbox`` or ``Guarded``, with no locks of
-yours.
+yours. If some callbacks do end up running in threads of their own and not in a step of
+``ros``, remember chapter 5: they cannot publish in a ``Shared`` whose writer belongs to
+``ros``. A ``Mailbox`` is the piece for that case, because anybody may send.
 
 **What you learned:** several activities at different rates in one program, publishing the
-state from an activity of its own, ``ros2_with_crom`` as a complete program, ``Guarded``
-for large state, and why you normally do not need the multi-threaded executor.
+state from an activity of its own, ``ros2_with_crom`` as a complete program, when one more
+activity is the right answer and when one step is, ``Guarded`` for large state and how
+``crom ps`` shows its waits, and why you normally do not need the multi-threaded executor.

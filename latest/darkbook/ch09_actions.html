@@ -115,7 +115,11 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#a-server">A server</a></li>
+<li><a class="reference internal" href="#the-life-of-a-goal">The life of a goal</a></li>
+<li><a class="reference internal" href="#one-goal-at-a-time-when-busy">One goal at a time: <code class="docutils literal notranslate"><span class="pre">when_busy</span></code></a></li>
+<li><a class="reference internal" href="#several-goals-at-once">Several goals at once</a></li>
 <li><a class="reference internal" href="#a-client">A client</a></li>
+<li><a class="reference internal" href="#shared-with-ros-2">Shared with ROS 2</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -201,8 +205,9 @@ data-aria-dark="Switch to auto color mode">
           <section id="actions-goals-that-take-time">
 <h1>9. Actions: goals that take time<a class="headerlink" href="#actions-goals-that-take-time" title="Link to this heading">#</a></h1>
 <p>An <strong>action</strong> is a goal that takes a while: news while it is pursued, and a result at the
-end — the Fibonacci action of the ROS 2 tutorials, for instance. In CROM, again, no
-callbacks and no threads: the server pursues its goal <strong>a bit in each step</strong>.</p>
+end. The Fibonacci action of the ROS 2 tutorials is one, and so is “go to that point”. In
+CROM, again, no callbacks and no threads: the server pursues its goal <strong>a bit in each
+step</strong>.</p>
 <section id="a-server">
 <h2>A server<a class="headerlink" href="#a-server" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
@@ -501,17 +506,137 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content
 </div>
 </div>
 </div>
-<p>Five times per second the step asks for the goal to work on (<code class="docutils literal notranslate"><span class="pre">goal()</span></code>), moves it one
-number forward and says how it is going (<code class="docutils literal notranslate"><span class="pre">feedback</span></code>), or how it ended (<code class="docutils literal notranslate"><span class="pre">succeed</span></code>,
-<code class="docutils literal notranslate"><span class="pre">abort</span></code>, <code class="docutils literal notranslate"><span class="pre">canceled</span></code>). It learns in the same step that the client asked it to stop
-(<code class="docutils literal notranslate"><span class="pre">stop_requested</span></code>). <code class="docutils literal notranslate"><span class="pre">accept_if</span></code> rejects goals that make no sense before they reach the
-step. A newer goal can replace the one in progress, wait its turn, or be rejected, as the
-server chooses (<code class="docutils literal notranslate"><span class="pre">when_busy</span></code>; it replaces it unless told otherwise, and <code class="docutils literal notranslate"><span class="pre">stop_requested</span></code>
-tells the step). <code class="docutils literal notranslate"><span class="pre">goal()</span></code> is also what attends whoever asks for the result or asks to stop:
-the step calls it in every cycle.</p>
-<p>A server that pursues <strong>several goals at once</strong> takes them by name instead
-(<code class="docutils literal notranslate"><span class="pre">serve_action_goals</span></code>): it accepts or rejects each one, and tells the news and the end of
-each, all in the same step and without a thread per goal.</p>
+<p>Five times per second the step does the same four things:</p>
+<ol class="arabic simple">
+<li><p>It asks for the goal to work on (<code class="docutils literal notranslate"><span class="pre">goal()</span></code>). If there is none, the step has nothing
+to do.</p></li>
+<li><p>If the goal is new (<code class="docutils literal notranslate"><span class="pre">started</span></code>), it starts from scratch.</p></li>
+<li><p>It looks whether it was asked to stop (<code class="docutils literal notranslate"><span class="pre">stop_requested</span></code>).</p></li>
+<li><p>It moves the goal one number forward and says how it is going (<code class="docutils literal notranslate"><span class="pre">feedback</span></code>), or says
+how it ended (<code class="docutils literal notranslate"><span class="pre">succeed</span></code>, <code class="docutils literal notranslate"><span class="pre">abort</span></code>, <code class="docutils literal notranslate"><span class="pre">canceled</span></code>).</p></li>
+</ol>
+<p>There is nothing to keep track of: no goal handles, no identifiers, no thread that runs
+the goal while callbacks arrive in another. The state of the goal is the plain variables
+of the step.</p>
+<p><code class="docutils literal notranslate"><span class="pre">accept_if</span></code> says which goals the server takes, and rejects the others before they reach
+the step (an order of <code class="docutils literal notranslate"><span class="pre">-1</span></code> here).</p>
+<p><strong>Call goal() in every step.</strong> It does more than give the goal: it is also what attends
+whoever asks for the result or asks to stop. A step that does not call it leaves its
+clients without an answer.</p>
+</section>
+<section id="the-life-of-a-goal">
+<h2>The life of a goal<a class="headerlink" href="#the-life-of-a-goal" title="Link to this heading">#</a></h2>
+<p>A goal goes through the same moments in every action. Each one is something the step of
+the server does, and something the client sees:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 41.0%" />
+<col style="width: 41.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Moment</p></th>
+<th class="head"><p>In the step of the server</p></th>
+<th class="head"><p>What the client sees</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Asked for</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">accept_if</span></code> decides. A goal it does not take never reaches the step</p></td>
+<td><p>Rejected: <code class="docutils literal notranslate"><span class="pre">ask</span></code> ends with an error (<code class="docutils literal notranslate"><span class="pre">Unanswered</span></code>) that says the goal was not
+taken</p></td>
+</tr>
+<tr class="row-odd"><td><p>Accepted</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">goal()</span></code> gives it, and <code class="docutils literal notranslate"><span class="pre">started</span></code> is true in that step and only in that one</p></td>
+<td><p>The goal is being pursued</p></td>
+</tr>
+<tr class="row-even"><td><p>News</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">feedback(news)</span></code>, as often as the step wants</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ask</span></code> hands each piece of news to what it was given; <code class="docutils literal notranslate"><span class="pre">feedback()</span></code> gives the
+latest, once</p></td>
+</tr>
+<tr class="row-odd"><td><p>Asked to stop</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">stop_requested</span></code> is true. The step decides when and how to stop</p></td>
+<td><p>It asked with <code class="docutils literal notranslate"><span class="pre">stop()</span></code>. The goal still ends, and its result tells how</p></td>
+</tr>
+<tr class="row-even"><td><p>Succeeded</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">succeed(result)</span></code></p></td>
+<td><p>The result, with the status <em>succeeded</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>Canceled</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">canceled(result)</span></code>, after being asked to stop</p></td>
+<td><p>The result so far, with the status <em>canceled</em></p></td>
+</tr>
+<tr class="row-even"><td><p>Aborted</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">abort(result)</span></code>: the server gave up by itself</p></td>
+<td><p>The result so far, with the status <em>aborted</em></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Three things about it:</p>
+<ul class="simple">
+<li><p><strong>Stopping is asked, not done.</strong> <code class="docutils literal notranslate"><span class="pre">stop()</span></code> does not end the goal: it tells the server,
+which learns it in its next step and ends the goal in order (braking, in a robot). The
+client knows the goal ended when it gets the result.</p></li>
+<li><p><strong>Every end has a result.</strong> A canceled or aborted goal says how far it got: the numbers
+computed so far, here.</p></li>
+<li><p><strong>The result waits for a late client.</strong> It is kept ten seconds after the goal ended,
+for whoever asks for it late.</p></li>
+</ul>
+</section>
+<section id="one-goal-at-a-time-when-busy">
+<h2>One goal at a time: <code class="docutils literal notranslate"><span class="pre">when_busy</span></code><a class="headerlink" href="#one-goal-at-a-time-when-busy" title="Link to this heading">#</a></h2>
+<p>The usual server pursues one goal. What happens to a goal that arrives while another is
+pursued is the choice of the server (<code class="docutils literal notranslate"><span class="pre">when_busy</span></code>):</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 44.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What happens</p></th>
+<th class="head"><p>When to use it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Replace</span></code></p></td>
+<td><p>The server is told to stop the goal it has (<code class="docutils literal notranslate"><span class="pre">stop_requested</span></code>), and the new one
+comes next. It is the default</p></td>
+<td><p>The latest goal is the one that counts: a navigation goal, a set point</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Queue</span></code></p></td>
+<td><p>The new goal waits its turn</p></td>
+<td><p>Every goal must be done, in order: pieces to move, one after another</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Reject</span></code></p></td>
+<td><p>The new goal is told no</p></td>
+<td><p>Whoever asks must know at once that the server is busy</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">Replace</span></code> the step does not have to tell the two reasons to stop apart: it sees
+<code class="docutils literal notranslate"><span class="pre">stop_requested</span></code> and ends the goal as it would for a client that asked. CROM tells them
+apart for it. The client of the goal that was replaced did not ask for anything to stop,
+so what it gets is <em>aborted</em>, not <em>canceled</em>. The step is then given the new goal, with
+<code class="docutils literal notranslate"><span class="pre">started</span></code> true.</p>
+</section>
+<section id="several-goals-at-once">
+<h2>Several goals at once<a class="headerlink" href="#several-goals-at-once" title="Link to this heading">#</a></h2>
+<p>A server that really pursues several goals side by side (an arm and a gripper, several
+robots) takes them <strong>by name</strong> instead (<code class="docutils literal notranslate"><span class="pre">serve_action_goals</span></code>). Each goal has an
+identifier, and the step uses it for everything: it takes the next goal asked for
+(<code class="docutils literal notranslate"><span class="pre">take_goal</span></code>) and accepts or rejects it, looks at the goals it pursues (<code class="docutils literal notranslate"><span class="pre">pursued</span></code>),
+learns which ones were asked to stop, and tells the news and the end of each.</p>
+<p>It is still one step and one thread. The goals advance side by side at the pace of the
+schedule of the component, each a bit per cycle, and no lock is needed between them. Use
+it only when goals truly overlap: with one goal at a time, the server above has less to
+get wrong.</p>
 </section>
 <section id="a-client">
 <h2>A client<a class="headerlink" href="#a-client" title="Link to this heading">#</a></h2>
@@ -910,21 +1035,131 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content
 </div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">ask</span></code> waits for the server, sends the goal, hands every piece of news to what you give
-it, and returns the result with how it ended (succeeded, canceled or aborted). Like the
-<code class="docutils literal notranslate"><span class="pre">ask</span></code> of a service, it is refused inside a step. There, where nothing may wait, a client
-<code class="docutils literal notranslate"><span class="pre">send</span></code>s the goal and looks later at <code class="docutils literal notranslate"><span class="pre">feedback()</span></code> and <code class="docutils literal notranslate"><span class="pre">result()</span></code>, and asks the server
-to stop with <code class="docutils literal notranslate"><span class="pre">stop()</span></code>, as the second half of this client does.</p>
+it, and returns the result with how it ended (succeeded, canceled or aborted). It takes
+how long to wait in all, sixty seconds here. If nobody serves, the goal is not taken, or
+it does not end in time, it is an error (<code class="docutils literal notranslate"><span class="pre">Unanswered</span></code>) that says which; out of time, the
+server is also asked to stop.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_server
-</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_client<span class="w"> </span><span class="m">10</span>
-</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_client<span class="w"> </span><span class="m">30</span><span class="w"> </span><span class="m">3</span><span class="w">     </span><span class="c1"># stop after 3 news</span>
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_client<span class="w"> </span><span class="m">6</span>
+</span><span data-line="3"><span class="go">Sending goal: order 6</span>
+</span><span data-line="4"><span class="go">Feedback: 0 1 1</span>
+</span><span data-line="5"><span class="go">Feedback: 0 1 1 2</span>
+</span><span data-line="6"><span class="go">...</span>
+</span><span data-line="7"><span class="go">Result: 0 1 1 2 3 5 8 13</span>
+</span><span data-line="8"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_client<span class="w"> </span><span class="m">30</span><span class="w"> </span><span class="m">3</span><span class="w">     </span><span class="c1"># stop after 3 news</span>
+</span><span data-line="9"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>fibonacci_action_client<span class="w"> </span>-1<span class="w">       </span><span class="c1"># a goal the server does not take</span>
 </span></pre></div>
 </div>
-<p>An action is what it is in ROS 2 — three services and two topics, with the same messages —
-so <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">action</span> <span class="pre">send_goal</span> <span class="pre">/fibonacci</span> <span class="pre">example_interfaces/action/Fibonacci</span> <span class="pre">&quot;{order:</span> <span class="pre">5}&quot;</span></code>
-drives the CROM server, and the CROM client asks a ROS 2 server. An action is remapped as
-one piece too, with <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span></code> or <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>.</p>
-<p><strong>What you learned:</strong> action servers that work a bit per step, on one goal or on several;
-clients that ask in one call or look in each cycle; actions shared with ROS 2.</p>
+<p>Like the <code class="docutils literal notranslate"><span class="pre">ask</span></code> of a service (chapter 8), it is refused inside a step, for the same
+reason: a goal takes seconds, and a step that waited for it would lose its pace. There a
+client <code class="docutils literal notranslate"><span class="pre">send</span></code>s the goal and looks later at what happened to it, as the second half of
+this client does:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-10" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-10">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// In a step that must not wait: send, and look in the cycles that follow.</span>
+</span><span data-line="2"><span class="n">fibonacci</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">goal</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">news</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">feedback</span><span class="p">()</span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* the latest news */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">outcome</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">result</span><span class="p">()</span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* it ended */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="5"><span class="n">fibonacci</span><span class="p">.</span><span class="n">stop</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">                     </span><span class="c1">// ask the server to stop</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-11">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// In a step, which must not wait: send, and look in the cycles that follow.</span>
+</span><span data-line="2"><span class="n">fibonacci</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="n">goal</span><span class="p">);</span>
+</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">news</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">feedback</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* the latest news */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fibonacci</span><span class="p">.</span><span class="n">result</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* it ended */</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="5"><span class="n">fibonacci</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span><span class="w">                          </span><span class="c1">// ask the server to stop</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-12" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-12">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># In a step, which must not wait: send, and look in the cycles that follow.</span>
+</span><span data-line="2"><span class="n">fibonacci</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">Fibonacci</span><span class="o">.</span><span class="n">Goal</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">10</span><span class="p">))</span>
+</span><span data-line="3"><span class="n">news</span> <span class="o">=</span> <span class="n">fibonacci</span><span class="o">.</span><span class="n">feedback</span><span class="p">()</span>          <span class="c1"># the latest news, or None</span>
+</span><span data-line="4"><span class="n">outcome</span> <span class="o">=</span> <span class="n">fibonacci</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>         <span class="c1"># how it ended, or None until it has</span>
+</span><span data-line="5"><span class="n">fibonacci</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>                     <span class="c1"># ask the server to stop</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 39.0%" />
+<col style="width: 39.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ask</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">send</span></code>, <code class="docutils literal notranslate"><span class="pre">feedback()</span></code>, <code class="docutils literal notranslate"><span class="pre">result()</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>What it does</p></td>
+<td><p>Everything, in one call that returns when the goal ended</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">send</span></code> returns at once; the others look, and never wait</p></td>
+</tr>
+<tr class="row-odd"><td><p>Where</p></td>
+<td><p>A tool, a script, a program with nothing else to do meanwhile</p></td>
+<td><p>In a step: a component that goes on controlling while its goal is pursued</p></td>
+</tr>
+<tr class="row-even"><td><p>Inside a step</p></td>
+<td><p>Refused (<code class="docutils literal notranslate"><span class="pre">WouldBlock</span></code>)</p></td>
+<td><p>What a step uses</p></td>
+</tr>
+<tr class="row-odd"><td><p>The news</p></td>
+<td><p>Every piece, handed to your code as it comes</p></td>
+<td><p>The latest, once: <code class="docutils literal notranslate"><span class="pre">feedback()</span></code> gives nothing until there is something newer</p></td>
+</tr>
+<tr class="row-even"><td><p>The end</p></td>
+<td><p>The value it returns</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">result()</span></code> gives it once, when the goal has ended</p></td>
+</tr>
+<tr class="row-odd"><td><p>Stopping</p></td>
+<td><p>Only by running out of time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">stop()</span></code>, whenever the step decides</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>As with <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">send</span></code> does not wait for a server: look at <code class="docutils literal notranslate"><span class="pre">server_ready</span></code> first. A
+goal sent again becomes the one the client follows: <code class="docutils literal notranslate"><span class="pre">feedback()</span></code> and <code class="docutils literal notranslate"><span class="pre">result()</span></code> speak
+of the last one.</p>
+</section>
+<section id="shared-with-ros-2">
+<h2>Shared with ROS 2<a class="headerlink" href="#shared-with-ros-2" title="Link to this heading">#</a></h2>
+<p>An action is what it is in ROS 2: three services (to send the goal, to cancel it, to get
+its result) and two topics (the news and the status), under <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;/_action</span></code>, with the
+same messages. So nothing has to be translated, and each side asks the other:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>action<span class="w"> </span>info<span class="w"> </span>/fibonacci
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>action<span class="w"> </span>send_goal<span class="w"> </span>/fibonacci<span class="w"> </span>example_interfaces/action/Fibonacci<span class="w"> </span><span class="s2">"{order: 4}"</span><span class="w"> </span>--feedback
+</span></pre></div>
+</div>
+<p>drive the CROM server, and the CROM client asks a ROS 2 action server (written with
+<code class="docutils literal notranslate"><span class="pre">rclcpp_action</span></code> or <code class="docutils literal notranslate"><span class="pre">rclpy</span></code>) the same way it asks the CROM one. That goes through
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> and the Zenoh router (chapter 1).</p>
+<p>The parts of an action are hidden: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">list</span></code> leave them
+out, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code> shows the action as one thing:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>action<span class="w"> </span>list<span class="w"> </span>-t
+</span><span data-line="2"><span class="go">/fibonacci [example_interfaces/action/Fibonacci]</span>
+</span></pre></div>
+</div>
+<p>An action is remapped as one piece too, with <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span></code> or <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>: its three
+services and its two topics move at once. A client that is pointed elsewhere while it
+follows a goal is told so: the goal ends for it with an error that says the client was
+pointed elsewhere before the goal ended.</p>
+<p><strong>What you learned:</strong> action servers that work a bit per step; the life of a goal, from
+the step of the server and from the client; <code class="docutils literal notranslate"><span class="pre">when_busy</span></code> for a goal that arrives while
+another is pursued, and servers of several goals; clients that ask in one call or send
+and look in each cycle; actions shared with ROS 2, shown and remapped as one piece.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch08_services.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch10_transforms.html"><span class="doc">Next →</span></a></p>
 </div>

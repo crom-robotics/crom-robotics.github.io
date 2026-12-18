@@ -115,6 +115,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#one-clock-for-the-whole-system">One clock for the whole system</a></li>
+<li><a class="reference internal" href="#what-follows-that-clock-and-what-does-not">What follows that clock, and what does not</a></li>
 <li><a class="reference internal" href="#recording-and-playing">Recording and playing</a></li>
 <li><a class="reference internal" href="#repeating-a-failure-figure-by-figure">Repeating a failure, figure by figure</a></li>
 <li><a class="reference internal" href="#the-limit-of-the-first-part">The limit of the first part</a></li>
@@ -208,16 +209,105 @@ data-aria-dark="Switch to auto color mode">
 <h1>10. Time, recordings and repeating a failure<a class="headerlink" href="#time-recordings-and-repeating-a-failure" title="Link to this heading">#</a></h1>
 <section id="one-clock-for-the-whole-system">
 <h2>One clock for the whole system<a class="headerlink" href="#one-clock-for-the-whole-system" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::now()</span></code> give the time <strong>of the domain</strong>: the clock of the
-system, or that of a simulator, or that of a recording that is being played. While
-somebody publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> (Gazebo, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>), that is the time of all
-your loops, without setting <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> in any of them. The cycles are instants of
-that clock, the stamps are put with it and freshness is judged with it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::now()</span></code> give the time <strong>of the domain</strong>. It is one clock, kept
+in a page of shared memory that every program of the domain reads, and it has one source
+at a time:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 82.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Source</p></th>
+<th class="head"><p>When</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">system</span></code></p></td>
+<td><p>The clock of the system. It is the source when nobody else is</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sim</span></code></p></td>
+<td><p>While a ROS 2 node publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> (Gazebo, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>), the
+daemon makes the clock of the domain follow it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">replay</span></code></p></td>
+<td><p>While a recording is played with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">common</span></code></p></td>
+<td><p>On a machine that follows the time of another machine of the domain</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Nothing has to be set in any program: there is no <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> for the loops of CROM.
+Whoever gives the time is the source, whatever started first, and when the source goes
+the clock is the system’s again.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock<span class="w">          </span><span class="c1"># who says what time it is</span>
+</span><span data-line="2"><span class="go">Source: replay</span>
+</span><span data-line="3"><span class="go">Now:    1796665687.198475345</span>
+</span><span data-line="4"><span class="go">Pace:   1 times the clock on the wall</span>
+</span><span data-line="5"><span class="go">Resets: 2</span>
 </span></pre></div>
 </div>
-<p>The deadlines, on the other hand, count only with the clock of the system: a simulator or
-a recording that lead the time say nothing about how late a cycle is.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Pace</span></code> is how fast that time goes against the clock on the wall (zero is time that
+advances only when its source says so), and <code class="docutils literal notranslate"><span class="pre">Resets</span></code> counts the times time was set
+back. When the source changes, or a simulator or a recording starts again, time is
+<strong>reset</strong> and every loop is told: its cycles start afresh, and inside the step
+<code class="docutils literal notranslate"><span class="pre">cycle.time_reset()</span></code> (<code class="docutils literal notranslate"><span class="pre">cycle.time_reset</span></code> in Python) is true once, to forget what the
+step kept with stamps of the time before.</p>
+<p>On a real robot that must never take another time, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code> keeps the
+clock the system’s whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes it wait for
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code> instead, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back to the default. A pin lasts as long
+as the daemon.</p>
+</section>
+<section id="what-follows-that-clock-and-what-does-not">
+<h2>What follows that clock, and what does not<a class="headerlink" href="#what-follows-that-clock-and-what-does-not" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Follows the clock of the domain</p></th>
+<th class="head"><p>Stays on the clock of the system</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::now()</span></code></p></td>
+<td><p>The deadline of a cycle, and its reactions</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>The instants of the cycles</strong>: a loop at 500 Hz runs five hundred times per
+second <em>of that time</em>; slower if a simulation is slow, and not at all while it
+is paused</p></td>
+<td><p>The budget, the time of each step and the late starts: everything <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
+and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> measure</p></td>
+</tr>
+<tr class="row-even"><td><p>The stamps you put with it, and so the ages you work out from them</p></td>
+<td><p>A step that does not end (<code class="docutils literal notranslate"><span class="pre">on_stuck</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Whether an order is fresh: pausing a simulator makes no data stale</p></td>
+<td><p>What your code reads from <code class="docutils literal notranslate"><span class="pre">std::chrono</span></code> or <code class="docutils literal notranslate"><span class="pre">time</span></code> by itself</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The line between the two columns is this: <strong>what the program computes with</strong> is on the
+clock of the domain, and <strong>how long computing takes</strong> is on the clock of the system. A
+simulator or a recording that leads the time says nothing about how late a cycle is: the
+step took 300 µs of the processor whatever the simulated time was.</p>
+<p>For the same reason, being late only has consequences while the system is the source of
+time. While a simulator or a recording leads it, a cycle over its deadline is not said on
+the console and sets off no reaction (<code class="docutils literal notranslate"><span class="pre">on_miss</span></code>): a simulation that runs at half speed
+must not deactivate the robot. To try the reactions of chapter 4, run on the clock of the
+system.</p>
+<p>In the motor of chapter 5, both sides of the comparison (the stamp put by <code class="docutils literal notranslate"><span class="pre">crom::now()</span></code>
+on arrival, and <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> in the loop) are the clock of the domain, so the age of
+the order means the same on the robot, in the simulator and during a replay.</p>
+<p>Your ROS 2 node is still a ROS 2 node: its own clock (<code class="docutils literal notranslate"><span class="pre">node-&gt;now()</span></code>, its timers) follows
+<code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> as always. The daemon makes the clock of the domain follow <code class="docutils literal notranslate"><span class="pre">/clock</span></code> as
+a node with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> does, so with a simulator both agree.</p>
 </section>
 <section id="recording-and-playing">
 <h2>Recording and playing<a class="headerlink" href="#recording-and-playing" title="Link to this heading">#</a></h2>
@@ -227,42 +317,90 @@ a recording that lead the time say nothing about how late a cycle is.</p>
 </span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">record</span></code> writes what the topics carry until Ctrl-C, and says at the end how many
+messages of each topic it wrote. It reads the shared memory of the machine, and what
+ROS 2 nodes publish while <code class="docutils literal notranslate"><span class="pre">cromd</span></code> is running, which is the case of the topics of this
+part. A file that exists is never written over.</p>
+<p><code class="docutils literal notranslate"><span class="pre">play</span></code> publishes the messages again, each topic as it was announced, with the pace they
+were recorded at. <code class="docutils literal notranslate"><span class="pre">--rate</span> <span class="pre">2</span></code> changes the pace, <code class="docutils literal notranslate"><span class="pre">--loop</span></code> starts again at the end and
+<code class="docutils literal notranslate"><span class="pre">--topics</span></code> plays only some. Played like this, the messages are published <strong>now</strong>: the
+stamps they carry inside are still those of the recording, and the clock is still the
+system’s.</p>
 <p>The file is MCAP, the same format <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> uses: each of them plays what the other
 records. Use whichever you prefer.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code>, the recording is also the time of the whole domain while it plays: every
-program lives in the instant that is being played.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code>, the recording is also the time of the whole domain while it plays: each
+message is published at its instant of that time, and every loop of CROM lives in the
+instant that is being played. The time is told on <code class="docutils literal notranslate"><span class="pre">/clock</span></code> too, for ROS 2 nodes with
+<code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code>. It is refused if the clock already has another source.</p>
 </section>
 <section id="repeating-a-failure-figure-by-figure">
 <h2>Repeating a failure, figure by figure<a class="headerlink" href="#repeating-a-failure-figure-by-figure" title="Link to this heading">#</a></h2>
-<p>A failure you see once on the robot and never again is the worst kind. With <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>
-the recording does not only set the time: <strong>it waits for the programs</strong>. At each instant,
-the cycles that are due run one after another, always in the same order, and only then
-does time advance. It no longer depends on how fast or how loaded the machine is:</p>
+<p>A failure you see once on the robot and never again is the worst kind. With <code class="docutils literal notranslate"><span class="pre">--clock</span></code>
+the replay has the right time, but it is still a race: the recording advances at its pace
+and each program keeps up as well as the machine lets it. On a loaded machine a loop may
+skip a cycle that it ran the first time, and from there the results differ.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> the recording does not only set the time: <strong>it waits for the
+programs</strong>. For each instant:</p>
+<ol class="arabic simple">
+<li><p>The messages of that instant are published.</p></li>
+<li><p>The cycles that are due at that instant run, <strong>one at a time</strong>, always in the same
+order (that of their names).</p></li>
+<li><p>Only when all of them have ended does time go on to the next instant.</p></li>
+</ol>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap<span class="w"> </span>--lockstep<span class="w"> </span>--rate<span class="w"> </span><span class="m">1000</span>
 </span></pre></div>
 </div>
-<p>plays as fast as the programs can follow and, played again, gives the same again, figure
-by figure.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--rate</span></code> is then the fastest it may go: with 1000 it plays as fast as the programs can
+compute, and with a slow machine it simply takes longer. Played again, it gives the same
+again, figure by figure.</p>
+<p>What lockstep guarantees:</p>
+<ul class="simple">
+<li><p>Every cycle runs, none is skipped, and each at the same instant of time as in any
+other replay.</p></li>
+<li><p>Two loops that are due at the same instant always run in the same order, in one
+process or in several.</p></li>
+<li><p>The result no longer depends on how fast or how loaded the machine is, or on which
+thread woke up first.</p></li>
+<li><p>A program that does not end its step in ten seconds stops the replay, which says which
+one it was. Time never goes on without it.</p></li>
+</ul>
+<p>What it does not cover:</p>
+<ul class="simple">
+<li><p><strong>What does not go by the cycles of CROM.</strong> A thread of your own with its own loop goes
+by itself, and so does what the executor of ROS 2 delivers (next section).</p></li>
+<li><p><strong>What your step takes from elsewhere.</strong> A step that reads the clock of the system, a
+random number without a fixed seed, or a device, gives what those give.</p></li>
+<li><p><strong>The clock of the system.</strong> Step times are still measured on it, so the figures of
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> differ from one replay to another. What repeats is what
+the loops compute, not how long they took.</p></li>
+</ul>
 </section>
 <section id="the-limit-of-the-first-part">
 <h2>The limit of the first part<a class="headerlink" href="#the-limit-of-the-first-part" title="Link to this heading">#</a></h2>
 <p>Here you can see the limit of what we have done so far. The loops of CROM in your program
 take part in the lockstep, but <strong>what arrives through the callbacks of ROS 2</strong> arrives
 when the executor delivers it, with the timing of the network and of the middleware. That
-is how ROS 2 is meant to work, and nobody controls it. In <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> the order of
-<code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code> comes in through a callback, so two replays may give the order to the loop in
-different cycles.</p>
-<p>The same goes for the rate: the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity serves the callbacks a hundred times per
-second, so a message that arrives just after one of its steps waits up to 10 ms. And for
-freshness: we put the stamp ourselves on arrival, because we do not know how long the
-message took to arrive.</p>
+is how ROS 2 is meant to work, and it is outside what CROM schedules. In
+<code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> the order of <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code> comes in through a callback, so two replays
+may give the order to the loop in different cycles.</p>
+<p>The same border showed up three times in this part:</p>
+<ul class="simple">
+<li><p><strong>Repeatability</strong>, just above: the loop is repeated exactly, the moment a message
+reaches it is not.</p></li>
+<li><p><strong>Latency</strong> (chapter 3): the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity serves the callbacks a hundred times per
+second, so a message that arrives just after one of its steps waits up to 10 ms.</p></li>
+<li><p><strong>Freshness</strong> (chapters 5 and 9): we put the stamp ourselves on arrival, because we do
+not know how long the message took to arrive, and an order that waited in a queue
+looks new.</p></li>
+</ul>
 <p>For the data to be deterministic too (each cycle seeing exactly what the one before
 published, being able to declare the maximum age of an input, the recording repeating that
 as well), the data has to reach the loop without going through callbacks. That part of
 the program has to be a <strong>CROM component</strong>. It is what comes next.</p>
-<p><strong>What you learned:</strong> the clock of the domain (system, simulator or recording), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span>
-<span class="pre">record</span></code> and <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">--clock</span></code>, <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> to repeat a failure, and why the data
-that arrives through ROS 2 callbacks stays out of the determinism.</p>
+<p><strong>What you learned:</strong> the clock of the domain and its sources (system, simulator,
+recording), what follows it and what stays on the clock of the system, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">record</span></code>
+and <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">--clock</span></code>, what <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> guarantees and what it leaves out, and why
+the data that arrives through ROS 2 callbacks stays out of the determinism.</p>
 </section>
 </section>
 

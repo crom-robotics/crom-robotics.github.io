@@ -114,10 +114,13 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#the-repository">The repository</a></li>
 <li><a class="reference internal" href="#the-crates">The crates</a></li>
 <li><a class="reference internal" href="#the-data-path">The data path</a></li>
 <li><a class="reference internal" href="#cycles">Cycles</a></li>
+<li><a class="reference internal" href="#activities-and-loops">Activities and loops</a></li>
 <li><a class="reference internal" href="#the-clock">The clock</a></li>
+<li><a class="reference internal" href="#what-a-program-declares">What a program declares</a></li>
 <li><a class="reference internal" href="#principles">Principles</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -209,17 +212,82 @@ data-aria-dark="Switch to auto color mode">
 <h1>Design<a class="headerlink" href="#design" title="Link to this heading">#</a></h1>
 <p>CROM is a set of Rust crates with a C interface on top, the APIs of the other languages on
 top of that, and a daemon that links a machine with the rest of the ROS 2 world.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Rust API (crom)      C++ (crom_cpp)   Python (crom_py)   Ada (crom_ada)
-</span><span data-line="2">     │                     └──────────────┬──────────────────┘
-</span><span data-line="3">     │                          C interface (crom-sys: libcrom_c, crom.h)
-</span><span data-line="4">     ├────────────────────────────────────┘
-</span><span data-line="5">crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
-</span><span data-line="6">crom-core (names, domain, records, graph)
-</span><span data-line="7">                              ▲
-</span><span data-line="8">cromd (gateway, services, clock) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
-</span><span data-line="9">crom-cli (the crom command: reads shared memory, asks cromd)
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Rust API       C++          Python       Ada           TypeScript
+</span><span data-line="2">(crom)         (crom_cpp)   (crom_py)    (crom_ada)    (crom_ts)
+</span><span data-line="3">   │               └────────────┴──────┬─────┴──────────────┘
+</span><span data-line="4">   │                    C interface (crom-sys: libcrom_c, crom.h)
+</span><span data-line="5">   ├───────────────────────────────────┘
+</span><span data-line="6">crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
+</span><span data-line="7">crom-core (names, domain, records, graph)
+</span><span data-line="8">                              ▲
+</span><span data-line="9">cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
+</span><span data-line="10">crom-cli (the crom command: reads shared memory, asks cromd)
 </span></pre></div>
 </div>
+<p>One rule shapes all of it: <strong>everything is implemented once, in the Rust core</strong>. The
+schedule, the life cycle, the reactions, services, actions, parameters, TF: the bindings
+adapt them to their language and add nothing of their own. A fix in the core is a fix in
+five languages, and a program behaves the same in all of them.</p>
+<section id="the-repository">
+<h2>The repository<a class="headerlink" href="#the-repository" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 76.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Directory</p></th>
+<th class="head"><p>What it is</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span></code></p></td>
+<td><p>The Rust workspace: the crates below, the <code class="docutils literal notranslate"><span class="pre">cromd</span></code> daemon and the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command.
+Also <code class="docutils literal notranslate"><span class="pre">verify</span></code> (model checking of the store) and <code class="docutils literal notranslate"><span class="pre">gentest</span></code> (the generated message
+code, compiled and checked against ROS 2), kept outside the released workspace.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code></p></td>
+<td><p>The C++ API: headers on the C interface.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_py</span></code></p></td>
+<td><p>The Python API: <code class="docutils literal notranslate"><span class="pre">ctypes</span></code> on the C interface.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_ada</span></code></p></td>
+<td><p>The Ada API, built where an Ada compiler is installed.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_ts</span></code></p></td>
+<td><p>The TypeScript API for Node, built where Node is installed: <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code> on the C
+interface and <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>, the messages in CDR with nothing native.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_idl</span></code></p></td>
+<td><p>CMake that generates the types of a package of ROS 2 interfaces, once, and installs
+them.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_interfaces</span></code></p></td>
+<td><p>The types of the usual ROS 2 interface packages: <code class="docutils literal notranslate"><span class="pre">crom_std_msgs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code> and so on.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code></p></td>
+<td><p>A bridge of topics between DDS and CROM, for hardware that speaks only DDS.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_bench</span></code></p></td>
+<td><p>The same publisher and subscriber as CROM components and as ROS 2 nodes, to measure,
+and <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span></code>, the worst case of each primitive.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_guide_test</span></code></p></td>
+<td><p>Builds and runs the first package of the guide as it is written there (tests only).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">docs</span></code></p></td>
+<td><p>The user documentation: this site includes it in its API pages.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tools</span></code></p></td>
+<td><p>Scripts for development: see <a class="reference internal" href="contributing.html"><span class="doc">Contributing</span></a>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="the-crates">
 <h2>The crates<a class="headerlink" href="#the-crates" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
@@ -235,22 +303,25 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-core</span></code></p></td>
-<td><p>The model shared by components and the daemon: names (resolved as in ROS 2), the
-domain and its directory, the endpoint records each component writes, the graph.</p></td>
+<td><p>The model shared by components and the daemon: names (resolved as in ROS 2, with
+the remapping rules of the command line), the domain and its directory, the
+endpoint records each component writes, the graph.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom-shm</span></code></p></td>
-<td><p>The shared-memory store: one segment per writer, mapped read-only by its readers,
-with pinning across processes so that a reader never sees a value being rewritten
-and never blocks the writer. Also the clock page of the domain, the status page of
-each cycle, the trace rings and the locks. Model checked with <code class="docutils literal notranslate"><span class="pre">loom</span></code>.</p></td>
+<td><p>The shared-memory store: one segment per writer, sealed by it and mapped read-only
+by its readers, with pinning across processes so that a reader never sees a value
+being rewritten and never blocks the writer. Also the clock page of the domain, the
+status page of each cycle, the trace rings, the ring of the mailbox, the ring of
+the black box and the lock with priority inheritance. Model checked with <code class="docutils literal notranslate"><span class="pre">loom</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-idl</span></code></p></td>
 <td><p>Interface definitions: the <code class="docutils literal notranslate"><span class="pre">.msg</span></code>/<code class="docutils literal notranslate"><span class="pre">.srv</span></code>/<code class="docutils literal notranslate"><span class="pre">.action</span></code> parser, the RIHS01 type hash
 of ROS 2, CDR, and the generators of message types for each language.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span></code></p></td>
-<td><p>The Rust API: components, inputs and outputs, cycles and sequences, the life cycle and
-groups, parameters, services, actions, TF, logging.</p></td>
+<td><p>The Rust API: components, inputs and outputs, cycles, sequences, activities and
+loops, the life cycle and groups, parameters, services, actions, TF, logging, what a
+program declares.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-sys</span></code></p></td>
 <td><p>The C interface every other language is built on.</p></td>
@@ -260,10 +331,12 @@ groups, parameters, services, actions, TF, logging.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
 <td><p>The daemon: announces the components on the ROS 2 graph, bridges topics, services and
-actions with Zenoh, follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, cleans up after components that die.</p></td>
+actions with Zenoh, follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, cleans up after components that die, keeps
+the modes and the restarts of the system, and writes the black box to disk.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom-cli</span></code></p></td>
-<td><p>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command.</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command: the tools that look (<code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">why</span></code>,
+<code class="docutils literal notranslate"><span class="pre">trace</span></code>), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> and the rest.</p></td>
 </tr>
 </tbody>
 </table>
@@ -271,24 +344,47 @@ actions with Zenoh, follows <code class="docutils literal notranslate"><span cla
 </section>
 <section id="the-data-path">
 <h2>The data path<a class="headerlink" href="#the-data-path" title="Link to this heading">#</a></h2>
-<p>A writer owns a segment of shared memory sized for its largest message, and its readers map
-it read-only. Publishing writes a new value and makes it visible atomically; readers take
-the latest one, or the new value of each writer, without locks the writer would have to wait
-for. The daemon is not in this path: two components of a machine keep talking without it.
-When somebody outside subscribes to a topic, the daemon reads it like any other reader and
-forwards it to Zenoh; what comes from outside it writes into shared memory as one more
-writer.</p>
+<p>A writer owns a segment of shared memory, and its readers map it read-only. Publishing
+writes a new value and makes it visible atomically; readers take the latest one, or the new
+value of each writer, without locks the writer would have to wait for. The daemon is not in
+this path: two components of a machine keep talking without it. When somebody outside
+subscribes to a topic, the daemon reads it like any other reader and forwards it to Zenoh;
+what comes from outside it writes into shared memory as one more writer.</p>
+<p>The memory of a topic comes from its type. A type with a largest message takes exactly
+that. Any other starts small and grows when a message does not fit. A topic declared fixed
+is reserved whole and never grows; a real-time cycle makes its outputs fixed by itself,
+because growing reserves memory and makes system calls.</p>
 </section>
 <section id="cycles">
 <h2>Cycles<a class="headerlink" href="#cycles" title="Link to this heading">#</a></h2>
 <p>A cycle runs a step at fixed instants of the clock of the domain. Before each step it takes
 the picture of the declared inputs and checks their freshness contracts; after it, it
-accounts for the step (time, deadline, lateness) and writes the status page that <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
-reads and the trace ring that <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> reads. A sequence drives several cycles from
-one: each stage begins right before its own step. The life cycle is attended at the start
-of a cycle, never during a step; groups share one life cycle, with the code of each member
-run in order, all or none going up, and only once no step of the group is in progress going
-down.</p>
+accounts for the step (time, deadline, budget, lateness) and writes the status page that
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads and the trace ring that <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> reads. The reactions to missed
+deadlines and stale inputs are decided there too. A thread per process watches the steps
+in progress, to say when one does not end.</p>
+<p>A sequence drives several cycles from one: each stage begins right before its own step. The
+life cycle is attended at the start of a cycle, never during a step. Groups share one life
+cycle, with the code of each member run in order, all or none going up, and only once no
+step of the group is in progress going down.</p>
+</section>
+<section id="activities-and-loops">
+<h2>Activities and loops<a class="headerlink" href="#activities-and-loops" title="Link to this heading">#</a></h2>
+<p>An activity is a schedule, its ports and a step, in a thread CROM makes. A loop is a
+sequence with a name, run the same way. One <code class="docutils literal notranslate"><span class="pre">run</span></code> starts all of them and stops them
+together, and the thread that calls it makes the transitions of the life cycle, with no
+step in progress. The ports given to an activity belong to it while it runs: a use from
+another thread is an error, not a race.</p>
+<p>Activities exchange data through <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (the latest value, one writer, nobody waits),
+<code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (notices in order) and <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> (large state, with a lock that inherits
+priority). They are in the core, so every language has the same ones.</p>
+<p>A program that makes no component still has one: <strong>the component of the process</strong>, made
+when an activity first needs it and called as the program. That is what lets an
+<code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> or <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> program use activities next to its own nodes. CROM sees that
+component; ROS 2 does not.</p>
+<p>Languages that cannot be called from another thread go through a bridge: a thread of CROM
+keeps the rate, the deadline and the life cycle, and the step runs in the thread of the
+language. TypeScript works this way: no thread of CROM ever calls JavaScript.</p>
 </section>
 <section id="the-clock">
 <h2>The clock<a class="headerlink" href="#the-clock" title="Link to this heading">#</a></h2>
@@ -296,7 +392,20 @@ down.</p>
 system’s clock), a recording played with its clock, or the daemon following <code class="docutils literal notranslate"><span class="pre">/clock</span></code>. A
 change of source, or time going back, changes its epoch: cycles start afresh and transform
 buffers forget what moved. In lockstep, the source waits for every due cycle before moving
-time on.</p>
+time on. Machines whose clocks are not synchronized take the time of one of them, and
+follow it by going a little faster or slower.</p>
+</section>
+<section id="what-a-program-declares">
+<h2>What a program declares<a class="headerlink" href="#what-a-program-declares" title="Link to this heading">#</a></h2>
+<p>Any CROM program describes itself without running (<code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE=1</span></code>): it runs as far as
+its cycles, in a domain of its own, writes as YAML the components, cycles, ports, types,
+contracts and parameters it made, and ends. No step runs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> is built on that. It asks every process of the system file, all at once and
+off the network, and checks that they fit: writers, types, freshness, chains, the response
+time of the real-time activities of each processor, parameters, memory and modes. <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">check</span> <span class="pre">--seal</span></code> writes what it checked, and a sealed domain refuses everything else.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> runs the check, packs the pixi environment of the workspace for the robot,
+and installs the system there as units of systemd.</p>
 </section>
 <section id="principles">
 <h2>Principles<a class="headerlink" href="#principles" title="Link to this heading">#</a></h2>
@@ -306,7 +415,15 @@ refused, a value out of range never reaches the component, a contract that does 
 holds the cycle.</p></li>
 <li><p><strong>Errors that say what to do.</strong> Every refusal says why, and what to change.</p></li>
 <li><p><strong>Nothing in the way.</strong> No daemon in the local data path, no allocation in steady state,
-no system call but reading the clock.</p></li>
+and no system call in a cycle but waiting for the next one.</p></li>
+<li><p><strong>Simple by default, strict when declared.</strong> A program written as in ROS 2 works with
+nothing declared. Budgets, chains, a sealed system and security appear only when
+somebody asks for them.</p></li>
+<li><p><strong>One way to do each thing.</strong> What has a home in the core is done nowhere else. CI counts
+the exceptions, and the count only goes down.</p></li>
+<li><p><strong>Light.</strong> The machinery of CROM works on demand and does not poll: a reader that waits
+sleeps in the kernel, and a topic leaves the machine only while somebody outside wants
+it.</p></li>
 <li><p><strong>Part of ROS 2.</strong> Same interfaces, same tools, same conventions.</p></li>
 </ul>
 </section>

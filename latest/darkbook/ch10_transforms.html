@@ -116,6 +116,10 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#telling-where-frames-are">Telling where frames are</a></li>
 <li><a class="reference internal" href="#asking-where-a-frame-is">Asking where a frame is</a></li>
+<li><a class="reference internal" href="#a-picture-of-the-frames-per-cycle">A picture of the frames per cycle</a></li>
+<li><a class="reference internal" href="#a-lookup-never-waits">A lookup never waits</a></li>
+<li><a class="reference internal" href="#a-little-ahead-extrapolation">A little ahead: extrapolation</a></li>
+<li><a class="reference internal" href="#shared-with-ros-2">Shared with ROS 2</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -203,6 +207,9 @@ data-aria-dark="Switch to auto color mode">
 <p>A robot needs to know where its frames are with respect to each other: the laser on the
 base, the base on the map. CROM speaks the <strong>TF</strong> of ROS 2, on its topics (<code class="docutils literal notranslate"><span class="pre">/tf</span></code>,
 <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code>), with lookups interpolated as <code class="docutils literal notranslate"><span class="pre">tf2</span></code> does.</p>
+<p>There are two sides to it. Some components <strong>tell</strong> where a frame is with respect to
+another, each one the frames it knows about. Others <strong>ask</strong> where any frame is with
+respect to any other, and the answer is put together from what all of them told.</p>
 <section id="telling-where-frames-are">
 <h2>Telling where frames are<a class="headerlink" href="#telling-where-frames-are" title="Link to this heading">#</a></h2>
 <p>A planet goes round the origin of <code class="docutils literal notranslate"><span class="pre">world</span></code> and a moon hangs half a metre from it.</p>
@@ -408,8 +415,46 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content
 </div>
 </div>
 </div>
-<p>Fifty times per second the step tells where the planet is; where the moon is with respect to
-the planet never changes, and is told once, as a static transform.</p>
+<p>A broadcaster says two kinds of things:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 41.0%" />
+<col style="width: 41.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">send</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">send_static</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>For</p></td>
+<td><p>A frame that moves: the planet in <code class="docutils literal notranslate"><span class="pre">world</span></code>, the base in <code class="docutils literal notranslate"><span class="pre">odom</span></code></p></td>
+<td><p>A frame that never moves with respect to its parent: the moon on the planet, the
+laser on the base</p></td>
+</tr>
+<tr class="row-odd"><td><p>Says</p></td>
+<td><p>Parent, child, <strong>the instant</strong> and the transform</p></td>
+<td><p>Parent, child and the transform. It holds at every instant</p></td>
+</tr>
+<tr class="row-even"><td><p>How often</p></td>
+<td><p>In the step, in every cycle (fifty times per second here)</p></td>
+<td><p>Once</p></td>
+</tr>
+<tr class="row-odd"><td><p>Topic</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/tf</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/tf_static</span></code>, which keeps what was told for whoever arrives later</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The instant of a moving transform is <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code>, the time of the domain (chapter 11):
+with a simulator or a recording the stamps follow that time, with nothing to change in
+the broadcaster.</p>
+<p>Each frame has one parent, so the frames of a robot make a tree, and a transform between
+any two of them is the way up from one to the frame they share and down to the other.</p>
 </section>
 <section id="asking-where-a-frame-is">
 <h2>Asking where a frame is<a class="headerlink" href="#asking-where-a-frame-is" title="Link to this heading">#</a></h2>
@@ -666,27 +711,190 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content
 </div>
 </div>
 </div>
-<p>The component keeps <strong>its own picture of the frames</strong>, taken in when each cycle begins and
-still during the step: no daemon and no other process take part in a lookup. And <strong>a lookup
-never waits</strong>: the transform is there, or the step is told why not, and asks again in its
-next cycle. <code class="docutils literal notranslate"><span class="pre">at</span></code> asks for an instant, <code class="docutils literal notranslate"><span class="pre">latest</span></code> for the latest there is, and
-<code class="docutils literal notranslate"><span class="pre">at_through</span></code> goes through a frame that does not move: “where is now what I saw then”.</p>
-<p>“Right now” is always a little ahead of the last transform that was told. Asked a little
-ahead — up to 50 ms, or one and a half times the usual interval between transforms when
-they come more slowly — the answer goes on at the speed the frames had, and <strong>says that it
-is a guess</strong> (<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>). A control loop asking for “now” gets an answer it can use,
-and knows what it is. The 50 ms can be changed, or turned off
-(<code class="docutils literal notranslate"><span class="pre">set_future_extrapolation</span></code>). Transforms are kept for ten seconds.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>tf_broadcaster
 </span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>tf_listener
-</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>tf2_ros<span class="w"> </span>tf2_echo<span class="w"> </span>world<span class="w"> </span>moon<span class="w">      </span><span class="c1"># ROS 2 sees the same frames</span>
+</span><span data-line="3"><span class="go">Cycle 2: moon is at (1.12, 1.73, 0.00) in world, turned 2.32 rad (a little ahead of what was told)</span>
+</span><span data-line="4"><span class="go">Cycle 3: moon is at (0.65, 1.95, 0.00) in world, turned 2.57 rad (a little ahead of what was told)</span>
 </span></pre></div>
 </div>
-<p>Transforms told by ROS 2 nodes reach CROM components too, <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> included, even for
-a component that starts after it was told: the daemon asks the publishers outside that keep
-their messages, as a ROS 2 subscriber does.</p>
-<p><strong>What you learned:</strong> broadcasting and static transforms; a picture of the frames per cycle;
-lookups that never wait and say when they extrapolate; TF shared with ROS 2.</p>
+<p>Nobody told where the moon is in <code class="docutils literal notranslate"><span class="pre">world</span></code>. The listener was told <code class="docutils literal notranslate"><span class="pre">world</span></code> → <code class="docutils literal notranslate"><span class="pre">planet</span></code>
+fifty times per second and <code class="docutils literal notranslate"><span class="pre">planet</span></code> → <code class="docutils literal notranslate"><span class="pre">moon</span></code> once, and the answer is the two together.</p>
+<p>There are three questions to ask:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 38.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Lookup</p></th>
+<th class="head"><p>What it answers</p></th>
+<th class="head"><p>When to use it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">at(target,</span> <span class="pre">source,</span> <span class="pre">when)</span></code></p></td>
+<td><p>What takes data in <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">target</span></code> <strong>at an instant</strong>, interpolated between
+the two transforms that surround it</p></td>
+<td><p>Almost always. With <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> for “now”; with the stamp of a message for
+data that says when it was taken (a scan, an image)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">latest(target,</span> <span class="pre">source)</span></code></p></td>
+<td><p>The latest there is: at the latest instant every frame on the way has something
+about</p></td>
+<td><p>When any recent value will do, and its age does not matter. Its stamp says how old
+it is</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">at_through(...)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">source</span></code> at one instant to <code class="docutils literal notranslate"><span class="pre">target</span></code> at another, through a frame that does not
+move meanwhile</p></td>
+<td><p>“Where is <strong>now</strong> what I saw <strong>then</strong>”: a point of a scan taken 100 ms ago, in the
+base as it is now, through <code class="docutils literal notranslate"><span class="pre">odom</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What comes back says three things: the transform, its stamp, and whether it is a guess
+(<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>, next section).</p>
+</section>
+<section id="a-picture-of-the-frames-per-cycle">
+<h2>A picture of the frames per cycle<a class="headerlink" href="#a-picture-of-the-frames-per-cycle" title="Link to this heading">#</a></h2>
+<p>The component keeps <strong>its own picture of the frames</strong>, fed from <code class="docutils literal notranslate"><span class="pre">/tf</span></code> and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code>.
+No daemon and no other process take part in a lookup: it is arithmetic on what the
+component already has.</p>
+<p>That picture follows the rule of the inputs (chapter 3). It takes in what arrived when
+each cycle begins, and holds still during the step. Two lookups in one step agree with
+each other, and a step that asks twice for the same transform gets the same answer. A
+program with a loop of its own (chapter 2) calls <code class="docutils literal notranslate"><span class="pre">update()</span></code> where it wants the picture
+brought up to date.</p>
+<p>Transforms are kept for ten seconds, as in <code class="docutils literal notranslate"><span class="pre">tf2</span></code> (<code class="docutils literal notranslate"><span class="pre">set_cache</span></code> changes it). When the
+time of the domain is reset (chapter 11), the transforms of the old time are forgotten.</p>
+</section>
+<section id="a-lookup-never-waits">
+<h2>A lookup never waits<a class="headerlink" href="#a-lookup-never-waits" title="Link to this heading">#</a></h2>
+<p>In <code class="docutils literal notranslate"><span class="pre">tf2</span></code> a lookup can take a timeout: wait up to so long for the transform to arrive.
+That suits code with nothing else to do meanwhile. It does not suit a step, for the
+reason of chapter 8: a step has a pace to keep, and waiting for somebody else’s
+transform would take it away.</p>
+<p>So in CROM <strong>a lookup never waits</strong>. The transform is there, or the step is told why not:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Why not</p></th>
+<th class="head"><p>What it means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The frame does not exist</p></td>
+<td><p>Nothing was ever said about it: nobody tells it yet, or its name is wrong</p></td>
+</tr>
+<tr class="row-odd"><td><p>The frames are not connected</p></td>
+<td><p>Both are known, but they are not part of one tree: a transform in between is
+missing (no localization yet, so no <code class="docutils literal notranslate"><span class="pre">map</span></code> → <code class="docutils literal notranslate"><span class="pre">odom</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>It would be a guess</p></td>
+<td><p>The instant asked for is outside what is known of a frame: too far ahead of its
+latest transform, or before the oldest one kept. The answer names the frame and
+says from when to when it is known</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>tf_listener<span class="w"> </span>world<span class="w"> </span>nowhere
+</span><span data-line="2"><span class="go">Cycle 3: not known yet: frame 'nowhere' does not exist</span>
+</span></pre></div>
+</div>
+<p>A missing transform is not an exception, because at the start of every robot it is the
+normal case. In Rust the lookup returns the reason as its error; in C++ and Python it
+returns nothing, and <code class="docutils literal notranslate"><span class="pre">why</span></code> says the reason; the same in Ada (<code class="docutils literal notranslate"><span class="pre">Known</span></code>, <code class="docutils literal notranslate"><span class="pre">Why</span></code>) and in
+TypeScript.</p>
+<p><strong>What to do instead of waiting.</strong> The step has its next cycle:</p>
+<ul class="simple">
+<li><p><strong>Ask again in the next cycle.</strong> It is what the listener does. A step at 50 Hz that
+asks in every cycle waits, in effect, with a resolution of 20 ms, and goes on doing
+everything else meanwhile.</p></li>
+<li><p><strong>Ask for the instant of the data, not for now.</strong> A scan stamped 30 ms ago asks for a
+transform of 30 ms ago, which is between two transforms already told: an exact answer,
+with no guess.</p></li>
+<li><p><strong>Take the latest</strong> (<code class="docutils literal notranslate"><span class="pre">latest</span></code>) when an old value is better than none, and look at its
+stamp.</p></li>
+<li><p><strong>Do without.</strong> A controller with no transform brakes. Say so in the step, instead of
+hoping that the transform arrives in time.</p></li>
+</ul>
+</section>
+<section id="a-little-ahead-extrapolation">
+<h2>A little ahead: extrapolation<a class="headerlink" href="#a-little-ahead-extrapolation" title="Link to this heading">#</a></h2>
+<p>“Right now” is always a little ahead of the last transform that was told. A broadcaster at
+50 Hz told its last transform up to 20 ms ago, and what it told took some time to arrive.
+Asked strictly, a lookup for “now” would fail in almost every cycle, and a control loop
+asks for “now” in every cycle.</p>
+<p>So a lookup a little ahead of the latest transform is answered by <strong>going on at the speed
+the frames had</strong>, and the answer <strong>says that it is a guess</strong> (<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>):</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>How far ahead</p></th>
+<th class="head"><p>50 ms; or one and a half times the usual interval between the transforms of the
+slowest frame on the way, when that is further (75 ms for a frame told at 20 Hz)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>With what speed</p></td>
+<td><p>The one the frames had over the last 50 ms that were told</p></td>
+</tr>
+<tr class="row-odd"><td><p>Further ahead than that</p></td>
+<td><p>Not answered: “it would be a guess”, as in <code class="docutils literal notranslate"><span class="pre">tf2</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Into the past</p></td>
+<td><p>Never a guess. Between two transforms it is interpolated; before the oldest one
+kept, it is not answered</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The limits are there because a guess gets worse with every millisecond: 50 ms at the
+speed of a moment ago is a small error for a robot, and half a second is not. One more
+case is never guessed: a frame that <strong>another writer</strong> starts telling (one localizer after
+another) has jumped, not moved. No speed is taken across the two, and the latest transform
+is held until the new writer has told a stretch of its own.</p>
+<p>A control loop asking for “now” gets an answer it can use, and knows what it is. Code that
+needs what was really told (building a map, measuring an error) looks at <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>,
+or asks for the instant of its data. The 50 ms can be changed
+(<code class="docutils literal notranslate"><span class="pre">set_future_extrapolation</span></code>), and zero turns the guessing off: a lookup ahead of what is
+known is then not answered. <code class="docutils literal notranslate"><span class="pre">set_extrapolation_window</span></code> is the stretch of the past the
+speed is measured over.</p>
+</section>
+<section id="shared-with-ros-2">
+<h2>Shared with ROS 2<a class="headerlink" href="#shared-with-ros-2" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>tf2_ros<span class="w"> </span>tf2_echo<span class="w"> </span>world<span class="w"> </span>moon<span class="w">      </span><span class="c1"># ROS 2 sees the same frames</span>
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>tf2_ros<span class="w"> </span>static_transform_publisher<span class="w"> </span>--x<span class="w"> </span><span class="m">10</span><span class="w"> </span>--frame-id<span class="w"> </span>galaxy<span class="w"> </span>--child-frame-id<span class="w"> </span>world
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>tf_listener<span class="w"> </span>galaxy<span class="w"> </span>moon
+</span></pre></div>
+</div>
+<p>The transforms are the messages of ROS 2 (<code class="docutils literal notranslate"><span class="pre">tf2_msgs/msg/TFMessage</span></code>) on the topics of
+ROS 2, so with <code class="docutils literal notranslate"><span class="pre">cromd</span></code> and the Zenoh router running (chapter 1) each side uses the
+frames of the other. The last command composes a transform told once by a ROS 2 node,
+before the listener existed, with the ones the CROM broadcaster tells fifty times per
+second.</p>
+<p>That works for <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> even for a component that starts after it was told: the
+daemon asks the publishers outside that keep their messages, as a ROS 2 subscriber does.
+A <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> told once by <code class="docutils literal notranslate"><span class="pre">robot_state_publisher</span></code> reaches a component that starts
+later.</p>
+<p>Between components of one machine nothing of this is needed: the transforms travel in
+shared memory like any other topic.</p>
+<p><strong>What you learned:</strong> telling transforms that move and static ones; <code class="docutils literal notranslate"><span class="pre">at</span></code>, <code class="docutils literal notranslate"><span class="pre">latest</span></code> and
+<code class="docutils literal notranslate"><span class="pre">at_through</span></code>; a picture of the frames per cycle; lookups that never wait, the three
+reasons they give, and what to do instead of waiting; extrapolation a little ahead, its
+limits, and how it is said; TF shared with ROS 2.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch09_actions.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch11_time.html"><span class="doc">Next →</span></a></p>
 </div>

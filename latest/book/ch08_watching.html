@@ -115,11 +115,11 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#crom-ps-who-runs-and-how-it-is-doing"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: who runs, and how it is doing</a></li>
-<li><a class="reference internal" href="#crom-top-the-topics-live"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>: the topics, live</a></li>
-<li><a class="reference internal" href="#crom-why-what-is-the-matter-with-a-topic"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>: what is the matter with a topic</a></li>
 <li><a class="reference internal" href="#crom-trace-what-ran-and-when"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>: what ran, and when</a></li>
 <li><a class="reference internal" href="#the-black-box">The black box</a></li>
+<li><a class="reference internal" href="#crom-top-and-crom-why-the-topics"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>: the topics</a></li>
 <li><a class="reference internal" href="#the-usual-tools-keep-working">The usual tools keep working</a></li>
+<li><a class="reference internal" href="#which-tool-for-which-question">Which tool for which question</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -212,71 +212,309 @@ data-aria-dark="Switch to auto color mode">
 your code ran and how long it took, you have to measure it and publish it yourself. The
 tools of CROM read that straight from the shared memory of the machine, without
 subscribing to anything: looking does not change what you look at.</p>
+<p>Each tool answers one question. This chapter goes through them in the order you usually
+need them, and ends with a table of which one to use for what. The outputs shown are
+examples.</p>
 <section id="crom-ps-who-runs-and-how-it-is-doing">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: who runs, and how it is doing<a class="headerlink" href="#crom-ps-who-runs-and-how-it-is-doing" title="Link to this heading">#</a></h2>
+<p><em>The question: is my loop running, at its rate, and in time?</em></p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="2"><span class="go">COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
+</span><span data-line="3"><span class="go">/motor          local  495188  alive  0   0    0    running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]</span>
+</span><span data-line="4"><span class="go">/motor:control  local  495188  alive  0   0    0    running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)</span>
+</span><span data-line="5"><span class="go">/motor:report   local  495188  alive  0   0    0    running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)</span>
+</span><span data-line="6"><span class="go">/motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)</span>
 </span></pre></div>
 </div>
-<p>Each program and each node of the graph: where it runs, its state, how many topics it
-reads and writes and, for each loop of CROM, its rate, how many steps it has run, how many
-were late or skipped, how long its steps take, its real-time priority, and the cause if a
-reaction took it out of work. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span> <span class="pre">--json</span></code> gives the same to a program.</p>
-</section>
-<section id="crom-top-the-topics-live">
-<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>: the topics, live<a class="headerlink" href="#crom-top-the-topics-live" title="Link to this heading">#</a></h2>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>top
-</span></pre></div>
+<p>You read the columns in chapter 3. This is everything the text under <code class="docutils literal notranslate"><span class="pre">CYCLE</span></code> can say:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 32.0%" />
+<col style="width: 68.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What you read</p></th>
+<th class="head"><p>What it means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">running</span></code></p></td>
+<td><p>The last cycle ran its step</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">unconfigured</span></code>, <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, <code class="docutils literal notranslate"><span class="pre">finalized</span></code></p></td>
+<td><p>The program is not active: no step runs (chapter 9)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<td><p>The last cycle did not run its step, on purpose (chapter 9, and part two)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stalled</span></code></p></td>
+<td><p>No cycle finished for much longer than the period: a step that does not return</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rt80</span></code>, after the state</p></td>
+<td><p>The cycles run under real-time scheduling, with that priority (chapter 7)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">(deactivated:</span> <span class="pre">...)</span></code>, after the state</p></td>
+<td><p>A reaction of its schedule took it out of work, and why (chapter 4)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">(stuck</span> <span class="pre">in</span> <span class="pre">its</span> <span class="pre">step</span> <span class="pre">for</span> <span class="pre">3s)</span></code>, after the state</p></td>
+<td><p>A step has been running for longer than it may. It goes away when the step ends</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<td><p>Cycles that ran their step, and cycles that did not</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+<td><p>Cycles that finished after their deadline</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+<td><p>Instants that went by because the step before was still running</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">step</span> <span class="pre">...</span> <span class="pre">(max</span> <span class="pre">...)</span></code></p></td>
+<td><p>How long the last step took, and the longest one so far</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">guarded:</span> <span class="pre">...</span></code></p></td>
+<td><p>Waits for a <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> state, the longest wait and the longest hold (chapter 6)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code>, at the end</p></td>
+<td><p>The line of the thread that called <code class="docutils literal notranslate"><span class="pre">run</span></code> (chapter 3)</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p>For each topic: writers and readers (on this machine and outside it), rate, age of the
-last message, size and lag. It is <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">hz</span></code> of every topic at once, without
-subscribing.</p>
-</section>
-<section id="crom-why-what-is-the-matter-with-a-topic">
-<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>: what is the matter with a topic<a class="headerlink" href="#crom-why-what-is-the-matter-with-a-topic" title="Link to this heading">#</a></h2>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>why<span class="w"> </span>/cmd_vel
-</span></pre></div>
-</div>
-<p>A diagnosis in sentences, problems first: who writes it, who reads it, whether nobody is
-writing, whether a writer is gone, whether two ends disagree on the type, whether a reader
-falls behind, whether what comes from outside has not arrived.</p>
+<p>How to read the example: <code class="docutils literal notranslate"><span class="pre">control</span></code> has real time at priority 80 and keeps its rate
+(nothing skipped), but two cycles ended after their deadline, and the longest step took
+1.3 ms when the usual one takes 1.4 µs. Something made one step a thousand times slower.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> tells you <em>that</em> it happened. The trace, below, tells you <em>when</em> and <em>in which
+part of the step</em>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span> <span class="pre">--json</span></code> gives the same to a program, with the times in seconds and the late
+starts besides.</p>
 </section>
 <section id="crom-trace-what-ran-and-when">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>: what ran, and when<a class="headerlink" href="#crom-trace-what-ran-and-when" title="Link to this heading">#</a></h2>
+<p><em>The question: when did each step run, how regular was it, and which part took the time?</em></p>
 <p>Every step of every loop of CROM is traced without writing anything, and the marks of
-<code class="docutils literal notranslate"><span class="pre">cycle.span(...)</span></code> too. The last sixteen thousand of each program are kept in shared
-memory, so you can look at what <strong>already happened</strong>:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>stats<span class="w">                 </span><span class="c1"># per step: count, rate, average, longest and p99 time, latest start</span>
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>gantt<span class="w"> </span>--seconds<span class="w"> </span><span class="m">2</span><span class="w">     </span><span class="c1"># the same steps along time</span>
-</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>hist<span class="w"> </span>/motor:control<span class="w">   </span><span class="c1"># how the times of one of them are spread</span>
+<code class="docutils literal notranslate"><span class="pre">cycle.span(...)</span></code> too (chapter 4). The last sixteen thousand of each activity are kept
+in shared memory, so you can look at what <strong>already happened</strong>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>stats
+</span><span data-line="2"><span class="go">SPAN                   COUNT  HZ     TIME avg  max       p99      PERIOD avg  min       max       LATE max</span>
+</span><span data-line="3"><span class="go">/motor:control         2500   500.0  1.4 us    1.30 ms   2.1 us   2.00 ms     1.71 ms   2.29 ms   291.0 us</span>
+</span><span data-line="4"><span class="go">/motor:control:filter  2500   500.0  0.9 us    1.29 ms   1.3 us   2.00 ms     1.71 ms   2.29 ms   -</span>
+</span><span data-line="5"><span class="go">/motor:ros             500    100.0  4.3 us    61.2 us   18.0 us  10.00 ms    9.82 ms   10.21 ms  188.4 us</span>
 </span></pre></div>
 </div>
-<p>To keep it, or to open it in <a class="reference external" href="https://ui.perfetto.dev">Perfetto</a>:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>record<span class="w"> </span>--seconds<span class="w"> </span><span class="m">10</span><span class="w"> </span>--out<span class="w"> </span>trace.json<span class="w"> </span>--format<span class="w"> </span>perfetto
+<p>One line for each step, named as its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, and one for each mark, named
+after its step (<code class="docutils literal notranslate"><span class="pre">...:control:filter</span></code>):</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Columns</p></th>
+<th class="head"><p>What they say</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">COUNT</span></code>, <code class="docutils literal notranslate"><span class="pre">HZ</span></code></p></td>
+<td><p>How many times it ran in what the trace holds, and how often</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TIME</span> <span class="pre">avg,</span> <span class="pre">max,</span> <span class="pre">p99</span></code></p></td>
+<td><p>How long it took: on average, the longest, and the time 99 of every 100 stayed
+under. A <code class="docutils literal notranslate"><span class="pre">max</span></code> far above the <code class="docutils literal notranslate"><span class="pre">p99</span></code> is a rare slow step; a high <code class="docutils literal notranslate"><span class="pre">p99</span></code> is a
+step that is slow often</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERIOD</span> <span class="pre">avg,</span> <span class="pre">min,</span> <span class="pre">max</span></code></p></td>
+<td><p>The time between two starts. <code class="docutils literal notranslate"><span class="pre">min</span></code> and <code class="docutils literal notranslate"><span class="pre">max</span></code> close to the period: a regular
+loop. Far apart: jitter</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LATE</span> <span class="pre">max</span></code></p></td>
+<td><p>For steps, the latest start: how long after its instant a cycle began at worst
+(chapter 3)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In the example the slow step is in the mark <code class="docutils literal notranslate"><span class="pre">filter</span></code> (its <code class="docutils literal notranslate"><span class="pre">max</span></code> is the <code class="docutils literal notranslate"><span class="pre">max</span></code> of the
+whole step), so that is where to look. The rest of the tool shows the same data in other
+ways:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>gantt<span class="w"> </span>--seconds<span class="w"> </span><span class="m">2</span><span class="w">            </span><span class="c1"># each step along time, one line per span</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>hist<span class="w"> </span>/motor:control<span class="w">          </span><span class="c1"># how its times are spread</span>
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>hist<span class="w"> </span>/motor:control<span class="w"> </span>--elapsed<span class="w">   </span><span class="c1"># the same for the time between starts</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">robot</span></code> does the same with another machine of the system, from your laptop.</p>
+<p><code class="docutils literal notranslate"><span class="pre">gantt</span></code> draws one line per span with time from left to right: it is where you see that
+a long step of one activity coincides with a late start of another. <code class="docutils literal notranslate"><span class="pre">hist</span></code> is the
+histogram of one span: a single narrow peak is a predictable step, and a second peak or a
+long tail is something that happens only sometimes (an allocation, a cache miss, a
+branch of your code).</p>
+<p>To keep a trace, or to open it in <a class="reference external" href="https://ui.perfetto.dev">Perfetto</a>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>record<span class="w"> </span>--seconds<span class="w"> </span><span class="m">10</span><span class="w"> </span>--out<span class="w"> </span>trace.txt
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>record<span class="w"> </span>--seconds<span class="w"> </span><span class="m">10</span><span class="w"> </span>--out<span class="w"> </span>trace.json<span class="w"> </span>--format<span class="w"> </span>perfetto
+</span></pre></div>
+</div>
+<p>The first file has one line per span (<code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">start</span> <span class="pre">end</span></code>, in nanoseconds), the format of
+<a class="reference external" href="https://github.com/fmrico/yaets">YAETS</a>, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span> <span class="pre">--file</span> <span class="pre">trace.txt</span></code> reads
+it back. <code class="docutils literal notranslate"><span class="pre">--seconds</span> <span class="pre">S</span></code> on the other commands keeps the last <code class="docutils literal notranslate"><span class="pre">S</span></code> seconds, and
+<code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">robot</span></code> reads the trace of another machine of the system, from your laptop.</p>
+<p>Two limits to remember: the trace holds the last 16383 spans of each activity (at 500 Hz
+with one mark, about 16 seconds), and it goes away when its cycles end. For what happened
+before, record it, or use the black box.</p>
 </section>
 <section id="the-black-box">
 <h2>The black box<a class="headerlink" href="#the-black-box" title="Link to this heading">#</a></h2>
+<p><em>The question: what happened, and what happened just before?</em></p>
 <p>A failure at night on the robot is not something you see live. The black box keeps, once
-it is on, the events that matter (missed deadlines, reactions, mode changes, errors) and
-what happened just before each incident:</p>
+it is on, what the programs say about themselves: transitions of the life cycle,
+reactions, late cycles, stuck steps, deaths of processes and the warnings of their
+loggers, each with its instant. The programs only write to shared memory, without system
+calls and without waiting, and the daemon puts it on disk. Around each grave event it
+keeps a copy apart, an <em>incident</em>, with what came just before.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>on
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w">                    </span><span class="c1"># the recent events</span>
-</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>incidents<span class="w">          </span><span class="c1"># the incidents kept</span>
-</span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>show<span class="w"> </span>&lt;incident&gt;
+</span><span data-line="2"><span class="go">the black box is on for the processes that start from now on; kept in /home/me/.local/state/crom/blackbox/0</span>
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>--since<span class="w"> </span>1m
+</span><span data-line="4"><span class="go">2026-12-16 10:31:02.114  [WARN] [/motor:control] late: 3 cycle(s) over their deadline of 1ms (the worst took 3ms; said at most every 10 s)</span>
+</span><span data-line="5"><span class="go">2026-12-16 10:31:02.120  [ERROR] [/motor:control] reaction: deadline: 3 of the last 5 cycles over 1ms: stopped</span>
+</span><span data-line="6"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>incidents
+</span><span data-line="7"><span class="go">20261216-103102.120-reaction.crombox  412 events  [ERROR] /motor:control: deadline: 3 of the last 5 cycles over 1ms: stopped</span>
+</span><span data-line="8"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>show<span class="w"> </span><span class="m">20261216</span>-1031
+</span><span data-line="9"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>mark<span class="w"> </span><span class="s2">"it hit the door"</span>
 </span></pre></div>
 </div>
-<p>It is off unless you turn it on, or the system file asks for it (chapter 14).</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span></code> shows the events of the last 30 seconds; <code class="docutils literal notranslate"><span class="pre">--since</span></code> goes further
+back (<code class="docutils literal notranslate"><span class="pre">1m</span></code>, <code class="docutils literal notranslate"><span class="pre">2h</span></code>) and <code class="docutils literal notranslate"><span class="pre">-f</span></code> follows what comes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">incidents</span></code> lists the incidents kept, and <code class="docutils literal notranslate"><span class="pre">show</span></code> what one holds, by its name or the
+start of it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mark</span></code> is for what the programs cannot know: you saw the robot do something wrong,
+you say so, and an incident is kept around that moment.</p></li>
+</ul>
+<p>It is off unless you turn it on, or the system file asks for it (chapter 14). Note the
+first line it prints: it is on <strong>for the processes that start from then on</strong>, so turn it
+on before starting your program.</p>
+</section>
+<section id="crom-top-and-crom-why-the-topics">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>: the topics<a class="headerlink" href="#crom-top-and-crom-why-the-topics" title="Link to this heading">#</a></h2>
+<p><em>The question: is this topic flowing, and if not, why?</em></p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>top
+</span><span data-line="2"><span class="go">TOPIC     TYPE                           WR   RD   HZ    AGE     SIZE     MEM      LAG</span>
+</span><span data-line="3"><span class="go">/chatter  example_interfaces/msg/String  1+1  2+1  2.0   769 ms  24 B     1.8 MiB  0</span>
+</span><span data-line="4"><span class="go">/cloud    sensor_msgs/msg/PointCloud2    1    1    30.0  12 ms   9.4 MiB  38 MiB   0</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 82.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WR</span></code>, <code class="docutils literal notranslate"><span class="pre">RD</span></code></p></td>
+<td><p>Writers and readers: on this machine <code class="docutils literal notranslate"><span class="pre">+</span></code> outside it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">HZ</span></code></p></td>
+<td><p>Publications per second seen on this machine</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGE</span></code></p></td>
+<td><p>Time since the last publication</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIZE</span></code>, <code class="docutils literal notranslate"><span class="pre">MEM</span></code></p></td>
+<td><p>Size of the newest message, and the shared memory the topic takes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LAG</span></code></p></td>
+<td><p>How many messages the slowest reader is behind</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It refreshes every second; <code class="docutils literal notranslate"><span class="pre">--once</span></code> prints one table.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>why<span class="w"> </span>/scan
+</span><span data-line="2"><span class="go">/scan: problems found</span>
+</span><span data-line="3"><span class="go">  ! reader /planner is 40 samples behind writer /lidar</span>
+</span><span data-line="4"><span class="go">  ! writer /lidar has no reader places left (8 of 8): another reader cannot connect</span>
+</span><span data-line="5"><span class="go">  - type sensor_msgs/msg/LaserScan</span>
+</span><span data-line="6"><span class="go">  - writer /lidar: 5120 publications, the last one 3 ms ago, 8.2 KiB</span>
+</span><span data-line="7"><span class="go">  - read by /planner, /rviz [ros2]</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> is a diagnosis in sentences, problems first (<code class="docutils literal notranslate"><span class="pre">!</span></code>), then facts (<code class="docutils literal notranslate"><span class="pre">-</span></code>):
+nobody writing, a writer that is gone, a writer that never published, two ends that
+disagree on the type, a reader that falls behind, data from outside that has not arrived.</p>
+<p>One thing to know in this first part. The figures of these two tools (rate, age, size,
+lag) are <strong>of this machine</strong>: they are read from the shared memory where CROM keeps its
+topics. <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code> and <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> belong to your ROS 2 node, so CROM sees them
+through the daemon, as it sees any ROS 2 node: who writes and who reads them, with their
+types, but without figures, because it does not subscribe. For their rate, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span>
+<span class="pre">hz</span></code> is still the tool. The two examples above are from systems whose topics are written
+by CROM components, which is where part two takes you.</p>
 </section>
 <section id="the-usual-tools-keep-working">
 <h2>The usual tools keep working<a class="headerlink" href="#the-usual-tools-keep-working" title="Link to this heading">#</a></h2>
 <p>All of the above adds to what you already use. Your node is still in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>,
 its topics in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span></code>, its log messages in <code class="docutils literal notranslate"><span class="pre">rqt_console</span></code>, as always. The tools of
-CROM answer the question the ROS 2 tools were never meant to answer: not <em>what was said</em>,
+CROM answer a different question from the one the ROS 2 tools answer: not <em>what was said</em>,
 but <em>when the code ran</em>.</p>
-<p><strong>What you learned:</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> (statistics,
-Gantt, histograms, Perfetto) and the black box.</p>
+</section>
+<section id="which-tool-for-which-question">
+<h2>Which tool for which question<a class="headerlink" href="#which-tool-for-which-question" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Question</p></th>
+<th class="head"><p>Tool</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Is my loop running, and at its rate?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: the state, the rate, <code class="docutils literal notranslate"><span class="pre">steps</span></code> growing, <code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Does it finish in time?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: <code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Does it have real time?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: <code class="docutils literal notranslate"><span class="pre">rt80</span></code> after the state</p></td>
+</tr>
+<tr class="row-odd"><td><p>How long do my callbacks take?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: <code class="docutils literal notranslate"><span class="pre">step</span></code> and <code class="docutils literal notranslate"><span class="pre">max</span></code> in the line of the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity</p></td>
+</tr>
+<tr class="row-even"><td><p>How late do its cycles start, and how regular are they?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code>: <code class="docutils literal notranslate"><span class="pre">LATE</span> <span class="pre">max</span></code>, and <code class="docutils literal notranslate"><span class="pre">PERIOD</span> <span class="pre">min</span></code> and <code class="docutils literal notranslate"><span class="pre">max</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Which part of the step takes the time?</p></td>
+<td><p>Marks in the step (chapter 4), then <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">hist</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>What was running when this cycle was late?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span></code>, or a recording opened in Perfetto</p></td>
+</tr>
+<tr class="row-odd"><td><p>Why is it not working?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>: the cause after the state; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span></code> for what came before</p></td>
+</tr>
+<tr class="row-even"><td><p>What happened last night?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">incidents</span></code> and <code class="docutils literal notranslate"><span class="pre">show</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Is this topic flowing, and who reads it?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> for the topics of CROM; <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">hz</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">info</span></code> for those of your ROS 2 node</p></td>
+</tr>
+<tr class="row-even"><td><p>What did the messages say?</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">echo</span></code>, RViz, <code class="docutils literal notranslate"><span class="pre">rqt</span></code>: as always</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>What you learned:</strong> what each tool answers and how to read it: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> (every word of
+its <code class="docutils literal notranslate"><span class="pre">CYCLE</span></code> column), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> (statistics, Gantt, histograms, recordings and
+Perfetto), the black box and its incidents, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and what they
+see of a ROS 2 topic, and which tool to pick for which question.</p>
 </section>
 </section>
 

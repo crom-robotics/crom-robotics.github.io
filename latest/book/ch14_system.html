@@ -117,8 +117,13 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#what-a-program-declares">What a program declares</a></li>
 <li><a class="reference internal" href="#the-system-file">The system file</a></li>
 <li><a class="reference internal" href="#crom-check"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></a></li>
+<li><a class="reference internal" href="#whether-it-fits-in-time">Whether it fits in time</a></li>
+<li><a class="reference internal" href="#chains-from-a-sensor-to-an-actuator">Chains: from a sensor to an actuator</a></li>
+<li><a class="reference internal" href="#parameters-and-memory">Parameters and memory</a></li>
 <li><a class="reference internal" href="#modes-what-the-system-does-when-a-part-fails">Modes: what the system does when a part fails</a></li>
 <li><a class="reference internal" href="#what-falls-is-put-back-to-work">What falls is put back to work</a></li>
+<li><a class="reference internal" href="#the-black-box">The black box</a></li>
+<li><a class="reference internal" href="#a-sealed-system-only-what-was-verified-runs">A sealed system: only what was verified runs</a></li>
 <li><a class="reference internal" href="#deploying">Deploying</a></li>
 <li><a class="reference internal" href="#a-whole-system-easynav">A whole system: EasyNav</a></li>
 <li><a class="reference internal" href="#where-to-go-from-here">Where to go from here</a></li>
@@ -216,18 +221,127 @@ that takes longer than it may. With CROM components, each program can say what i
 declares, and that can be checked <strong>before anything runs</strong>.</p>
 <section id="what-a-program-declares">
 <h2>What a program declares<a class="headerlink" href="#what-a-program-declares" title="Link to this heading">#</a></h2>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">CROM_DESCRIBE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>my_robot<span class="w"> </span>motor<span class="w">        </span><span class="c1"># or: ros2 run my_robot motor --crom-describe</span>
+<p>Everything you wrote in the last three chapters is a declaration: the topics a component
+reads and writes, its rate and its deadline, the freshness it demands, its parameters and
+their limits. Any program of CROM, in any language, says all of it without running:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">CROM_DESCRIBE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>relay<span class="w">      </span><span class="c1"># or: ros2 run crom_examples relay --crom-describe</span>
+</span><span data-line="2"><span class="gp"># </span>What<span class="w"> </span>this<span class="w"> </span>program<span class="w"> </span>declares<span class="w"> </span><span class="o">(</span>crom<span class="w"> </span>--crom-describe<span class="o">)</span>.
+</span><span data-line="3"><span class="go">crom__describe:</span>
+</span><span data-line="4"><span class="go">  version: 1</span>
+</span><span data-line="5"><span class="go">  crom: 0.0.1</span>
+</span><span data-line="6"><span class="go">/relay:</span>
+</span><span data-line="7"><span class="go">  crom:</span>
+</span><span data-line="8"><span class="go">    cycle:</span>
+</span><span data-line="9"><span class="go">      rate: 2.0</span>
+</span><span data-line="10"><span class="go">      deadline: 500ms</span>
+</span><span data-line="11"><span class="go">    inputs:</span>
+</span><span data-line="12"><span class="go">      /chatter:</span>
+</span><span data-line="13"><span class="go">        type: example_interfaces/msg/String</span>
+</span><span data-line="14"><span class="go">        hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b</span>
+</span><span data-line="15"><span class="go">        max_age: 2500ms</span>
+</span><span data-line="16"><span class="go">    outputs:</span>
+</span><span data-line="17"><span class="go">      /relay:</span>
+</span><span data-line="18"><span class="go">        type: example_interfaces/msg/String</span>
+</span><span data-line="19"><span class="go">        hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b</span>
 </span></pre></div>
 </div>
-<p>A program of CROM, instead of starting, says which components it has, what it reads and
-writes and with which types, at what rate and with what deadline, what freshness it
-demands, which parameters it needs and what computing budgets its loops have.</p>
+<p>That is the <code class="docutils literal notranslate"><span class="pre">relay</span></code> of chapter 11: twice per second, a deadline equal to its period,
+and data at most 2.5 s old. The description also has the services, the actions and the
+parameters of each component (as a ROS 2 parameter file has them, with their limits), and
+for each activity what is its own and the loop it runs in.</p>
+<p>The program runs as far as its cycles, in a domain of its own: nothing of the real domain
+is touched, no daemon starts and <strong>no step runs</strong>. Then it writes and ends. The same
+program says the same in every language.</p>
 </section>
 <section id="the-system-file">
 <h2>The system file<a class="headerlink" href="#the-system-file" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, in the root of the workspace, says which processes make the system
-and on which machines. They can be programs of CROM or any ROS 2 node:</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">external</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/image_raw</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># written by somebody outside (a driver)</span>
+and on which machines. They can be programs of CROM or any ROS 2 node. This is the one of
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>, which puts four of its programs together, in three languages:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">system</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">examples</span>
+</span><span data-line="2"><span class="nt">machines</span><span class="p">:</span>
+</span><span data-line="3"><span class="w">  </span><span class="nt">this_computer</span><span class="p">:</span>
+</span><span data-line="4"><span class="w">    </span><span class="nt">ssh</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost</span>
+</span><span data-line="5"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
+</span><span data-line="6"><span class="w">      </span><span class="nt">talker</span><span class="p">:</span>
+</span><span data-line="7"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run crom_examples talker_cpp</span>
+</span><span data-line="8"><span class="w">      </span><span class="nt">relay</span><span class="p">:</span>
+</span><span data-line="9"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run crom_examples relay</span>
+</span><span data-line="10"><span class="w">      </span><span class="nt">listener</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run crom_examples listener_py</span>
+</span><span data-line="12"><span class="w">      </span><span class="nt">cruise</span><span class="p">:</span>
+</span><span data-line="13"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run crom_examples cruise --ros-args --params-file params/cruise.params.yaml</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="c1"># Deployed (crom deploy), only what was checked runs: everything else is refused.</span>
+</span><span data-line="16"><span class="nt">closed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="c1"># From /chatter to /relay through the relay: at most its period and its deadline.</span>
+</span><span data-line="19"><span class="nt">chains</span><span class="p">:</span>
+</span><span data-line="20"><span class="w">  </span><span class="nt">chatter_to_relay</span><span class="p">:</span>
+</span><span data-line="21"><span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/chatter</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/relay</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/relay</span><span class="p p-Indicator">]</span>
+</span><span data-line="22"><span class="w">    </span><span class="nt">max_latency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1500ms</span>
+</span></pre></div>
+</div>
+<p>The machines and their processes are the heart of the file. Each of the other sections
+is optional and declares one more thing about the system. Simple is the default; rigour
+comes when it is declared.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Section</p></th>
+<th class="head"><p>What it says</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">domain</span></code></p></td>
+<td><p>The name of the system, and the <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> of every process</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">machines</span></code></p></td>
+<td><p>Each computer: how to reach it (<code class="docutils literal notranslate"><span class="pre">ssh</span></code>), its <code class="docutils literal notranslate"><span class="pre">platform</span></code>, and what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
+needs to know about it (<code class="docutils literal notranslate"><span class="pre">cores</span></code>, <code class="docutils literal notranslate"><span class="pre">shm</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">processes</span></code></p></td>
+<td><p>Of each machine. Each one is a command line (<code class="docutils literal notranslate"><span class="pre">run</span></code>), with what it starts after
+(<code class="docutils literal notranslate"><span class="pre">after</span></code>), its scheduling (<code class="docutils literal notranslate"><span class="pre">realtime</span></code> or <code class="docutils literal notranslate"><span class="pre">nice</span></code>, <code class="docutils literal notranslate"><span class="pre">cpus</span></code>), a memory limit
+(<code class="docutils literal notranslate"><span class="pre">memory</span></code>) and its environment (<code class="docutils literal notranslate"><span class="pre">env</span></code>). <code class="docutils literal notranslate"><span class="pre">describe:</span> <span class="pre">no</span></code> is for a process that
+only runs on the robot, such as a driver: it is not asked what it declares</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">external</span></code></p></td>
+<td><p>Topics written by somebody outside what is checked (a ROS 2 driver)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">multi</span></code></p></td>
+<td><p>Topics with several writers on purpose</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">chains</span></code></p></td>
+<td><p>Paths of data with the most they may take (below)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">budgets</span></code></p></td>
+<td><p>How long each step takes at most, measured on the robot (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">schedule</span></code></p></td>
+<td><p>The order and the activation of activities (chapter 12)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">modes</span></code>, <code class="docutils literal notranslate"><span class="pre">restart</span></code></p></td>
+<td><p>What the system does when a part fails (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">blackbox</span></code></p></td>
+<td><p>Keep what happens on each machine (below)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">closed</span></code></p></td>
+<td><p>Only what was checked runs (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">integrity</span></code>, <code class="docutils literal notranslate"><span class="pre">security</span></code></p></td>
+<td><p>Signed messages, and a secured network (below)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A larger one, with a driver that is a ROS 2 node:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">external</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/image_raw</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># written outside the system (a ROS 2 driver)</span>
 </span><span data-line="2"><span class="nt">multi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/diagnostics</span><span class="p p-Indicator">]</span><span class="w">                </span><span class="c1"># several writers, on purpose</span>
 </span><span data-line="3"><span class="nt">chains</span><span class="p">:</span>
 </span><span data-line="4"><span class="w">  </span><span class="nt">scan_to_cmd</span><span class="p">:</span>
@@ -238,14 +352,15 @@ and on which machines. They can be programs of CROM or any ROS 2 node:</p>
 </span><span data-line="9"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
 </span><span data-line="10"><span class="w">      </span><span class="nt">camera</span><span class="p">:</span>
 </span><span data-line="11"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run usb_cam usb_cam_node_exe</span>
-</span><span data-line="12"><span class="w">        </span><span class="nt">describe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">no</span><span class="w">                 </span><span class="c1"># it only runs on the robot: it is not asked</span>
-</span><span data-line="13"><span class="w">      </span><span class="nt">motor</span><span class="p">:</span>
-</span><span data-line="14"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run my_robot motor</span>
+</span><span data-line="12"><span class="w">        </span><span class="nt">describe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">no</span><span class="w">                 </span><span class="c1"># only runs on the robot: not asked</span>
 </span></pre></div>
 </div>
 </section>
 <section id="crom-check">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code><a class="headerlink" href="#crom-check" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks every process of the file what it declares, all at once, each in a
+domain of its own and off the network, and says whether they fit together. None of them
+runs a step. This is what it says of a system with two mistakes in it:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check
 </span><span data-line="2"><span class="go">crom check: 4 components in 5 processes (not described: camera)</span>
 </span><span data-line="3"><span class="go">  ! /listener reads /chater (example_interfaces/msg/String): nobody writes it, and it is not external</span>
@@ -254,29 +369,205 @@ and on which machines. They can be programs of CROM or any ROS 2 node:</p>
 </span><span data-line="6"><span class="go">1 error, 1 warning</span>
 </span></pre></div>
 </div>
-<p>It asks each process what it declares (all at once, each one isolated and off the
-network) and says whether they fit. Errors (<code class="docutils literal notranslate"><span class="pre">!</span></code>) make it fail; warnings (<code class="docutils literal notranslate"><span class="pre">~</span></code>) are
-said:</p>
+<p>Errors (<code class="docutils literal notranslate"><span class="pre">!</span></code>) make it fail; warnings (<code class="docutils literal notranslate"><span class="pre">~</span></code>) are said and do not. The first line here is
+a misspelled topic, the kind of mistake that otherwise shows up as a robot that does
+nothing. The second is a freshness contract that only holds when the talker is on time.</p>
+<p>What it checks, from what the programs declare:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 74.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>The rule</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Writers and servers</p></td>
+<td><p>Everything that is read has somebody who writes it, and everything that is called
+has somebody who serves it, or it is said to come from outside (<code class="docutils literal notranslate"><span class="pre">external:</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Types</p></td>
+<td><p>One type, with one definition (its hash), per name</p></td>
+</tr>
+<tr class="row-even"><td><p>One writer</p></td>
+<td><p>One writer per topic, except those of <code class="docutils literal notranslate"><span class="pre">multi:</span></code> (<code class="docutils literal notranslate"><span class="pre">/tf</span></code> and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> always
+are), and one server per service and per action</p></td>
+</tr>
+<tr class="row-odd"><td><p>Freshness</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of whoever writes is an error: the data would often
+be older. Below its period plus its deadline it is a warning: it fails when the
+writer runs late</p></td>
+</tr>
+<tr class="row-even"><td><p>Loops</p></td>
+<td><p>Components without cycles that feed each other, where each value may set off the
+next without end</p></td>
+</tr>
+<tr class="row-odd"><td><p>Chains</p></td>
+<td><p>The longest a piece of data may take along a path, against its limit (below)</p></td>
+</tr>
+<tr class="row-even"><td><p>Time</p></td>
+<td><p>The real-time activities of each machine fit in its processors (next section)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Parameters</p></td>
+<td><p>What the command line and the parameter files of each process give, against what
+its components declare</p></td>
+</tr>
+<tr class="row-even"><td><p>Memory</p></td>
+<td><p>What the topics take, against the memory of each process and of each machine</p></td>
+</tr>
+<tr class="row-odd"><td><p>Guarded states</p></td>
+<td><p>One shared by a real-time activity and one that is not, or by real-time ones with
+deadlines ten times apart, is a warning (chapter 6)</p></td>
+</tr>
+<tr class="row-even"><td><p>The rest of the file</p></td>
+<td><p>The order (<code class="docutils literal notranslate"><span class="pre">schedule:</span></code>), the modes, the restarts and the signed topics are
+checked too: they name what exists, and they fit</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A process that is not a program of CROM, that fails or that says nothing in 15 s is a
+warning with its name: it is never hidden. What it might write makes a missing writer a
+warning instead of an error. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> checks the running domain as it is,
+and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--file</span> <span class="pre">F</span></code> another file:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check<span class="w"> </span>--file<span class="w"> </span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>crom_examples<span class="k">)</span>/share/crom_examples/crom.system.yaml
+</span></pre></div>
+</div>
+</section>
+<section id="whether-it-fits-in-time">
+<h2>Whether it fits in time<a class="headerlink" href="#whether-it-fits-in-time" title="Link to this heading">#</a></h2>
+<p>Chapter 4 left a promise: with a budget, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> can <strong>prove</strong> that every
+real-time activity meets its deadline. This is that proof. Four letters are used, which
+are the three times of chapter 4 and the result:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 10.0%" />
+<col style="width: 30.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What it is</p></th>
+<th class="head"><p>Where it comes from</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">C</span></code></p></td>
+<td><p>The cost: how long the step computes, at most</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file, measured on the robot (<code class="docutils literal notranslate"><span class="pre">file</span></code>); or the
+<code class="docutils literal notranslate"><span class="pre">budget</span></code> of the schedule in the code (<code class="docutils literal notranslate"><span class="pre">budget</span></code>); or, with <code class="docutils literal notranslate"><span class="pre">--live</span></code>, the
+longest step seen so far (<code class="docutils literal notranslate"><span class="pre">measured</span></code>, which is not a guarantee)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T</span></code></p></td>
+<td><p>The period</p></td>
+<td><p>The schedule</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">D</span></code></p></td>
+<td><p>The deadline</p></td>
+<td><p>The schedule; the period if none is given</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">R</span></code></p></td>
+<td><p>The <strong>response time</strong>: the longest it can take from the instant the cycle had to
+start until its step has ended</p></td>
+<td><p>Worked out by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">R</span></code> is not <code class="docutils literal notranslate"><span class="pre">C</span></code>. While a step waits for the processor, or is interrupted, other work
+runs: on its processor, everything of more or equal priority. CROM gives the priorities
+from the deadlines (chapter 7), so <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> knows them. For each processor it adds,
+to the cost of each activity, what the others can take from it, and that is <code class="docutils literal notranslate"><span class="pre">R</span></code>. The
+activity fits if <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">≤</span> <span class="pre">D</span></code>.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">  processor 0 of this_computer: 2 real-time activities, utilization 0.10</span>
+</span><span data-line="2"><span class="go">    /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms</span>
+</span><span data-line="3"><span class="go">    /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms</span>
+</span><span data-line="4"><span class="go">! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms</span>
+</span><span data-line="5"><span class="go">~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)</span>
+</span></pre></div>
+</div>
+<p>The first three lines are the camera and the smoother of <code class="docutils literal notranslate"><span class="pre">ordered</span></code> (chapter 12), both
+tied to processor 0 with a budget of 5 ms. They have the same deadline, so the same
+priority, and each may have to wait for the other: 5 ms of its own and 5 ms of the other
+are 10 ms, less than the 20 ms of the deadline. It fits, whatever else the machine does
+at a lower priority.</p>
+<p>The <strong>utilization</strong> of a processor is the share of its time that its activities ask for:
+each <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">/</span> <span class="pre">T</span></code>, added up. Two steps of 5 ms every 100 ms are 0.10. Above 1 they ask for
+more time than there is, and no order of execution can help: the fourth line is that
+error. Below 1 it may still not fit, and that is what <code class="docutils literal notranslate"><span class="pre">R</span></code> is for.</p>
+<p>What the proof needs, and what it says when it does not have it:</p>
 <ul class="simple">
-<li><p>Everything that is read has somebody who writes it, and everything that is called has
-somebody who serves it, or it is said to come from outside (<code class="docutils literal notranslate"><span class="pre">external:</span></code>).</p></li>
-<li><p>One type, with one definition, per name.</p></li>
-<li><p>One writer per topic, except those of <code class="docutils literal notranslate"><span class="pre">multi:</span></code>.</p></li>
-<li><p>Freshness that can be kept: a <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of whoever writes is an
-error.</p></li>
-<li><p>Chains: the path of a piece of data with the most it may take. Its bound is the period
-plus the deadline of each component on the path; one without cycles, or in Python,
-cannot be bounded.</p></li>
-<li><p>The real-time loops of each machine fit in its processors, with their budgets
-(chapter 4).</p></li>
+<li><p><strong>A budget.</strong> Without one there is no <code class="docutils literal notranslate"><span class="pre">C</span></code>: the activity is listed as “not
+guaranteed”, a warning.</p></li>
+<li><p><strong>A processor.</strong> Only activities tied to a processor (<code class="docutils literal notranslate"><span class="pre">cpu()</span></code> in the schedule) can
+be proved. The others get the utilization and a warning, because Linux places them.</p></li>
+<li><p><strong>Real time.</strong> The proof is about activities with real-time scheduling. Python is
+never real time.</p></li>
 </ul>
-<p>A process that is not of CROM, or that fails to describe itself, is a warning: it is
-never hidden. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> checks the running system as it is.</p>
+<p>It also says when the file asks for a processor the machine does not have (<code class="docutils literal notranslate"><span class="pre">cores:</span></code>),
+when two activities have equal priorities on one processor, and when a process is given
+a <code class="docutils literal notranslate"><span class="pre">realtime:</span></code> above its own activities. A loop counts as one task with all its stages,
+and an activity woken by data comes as often as its data is written.</p>
+<p>The budgets are best measured on the robot, since the same step takes a different time on
+each machine. That is why the file can give them, and why what the file says takes
+precedence over the code:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">budgets</span><span class="p">:</span><span class="w">                    </span><span class="c1"># how long each step takes at most, measured on the robot</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">/controller_node:rt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2ms</span>
+</span></pre></div>
+</div>
+</section>
+<section id="chains-from-a-sensor-to-an-actuator">
+<h2>Chains: from a sensor to an actuator<a class="headerlink" href="#chains-from-a-sensor-to-an-actuator" title="Link to this heading">#</a></h2>
+<p>A deadline bounds one step. What matters to the robot is usually longer: from the scan to
+the command. A <strong>chain</strong> is a path of data, written as topics and the components between
+them, with the most it may take:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">chains</span><span class="p">:</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">scan_to_cmd</span><span class="p">:</span>
+</span><span data-line="3"><span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/scan</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/controller</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/cmd_vel</span><span class="p p-Indicator">]</span>
+</span><span data-line="4"><span class="w">    </span><span class="nt">max_latency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30ms</span>
+</span><span data-line="5"><span class="w">    </span><span class="nt">network</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2ms</span><span class="w">            </span><span class="c1"># what the network adds where it goes from machine to machine</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> bounds it and compares. Each component on the path adds its <strong>period plus
+its deadline</strong>: in the worst case the data arrives just after a cycle began, waits a whole
+period for the next one, and that cycle ends at its deadline. That is the <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">most</span> <span class="pre">1s</span></code>
+of the relay above: 500 ms of period and 500 ms of deadline. Where the response time is
+known it is used instead of the deadline. And in an order of <code class="docutils literal notranslate"><span class="pre">schedule:</span></code> (chapter 12) a
+stage adds its deadline and not its period, because it does not wait for its turn: this
+is the figure that shows what declaring the order is worth.</p>
+<p>A component without cycles, or in Python, cannot be bounded, and the chain says so. A
+system that declares chains is asking for rigour: there, what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> finds stops
+a deploy.</p>
+</section>
+<section id="parameters-and-memory">
+<h2>Parameters and memory<a class="headerlink" href="#parameters-and-memory" title="Link to this heading">#</a></h2>
+<p>Two more things are known before starting, and are a common reason for a system that
+does not come up:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">  memory of robot: 412 MiB of 1.9 GiB of /dev/shm (21%); largest: /points 256 MiB, /map 48 MiB</span>
+</span><span data-line="2"><span class="go">! /controller needs parameter robot_radius: give it with -p robot_radius:=&lt;value&gt; or in its parameter file</span>
+</span><span data-line="3"><span class="go">~ max_sped is given to /controller (in params/nav.yaml), which does not declare it (max_speed?)</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Parameters</strong> (chapter 13). A value of another type or out of range is an error, with
+where it was given. So is a required parameter nobody gives. A name nobody declares,
+which a node would ignore without a word, is a warning with the name that was probably
+meant.</p></li>
+<li><p><strong>Memory</strong> (chapter 11). Each output says what it takes now and at most, and <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">check</span></code> adds it up: per process against its <code class="docutils literal notranslate"><span class="pre">memory:</span></code>, and per machine against its
+<code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> (over 80 % is a warning, over 100 % an error). An output of a real-time
+activity whose type has no largest size and no capacity declared is an error.</p></li>
+</ul>
 </section>
 <section id="modes-what-the-system-does-when-a-part-fails">
 <h2>Modes: what the system does when a part fails<a class="headerlink" href="#modes-what-the-system-does-when-a-part-fails" title="Link to this heading">#</a></h2>
 <p>A robot without its camera can go on slowly with the laser; without the laser, it has to
-stop. That is declared in the system file, not programmed in every component:</p>
+stop. Every robot has rules like these, and they are usually spread over the code of
+several nodes. With CROM they are declared in the system file:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">modes</span><span class="p">:</span>
 </span><span data-line="2"><span class="w">  </span><span class="nt">nominal</span><span class="p">:</span>
 </span><span data-line="3"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/lidar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/camera</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/pilot</span><span class="p p-Indicator">]</span>
@@ -296,33 +587,162 @@ stop. That is declared in the system file, not programmed in every component:</p
 </span><span data-line="17"><span class="w">    </span><span class="nt">stale /scan 300ms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">safe_stop</span>
 </span></pre></div>
 </div>
-<p>Each mode says which components are active and with which parameters, and the rules go to
-a safer mode when a component is lost or a topic stops arriving. The daemon makes each
-change whole and in order, within a time limit; if it fails, it goes down to the safe
-mode, saying why. The components need nothing for this: they are taken through their life
-cycle and given parameters, as any ROS 2 life cycle manager would do. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
-verifies before starting that every mode has what its components need.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w">               </span><span class="c1"># which mode it is in, and why</span>
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span><span class="nb">set</span><span class="w"> </span>degraded
-</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span>log<span class="w">           </span><span class="c1"># every change, with its cause</span>
+<p>A <strong>mode</strong> says which of the components it names are active, and which parameters they
+take. Components no mode names are left as they are. The modes are written from the most
+capable to the safest: the first one is where the system starts (<code class="docutils literal notranslate"><span class="pre">initial:</span></code> says
+another), and the last one is the <strong>safe mode</strong>, where any failure ends (<code class="docutils literal notranslate"><span class="pre">safe:</span></code>). The
+safe mode should need nothing that can be lost: a stopper, not the sensors.</p>
+<p>The components need nothing for this. None of the parts of this robot knows about modes:
+they are taken through their life cycle and given parameters, as any ROS 2 life cycle
+manager would do. The daemon of the machine keeps the modes.</p>
+<p><strong>A change of mode</strong> is made whole and in order, within the time limit <code class="docutils literal notranslate"><span class="pre">within:</span></code>:</p>
+<ol class="arabic simple">
+<li><p>what leaves is deactivated first, in reverse order;</p></li>
+<li><p>the parameters are set, and judged by each component as in any other way;</p></li>
+<li><p>what enters is activated, whoever writes before whoever reads.</p></li>
+</ol>
+<p><strong>If any step fails</strong> (a transition refused, a parameter refused, the time limit), the
+system does not stay half way. It goes to the <code class="docutils literal notranslate"><span class="pre">fallback:</span></code> of the mode that was asked
+for, if it has one, and from there down to the safe mode, saying why. A fallback is
+always a safer mode, so this always ends.</p>
+<p><strong>The rules</strong> (<code class="docutils literal notranslate"><span class="pre">when:</span></code>) change the mode by themselves:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Rule</p></th>
+<th class="head"><p>It holds when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lost</span> <span class="pre">/camera:</span> <span class="pre">degraded</span></code></p></td>
+<td><p>a component of the current mode is lost: its process is gone, it is not active
+any more, or it is stuck in its step</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stale</span> <span class="pre">/scan</span> <span class="pre">300ms:</span> <span class="pre">safe_stop</span></code></p></td>
+<td><p>a topic has had nothing new for that long</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Rules only go <strong>down</strong>, towards safer modes. Going back up is never automatic: somebody
+asks for it, a person or a program, once the cause is gone. Right after a change the
+system can be given time to settle (<code class="docutils literal notranslate"><span class="pre">settle:</span></code>), during which the rules do not act.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> verifies the modes before anything runs: every component named exists,
+every parameter is declared and its value fits, every input with a freshness contract of
+a component active in a mode has a writer active in that mode, and the rules name what
+exists and only go down.</p>
+<p><code class="docutils literal notranslate"><span class="pre">rover</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a robot with these modes, in three languages, and
+<code class="docutils literal notranslate"><span class="pre">modes.system.yaml</span></code> its system file:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover<span class="w"> </span>lidar<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover_cpp<span class="w"> </span>camera<span class="w"> </span><span class="p">&amp;</span>
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover_py<span class="w"> </span>pilot<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover<span class="w"> </span>stopper<span class="w"> </span><span class="p">&amp;</span>
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span>load<span class="w"> </span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>crom_examples<span class="k">)</span>/share/crom_examples/modes.system.yaml
+</span><span data-line="4"><span class="go">crom check: 4 components in 4 processes</span>
+</span><span data-line="5"><span class="go">fine: 0 errors, 0 warnings</span>
+</span><span data-line="6"><span class="go">  1. nominal (initial): /lidar, /camera, /pilot</span>
+</span><span data-line="7"><span class="go">      /pilot max_speed=1.0</span>
+</span><span data-line="8"><span class="go">  2. degraded: /lidar, /pilot</span>
+</span><span data-line="9"><span class="go">      /pilot max_speed=0.3</span>
+</span><span data-line="10"><span class="go">  3. safe_stop (safe): /stopper</span>
+</span><span data-line="11"><span class="go">  when lost /camera -&gt; degraded</span>
+</span><span data-line="12"><span class="go">  when stale /scan 300ms -&gt; safe_stop</span>
+</span><span data-line="13"><span class="go">cromd takes them now and goes to nominal</span>
+</span><span data-line="14"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span><span class="nb">set</span><span class="w"> </span>degraded
+</span><span data-line="15"><span class="go">degraded: reached</span>
+</span><span data-line="16"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w">               </span><span class="c1"># which mode it is in, and why</span>
+</span><span data-line="17"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span>log<span class="w">           </span><span class="c1"># every change, with its cause</span>
+</span><span data-line="18"><span class="go">2026-12-16 06:21:55 UTC  (none) -&gt; nominal  start  reached in 48 ms</span>
+</span><span data-line="19"><span class="go">2026-12-16 06:21:59 UTC  nominal -&gt; degraded  crom mode set (ana@laptop)  reached in 19 ms</span>
+</span><span data-line="20"><span class="go">2026-12-16 06:22:00 UTC  degraded -&gt; safe_stop  rule stale /scan 300ms: nothing new for 301 ms  reached in 46 ms</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">rover</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a robot with these modes, in three languages, and
-<code class="docutils literal notranslate"><span class="pre">modes.system.yaml</span></code> its system file.</p>
+<p>Stop the camera while in <code class="docutils literal notranslate"><span class="pre">nominal</span></code> and the system goes to <code class="docutils literal notranslate"><span class="pre">degraded</span></code> by its rule.
+Stop the lidar and it goes to <code class="docutils literal notranslate"><span class="pre">safe_stop</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">set</span> <span class="pre">nominal</span></code> then fails and says
+why, with the component that did not follow, and the system is back in <code class="docutils literal notranslate"><span class="pre">safe_stop</span></code>.</p>
+<p>The mode is also published on <code class="docutils literal notranslate"><span class="pre">/crom/mode</span></code>, for components and ROS 2 nodes (<code class="docutils literal notranslate"><span class="pre">ros2</span>
+<span class="pre">topic</span> <span class="pre">echo</span> <span class="pre">/crom/mode</span></code>). A program can manage the modes too, in any language: ask for
+one from inside its step without waiting, and follow how it went. <code class="docutils literal notranslate"><span class="pre">mode_manager</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> brings the rover back from <code class="docutils literal notranslate"><span class="pre">safe_stop</span></code> once it can, which rules never
+do.</p>
 </section>
 <section id="what-falls-is-put-back-to-work">
 <h2>What falls is put back to work<a class="headerlink" href="#what-falls-is-put-back-to-work" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">restart:</span></code> in the system file gives each component how many restarts it may have in a
-window of time. The daemon takes it through its life cycle again; if the process died,
-systemd starts it again. Past the limit the component is given up as lost, and the rules
-of the modes take over.</p>
+<p>Going to a safer mode is one answer to a failure. Often a better first answer is to try
+again, a bounded number of times:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">restart</span><span class="p">:</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">/camera</span><span class="p">:</span>
+</span><span data-line="3"><span class="w">    </span><span class="nt">max</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span><span class="w">          </span><span class="c1"># restarts it may have...</span>
+</span><span data-line="4"><span class="w">    </span><span class="nt">within</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60s</span><span class="w">     </span><span class="c1"># ...in this window</span>
+</span><span data-line="5"><span class="w">    </span><span class="nt">grace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3s</span><span class="w">       </span><span class="c1"># how long its process may take to come back (5 s if not said)</span>
+</span></pre></div>
+</div>
+<p>A component of this list that falls is put back to work. One that a reaction took out (a
+fault on its deadlines, a deactivation) is taken through its life cycle again by the
+daemon. One whose process died is started again by systemd, in a deployed system, and the
+daemon takes it to work when it comes back. What somebody took out of work on purpose
+(<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>, a change of mode) is left as it is.</p>
+<p>Past <code class="docutils literal notranslate"><span class="pre">max</span></code> restarts in <code class="docutils literal notranslate"><span class="pre">within</span></code>, or when its process does not come back in <code class="docutils literal notranslate"><span class="pre">grace</span></code>,
+the component is <strong>lost</strong>: it is said as an incident, and the rule <code class="docutils literal notranslate"><span class="pre">lost</span></code> of the modes
+takes over. So the two sections work together: first try again, then degrade. <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">restart</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> say how many restarts each component had in its window, and
+which are lost.</p>
+</section>
+<section id="the-black-box">
+<h2>The black box<a class="headerlink" href="#the-black-box" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">blackbox:</span> <span class="pre">on</span></code> in the system file turns on the black box of chapter 8 on every machine
+of the system, from the start. It keeps what the components and the daemon said about
+themselves (transitions, reactions, late cycles, stuck steps, changes of mode, restarts,
+processes that died, and what the loggers say from <code class="docutils literal notranslate"><span class="pre">WARN</span></code> up), and a copy around each
+grave event. A component only writes to shared memory, with no system call in its step;
+the daemon puts it on disk. With the modes and the restarts, it is what answers “why did
+the robot stop last night”: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">incidents</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">show</span></code>.</p>
+</section>
+<section id="a-sealed-system-only-what-was-verified-runs">
+<h2>A sealed system: only what was verified runs<a class="headerlink" href="#a-sealed-system-only-what-was-verified-runs" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> verifies what the file describes. On a robot, the next question is whether
+what runs <strong>is</strong> what was verified. A system that declares <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code> answers it:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check<span class="w"> </span>--seal<span class="w"> </span>crom.sealed.yaml<span class="w">       </span><span class="c1"># write what was checked, when it fits</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>seal<span class="w"> </span>crom.sealed.yaml<span class="w">               </span><span class="c1"># seal the domain with it</span>
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="4"><span class="go">sealed 3f2a91c4 as robot: complete</span>
+</span><span data-line="5"><span class="go">...</span>
+</span><span data-line="6"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>listener<span class="w"> </span>--ros-args<span class="w"> </span>-r<span class="w"> </span>chatter:<span class="o">=</span>/chater
+</span><span data-line="7"><span class="go">sealed system: /listener: input /chater (example_interfaces/msg/String) is not in the sealed</span>
+</span><span data-line="8"><span class="go">system (fingerprint 3f2a91c4)</span>
+</span></pre></div>
+</div>
+<p>The seal is what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> found to fit together: every component, the machine it
+runs on, its ports with their types and definitions, and what is outside, with a
+fingerprint. In a sealed domain:</p>
+<ul class="simple">
+<li><p>a component, a port or a type that is not in the seal is refused when it is made, with
+why. A component of the seal may start again and connect its ports again;</p></li>
+<li><p>nothing is rewired: the connections are the ones that were verified;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says whether everything sealed for the machine runs (<code class="docutils literal notranslate"><span class="pre">complete</span></code>, or what
+is missing), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code> lists what was refused;</p></li>
+<li><p>a seal that cannot be read, or that was edited afterwards, refuses everything new: it
+is closed, never open by mistake. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span> <span class="pre">--off</span></code> lifts it.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> does all of this by itself for a system with <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>. It is for
+the robot that is delivered, not for the afternoon in which you are still changing
+things: without it, a new node joins the system as it always did.</p>
+<p>Two more declarations go in the same direction. <code class="docutils literal notranslate"><span class="pre">integrity:</span> <span class="pre">[/cmd_vel]</span></code> makes every
+writer of a topic sign its messages with a check of what they are and say, and every
+reader refuse what does not match, as if it had not come. And <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code> gives each
+machine a certificate when it is deployed, so that the router and the nodes speak with
+mutual TLS and a node without a certificate does not get in.</p>
 </section>
 <section id="deploying">
 <h2>Deploying<a class="headerlink" href="#deploying" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> builds (on your laptop, for the robot), sends and starts the system the
-file describes, and runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first. With <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code> it seals what was
-checked: on the robot only what was verified runs. Simple is the default; rigour, when it
-is declared. <a class="reference internal" href="deploying.html"><span class="doc">Deploying to a robot: crom deploy</span></a> has all of it.</p>
+file describes, and runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first. What the check finds is said, and the
+deploy goes on, unless the system declares rigour (<code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">chains:</span></code> or
+<code class="docutils literal notranslate"><span class="pre">modes:</span></code>): then an error stops it. On the robot the system runs as services that start
+at boot, and a release that does not come up gives way to the one before.
+<a class="reference internal" href="deploying.html"><span class="doc">Deploying to a robot: crom deploy</span></a> has all of it.</p>
 </section>
 <section id="a-whole-system-easynav">
 <h2>A whole system: EasyNav<a class="headerlink" href="#a-whole-system-easynav" title="Link to this heading">#</a></h2>
@@ -341,14 +761,16 @@ language the robot speaks, and CROM is the part of your system that takes care o
 <h2>Where to go from here<a class="headerlink" href="#where-to-go-from-here" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>: every program of this book and many more, in Rust, C++, Python
-and Ada.</p></li>
+and Ada, and many of them in TypeScript.</p></li>
 <li><p><a class="reference internal" href="../api/index.html"><span class="doc">The API</span></a> of each language, and the command line.</p></li>
 <li><p><a class="reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a> and <a class="reference internal" href="../ros2/index.html"><span class="doc">CROM and ROS 2</span></a>, for what CROM gives to critical
 systems and how it lives with ROS 2.</p></li>
 </ul>
-<p><strong>What you learned:</strong> what a program declares, the system file, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> and what it
-verifies, the modes of the system, restarts, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>, and a whole navigation stack
-running this way.</p>
+<p><strong>What you learned:</strong> what a program declares; the system file and its sections; <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">check</span></code> and what it verifies, with the proof that the real-time activities fit in time
+(<code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">T</span></code>, <code class="docutils literal notranslate"><span class="pre">D</span></code> and <code class="docutils literal notranslate"><span class="pre">R</span></code>) and the bound of a chain; the modes of the system, with
+their rules and what happens when a change fails; restarts; the black box; sealing a
+checked system; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>; and a whole navigation stack running this way.</p>
 <div class="crom-by-crom docutils container">
 <img alt="By Crom!" src="../_images/by_crom.webp" />
 </div>

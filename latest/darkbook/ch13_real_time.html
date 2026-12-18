@@ -115,9 +115,11 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#a-metronome">A metronome</a></li>
+<li><a class="reference internal" href="#what-real-time-is-and-what-it-is-not">What real time is, and what it is not</a></li>
 <li><a class="reference internal" href="#priorities-from-deadlines">Priorities from deadlines</a></li>
 <li><a class="reference internal" href="#asking-for-it">Asking for it</a></li>
-<li><a class="reference internal" href="#what-a-real-time-step-must-do">What a real-time step must do</a></li>
+<li><a class="reference internal" href="#what-a-real-time-step-must-not-do">What a real-time step must not do</a></li>
+<li><a class="reference internal" href="#a-step-that-does-not-end">A step that does not end</a></li>
 <li><a class="reference internal" href="#proving-that-it-fits">Proving that it fits</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -433,72 +435,409 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 </span><span data-line="9"><span class="go">5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped</span>
 </span></pre></div>
 </div>
-<p>The difference grows with a busy machine: start a compilation and run both again
-(<code class="docutils literal notranslate"><span class="pre">metronome</span> <span class="pre">rt</span> <span class="pre">20</span></code> runs for 20 seconds). These figures are from a desktop kernel; a
-<code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel bounds them much more tightly. Where the system does not allow real
-time, the program says so and goes on with ordinary scheduling:</p>
+<p>The step is the same and takes the same time. What changed is how long it waited for the
+processor: 1.3 ms at worst without real time, more than a whole period, and 0.3 ms with it.
+The difference grows with a busy machine: start a compilation and run both again
+(<code class="docutils literal notranslate"><span class="pre">metronome</span> <span class="pre">rt</span> <span class="pre">20</span></code> runs for 20 seconds). Where the system does not allow real time, the
+program says so and goes on with ordinary scheduling:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Real time is not allowed here (see `ulimit -r` and `ulimit -l`): ordinary scheduling
 </span></pre></div>
 </div>
 </section>
+<section id="what-real-time-is-and-what-it-is-not">
+<h2>What real time is, and what it is not<a class="headerlink" href="#what-real-time-is-and-what-it-is-not" title="Link to this heading">#</a></h2>
+<p>Real time is not speed. A real-time step computes exactly as fast as before. Real time is
+about <strong>who gets the processor, and when</strong>: under ordinary scheduling Linux shares the
+processor among all programs as it sees fit; under real-time scheduling a thread with a
+priority runs before every ordinary program, and before every real-time thread of lower
+priority, until it has nothing to do.</p>
+<p>When a schedule asks for real time, CROM does four things to the thread that runs its
+cycles, before the first one:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 38.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>What CROM does</p></th>
+<th class="head"><p>Why</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The policy</p></td>
+<td><p>puts the thread under fixed-priority real-time scheduling (<code class="docutils literal notranslate"><span class="pre">SCHED_FIFO</span></code>)</p></td>
+<td><p>an ordinary program can no longer take the processor from the step</p></td>
+</tr>
+<tr class="row-odd"><td><p>The priority</p></td>
+<td><p>derives it from the deadline of the cycles (next section)</p></td>
+<td><p>nobody keeps a table of priorities, and every process orders its cycles the same way</p></td>
+</tr>
+<tr class="row-even"><td><p>The memory</p></td>
+<td><p>locks the memory of the process in RAM</p></td>
+<td><p>a page that has to be brought from disk in the middle of a step is a missed deadline</p></td>
+</tr>
+<tr class="row-odd"><td><p>The outputs</p></td>
+<td><p>takes all the memory of the topics the cycles write, once</p></td>
+<td><p>growing a topic reserves memory and makes system calls, which a step must not do</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>And one more, if asked: <code class="docutils literal notranslate"><span class="pre">cpu(n)</span></code> ties the cycles to one processor.</p>
+<p>What real time does <strong>not</strong> do:</p>
+<ul class="simple">
+<li><p>It does not make a slow step fast. A step of 3 ms in a period of 2 ms is late with any
+priority.</p></li>
+<li><p>It does not protect the machine from the step. A real-time step that never ends keeps its
+processor from everything below it. That is why there are rules for such a step, below.</p></li>
+<li><p>It does not bound, by itself, how late a cycle can start. That is the latency of the
+machine: the kernel and the hardware. On the desktop kernel of the runs above the latest
+start was 275 µs. A <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel is made to keep that latency bounded when the
+machine is loaded: on a laptop with the <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel of Ubuntu, one minute at
+1 kHz with 15 of its 16 cores under stress, the latest start was about half a millisecond,
+the same that <code class="docutils literal notranslate"><span class="pre">cyclictest</span></code> measures for that machine alone. CROM adds nothing measurable
+to it. What counts in the end is the figure on the robot itself, with its own load.</p></li>
+</ul>
+</section>
 <section id="priorities-from-deadlines">
 <h2>Priorities from deadlines<a class="headerlink" href="#priorities-from-deadlines" title="Link to this heading">#</a></h2>
-<p>The priority follows from the <strong>deadline</strong> of the cycle (by default, its period): the shorter
-the deadline, the higher the priority — 100 µs or less is 90, and each tenfold longer
-deadline is ten less: 1 ms is 80, 10 ms is 70, 100 ms is 60, 1 s is 50. The metronome runs
-at 1000 Hz, so its deadline is 1 ms and its priority 80. The same rule in every process
-means that every component of a system is ordered the same way, without anybody keeping a
-table of priorities. CROM never asks for more than 90: above are the threads of the kernel.</p>
-<p>With real time, the memory of the process is <strong>locked in RAM</strong> (no page faults in the middle
-of a step), and the cycles can be <strong>tied to a processor</strong> (<code class="docutils literal notranslate"><span class="pre">cpu(n)</span></code> on the schedule, which
-also works without real time). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the cycle as <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">rt80</span></code>.</p>
+<p>The priority follows from the <strong>deadline</strong> of the cycle (by default, its period): the
+shorter the deadline, the higher the priority.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 57.1%" />
+<col style="width: 42.9%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Deadline</p></th>
+<th class="head"><p>Priority</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>100 µs or less</p></td>
+<td><p>90</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 ms</p></td>
+<td><p>80</p></td>
+</tr>
+<tr class="row-even"><td><p>5 ms (a loop at 200 Hz)</p></td>
+<td><p>73</p></td>
+</tr>
+<tr class="row-odd"><td><p>10 ms</p></td>
+<td><p>70</p></td>
+</tr>
+<tr class="row-even"><td><p>100 ms</p></td>
+<td><p>60</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 s</p></td>
+<td><p>50</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each tenfold longer deadline is ten less. The metronome runs at 1000 Hz, so its deadline is
+1 ms and its priority 80.</p>
+<p>Why this rule, and not a number you choose?</p>
+<ul class="simple">
+<li><p><strong>The deadline is what says how urgent the work is.</strong> When two cycles want the processor
+at once, the one that must finish sooner should go first: the other has more time to
+wait. A motor loop that must answer in 1 ms goes before a localizer that has 20.</p></li>
+<li><p><strong>Every process computes the same.</strong> The rule needs no table and no agreement: two
+programs written by different people, in different languages, are ordered correctly
+against each other without knowing of each other.</p></li>
+<li><p><strong>It can be reasoned about.</strong> Because the priorities follow from what was declared,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> knows them before anything runs, and can prove that the cycles fit (the
+last section of this chapter).</p></li>
+</ul>
+<p>A deadline shorter than the period is therefore also the way to say “this loop is urgent”:
+a control loop at 500 Hz with <code class="docutils literal notranslate"><span class="pre">deadline(1ms)</span></code> gets priority 80, not the 77 of its 2 ms
+period.</p>
+<p>CROM never asks for more than 90: above are the threads of the kernel, which a component
+must not starve. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the cycle as <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">rt80</span></code>, and the report of the run
+has the priority it ran with.</p>
 </section>
 <section id="asking-for-it">
 <h2>Asking for it<a class="headerlink" href="#asking-for-it" title="Link to this heading">#</a></h2>
-<p>Two ways: <em>required</em> (the run fails, saying what is missing, if the system does not allow
-it) or <em>if permitted</em> (it runs anyway, and the report says it was not real time). The
-system has to allow it: <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code> must be 90 or more (or the program has the
-<code class="docutils literal notranslate"><span class="pre">CAP_SYS_NICE</span></code> capability) and <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span></code> <code class="docutils literal notranslate"><span class="pre">unlimited</span></code>; on Ubuntu they are set in
-<code class="docutils literal notranslate"><span class="pre">/etc/security/limits.conf</span></code>. On a robot, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> says whether its user may, and
-what to change (chapter 16).</p>
-<p>Real time is offered in Rust, C++, Ada and C. Python is never real time: <code class="docutils literal notranslate"><span class="pre">metronome_py</span></code>
-shows what to expect of it.</p>
-</section>
-<section id="what-a-real-time-step-must-do">
-<h2>What a real-time step must do<a class="headerlink" href="#what-a-real-time-step-must-do" title="Link to this heading">#</a></h2>
-<p>A real-time step must not block, nor run without end: it would keep its processor from
-everything below it. CROM helps:</p>
+<p>There are two ways to ask, and they differ in what happens when the system says no:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 39.0%" />
+<col style="width: 39.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>If the system does not allow it</p></th>
+<th class="head"><p>Use it for</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><em>required</em></p></td>
+<td><p>the run does not start, and the error says what is missing</p></td>
+<td><p>a robot, where running without real time would be a fault nobody sees</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>if permitted</em></p></td>
+<td><p>it runs anyway with ordinary scheduling, and the report says it was not real time</p></td>
+<td><p>programs that must also run on a laptop, in a container, in tests</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The system has to allow two things:</p>
 <ul class="simple">
-<li><p>The data path does not allocate and makes no system call, a step never waits for
-somebody else, and every step is measured.</p></li>
-<li><p>An output of a real-time cycle should have its memory taken once: declare its size as
-fixed (the <code class="docutils literal notranslate"><span class="pre">camera</span></code> example of chapter 2). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says so when a type has no
-largest size and none is declared.</p></li>
-<li><p>A step still running after ten times its deadline (at least one second) is said, and
-<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it stuck. <code class="docutils literal notranslate"><span class="pre">on_stuck(time,</span> <span class="pre">Exit)</span></code> ends the process with code 70
-instead, so that whoever supervises it starts it again (<code class="docutils literal notranslate"><span class="pre">watchdog</span> <span class="pre">stuck</span></code>, chapter 5).</p></li>
+<li><p><strong>Real-time priorities</strong>: <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code> must be 90 or more (or the program has the
+<code class="docutils literal notranslate"><span class="pre">CAP_SYS_NICE</span></code> capability).</p></li>
+<li><p><strong>Locked memory</strong>: <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span></code> must be <code class="docutils literal notranslate"><span class="pre">unlimited</span></code>. With a limit, locking would make
+some later allocation fail far from its cause, so CROM refuses at the start instead.</p></li>
 </ul>
+<p>On Ubuntu both are set in <code class="docutils literal notranslate"><span class="pre">/etc/security/limits.conf</span></code>. On a robot, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> says
+whether its user may, and what to change (chapter 16).</p>
+<p><code class="docutils literal notranslate"><span class="pre">cpu(n)</span></code> on the schedule ties the cycles to processor <code class="docutils literal notranslate"><span class="pre">n</span></code>. It also works without real
+time. Tied cycles do not move between processors, and a processor can be kept apart for
+them. It is also what lets <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> prove something, as shown below. A processor that
+cannot be had ends the run with an error before its first cycle.</p>
+<p>Real time is offered in Rust, C++, Ada and C. Python and TypeScript are never real time,
+and real-time scheduling is not offered in them. <code class="docutils literal notranslate"><span class="pre">metronome_py</span></code> shows what to expect of
+Python: a jitter of the order of a millisecond.</p>
+</section>
+<section id="what-a-real-time-step-must-not-do">
+<h2>What a real-time step must not do<a class="headerlink" href="#what-a-real-time-step-must-not-do" title="Link to this heading">#</a></h2>
+<p>A real-time step holds its processor until it ends. So it must not wait, and it must not
+run without end. Each row below is something that makes a step wait, and what CROM does
+about it:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 74.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>A step must not</p></th>
+<th class="head"><p>What CROM does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>wait for somebody else</p></td>
+<td><p>Inside a step, the calls that wait (<code class="docutils literal notranslate"><span class="pre">ask</span></code> of a service, waiting for a goal to end)
+are <strong>refused</strong>, with an error that says what to use instead: ask in one cycle and
+look at the answer in the ones that follow (chapters 8 and 9). Reading an input
+never waits: the step looks at whether there is something new</p></td>
+</tr>
+<tr class="row-odd"><td><p>reserve memory for what it writes</p></td>
+<td><p>The topics a real-time cycle writes get all their memory <strong>before the first
+cycle</strong>, and never grow again: the largest message of the type, or the capacity
+declared. A type with no largest size (a string, a sequence without a bound) and no
+capacity declared is refused then, saying what to declare; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it
+before the program ever starts. A message that does not fit later is an error with
+both sizes, and nothing is published. The <code class="docutils literal notranslate"><span class="pre">camera</span></code> example of chapter 2 declares
+its size</p></td>
+</tr>
+<tr class="row-even"><td><p>make system calls to exchange data</p></td>
+<td><p>Reading and writing a topic, taking the picture of the inputs, publishing the
+figures of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and tracing the step reserve no memory and make no system
+call. Waiting for the next cycle is the only call a cycle makes. Two tests of CROM
+count every allocation and every system call over thousands of cycles, and fail on
+the first one</p></td>
+</tr>
+<tr class="row-odd"><td><p>wait for a lock held by slower code</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> never make anybody wait, and their memory is taken when
+they are made (chapter 5). A <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> state has a lock that inherits priority:
+whoever holds it is raised to the priority of the step that waits, so the step
+waits for that section and for nothing else. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> warns when a real-time
+activity shares one with an activity that is not</p></td>
+</tr>
+<tr class="row-even"><td><p>wait for a transition</p></td>
+<td><p>No step runs while a transition of the life cycle is made, and a step that would
+start meanwhile is held, not blocked (chapter 5)</p></td>
+</tr>
+<tr class="row-odd"><td><p>take a page fault</p></td>
+<td><p>The memory of the process is locked in RAM</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The inputs of a real-time cycle look for new writers only between cycles, never inside a
+step.</p>
+<p>This is what CROM guarantees about <strong>its</strong> part of the step. The rest of the step is your
+code, and the same rules are yours to keep there: no file, no network, no lock of your own,
+and memory reserved before the cycles start. Messages with strings and sequences are read
+into what the value before held, so in Rust and C++ they stop allocating once what is kept
+is large enough.</p>
+</section>
+<section id="a-step-that-does-not-end">
+<h2>A step that does not end<a class="headerlink" href="#a-step-that-does-not-end" title="Link to this heading">#</a></h2>
+<p>A slow step is late. A step that never returns (a blocked driver, an endless loop) is
+worse: in real time it keeps its processor from everything of lower priority, for ever.
+It misses no deadline either, because the deadline is checked when the step ends. So a
+thread of CROM watches the steps from outside:</p>
+<ul class="simple">
+<li><p>A step still running after <strong>ten times its deadline</strong> (and at least one second) is said
+on the console, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows <code class="docutils literal notranslate"><span class="pre">(stuck</span> <span class="pre">in</span> <span class="pre">its</span> <span class="pre">step</span> <span class="pre">for</span> <span class="pre">3s)</span></code>. If it ends after
+all, that is said too.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_stuck(time,</span> <span class="pre">Exit)</span></code> on the schedule sets that time and <strong>ends the process</strong> with
+code 70 instead. A stuck step cannot be repaired from inside; ending the process lets
+whoever supervises it start it again, and the units <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> writes do so
+(chapter 16).</p></li>
+<li><p>For the modes of a system (chapter 16), a component stuck in its step counts as <strong>lost</strong>:
+the rules can take the whole system to a safer mode.</p></li>
+</ul>
+<p>Which one to use: the default (say it) when nobody would start the process again; <code class="docutils literal notranslate"><span class="pre">Exit</span></code>
+where something supervises it, as on a deployed robot. <code class="docutils literal notranslate"><span class="pre">watchdog</span> <span class="pre">stuck</span></code> (chapter 3) shows
+a step that hangs and the process ending.</p>
 </section>
 <section id="proving-that-it-fits">
 <h2>Proving that it fits<a class="headerlink" href="#proving-that-it-fits" title="Link to this heading">#</a></h2>
-<p>A <strong>budget</strong> says how long a step takes at most: <code class="docutils literal notranslate"><span class="pre">budget(5ms)</span></code> on the schedule, or
-<code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file with what was measured on the robot. A step that takes
-longer is counted (<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code> in the report) and said. With budgets, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
-says before anything runs whether every real-time cycle of a machine always ends before its
-deadline, one processor at a time:</p>
+<p>Chapter 3 introduced the three times of a schedule: the <strong>period</strong> (how often a cycle
+starts), the <strong>deadline</strong> (when it must have ended) and the <strong>budget</strong> (how much computing
+the step itself needs at most). This section is about what the budget is for.</p>
+<p>Running a system and seeing no late cycles shows that it fitted <strong>that time</strong>. The worst
+moment, when every urgent cycle wants the processor at once, may not come in an hour of
+tests. So <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> does not measure: it <strong>computes</strong> the worst case, before anything
+runs, for the real-time cycles of each processor of each machine.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">processor 0 of this_computer: 2 real-time activities, utilization 0.10
 </span><span data-line="2">  /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
 </span><span data-line="3">  /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">C</span></code> is the budget, <code class="docutils literal notranslate"><span class="pre">T</span></code> the period, <code class="docutils literal notranslate"><span class="pre">D</span></code> the deadline and <code class="docutils literal notranslate"><span class="pre">R</span></code> the response time: the
-step and everything of more or equal priority that can run before it on that processor. It
-fits when <code class="docutils literal notranslate"><span class="pre">R</span></code> is at most <code class="docutils literal notranslate"><span class="pre">D</span></code>; if not, it is an error with the numbers. Only cycles tied
-to a processor can be proved: the others get a warning. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> uses the
-longest step seen so far where there is no budget, which is a measure and not a guarantee.</p>
-<p><strong>What you learned:</strong> real-time scheduling in one line; priorities derived from deadlines;
-memory locked; what the system must allow; budgets, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> proving that the
-cycles fit; what happens to a step that does not end.</p>
+<p>(This is <code class="docutils literal notranslate"><span class="pre">ordered.system.yaml</span></code> of <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>: its camera and its smoother ask for
+real time on processor 0, with <code class="docutils literal notranslate"><span class="pre">deadline(20ms)</span></code> and <code class="docutils literal notranslate"><span class="pre">budget(5ms)</span></code>.)</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 10.0%" />
+<col style="width: 30.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What it is</p></th>
+<th class="head"><p>Where it comes from</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">C</span></code></p></td>
+<td><p>the cost: the longest the step computes</p></td>
+<td><p>the budget; the word in brackets says which one (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T</span></code></p></td>
+<td><p>the period</p></td>
+<td><p>the schedule. For a cycle woken by data, how often its data is written</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">D</span></code></p></td>
+<td><p>the deadline</p></td>
+<td><p>the schedule; the period if none was given. The priority comes from it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">R</span></code></p></td>
+<td><p>the <strong>response time</strong>: the longest from the instant of a cycle to the end of its
+step</p></td>
+<td><p>computed by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">R</span></code> is the cost of the step <strong>plus everything that can run before it</strong> on that processor:
+each cycle of more or equal priority, as many times as it can come while the step waits.
+Cycles of equal priority do not take the processor from each other, so the one that came
+first ends first; in the worst case the other came first. That is the case above: both
+have the same deadline, so the same priority, and each may have to wait for the other:
+<code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">=</span> <span class="pre">5</span> <span class="pre">ms</span> <span class="pre">+</span> <span class="pre">5</span> <span class="pre">ms</span> <span class="pre">=</span> <span class="pre">10</span> <span class="pre">ms</span></code>.</p>
+<p>With different priorities the sum is not symmetric. By hand, for a control cycle and a
+planning cycle on one processor:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">control   C 0.3 ms   T 2 ms     D 1 ms     priority 80
+</span><span data-line="2">plan      C 5 ms     T 100 ms   D 100 ms   priority 60
+</span><span data-line="3">
+</span><span data-line="4">control:  nothing is above it            R = 0.3 ms
+</span><span data-line="5">plan:     5 ms of its own, and control comes every 2 ms meanwhile:
+</span><span data-line="6">          in 5 ms control comes 3 times   5 + 3 x 0.3 = 5.9 ms
+</span><span data-line="7">          in 5.9 ms it still comes 3 times                      R = 5.9 ms
+</span></pre></div>
+</div>
+<p>The control cycle is never delayed by the plan, however long the plan takes. The plan pays
+for every control cycle that comes while it runs. That is what a priority means, in
+numbers.</p>
+<p><strong>It fits when</strong> <code class="docutils literal notranslate"><span class="pre">R</span></code> <strong>is at most</strong> <code class="docutils literal notranslate"><span class="pre">D</span></code>, for every cycle. If not, it is an error with
+the numbers: the cycle <em>can miss its deadline</em>, with what runs before it there.</p>
+<p>The <strong>utilization</strong> of the first line is the share of the processor the real-time cycles
+ask for: the sum of <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">/</span> <span class="pre">T</span></code>. Above 0.10 means 10 %. More than 1 is asking a processor for
+more time than there is, and is an error at once:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
+</span></pre></div>
+</div>
+<p>A utilization below 1 is needed but is not enough: a cycle with a short deadline can still
+be late behind a long step of more priority. That is why each <code class="docutils literal notranslate"><span class="pre">R</span></code> is worked out.</p>
+<p><strong>Where the cost comes from.</strong> There are three sources, and the most reliable one wins:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 44.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>The word</p></th>
+<th class="head"><p>The source</p></th>
+<th class="head"><p>How far to trust it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">file</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file (chapter 16)</p></td>
+<td><p>the most: measured on the robot by whoever integrates the system. It wins over the
+code, because the same step takes a different time on each machine</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">budget</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">budget(5ms)</span></code> on the schedule, in the code</p></td>
+<td><p>the promise of the programmer. Used when the file says nothing</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">measured</span></code></p></td>
+<td><p>with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code>: the longest step seen so far</p></td>
+<td><p>the least: it is what happened, not what can happen. Used only when there is no
+budget</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A loop counts as <strong>one</strong> task with all its stages: its cost is the sum of theirs, at the
+rate of its fastest stage and the deadline of its strictest. So every stage of a real-time
+loop needs its budget.</p>
+<p><strong>What “not guaranteed” means.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it when it cannot prove, which is not
+the same as saying it will fail:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>No budget.</strong> Without <code class="docutils literal notranslate"><span class="pre">C</span></code> there is nothing to add up. It is a warning, and a cycle
+below one without budget is <em>not known</em> either.</p></li>
+<li><p><strong>Not tied to a processor.</strong> Linux places a cycle without <code class="docutils literal notranslate"><span class="pre">cpu()</span></code> where it can, so
+there is no single processor to do the sum for. Those get the utilization of the machine
+and a warning. Only tied cycles can be proved.</p></li>
+<li><p><strong>Measured.</strong> A line that says <code class="docutils literal notranslate"><span class="pre">(measured)</span></code> is a fact about the past.</p></li>
+</ul>
+<p>A system with no budgets and no <code class="docutils literal notranslate"><span class="pre">cpu()</span></code> still runs, with the right priorities. It is only
+not proved. Add them to the cycles that matter.</p>
+<p><strong>What the proof stands on.</strong> It holds while the budgets hold. That is watched: a step that
+takes longer than its budget is counted (<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code> in the report) and said, even
+when it still met its deadline. That warning is the proof telling you it no longer applies,
+before any deadline is missed. And it counts the real-time cycles the system describes:
+another program with real-time threads on the same processor is not in the sum.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> also says: a processor the machine does not have; cycles that share a
+priority on one processor; and a process the system file runs at a priority above what its
+cycles get from their deadlines. The chains of data (chapter 12) use <code class="docutils literal notranslate"><span class="pre">R</span></code> instead of the
+deadline where it is known, so their bounds get tighter.</p>
+<p>In practice: run the system on the robot, read the longest time of each step in <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">trace</span> <span class="pre">stats</span></code> (chapter 12), write it with some margin under <code class="docutils literal notranslate"><span class="pre">budgets:</span></code>, tie the cycles
+with <code class="docutils literal notranslate"><span class="pre">cpu()</span></code>, and let <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> say whether it fits.</p>
+<p><strong>What you learned:</strong> what real time is and is not; the four things CROM does when it is
+asked for (policy, priority from the deadline, memory locked, outputs fixed) and <code class="docutils literal notranslate"><span class="pre">cpu</span></code>;
+<em>required</em> and <em>if permitted</em>, and what the system must allow; what a real-time step must
+not do, and what CROM refuses or guarantees; what happens to a step that does not end; and
+how <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> proves that the cycles fit: <code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">T</span></code>, <code class="docutils literal notranslate"><span class="pre">D</span></code>, the response time <code class="docutils literal notranslate"><span class="pre">R</span></code>,
+the utilization, the three sources of the cost, and what “not guaranteed” means.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch12_watching.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch14_ros2.html"><span class="doc">Next →</span></a></p>
 </div>

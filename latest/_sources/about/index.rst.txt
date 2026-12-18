@@ -28,7 +28,12 @@ Where to find us
 ================
 
 - Code, issues and discussions: `github.com/crom-robotics <https://github.com/crom-robotics>`_.
+- The middleware: :repo:`CROM`.
 - Examples: :repo:`crom_examples`.
+- This website: :repo:`crom-robotics.github.io`.
+
+CROM is an extension of ROS 2: it works with ROS 2 Rolling and ``rmw_zenoh``, on Linux. It
+is in its first steps, and its interfaces will still change.
 
 License
 =======

@@ -115,9 +115,12 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#a-pipeline">A pipeline</a></li>
-<li><a class="reference internal" href="#an-order-the-integrator-declares">An order the integrator declares</a></li>
+<li><a class="reference internal" href="#what-the-order-does-to-the-age-of-the-data">What the order does to the age of the data</a></li>
+<li><a class="reference internal" href="#what-a-sequence-shares-and-what-each-component-keeps">What a sequence shares, and what each component keeps</a></li>
+<li><a class="reference internal" href="#a-stage-at-its-own-rate">A stage at its own rate</a></li>
 <li><a class="reference internal" href="#a-fast-loop-and-a-slow-one">A fast loop and a slow one</a></li>
-<li><a class="reference internal" href="#one-component-one-life">One component, one life</a></li>
+<li><a class="reference internal" href="#an-order-the-integrator-declares">An order the integrator declares</a></li>
+<li><a class="reference internal" href="#which-one-to-use">Which one to use</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -588,20 +591,196 @@ old what it works on is:</p>
 </span><span data-line="3"><span class="go">Cycle 2: the controller works on reading 2 (0 cycles old)</span>
 </span></pre></div>
 </div>
-<p>Each component takes the picture of its inputs <strong>right before its own step</strong>: what the
-sensor publishes in a cycle reaches the controller in the same cycle. Now run it the other
-way round:</p>
+<p>Now run it the other way round:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>pipeline<span class="w"> </span>reverse
 </span><span data-line="2"><span class="go">Cycle 3: the controller works on reading 1 (2 cycles old)</span>
+</span><span data-line="3"><span class="go">Cycle 4: the controller works on reading 2 (2 cycles old)</span>
 </span></pre></div>
 </div>
-<p>Same components, same code: only the order changed, and the reading is two cycles old.
-In a sequence that is a decision you make and can read in the code, not an accident of the
-scheduler.</p>
-<p>Every component keeps its identity: its contracts, its counters, its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>,
-its trace. When the contract of one does not hold, only its step is held: the others still
-run. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span></code> draws the three steps, always in order. A number as argument
-(<code class="docutils literal notranslate"><span class="pre">pipeline</span> <span class="pre">20</span></code>) stops the run after that many cycles.</p>
+<p>Same components, same code: only the order changed, and the reading is two cycles old.</p>
+</section>
+<section id="what-the-order-does-to-the-age-of-the-data">
+<h2>What the order does to the age of the data<a class="headerlink" href="#what-the-order-does-to-the-age-of-the-data" title="Link to this heading">#</a></h2>
+<p>The rule behind both results is one sentence: <strong>each component takes the picture of its
+inputs right before its own step</strong>, not when the cycle of the sequence begins. So a
+component sees what the ones before it wrote in this same cycle, and what the ones after
+it wrote in the cycle before.</p>
+<p>Follow one reading through cycle 5, at 10 Hz:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 39.0%" />
+<col style="width: 39.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>sensor, filter, controller</p></th>
+<th class="head"><p>controller, filter, sensor</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>First step</p></td>
+<td><p>The sensor writes reading 5</p></td>
+<td><p>The controller reads what the filter left in cycle 4: reading 3</p></td>
+</tr>
+<tr class="row-odd"><td><p>Second step</p></td>
+<td><p>The filter reads reading 5 and passes it on</p></td>
+<td><p>The filter reads what the sensor left in cycle 4, reading 4, and passes it on</p></td>
+</tr>
+<tr class="row-even"><td><p>Third step</p></td>
+<td><p>The controller works on reading 5</p></td>
+<td><p>The sensor writes reading 5</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age of what the controller uses</p></td>
+<td><p>0 cycles: a few microseconds</p></td>
+<td><p>2 cycles: 200 ms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each link of the chain that runs <strong>against</strong> the order costs one whole period. With three
+components in the wrong order, a robot at 10 Hz decides on what its sensor saw 200 ms ago,
+and at 1 m/s that is 20 cm.</p>
+<p>Now think of the same three components in three processes, each with its own loop at
+10 Hz and nothing that orders them. Every link costs between nothing and one period,
+depending on which process happened to start first, and it can change every time the
+system starts. The reading is of any age up to two periods. That is the question a
+sequence removes: the age is a decision you make and can read in the code, not an
+accident of the scheduler.</p>
+<p>The order should follow the flow of the data: who writes before who reads. When the data
+goes round in a loop (the controller commands the driver, the driver feeds the sensors),
+one link has to go against the order, and you choose which one.</p>
+</section>
+<section id="what-a-sequence-shares-and-what-each-component-keeps">
+<h2>What a sequence shares, and what each component keeps<a class="headerlink" href="#what-a-sequence-shares-and-what-each-component-keeps" title="Link to this heading">#</a></h2>
+<p>A sequence is one thread that runs several components. Some things belong to the
+sequence, and the rest stays with each component:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Of the sequence</p></th>
+<th class="head"><p>Of each component</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The thread, and its real-time scheduling</p></td>
+<td><p>Its name, and its node in the ROS 2 graph</p></td>
+</tr>
+<tr class="row-odd"><td><p>The schedule: rate and deadline, unless a component says otherwise</p></td>
+<td><p>Its inputs and outputs, and its freshness contracts</p></td>
+</tr>
+<tr class="row-even"><td><p>The end of the run: Ctrl-C, <code class="docutils literal notranslate"><span class="pre">max_cycles</span></code>, a <code class="docutils literal notranslate"><span class="pre">stop()</span></code></p></td>
+<td><p>Its counters, its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, its trace</p></td>
+</tr>
+<tr class="row-odd"><td><p>The report of the whole (<code class="docutils literal notranslate"><span class="pre">whole</span></code>)</p></td>
+<td><p>Its own report (<code class="docutils literal notranslate"><span class="pre">stages</span></code>, in order)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>When the contract of one component does not hold, <strong>only its step is held</strong>: the others
+still run. A filter without data does not stop the sensor before it or the watchdog after
+it. And the deadline counts for every component <strong>from the start of the cycle of the
+sequence</strong>: the third component is late if it ends after the deadline, also when the
+time went in the first two.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="2"><span class="go">COMPONENT    WHERE  PID      STATE  IN  OUT  SRV  CYCLE</span>
+</span><span data-line="3"><span class="go">/controller  local  1016078  alive  1   0    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 9 us (max 10 us)</span>
+</span><span data-line="4"><span class="go">/filter      local  1016078  alive  1   1    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 3 us (max 6 us)</span>
+</span><span data-line="5"><span class="go">/sensor      local  1016078  alive  0   1    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 6 us (max 8 us)</span>
+</span></pre></div>
+</div>
+<p>Three components, one process. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span></code> draws the three steps, always in
+order. A number as argument (<code class="docutils literal notranslate"><span class="pre">pipeline</span> <span class="pre">20</span></code>) stops the run after that many cycles.</p>
+</section>
+<section id="a-stage-at-its-own-rate">
+<h2>A stage at its own rate<a class="headerlink" href="#a-stage-at-its-own-rate" title="Link to this heading">#</a></h2>
+<p>Not everything in a pipeline has to run in every cycle. What <code class="docutils literal notranslate"><span class="pre">add</span></code> gives back is a
+<strong>stage</strong>, and a stage can be told more:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-4">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">scan</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">hz</span><span class="p">(</span><span class="mf">30.0</span><span class="p">);</span><span class="w">                     </span><span class="c1">// its own rate</span>
+</span><span data-line="2"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">planner</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="n">plan</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">every</span><span class="p">(</span><span class="n">HALF_A_SECOND</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="n">SOON</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-5">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="n">command</span><span class="p">).</span><span class="n">hz</span><span class="p">(</span><span class="mf">30.0</span><span class="p">);</span><span class="w">          </span><span class="c1">// its own rate</span>
+</span><span data-line="2"><span class="n">sequence</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">map</span><span class="p">),</span><span class="w"> </span><span class="n">plan</span><span class="p">).</span><span class="n">every</span><span class="p">(</span><span class="mi">500</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">200</span><span class="n">ms</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-6" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-6">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">hz</span><span class="o">=</span><span class="mf">30.0</span><span class="p">)</span>             <span class="c1"># its own rate</span>
+</span><span data-line="2"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">map_</span><span class="p">],</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 74.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>A stage says</p></th>
+<th class="head"><p>What it means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hz(n)</span></code>, <code class="docutils literal notranslate"><span class="pre">every(period)</span></code></p></td>
+<td><p>A rate of its own, slower than the sequence’s. The stage has its own fixed
+instants, and runs in the first cycle of the sequence at or after each of them</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">deadline(d)</span></code></p></td>
+<td><p>How long after the start of the cycle of the sequence it may end. By default, the
+deadline of the sequence</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cycle(name)</span></code></p></td>
+<td><p>These are not the main cycles of the component but others with this name, so that
+the same component can also run somewhere else (the next section)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">start_in(state)</span></code>, code for its transitions</p></td>
+<td><p>The life-cycle state it starts in, and what it does in each transition (chapter 6)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>The rate is kept without drift</strong>, whatever the two rates are. Thirty times per second in
+a sequence at fifty is thirty times per second: the stage runs in three cycles out of
+five, not “every other cycle”, which would be twenty-five. A stage cannot be more often
+than its sequence, and <code class="docutils literal notranslate"><span class="pre">run</span></code> says so. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows each stage at its own rate.</p>
+<p><strong>What it does to the age.</strong> A slower stage still takes its picture right before its own
+step, so in the cycles where it runs it sees what the stages before it just wrote. The
+stages after it read what it last wrote, which may be several cycles old: up to its own
+period. That is the right thing for a filter at 10 Hz in front of a controller at 50 Hz:
+the controller always has the newest filtered value there is, and never waits for one.</p>
+</section>
+<section id="a-fast-loop-and-a-slow-one">
+<h2>A fast loop and a slow one<a class="headerlink" href="#a-fast-loop-and-a-slow-one" title="Link to this heading">#</a></h2>
+<p>Real systems mix rates that do not fit in one thread: a planner that takes 80 ms cannot
+be a stage of a loop at 100 Hz. A component can have <strong>cycles with a name</strong> besides its
+main ones, each with its rate, its thread and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
+(<code class="docutils literal notranslate"><span class="pre">/controller:fast</span></code>).</p>
+<p>Two sequences at two rates need two threads, and CROM makes them: the next chapter
+runs <code class="docutils literal notranslate"><span class="pre">two_rates</span></code>, with a fast <strong>loop</strong> (the sensor, and the controller’s <code class="docutils literal notranslate"><span class="pre">fast</span></code>
+cycles at 50 Hz) and a slow <strong>activity</strong> of the controller, and one life and one end for
+all of it.</p>
+<p>The cycles of a component share one life cycle (chapter 6): the main ones take the
+component through it, and the named ones follow. They only run while the component is
+active.</p>
 </section>
 <section id="an-order-the-integrator-declares">
 <h2>An order the integrator declares<a class="headerlink" href="#an-order-the-integrator-declares" title="Link to this heading">#</a></h2>
@@ -619,43 +798,87 @@ three processes in three languages, each a plain component at 10 Hz with a deadl
 20 ms. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span> <span class="pre">set</span> <span class="pre">ordered.system.yaml</span></code> checks the system and
 puts the order in the domain; each process takes it when it starts:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>schedule<span class="w"> </span><span class="nb">set</span><span class="w"> </span>ordered.system.yaml
-</span><span data-line="2"><span class="go">...</span>
-</span><span data-line="3"><span class="go">/camera  order sense_to_drive #1, +0 ms</span>
-</span><span data-line="4"><span class="go">/smoother  order sense_to_drive #2, +20 ms</span>
-</span><span data-line="5"><span class="go">/pilot  order sense_to_drive #3, +40 ms</span>
-</span><span data-line="6"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered<span class="w"> </span>camera<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered_cpp<span class="w"> </span>smoother<span class="w"> </span><span class="p">&amp;</span>
-</span><span data-line="7"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered_py<span class="w"> </span>pilot
-</span><span data-line="8"><span class="go">Cycle 23: the pilot works on a reading 39 ms old</span>
+</span><span data-line="2"><span class="go">crom check: 3 components in 3 processes</span>
+</span><span data-line="3"><span class="go">    order sense_to_drive: every 100ms, /camera 20ms → /smoother 20ms → /pilot 20ms</span>
+</span><span data-line="4"><span class="go">    chain raw_to_smooth (/raw → /smoother → /smooth): at most 40ms (limit 50ms)</span>
+</span><span data-line="5"><span class="go">fine: 0 errors, 0 warnings</span>
+</span><span data-line="6"><span class="go">/camera  order sense_to_drive #1, +0 ms</span>
+</span><span data-line="7"><span class="go">/smoother  order sense_to_drive #2, +20 ms</span>
+</span><span data-line="8"><span class="go">/pilot  order sense_to_drive #3, +40 ms</span>
+</span><span data-line="9"><span class="gp gp-VirtualEnv">(each process takes it when it starts)</span>
+</span><span data-line="10"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered<span class="w"> </span>camera<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered_cpp<span class="w"> </span>smoother<span class="w"> </span><span class="p">&amp;</span>
+</span><span data-line="11"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ordered_py<span class="w"> </span>pilot
+</span><span data-line="12"><span class="go">Cycle 23: the pilot works on a reading 39 ms old</span>
 </span></pre></div>
 </div>
-<p>Each runs at its place in the period of the machine: the camera at its start, the smoother
-when the camera’s deadline is over, the pilot when the smoother’s is. The pilot always
-works on the reading of the same period. Without the order (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span> <span class="pre">clear</span></code>) the
-same three give readings of any age up to two periods, depending on when each started.
-Two of an order in the same process do not wait for their place: the next starts as soon
-as the one before ends. And <code class="docutils literal notranslate"><span class="pre">activation:</span> <span class="pre">/planner:</span> <span class="pre">on</span> <span class="pre">/goals</span></code> runs a component when its
-input has new data instead of by the clock. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span></code> shows the table that is in
-the domain, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> the place of each component in it
-(<code class="docutils literal notranslate"><span class="pre">[order</span> <span class="pre">sense_to_drive</span> <span class="pre">#2,</span> <span class="pre">+20</span> <span class="pre">ms]</span></code>).</p>
+<p><strong>How processes are ordered without talking to each other.</strong> Nobody sends a signal to
+anybody. Each process is given an <strong>offset</strong> in the period of the machine, and starts its
+cycles there: the camera at the start of every period, the smoother 20 ms later, the
+pilot 40 ms later. The offsets come from the deadlines: the second starts when the
+deadline of the first is over, and so on. If the camera keeps its deadline, its reading is
+there when the smoother starts. The pilot always works on the reading of the same period,
+about 40 ms old.</p>
+<p>That is why a deadline matters in an order: it is the room each stage is given. A long
+deadline pushes everything after it later. If a stage does not keep its deadline, its
+value may not be there when the next one starts, and the late cycle is counted and said as
+always.</p>
+<p>Without the order (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span> <span class="pre">clear</span></code>) the same three give readings of any age up to
+two periods, depending on when each started.</p>
+<p>What else the <code class="docutils literal notranslate"><span class="pre">schedule:</span></code> of a system file says:</p>
+<ul class="simple">
+<li><p><strong>Two of an order in the same process</strong> do not wait for their place: the next starts as
+soon as the one before ends, with its offset as the latest.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">period</span></code> is that of all of them. Without it, it is the one they declare, which must
+be the same.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">activation:</span> <span class="pre">/planner:</span> <span class="pre">on</span> <span class="pre">/goals</span></code> runs a component when its input has new data
+instead of by the clock. With none in a period it runs at its period anyway, and the
+input counts as stale.</p></li>
+<li><p>An activity that is not the main one of its component is named <code class="docutils literal notranslate"><span class="pre">/component:activity</span></code>.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> (chapter 12) says whether an order fits before it is used: every component
+is there, all on one machine, one period, the deadlines within it, and no order that goes
+against the flow of the data. It also bounds how long data takes along a chain: in an
+order, a stage adds its deadline to the bound and not its period (the <code class="docutils literal notranslate"><span class="pre">chain</span></code> line
+above).</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span></code> shows the table that is in the domain, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> the place of each
+component in it (<code class="docutils literal notranslate"><span class="pre">[order</span> <span class="pre">sense_to_drive</span> <span class="pre">#2,</span> <span class="pre">+20</span> <span class="pre">ms]</span></code>). A process reads the table when it
+starts: one that is already running keeps what it read.</p>
 </section>
-<section id="a-fast-loop-and-a-slow-one">
-<h2>A fast loop and a slow one<a class="headerlink" href="#a-fast-loop-and-a-slow-one" title="Link to this heading">#</a></h2>
-<p>Real systems mix rates. A component can have <strong>cycles with a name</strong> besides its main ones —
-a fast loop next to a slow one — and a stage of a sequence can go <strong>at a rate of its own</strong>.</p>
-<p>Two sequences at two rates need two threads, and CROM makes them: the next chapter
-runs <code class="docutils literal notranslate"><span class="pre">two_rates</span></code>, with a fast <strong>loop</strong> (the sensor, and the controller’s <code class="docutils literal notranslate"><span class="pre">fast</span></code>
-cycles at 50 Hz) and a slow <strong>activity</strong> of the controller, and one life and one end for
-all of it.</p>
-</section>
-<section id="one-component-one-life">
-<h2>One component, one life<a class="headerlink" href="#one-component-one-life" title="Link to this heading">#</a></h2>
-<p>The cycles of a component share one life cycle (chapter 6): the main ones take the
-component through it, and the named ones follow — they only run while the component is
-active.</p>
+<section id="which-one-to-use">
+<h2>Which one to use<a class="headerlink" href="#which-one-to-use" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>You have</p></th>
+<th class="head"><p>Use</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Components of one program whose order matters</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>: the order is in the code, data crosses the pipeline in the same
+cycle, and there is one thread to schedule</p></td>
+</tr>
+<tr class="row-odd"><td><p>Components in several processes or languages, on one machine, whose order matters</p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">order</span></code> in the system file: nobody’s code changes, and the data is as old as
+the offsets say</p></td>
+</tr>
+<tr class="row-even"><td><p>Components that only need recent data, not an exact order</p></td>
+<td><p>Nothing: each runs at its rate, and a freshness contract (chapter 3) says how old
+its data may be</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p>Chapter 5 compares sequences with the other ways of running code: activities, loops and
 <code class="docutils literal notranslate"><span class="pre">crom::run</span></code>.</p>
-<p><strong>What you learned:</strong> <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>; the order of execution is part of the design, in the
-code or in the system file; stages with a rate of their own; cycles with a name.</p>
+<p><strong>What you learned:</strong> <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>; each component takes its picture right before its own
+step, so the order decides the age of the data; what a sequence shares and what each
+component keeps; stages with a rate of their own; cycles with a name; the order declared
+in the system file, with offsets taken from the deadlines.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch03_cycles.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch05_activities.html"><span class="doc">Next →</span></a></p>
 </div>

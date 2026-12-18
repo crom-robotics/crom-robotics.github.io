@@ -115,8 +115,10 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#building-and-testing">Building and testing</a></li>
+<li><a class="reference internal" href="#the-scripts-in-tools">The scripts in <code class="docutils literal notranslate"><span class="pre">tools/</span></code></a></li>
 <li><a class="reference internal" href="#what-the-ci-checks">What the CI checks</a></li>
 <li><a class="reference internal" href="#the-rules-of-the-code">The rules of the code</a></li>
+<li><a class="reference internal" href="#the-documentation">The documentation</a></li>
 <li><a class="reference internal" href="#license">License</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -212,14 +214,111 @@ Issues and pull requests are welcome.</p>
 <h2>Building and testing<a class="headerlink" href="#building-and-testing" title="Link to this heading">#</a></h2>
 <p>In a ROS 2 Rolling workspace (see <a class="reference internal" href="../getting_started/index.html"><span class="doc">Get started</span></a>):</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>colcon<span class="w"> </span>build<span class="w"> </span>--symlink-install
-</span><span data-line="2"><span class="gp">$ </span>colcon<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>colcon<span class="w"> </span>test-result<span class="w"> </span>--verbose
+</span><span data-line="2"><span class="gp">$ </span>colcon<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--parallel-workers<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>colcon<span class="w"> </span>test-result<span class="w"> </span>--verbose
 </span></pre></div>
 </div>
+<p>The tests run one package at a time, as in CI: many of them start processes and measure
+times, and they disturb each other when they run side by side.</p>
+<p>Ada and TypeScript are optional. Without an Ada compiler <code class="docutils literal notranslate"><span class="pre">crom_ada</span></code> is skipped, and
+without Node <code class="docutils literal notranslate"><span class="pre">crom_ts</span></code> is. <code class="docutils literal notranslate"><span class="pre">CROM_REQUIRE_ADA=1</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_REQUIRE_TS=1</span></code> make a
+missing tool an error instead; CI builds with the first.</p>
 <p>The Rust workspace can also be used directly, from <code class="docutils literal notranslate"><span class="pre">CROM/crom</span></code>:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>crom-sys<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace
 </span><span data-line="2"><span class="gp">$ </span>cargo<span class="w"> </span>fmt<span class="w"> </span>--all<span class="w"> </span>--check
 </span><span data-line="3"><span class="gp">$ </span>cargo<span class="w"> </span>clippy<span class="w"> </span>--workspace<span class="w"> </span>--all-targets<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
 </span></pre></div>
+</div>
+<p>With <a class="reference external" href="https://pixi.sh">Pixi</a>, from the root of the CROM repository, the same things are
+tasks, with ROS 2 Rolling from RoboStack:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Task</p></th>
+<th class="head"><p>What it runs</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">test</span></code></p></td>
+<td><p>The tests of the Rust workspace and of <code class="docutils literal notranslate"><span class="pre">crom_bench</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">test-release</span></code></p></td>
+<td><p>The same tests optimized, as the ROS build runs them: timing bugs show up here</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">lint</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">clippy</span></code> with warnings as errors</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">fmt-check</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rustfmt</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">coverage</span></code></p></td>
+<td><p>Coverage of the workspace, with <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">llvm-cov</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">verify-model</span></code></p></td>
+<td><p>The store against a reference model</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">verify-loom</span></code></p></td>
+<td><p>Every interleaving of the store, the rings and the requests, with <code class="docutils literal notranslate"><span class="pre">loom</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">verify-gen</span></code></p></td>
+<td><p>The generated message code, compiled for every installed interface and checked
+against ROS 2</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">interop</span></code></p></td>
+<td><p>The tests against real ROS 2 nodes, with a router of their own</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">router</span></code></p></td>
+<td><p>The Zenoh router of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="the-scripts-in-tools">
+<h2>The scripts in <code class="docutils literal notranslate"><span class="pre">tools/</span></code><a class="headerlink" href="#the-scripts-in-tools" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Script</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">unsafe_budget.sh</span></code></p></td>
+<td><p>Counts the <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> of each crate against its budget
+(<code class="docutils literal notranslate"><span class="pre">crom/unsafe-budget.txt</span></code>). It fails if a crate is over. Raising a budget needs
+its reason written in that file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">one_way.sh</span></code></p></td>
+<td><p>Counts the places where something is done outside the one mechanism that has it.
+What is left is listed in <code class="docutils literal notranslate"><span class="pre">one_way.txt</span></code> and may only go down.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">miri.sh</span></code></p></td>
+<td><p>Runs under Miri the tests that do not need the operating system.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reproducible.sh</span></code></p></td>
+<td><p>Builds twice, in two places, and compares the binaries.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fake_robot/</span></code></p></td>
+<td><p>A container that stands for a robot, to try <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> without one.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bench/</span></code></p></td>
+<td><p>Runs the same publish and subscribe load on CROM, on ROS 2 and on their
+combinations, and makes the report.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">interop/</span></code></p></td>
+<td><p>Small C programs that talk to <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> with nothing but Zenoh, used to pin
+down its wire protocol.</p></td>
+</tr>
+</tbody>
+</table>
 </div>
 </section>
 <section id="what-the-ci-checks">
@@ -228,25 +327,45 @@ Issues and pull requests are welcome.</p>
 <ul class="simple">
 <li><p>the colcon build and the tests of every package, Ada included;</p></li>
 <li><p>format and lint of the Rust code (<code class="docutils literal notranslate"><span class="pre">rustfmt</span></code>, <code class="docutils literal notranslate"><span class="pre">clippy</span></code> with warnings as errors);</p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> budget and the one-way count;</p></li>
 <li><p>the Rust tests, the benchmark and the tests against real ROS 2 nodes;</p></li>
+<li><p>a reproducible build: CROM built twice and compared, and its SBOM;</p></li>
 <li><p>the core with the oldest supported Rust (1.75), offline, with the vendored crate;</p></li>
-<li><p>the model checking of the store (against a reference, and every interleaving with <code class="docutils literal notranslate"><span class="pre">loom</span></code>).</p></li>
+<li><p>the model checking of the store and of the ring of the mailbox (against a reference, and
+every interleaving with <code class="docutils literal notranslate"><span class="pre">loom</span></code>), and the generated message code;</p></li>
+<li><p>coverage.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> has its own CI, daily against CROM <code class="docutils literal notranslate"><span class="pre">main</span></code>: every example, in every
-language, against each other and against ROS 2.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> has its own CI, on every push and daily against CROM <code class="docutils literal notranslate"><span class="pre">main</span></code>: every
+example, in every language it is written in, against each other and against ROS 2.</p>
 </section>
 <section id="the-rules-of-the-code">
 <h2>The rules of the code<a class="headerlink" href="#the-rules-of-the-code" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p><strong>In the core, once.</strong> A feature is implemented in the Rust core and the bindings only
+adapt it. If two languages need the same logic, it belongs in the core, behind the C
+interface.</p></li>
 <li><p><strong>Tests for situations</strong>, not only for the happy path: edge values, sequences, failures,
 several threads. A fix comes with the test that failed without it.</p></li>
 <li><p><strong>Every feature with an example</strong> in each language, in <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>, tested.</p></li>
 <li><p><strong>Every boundary validated</strong>: arguments, sizes, names, values. No panic crosses the C
 interface.</p></li>
+<li><p><strong>No new</strong> <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> <strong>without a reason.</strong> It lives in the few modules that allow it,
+each block with its <code class="docutils literal notranslate"><span class="pre">SAFETY</span></code> comment.</p></li>
 <li><p><strong>Errors that say what to change.</strong></p></li>
+<li><p><strong>Simple by default.</strong> A new feature must not ask anything of a program that does not
+use it. What is demanding appears when it is declared.</p></li>
 <li><p><strong>Short comments that say why</strong>, not what.</p></li>
 <li><p>No new third-party dependency without a discussion first.</p></li>
 </ul>
+<p>A change to the C interface raises its version (<code class="docutils literal notranslate"><span class="pre">CROM_ABI_VERSION</span></code> in <code class="docutils literal notranslate"><span class="pre">crom.h</span></code>): a test
+keeps the layout of every structure under each version and fails when one changes without
+it.</p>
+</section>
+<section id="the-documentation">
+<h2>The documentation<a class="headerlink" href="#the-documentation" title="Link to this heading">#</a></h2>
+<p>The user documentation is in <code class="docutils literal notranslate"><span class="pre">CROM/docs</span></code> and changes with the code, in the same pull
+request. This website is in <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom-robotics.github.io">crom-robotics.github.io</a>: its API pages include
+<code class="docutils literal notranslate"><span class="pre">CROM/docs</span></code>, and the complete programs of the Book come from <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>.</p>
 </section>
 <section id="license">
 <h2>License<a class="headerlink" href="#license" title="Link to this heading">#</a></h2>

@@ -418,28 +418,31 @@ topic must sign (<a class="reference internal" href="#features.md#signed-message
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
 <td><p>pointer to the latest value, or <code class="docutils literal notranslate"><span class="pre">nullptr</span></code> if nothing was ever written; valid until the next call</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code></p></td>
+<td><p>the latest value read in place (<code class="docutils literal notranslate"><span class="pre">std::optional&lt;T::View&gt;</span></code>): strings are <code class="docutils literal notranslate"><span class="pre">std::string_view</span></code> and byte buffers <code class="docutils literal notranslate"><span class="pre">crom::cdr::Bytes</span></code>, borrowed from the shared memory until the next call on the input; nothing is copied</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
 <td><p>whether a value newer than the last one read is available</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
 <td><p>sleep until there is one; not for a thread that must not block</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
 <td><p>the value only if it is at most that old</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
 <td><p>how old the last value is, by the clock of the domain (simulated or recorded time too)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">drain(f)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain(f)</span></code></p></td>
 <td><p>call <code class="docutils literal notranslate"><span class="pre">f(const</span> <span class="pre">T</span> <span class="pre">&amp;,</span> <span class="pre">const</span> <span class="pre">crom::SampleInfo</span> <span class="pre">&amp;)</span></code> with the new value of every writer, oldest first</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code></p></td>
 <td><p>sequence number, source timestamp and writer of the value last read</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer()</span></code>, <code class="docutils literal notranslate"><span class="pre">writers()</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer()</span></code>, <code class="docutils literal notranslate"><span class="pre">writers()</span></code></p></td>
 <td><p>whether the topic has live writers, and how many</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
 <td><p>point the input at another topic</p></td>
 </tr>
 </tbody>
@@ -447,6 +450,16 @@ topic must sign (<a class="reference internal" href="#features.md#signed-message
 </div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">laser</span><span class="p">.</span><span class="n">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="2"><span class="w">  </span><span class="n">use</span><span class="p">(</span><span class="o">*</span><span class="n">scan</span><span class="p">);</span>
+</span><span data-line="3"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">view()</span></code> is for big messages, like images and point clouds: <code class="docutils literal notranslate"><span class="pre">get()</span></code> decodes the message into
+a value of its own (the data is copied), <code class="docutils literal notranslate"><span class="pre">view()</span></code> reads it where it is. A type with no strings
+and no byte buffers has itself as its view. Inside a step the view is the picture of when the
+cycle began, as <code class="docutils literal notranslate"><span class="pre">get()</span></code> is. It is a reading, as <code class="docutils literal notranslate"><span class="pre">get()</span></code> is: afterwards <code class="docutils literal notranslate"><span class="pre">updated()</span></code> says whether
+a newer value came. Read an input with one of the two.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">image</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">camera</span><span class="p">.</span><span class="n">view</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="n">process</span><span class="p">(</span><span class="n">image</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">.</span><span class="n">data</span><span class="p">(),</span><span class="w"> </span><span class="n">image</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span><span class="w"> </span><span class="n">image</span><span class="o">-&gt;</span><span class="n">encoding</span><span class="p">);</span><span class="w">   </span><span class="c1">// no copy</span>
 </span><span data-line="3"><span class="p">}</span>
 </span></pre></div>
 </div>

@@ -129,12 +129,19 @@ Two things are new:
   ``control``, the loop, and ``ros``, which spins the executor of ROS 2.
 - **run.** ``crom::run`` (``crom.run`` in Python) runs the activities until one of them
   ends (the others end with it) or until Ctrl-C. When it returns, it gives a report of
-  each activity.
+  each activity, in the order you gave them.
 
 What matters about the ``ros`` activity is that the callbacks of your node run **in it**,
-at its rate. If a callback takes 30 ms, ``ros`` is late. ``control`` never is, because it
+at its rate. If a callback takes 30 ms, ``ros`` is late. ``control`` is not, because it
 runs somewhere else. The number they share (``wanted``) is all that crosses between them
 for now. In chapter 5 we change it for something better.
+
+.. note::
+
+   In C++ the step of ``ros`` calls ``spin_some(0ms)``, which serves every callback that
+   waits. In Python it calls ``spin_once(timeout_sec=0.0)``, which serves one: at 100 Hz
+   that is at most a hundred callbacks per second. Give ``ros`` a higher rate if your
+   node receives more than that.
 
 Who runs what
 =============
@@ -149,12 +156,17 @@ CROM differ:
    * - Thread
      - What runs in it
    * - One per activity, made by CROM
-     - The step of that activity, and nothing else. CROM creates the thread when ``run``
+     - The step of that activity, and nothing else. CROM makes the thread when ``run``
        starts, wakes it at each instant of its schedule, and stops and joins it when the
        run ends. In chapter 7, CROM also gives it its real-time priority.
    * - The thread that calls ``run`` (your ``main``)
-     - It stays inside ``run`` until the run ends. It takes Ctrl-C and looks after the
-       life cycle of the program (chapter 9). It runs no step.
+     - It stays inside ``run`` until the run ends, and it runs no step. A hundred times
+       per second it looks at what is asked of the program from outside (chapter 9: its
+       life cycle), and it runs your code for those changes, if you give any. It also
+       takes Ctrl-C. It never has real-time priority.
+   * - One more of CROM, for the whole process
+     - It looks, a few times per second, for a step that does not end (chapter 4). It
+       runs none of your code and never has real-time priority.
    * - The threads of ROS 2
      - Whatever ``rclcpp``, ``rclpy`` and the middleware make for themselves keep working
        as they did. Your *callbacks*, though, run only where the executor spins: in the
@@ -164,38 +176,117 @@ So you never create, prioritize or join a thread, and there is still exactly one
 where each piece of your code runs. Before ``run`` and after it, the program is yours as in
 any ``main``.
 
+How a run ends:
+
+- **One activity ends, and the others end with it.** An activity ends when its step asks
+  for it (``cycle.stop()``), or for the reasons of chapter 4. No activity is left running
+  alone.
+- **Ctrl-C** (SIGINT, and SIGTERM too). The step in progress of each activity finishes,
+  the activities stop in order and ``run`` returns. A second signal ends the process as
+  usual.
+- **A step throws.** The run ends, and the exception leaves ``run`` once everything has
+  stopped.
+
 .. note::
 
    ``rclcpp::init`` is told not to install its signal handlers
    (``SignalHandlerOptions::None``; ``SignalHandlerOptions.NO`` in Python) because CROM
-   takes Ctrl-C: the step in progress of each activity finishes, the activities stop in
-   order and ``run`` returns. Then you call ``shutdown`` yourself.
+   takes Ctrl-C, as said above. Then you call ``shutdown`` yourself. In Python, call
+   ``crom.run`` from the main thread, which is where the interpreter takes signals.
 
 You did not have to create anything else. CROM groups the activities of your program
-under the name of the executable: if it is called ``motor``, the activity is
-``/motor:control`` in ``crom ps``. In the graph of ROS 2 nothing changes: your program still
-has only its node ``motor_bridge``, with no extra nodes in ``ros2 node list``.
+under the name of the executable (in Python, the name of the script, without ``.py``): if
+it is called ``motor``, the activity is ``/motor:control`` in ``crom ps``. In the graph of
+ROS 2 nothing changes: your program still has only its node ``motor_bridge``, with no
+extra nodes in ``ros2 node list``.
 
 What the schedule guarantees
 ============================
 
-``crom::Schedule::every(2ms)`` (``period=0.002`` in Python) means:
-
-- The first cycle starts at once, and the next ones at **fixed instants**: 0, 2, 4, 6 ms…
-  The error does not add up, whether a step takes more or less.
-- If a step takes so long that it eats the next cycle, that cycle is **skipped** and
-  counted (``skipped``). Late steps are not caught up in a burst: the schedule keeps its
-  phase.
-- Every start that comes late is measured. The report gives the latest start
-  (``max_late``), the longest step (``max_step``) and how many steps there were.
-
+``crom::Schedule::every(2ms)`` (``period=0.002`` in Python) means that the first cycle
+starts at once and the next ones at **fixed instants**: 0, 2, 4, 6 ms…
 ``crom::Schedule::hz(500.0)`` (``hz=500.0``) is the same thing said in hertz.
+
+**Fixed instants, not a pause between steps.** The loop most of us write first is "do the
+work, then sleep 2 ms". Its period is the pause *plus* the work: with a step of 0.3 ms it
+runs every 2.3 ms, that is 435 times per second and not 500, and the error adds up cycle
+after cycle. CROM does not sleep *for* a time. It sleeps *until* the next instant, and
+that instant is counted from the first one, not from the end of the step:
+
+.. code-block:: text
+
+   work, then sleep 2 ms:   0 ......... 2.3 ........ 4.6 ........ 6.9 ........ 9.2
+   every(2ms):              0 ........ 2 ........ 4 ........ 6 ........ 8 ........ 10
+
+So the error does not add up, whether a step takes more or less. A step that takes 0.3 ms
+or 1.5 ms changes nothing in when the next one starts. A wall timer of ROS 2 aims at fixed
+instants too. What an activity adds is around it: a thread for that step alone, and the
+figures below.
+
+**A cycle that is late is skipped, not caught up.** Suppose a step takes 5 ms once:
+
+.. code-block:: text
+
+   instant (ms):    0     2     4     6     8
+   the long step:   [==============]                 from 0 to 5
+   instant 2:             skipped
+   instant 4:                      [=]               starts at 5, 1 ms late
+   instant 6:                         [=]            on time again
+
+The cycle of instant 2 went by whole while the step was still running: it is **skipped**,
+and counted. The cycle of instant 4 starts as soon as the long step ends, 1 ms late. The
+cycle of instant 6 is on time again. Two things were *not* done, on purpose:
+
+- The lost cycles are not run one after the other in a burst to "catch up". A control
+  step run three times in a row computes three times on the same inputs, a few
+  microseconds apart, and loads the machine exactly when it is already behind.
+- The schedule does not move. After the long step the instants are still 6, 8, 10: the
+  schedule **keeps its phase**. Anything that counts on this loop running at even
+  instants (a filter with a fixed time step, another machine) is right again one cycle
+  later.
+
+**Everything that goes wrong is counted.** There are three different ways of being late,
+and each has its figure:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 43 35
+
+   * - Figure
+     - What it counts
+     - Where you see it
+   * - Late start
+     - How long after its instant a cycle started. Usually the fault of the machine:
+       the processor was busy with something else (chapter 7)
+     - ``cycle.late()`` in the step (``cycle.late``), ``max_late`` in the report,
+       ``crom trace stats`` (chapter 8)
+   * - ``skipped``
+     - Instants that went by whole because a step of this same activity was still running
+     - ``crom ps``, ``skipped`` in the report
+   * - ``late``
+     - Cycles that **finished** after their deadline, which is counted from the instant
+       the cycle had to start. With no deadline of its own, the deadline is the period
+       (chapter 4)
+     - ``crom ps``, ``deadline_misses`` in the report
+
+They are related, but they are not the same. A cycle can start on time and finish late (a
+slow step). It can start late and still finish in time (a short step and a generous
+deadline). And a late start eats the deadline: the cycle of instant 4 above started at 5,
+so with a deadline of 1 ms it had already missed it before running.
+
+The report also has ``steps`` (how many steps ran) and ``max_step`` (the longest one).
+
+**What the schedule does not promise.** It says when a cycle *should* start. Whether the
+thread gets the processor at that instant depends on what else the machine is doing:
+that is what real time is for (chapter 7). And it does not make a step shorter.
 
 .. note::
 
    Python keeps the schedule too, but it is never real time: expect a jitter of the order
-   of a millisecond. For a loop at 500 Hz that has to be exact, write that loop in C++.
-   The ideas of every chapter are the same in both.
+   of a millisecond. And the interpreter runs the Python code of one thread at a time, so
+   a long callback in ``ros`` can delay a step of ``control`` in a way it cannot in C++.
+   For a loop at 500 Hz that has to be exact, write that loop in C++. The ideas of every
+   chapter are the same in both.
 
 Look at it from outside
 =======================
@@ -206,22 +297,71 @@ With the program running, in another terminal:
 
    $ crom ps
    COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE
-   /motor          local  495188  alive  0   0    0    running: ... [drives the life cycle]
+   /motor          local  495188  alive  0   0    0    running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
    /motor:control  local  495188  alive  0   0    0    running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
    /motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
 
-You see your program, ``/motor``, and its activities, each with its rate, how many steps it
-has run and how late it has been. The first line is the thread that called ``run``. Now you
-also know whether your callbacks are keeping up. Publish an order and watch how the rate
-stays as regular:
+There is one line for your program, ``/motor``, and one for each of its activities,
+``/motor:control`` and ``/motor:ros``. All have the same ``PID``: they are threads of one
+process. The columns:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 82
+
+   * - Column
+     - What it says
+   * - ``WHERE``
+     - ``local``: it runs on this machine
+   * - ``STATE``
+     - ``alive``, or ``dead`` for a process that is gone and has not been cleaned up yet
+   * - ``IN``, ``OUT``, ``SRV``
+     - How many topics it reads and writes through CROM, and services. Zero here: the
+       topics of this program belong to its ROS 2 node, ``motor_bridge``, which has a
+       line of its own with ``ros2`` under ``WHERE``. They will count in part two
+   * - ``CYCLE``
+     - What its loop is doing, read from left to right below
+
+And the text under ``CYCLE``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Part
+     - What it says
+   * - ``running``
+     - The last cycle ran its step. Chapters 4, 7 and 9 add more words here
+   * - ``500 Hz``
+     - The rate of the schedule
+   * - ``2041 steps``
+     - Cycles that ran their step, so far
+   * - ``0 held``
+     - Cycles in which the step was not run on purpose (chapter 9, and part two)
+   * - ``0 late``, ``0 skipped``
+     - The two counters of the table above
+   * - ``step 1.2 us (max 9 us)``
+     - How long the last step took, and the longest one so far
+   * - ``[drives the life cycle]``
+     - This line is the thread that called ``run``: it runs no step of yours
+
+The line of ``/motor:ros`` tells you something you did not know before: how long your
+callbacks take, all together, each time the executor spins (``step``), and the worst case
+so far (``max``). The program writes these figures in shared memory as it goes, without
+system calls, and ``crom ps`` reads them without the program noticing. ``crom ps --json``
+gives the same to a program, with how late the last cycle started and the latest start
+besides (``last_late``, ``max_late``).
+
+Publish an order and watch how the rate stays as regular:
 
 .. code-block:: console
 
    $ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"
 
-Now load the machine (a large build, for instance) and look again: the delays grow. We
-will fix that in chapter 7 with real time. What matters now is that **you see it**:
-before, you did not even have the figure.
+Now load the machine (a large build, for instance), let it run for a while and stop the
+program with Ctrl-C: the latest start of its report (``max_late``) has grown, and ``crom
+ps`` may have shown cycles ``late`` or ``skipped``. We will fix that in chapter 7 with real time. What matters now is
+that **you see it**: before, you did not even have the figure.
 
 What still fails
 ================
@@ -230,5 +370,7 @@ This program has a rate, but it still carries a problem from chapter 1: if the t
 dies, ``wanted`` keeps the last order and the motor keeps going. We fix it in chapter 5.
 
 **What you learned:** activities of CROM inside a ROS 2 program, the executor of ROS 2
-spinning in one of them, which thread runs what, the schedule (``every``, ``hz``), ``run``
-and its report, and ``crom ps`` showing each activity with its rate and its delays.
+spinning in one of them, which thread runs what and how a run ends, what a schedule
+guarantees (fixed instants without drift, late cycles skipped and not caught up) and its
+three figures (late start, ``skipped``, ``late``), ``run`` and its report, and how to read
+each activity in ``crom ps``.

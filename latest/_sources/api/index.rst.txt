@@ -2,9 +2,62 @@ API
 ###
 
 CROM has the same model in every language: a component, inputs and outputs, a step run by a
-schedule, services, actions, parameters, transforms, a life cycle. Each language says it in
-its own way. Underneath all of them is a **C interface**, the stable boundary of the core,
-which is also where a new language starts.
+schedule, activities, services, actions, parameters, transforms, a life cycle. Each language
+says it in its own way, and a program in one talks to programs in the others and to ROS 2
+nodes. Everything is implemented once, in the Rust core. Underneath the other languages is
+a **C interface**, the stable boundary of the core, which is also where a new language
+starts.
+
+The languages differ in a few things:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 13 13 13 13 14
+
+   * -
+     - Rust
+     - C++
+     - Python
+     - Ada
+     - TypeScript
+   * - Topics, cycles, activities, the life cycle and groups
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
+   * - Services, actions, parameters, TF
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
+   * - Real-time scheduling
+     - yes
+     - yes
+     - no
+     - yes
+     - no
+   * - Several components in a fixed order (``Sequence``)
+     - yes
+     - yes
+     - yes
+     - yes
+     - no
+   * - Large messages read in place (``view()``)
+     - yes
+     - yes
+     - no
+     - no
+     - no
+
+Python and TypeScript keep their schedules and their deadlines are watched, but they are
+never real time. TypeScript runs every step in the one thread of Node. Ada and TypeScript
+are optional: they are built where their tools are installed.
+
+C++ and Python are also the languages of ``rclcpp`` and ``rclpy``: an ordinary ROS 2
+program in them can run some of its code as CROM activities, without making a component
+(:doc:`../ros2/index`).
 
 .. grid:: 1 1 2 3
    :gutter: 2
@@ -13,31 +66,33 @@ which is also where a new language starts.
       :link: rust
       :link-type: doc
 
-      The core is written in Rust: the ``crom`` crate.
+      The ``crom`` crate. The core is written in Rust.
 
    .. grid-item-card:: :octicon:`code` C++
       :link: cpp
       :link-type: doc
 
-      ``crom_cpp``: C++17 headers, generated message types.
+      ``crom_cpp``: C++17 headers, generated message types, and conversions to and from
+      the types of ROS 2 for programs that use ``rclcpp`` too.
 
    .. grid-item-card:: :octicon:`code` Python
       :link: python
       :link-type: doc
 
-      ``crom_py``: pure Python on the C interface.
+      ``crom_py``: pure Python on the C interface. No generation step for messages.
 
    .. grid-item-card:: :octicon:`code` Ada
       :link: ada
       :link-type: doc
 
-      ``crom_ada``: packages and generated message types.
+      ``crom_ada``: packages and generated message types, with real time.
 
    .. grid-item-card:: :octicon:`code` TypeScript
       :link: typescript
       :link-type: doc
 
-      ``crom_ts``: components for Node, with the static types of their messages.
+      ``crom_ts``: components for Node, with the static types of their messages, and the
+      types of what the ``crom`` command answers as JSON.
 
    .. grid-item-card:: :octicon:`plug` C — a new language
       :link: c
@@ -49,7 +104,8 @@ which is also where a new language starts.
       :link: cli
       :link-type: doc
 
-      Every command and option.
+      Every command and option: looking at a system, checking it, its modes, the black
+      box, deploying.
 
 .. toctree::
    :hidden:

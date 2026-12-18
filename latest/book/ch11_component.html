@@ -114,9 +114,20 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-a-component-is">What a component is</a></li>
 <li><a class="reference internal" href="#the-motor-as-a-component">The motor, as a component</a></li>
-<li><a class="reference internal" href="#inputs-and-outputs">Inputs and outputs</a></li>
+<li><a class="reference internal" href="#inputs-and-outputs">Inputs and outputs</a><ul>
+<li><a class="reference internal" href="#events-that-are-not-lost">Events that are not lost</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#what-run-gives">What <code class="docutils literal notranslate"><span class="pre">run</span></code> gives</a></li>
+<li><a class="reference internal" href="#the-picture-of-the-inputs">The picture of the inputs</a></li>
+<li><a class="reference internal" href="#freshness-as-a-contract">Freshness as a contract</a><ul>
+<li><a class="reference internal" href="#max-age-or-get-fresh"><code class="docutils literal notranslate"><span class="pre">max_age</span></code> or <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#how-the-data-travels">How the data travels</a></li>
+<li><a class="reference internal" href="#how-much-memory-a-topic-takes">How much memory a topic takes</a></li>
 <li><a class="reference internal" href="#why-the-data-is-now-deterministic-too">Why the data is now deterministic too</a></li>
 <li><a class="reference internal" href="#components-and-nodes-together">Components and nodes, together</a></li>
 </ul>
@@ -212,10 +223,51 @@ name of the executable, with no extra nodes in the graph, and the data came in a
 out through your ROS 2 node. A <strong>CROM component</strong> is the way to write, with CROM, a piece
 of the system that <strong>reads and writes topics itself</strong>, and for which CROM takes care of
 everything you saw in the first part and of the data as well.</p>
-<p>A component is a node like any other. It appears in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>, its topics are
-seen with <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span></code>, RViz draws them, the other nodes publish to it and read from it
-as with any node, and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span></code> work on it. What changes is
-inside.</p>
+<section id="what-a-component-is">
+<h2>What a component is<a class="headerlink" href="#what-a-component-is" title="Link to this heading">#</a></h2>
+<p>A component is a participant with a name that connects to topics, by name and message
+type, for reading or for writing. For ROS 2 it is a node like any other. The names follow
+the ROS rules and resolve the same way, and the messages are the standard ones, with the
+same type identity.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 32.0%" />
+<col style="width: 68.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What you look at</p></th>
+<th class="head"><p>What you see</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code></p></td>
+<td><p>The component, as a node, with its publishers and subscriptions</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">list|info|echo|hz</span></code>, RViz</p></td>
+<td><p>Its topics, with the usual types. Other nodes publish to it and read from it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span> <span class="pre">list|get|set|describe|dump</span></code></p></td>
+<td><p>Its parameters (chapter 13)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">service</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">action</span></code>, <code class="docutils literal notranslate"><span class="pre">tf2_echo</span></code></p></td>
+<td><p>Its services, its actions and its transforms (chapter 13)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code></p></td>
+<td><p>A component written to be driven (one with code for its transitions, or one that
+does not start active) is a managed node. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> works on every
+component</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code></p></td>
+<td><p>It records and plays a system with components like any other</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All of this goes through the daemon, <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, which connects the components with the
+nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> (chapter 2). What changes is inside the component: there is
+no executor and there are no callbacks. Its step reads its inputs when its time comes.</p>
+</section>
 <section id="the-motor-as-a-component">
 <h2>The motor, as a component<a class="headerlink" href="#the-motor-as-a-component" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
@@ -304,41 +356,286 @@ with <code class="docutils literal notranslate"><span class="pre">ros2</span> <s
 </section>
 <section id="inputs-and-outputs">
 <h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">connect</span></code> opens a topic for reading (an input) and <code class="docutils literal notranslate"><span class="pre">connect_out</span></code> for writing (an
-output). There are no callbacks: the step reads when its time comes.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">get()</span></code> gives the latest value (or nothing), <code class="docutils literal notranslate"><span class="pre">get_fresh(age)</span></code> only if it is recent
-enough, <code class="docutils literal notranslate"><span class="pre">age()</span></code> how old it is, and <code class="docutils literal notranslate"><span class="pre">drain(f)</span></code> every new value of every writer, in
-order.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">set(value)</span></code> publishes. The value is written straight into shared memory.</p></li>
-</ul>
+<p><code class="docutils literal notranslate"><span class="pre">connect</span></code> opens a topic for reading (an <strong>input</strong>) and <code class="docutils literal notranslate"><span class="pre">connect_out</span></code> for writing (an
+<strong>output</strong>). A topic does not need to exist to connect to it, and it can have any number
+of writers and readers, components and ROS 2 nodes alike.</p>
+<p>The first thing to know is that a topic <strong>holds its latest value</strong>. <code class="docutils literal notranslate"><span class="pre">set</span></code> writes it and
+<code class="docutils literal notranslate"><span class="pre">get</span></code> reads it, and there is no queue between them. If a writer publishes twice before a
+reader looks, the reader sees the second value. That is what data that describes a state
+needs (a scan, an odometry, a velocity command): a reader that is slower than its writer
+works on the newest value, not on a backlog. A ROS 2 subscription keeps a queue (10
+messages by default), which is the right choice for a general-purpose system where every
+message is handed to a callback. Here nobody is called, so the step asks for what it wants:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 40.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>The step asks</p></th>
+<th class="head"><p>What it gives</p></th>
+<th class="head"><p>When to use it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
+<td><p>The latest value, or nothing if nothing was ever written</p></td>
+<td><p>The usual reading of a state: the scan, the pose, the order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(age)</span></code></p></td>
+<td><p>The latest value only if it is at most that old, or nothing</p></td>
+<td><p>When the step has something to do <strong>without</strong> the data: brake, hold, use a default</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<td><p>How old the value last read is, by the clock of the domain</p></td>
+<td><p>To decide by yourself, or to say it in a message for people</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<td><p>Whether a value newer than the last one read is available</p></td>
+<td><p>To do work only once per new value (a costly computation, a log line)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain(f)</span></code></p></td>
+<td><p>The new value of <strong>every</strong> writer, oldest first, each with its writer, its number
+and its stamp</p></td>
+<td><p>Topics fed by several sources (<code class="docutils literal notranslate"><span class="pre">/tf</span></code>), and events that must not be lost (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code></p></td>
+<td><p>The latest value read in place, without copying it (Rust and C++)</p></td>
+<td><p>Big messages: images, point clouds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code></p></td>
+<td><p>The sequence number, the stamp and the writer of the value last read</p></td>
+<td><p>To notice a lost message, or to know who wrote</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer()</span></code>, <code class="docutils literal notranslate"><span class="pre">writers()</span></code></p></td>
+<td><p>Whether the topic has live writers, and how many</p></td>
+<td><p>To tell “nothing yet” from “nobody writes”</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On the other side there is one call: <code class="docutils literal notranslate"><span class="pre">set(value)</span></code> publishes. The value is encoded
+straight into shared memory, and the call returns its sequence number. The writer never
+waits for a reader.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get()</span></code> decodes the message into a value of your own, so the data is copied. That is
+nothing for a <code class="docutils literal notranslate"><span class="pre">Twist</span></code> and a lot for an image. <code class="docutils literal notranslate"><span class="pre">view()</span></code> reads it where it is: strings
+and byte buffers are borrowed from the shared memory until the next call on the input.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">image</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">camera</span><span class="p">.</span><span class="n">view</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="n">process</span><span class="p">(</span><span class="n">image</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">.</span><span class="n">data</span><span class="p">(),</span><span class="w"> </span><span class="n">image</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span><span class="w"> </span><span class="n">image</span><span class="o">-&gt;</span><span class="n">encoding</span><span class="p">);</span><span class="w">   </span><span class="c1">// no copy</span>
+</span><span data-line="3"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Read an input with one of the two, <code class="docutils literal notranslate"><span class="pre">get()</span></code> or <code class="docutils literal notranslate"><span class="pre">view()</span></code>: each is a reading, and
+<code class="docutils literal notranslate"><span class="pre">updated()</span></code> then says whether a newer value came.</p>
+<section id="events-that-are-not-lost">
+<h3>Events that are not lost<a class="headerlink" href="#events-that-are-not-lost" title="Link to this heading">#</a></h3>
+<p>The latest value is all a topic of state needs. For events, requests and messages for
+people, every message matters. An output can keep its last messages with <code class="docutils literal notranslate"><span class="pre">history</span></code>:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="n">options</span><span class="p">;</span>
+</span><span data-line="2"><span class="n">options</span><span class="p">.</span><span class="n">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">Event</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/events"</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">events</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">Event</span><span class="p">,</span> <span class="s1">'/events'</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">history</span><span class="o">=</span><span class="mi">32</span><span class="p">))</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>A reader that drains the topic then gets every one of them, in order, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code>
+forwards every one of them to ROS 2. The writer still never waits: when the history is
+full the oldest messages go, and a reader can tell by the sequence numbers. <code class="docutils literal notranslate"><span class="pre">get()</span></code>
+still gives the latest value.</p>
+<p>The other options of a connection (<code class="docutils literal notranslate"><span class="pre">crom::Options</span></code>, <code class="docutils literal notranslate"><span class="pre">crom.Options</span></code>) are few:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 74.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>What it says</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">history</span></code></p></td>
+<td><p>How many of its last messages an output keeps for the readers that drain (0: only
+the latest value)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">depth</span></code>, <code class="docutils literal notranslate"><span class="pre">reliable</span></code>, <code class="docutils literal notranslate"><span class="pre">transient_local</span></code></p></td>
+<td><p>The QoS the topic announces to ROS 2 nodes, for their own queues (depth 10,
+reliable and volatile by default, as in ROS 2). An input with <code class="docutils literal notranslate"><span class="pre">transient_local</span></code>
+also asks for what its writers still keep from before it arrived, ROS 2 nodes
+included, as a ROS 2 subscriber does</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">local</span></code></p></td>
+<td><p>The topic never leaves this machine: an output is not sent outside, and an input is
+not fed from outside</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity</span></code>, <code class="docutils literal notranslate"><span class="pre">fixed</span></code>, <code class="docutils literal notranslate"><span class="pre">max_readers</span></code></p></td>
+<td><p>The memory of the topic and how many readers it admits (64). See “How much memory
+a topic takes”, below</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">integrity</span></code></p></td>
+<td><p>Its messages are signed by the writer and checked by the reader (chapter 14)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 <section id="what-run-gives">
 <h2>What <code class="docutils literal notranslate"><span class="pre">run</span></code> gives<a class="headerlink" href="#what-run-gives" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">motor.run(schedule,</span> <span class="pre">inputs,</span> <span class="pre">step)</span></code> is the activity of the first part, with more:</p>
 <ul class="simple">
 <li><p><strong>A picture of the inputs.</strong> What each of the inputs given held when the cycle began is
-what <code class="docutils literal notranslate"><span class="pre">get()</span></code> gives during the whole step, whoever publishes meanwhile. Two reads in
-one step never contradict each other.</p></li>
-<li><p><strong>Freshness as a contract.</strong> <code class="docutils literal notranslate"><span class="pre">order.set_max_age(200ms)</span></code> (<code class="docutils literal notranslate"><span class="pre">order.max_age</span> <span class="pre">=</span> <span class="pre">0.2</span></code>) says
-that this input must have a value that recent, or the step does not run in that cycle:
-the cycle is <strong>held</strong> and counted (<code class="docutils literal notranslate"><span class="pre">held</span></code>). That is what you want for a component that
-must never work on old data. We do not use it here because the motor has to brake
-precisely when the order is old, and that is why it uses <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code>.
-<code class="docutils literal notranslate"><span class="pre">.on_stale(reaction,</span> <span class="pre">n)</span></code> in the schedule reacts after <code class="docutils literal notranslate"><span class="pre">n</span></code> cycles held in a row.</p></li>
+what <code class="docutils literal notranslate"><span class="pre">get()</span></code> gives during the whole step, whoever publishes meanwhile.</p></li>
+<li><p><strong>Freshness as a contract.</strong> An input can say how old its value may be, and the step
+does not run without it.</p></li>
 <li><p>Everything else from the first part: a rate without drift, the deadline, the reactions,
-real time, the trace, and the life cycle (one more argument, with the code of the
-transitions).</p></li>
+the budget, real time, the trace, and the life cycle (one more argument, with the code
+of the transitions).</p></li>
 </ul>
 <p>The threads are those of chapter 3. With <code class="docutils literal notranslate"><span class="pre">run</span></code> the step runs in the thread that calls it,
 so the simplest component has no other thread at all. Chapter 12 shows components with
 several activities, each in a thread CROM makes.</p>
+</section>
+<section id="the-picture-of-the-inputs">
+<h2>The picture of the inputs<a class="headerlink" href="#the-picture-of-the-inputs" title="Link to this heading">#</a></h2>
+<p>When a cycle begins, CROM looks once at every input given to <code class="docutils literal notranslate"><span class="pre">run</span></code> and keeps what each
+one holds. That is the <strong>picture</strong>. During the whole step, <code class="docutils literal notranslate"><span class="pre">get()</span></code>, <code class="docutils literal notranslate"><span class="pre">view()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">get_fresh()</span></code> answer from the picture, and <code class="docutils literal notranslate"><span class="pre">updated()</span></code> says whether the cycle began
+with a new value. What is published while the step runs is for the next cycle.</p>
+<p>Why it matters:</p>
+<ul class="simple">
+<li><p><strong>Two reads never disagree.</strong> A step that reads the pose at its start and again at its
+end gets the same pose, without a lock and without a copy made by hand.</p></li>
+<li><p><strong>Several inputs belong to the same instant.</strong> The scan and the pose a step works on are
+those that were there when the cycle began, both. Neither is “the one that happened to
+arrive while I was computing”.</p></li>
+<li><p><strong>The step can be reasoned about.</strong> Its result depends on the picture and on what the
+step keeps, and on nothing else. That is what makes a replay give the same figures
+(below).</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">drain</span></code> is the exception, on purpose: it still looks at the topic when it is called. It
+is a way to take messages, not to look at a state.</p>
+</section>
+<section id="freshness-as-a-contract">
+<h2>Freshness as a contract<a class="headerlink" href="#freshness-as-a-contract" title="Link to this heading">#</a></h2>
+<p>A value has an age: the time since its writer published it, by the clock of the domain.
+In chapter 5 the loop decided by hand whether the order was recent enough. A component
+can <strong>declare</strong> it:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">);</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/cmd_vel"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">scan</span><span class="p">.</span><span class="n">set_max_age</span><span class="p">(</span><span class="mi">150</span><span class="n">ms</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="7"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">reading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scan</span><span class="p">.</span><span class="n">get</span><span class="p">();</span><span class="w">      </span><span class="c1">// never null here: the contract says so</span>
+</span><span data-line="8"><span class="w">    </span><span class="n">cmd</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="o">*</span><span class="n">reading</span><span class="p">,</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">()));</span>
+</span><span data-line="9"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">scan</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">,</span> <span class="s1">'/scan'</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">cmd</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="s1">'geometry_msgs/msg/Twist'</span><span class="p">,</span> <span class="s1">'/cmd_vel'</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">scan</span><span class="o">.</span><span class="n">max_age</span> <span class="o">=</span> <span class="mf">0.15</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="6">    <span class="n">reading</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>          <span class="c1"># never None here: the contract says so</span>
+</span><span data-line="7">    <span class="n">cmd</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="n">reading</span><span class="p">,</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span><span class="p">))</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="n">report</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">])</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>An input with <code class="docutils literal notranslate"><span class="pre">max_age</span></code> must have a value that recent when the cycle begins, or <strong>the
+step does not run in that cycle</strong>. The cycle is <strong>held</strong>:</p>
+<ul class="simple">
+<li><p>it is counted: <code class="docutils literal notranslate"><span class="pre">held</span></code> in the report of <code class="docutils literal notranslate"><span class="pre">run</span></code> and in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, whose state says
+<code class="docutils literal notranslate"><span class="pre">held</span></code> instead of <code class="docutils literal notranslate"><span class="pre">running</span></code> while it lasts;</p></li>
+<li><p>the schedule goes on: the next cycle starts at its instant and looks again. When a
+fresh value is back, the step runs again, with nothing to restart;</p></li>
+<li><p>nothing is published by the step, because it did not run. The readers of its outputs
+see their age grow, and their own contracts do their work. Staleness travels down the
+chain by itself.</p></li>
+</ul>
+<p>An input that never had a value holds the cycle too: inside the step, <code class="docutils literal notranslate"><span class="pre">get()</span></code> is never
+empty for an input with a contract.</p>
+<p>A component that stays held may need more than waiting. <code class="docutils literal notranslate"><span class="pre">on_stale</span></code> in the schedule
+reacts after a number of cycles held <strong>in a row</strong>, with the reactions of chapter 4:
+<code class="docutils literal notranslate"><span class="pre">.on_stale(crom::Miss::Stop,</span> <span class="pre">5)</span></code> in C++, <code class="docutils literal notranslate"><span class="pre">on_stale=('stop',</span> <span class="pre">5)</span></code> in Python. <code class="docutils literal notranslate"><span class="pre">Warn</span></code>
+says it, at most every ten seconds; <code class="docutils literal notranslate"><span class="pre">Deactivate</span></code> takes the component to inactive;
+<code class="docutils literal notranslate"><span class="pre">Fault</span></code> runs its error processing; and <code class="docutils literal notranslate"><span class="pre">Stop</span></code> ends the run, which says why
+(<code class="docutils literal notranslate"><span class="pre">crom::Stop::Stale</span></code>). With nothing declared, the cycles are held and counted, and
+that is all.</p>
+<section id="max-age-or-get-fresh">
+<h3><code class="docutils literal notranslate"><span class="pre">max_age</span></code> or <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code><a class="headerlink" href="#max-age-or-get-fresh" title="Link to this heading">#</a></h3>
+<p>Both look at the same age. The difference is who decides what happens without the data:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 40.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">max_age</span></code> on the input</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">get_fresh(age)</span></code> in the step</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Who decides</p></td>
+<td><p>CROM, before the step</p></td>
+<td><p>The step</p></td>
+</tr>
+<tr class="row-odd"><td><p>Without fresh data</p></td>
+<td><p>The step does not run; the cycle is held and counted</p></td>
+<td><p>The step runs, and gets nothing from that call</p></td>
+</tr>
+<tr class="row-even"><td><p>Who knows about it</p></td>
+<td><p>Everybody: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> (<code class="docutils literal notranslate"><span class="pre">held</span></code>), <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>, which
+verifies before anything runs that the writer can keep it (chapter 14)</p></td>
+<td><p>Only your code</p></td>
+</tr>
+<tr class="row-odd"><td><p>Use it when</p></td>
+<td><p>The step has <strong>nothing useful to do</strong> without the data: a filter, a planner, a
+controller that follows a pose</p></td>
+<td><p>The step has <strong>something to do precisely then</strong>: the last stage before the
+hardware, which must brake</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The motor of this chapter is of the second kind. If its order is old it must not stop
+running: it must run, and brake. So it uses <code class="docutils literal notranslate"><span class="pre">get_fresh(200ms)</span></code> and takes “no order” as
+“speed zero”. A component can use both on different inputs: a contract on the pose it
+cannot work without, and <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code> on an optional hint.</p>
 <p>The same ideas in a program you can run: <code class="docutils literal notranslate"><span class="pre">relay</span></code> reads <code class="docutils literal notranslate"><span class="pre">/chatter</span></code> and writes what it
 heard on <code class="docutils literal notranslate"><span class="pre">/relay</span></code>, twice per second, and accepts data at most 2.5 s old.</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
-Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-6">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <div class="literal-block-wrapper docutils container" id="id1">
 <div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/relay.rs">src/bin/relay.rs</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">msg</span><span class="p">::</span><span class="n">ExampleString</span><span class="p">;</span>
@@ -382,9 +679,9 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 </div>
 </div>
 </div>
-<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-3">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-7">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <div class="literal-block-wrapper docutils container" id="id2">
 <div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/relay.cpp">cpp/relay.cpp</a></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
@@ -443,9 +740,9 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 </div>
 </div>
 </div>
-<input id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-4">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<input id="sd-tab-item-8" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-8">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <div class="literal-block-wrapper docutils container" id="id3">
 <div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/relay.py">py/relay.py</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
@@ -501,9 +798,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 </div>
 </div>
 </div>
-<input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-5">
-Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<input id="sd-tab-item-9" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-9">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <div class="literal-block-wrapper docutils container" id="id4">
 <div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/relay.adb">ada/relay.adb</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
@@ -603,26 +900,119 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 </span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>ps
 </span></pre></div>
 </div>
-<p>Stop the talker: after 2.5 s the relay stops relaying, and <code class="docutils literal notranslate"><span class="pre">held</span></code> grows in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>.
-Start it again and the relay says how many cycles it held.</p>
+<p>Each step says whether what it heard is <code class="docutils literal notranslate"><span class="pre">new</span></code> or the same value <code class="docutils literal notranslate"><span class="pre">again</span></code>
+(<code class="docutils literal notranslate"><span class="pre">updated()</span></code>). Stop the talker: after 2.5 s the relay stops relaying, and <code class="docutils literal notranslate"><span class="pre">held</span></code> grows
+in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. Start it again and the relay says how many cycles were held. With a number
+of milliseconds as its argument every step takes that long, so <code class="docutils literal notranslate"><span class="pre">relay</span> <span class="pre">700</span></code> is always
+late: the deadline of chapter 4, on a component.</p>
+</section>
+</section>
+<section id="how-the-data-travels">
+<h2>How the data travels<a class="headerlink" href="#how-the-data-travels" title="Link to this heading">#</a></h2>
+<p><strong>Between components of the same machine, the data never leaves shared memory.</strong> Each
+writer owns the memory of what it writes, and its readers look at it there.</p>
+<p><strong>To and from everything else</strong> (a ROS 2 node, a component on another machine) the data
+goes through the daemon, <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, which speaks Zenoh as <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> does. What comes
+from outside it writes into shared memory, stamped with the time of this machine, and
+from there on it is one more piece of data for the component, with its age. What goes out
+it sends only while somebody outside subscribes to the topic.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 38.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Between components of a machine</p></th>
+<th class="head"><p>With ROS 2 nodes and other machines</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The path</p></td>
+<td><p>Shared memory, writer to reader</p></td>
+<td><p>Shared memory, <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, Zenoh</p></td>
+</tr>
+<tr class="row-odd"><td><p>The daemon</p></td>
+<td><p>Not in the way: the data keeps flowing if it is not running</p></td>
+<td><p>Needed: it is the one place where what leaves and enters the machine is decided</p></td>
+</tr>
+<tr class="row-even"><td><p>Copies</p></td>
+<td><p>A writer encodes straight into shared memory; a reader copies when it decodes
+(<code class="docutils literal notranslate"><span class="pre">get</span></code>) or not at all (<code class="docutils literal notranslate"><span class="pre">view</span></code>)</p></td>
+<td><p>Those of any network</p></td>
+</tr>
+<tr class="row-odd"><td><p>Timing</p></td>
+<td><p>Bounded: no system call and no allocation to read or to write, once running</p></td>
+<td><p>That of the network and of the middleware</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What that means for a step:</p>
+<ul class="simple">
+<li><p><strong>Nobody waits for anybody.</strong> A reader never blocks a writer, and a slow or stopped
+reader does not make it wait. A step that reads does not wait either: the value is
+there or it is not.</p></li>
+<li><p><strong>Nobody breaks anybody.</strong> Readers map the memory of a writer read-only, and the
+memory of a domain belongs to the user who runs it. When a component dies, even with
+<code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>, <code class="docutils literal notranslate"><span class="pre">cromd</span></code> takes it out of the graph and frees what it held within a
+fraction of a second, and the other writers and readers of its topics are not
+disturbed. A reader keeps the last value of a writer that is gone, and can tell that
+it has no writer (<code class="docutils literal notranslate"><span class="pre">has_writer()</span></code>).</p></li>
+<li><p><strong>The age is the real one.</strong> The stamp is put by whoever publishes, with the clock of
+the domain, and freshness is judged with that same clock. No callback has to stamp
+the data on arrival, as the one of chapter 5 did.</p></li>
+</ul>
+<p>This is the reason to write the parts of a control chain as components of one machine:
+from the sensor to the motor, nothing in the path depends on the network or on an
+executor. The rest of the system, which can be anything, is still there on the other side
+of the daemon.</p>
+</section>
+<section id="how-much-memory-a-topic-takes">
+<h2>How much memory a topic takes<a class="headerlink" href="#how-much-memory-a-topic-takes" title="Link to this heading">#</a></h2>
+<p>You never have to size a topic, unless you want a guarantee for real time.</p>
+<ul class="simple">
+<li><p><strong>A type with a largest message</strong> (no unbounded strings or sequences, such as
+<code class="docutils literal notranslate"><span class="pre">geometry_msgs/msg/Twist</span></code>) gets exactly that room. It never grows.</p></li>
+<li><p><strong>Any other type</strong> (<code class="docutils literal notranslate"><span class="pre">sensor_msgs/msg/LaserScan</span></code>) starts with 4 KiB. When a message
+does not fit, the writer makes the topic large enough for it, to the next power of two,
+and the message is published like any other. A declared <code class="docutils literal notranslate"><span class="pre">capacity</span></code> is where such a
+topic starts.</p></li>
+<li><p><strong>A fixed topic</strong> (<code class="docutils literal notranslate"><span class="pre">fixed</span></code> in the options) reserves all its memory when it is made
+and never grows. A message that does not fit is an error that says both sizes, and
+nothing is published. It needs a known size: from the type, or a declared <code class="docutils literal notranslate"><span class="pre">capacity</span></code>.</p></li>
+</ul>
+<p>Growing reserves memory and makes system calls, which a real-time step must not do. So a
+cycle declared real-time makes the topics it writes fixed by itself, before it starts: at
+the largest message of the type, or at the capacity declared. That is why <code class="docutils literal notranslate"><span class="pre">ordered</span></code>, in
+the next chapter, declares the room of what it writes in real time:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">camera</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/raw"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Options</span><span class="o">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="mi">64</span><span class="p">));</span>
+</span></pre></div>
+</div>
+<p>Every topic takes its memory when it is made. A shared memory that is full is an error
+then, which says how much was needed and how much is left, never a process killed when it
+writes. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> shows what each topic takes (<code class="docutils literal notranslate"><span class="pre">MEM</span></code>), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> adds it up
+for the whole machine before anything runs (chapter 14). The <code class="docutils literal notranslate"><span class="pre">memory</span></code> example of
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> shows a topic that grows and one that is fixed.</p>
 </section>
 <section id="why-the-data-is-now-deterministic-too">
 <h2>Why the data is now deterministic too<a class="headerlink" href="#why-the-data-is-now-deterministic-too" title="Link to this heading">#</a></h2>
+<p>Chapter 10 ended at a limit: what arrives through callbacks arrives when the executor
+delivers it. With components that limit is gone, for three reasons you have just seen:</p>
 <ul class="simple">
-<li><p><strong>Between components of the same machine, the data does not leave shared memory.</strong> The
-daemon is not in the way: a large message is read where it is, without copying it, and
-whoever writes never waits for whoever reads.</p></li>
-<li><p><strong>The step sees what there was when the cycle began</strong>, not what an executor delivered
-when it could.</p></li>
-<li><p><strong>The age is the real one.</strong> The stamp is put by whoever publishes, with the clock of
-the domain, and freshness is judged with that same clock.</p></li>
+<li><p><strong>The step sees what there was when the cycle began</strong> (the picture), not what an
+executor delivered when it could.</p></li>
+<li><p><strong>The data does not wait in a queue</strong>, and its age is the real one.</p></li>
 <li><p><strong>In a lockstep replay</strong> (<code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>, chapter 10), the data between components takes
-part in the fixed order too: each cycle sees exactly what those that ran before
-published.</p></li>
+part in the fixed order too. The cycles due at an instant run one at a time, in the
+order of the names of their components, and time goes on only when all of them have
+ended. Each cycle sees exactly what those that ran before published, so the same
+recording gives the same results, whatever the load of the machine.</p></li>
 </ul>
-<p>What comes from a node on another machine, or from a node that is not a component, comes
-in through the daemon (<code class="docutils literal notranslate"><span class="pre">cromd</span></code>), which writes it into shared memory. From there on it is
-one more piece of data for the component, with its age.</p>
+<p>What a node that is not a component publishes still comes in with the timing of the
+network, and gets its age when it enters the machine.</p>
 </section>
 <section id="components-and-nodes-together">
 <h2>Components and nodes, together<a class="headerlink" href="#components-and-nodes-together" title="Link to this heading">#</a></h2>
@@ -631,9 +1021,12 @@ first part, and a system can have components, nodes or any mix of them: each par
 the others. The usual shape of a robot is exactly that: drivers, perception,
 visualization and tools as the ROS 2 nodes they already are, and components where time
 matters.</p>
-<p><strong>What you learned:</strong> what a CROM component is, its inputs and outputs without callbacks,
-<code class="docutils literal notranslate"><span class="pre">run</span></code> with the picture of the inputs and freshness as a contract, and why the data is
-deterministic too this way.</p>
+<p><strong>What you learned:</strong> what a CROM component is and what ROS 2 sees of it; its inputs and
+outputs without callbacks, and what each reading is for (<code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code>, <code class="docutils literal notranslate"><span class="pre">age</span></code>,
+<code class="docutils literal notranslate"><span class="pre">updated</span></code>, <code class="docutils literal notranslate"><span class="pre">drain</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span></code>, <code class="docutils literal notranslate"><span class="pre">set</span></code>); events with <code class="docutils literal notranslate"><span class="pre">history</span></code>; the picture of the
+inputs; freshness as a contract (<code class="docutils literal notranslate"><span class="pre">max_age</span></code>, held cycles, <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>) and when to use
+<code class="docutils literal notranslate"><span class="pre">get_fresh</span></code> instead; how the data travels and what a topic takes in memory; and why the
+data is deterministic too this way.</p>
 </section>
 </section>
 

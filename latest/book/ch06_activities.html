@@ -116,6 +116,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#publishing-the-state-without-touching-the-loop">Publishing the state without touching the loop</a></li>
 <li><a class="reference internal" href="#the-complete-program">The complete program</a></li>
+<li><a class="reference internal" href="#one-more-activity-or-not">One more activity, or not?</a></li>
 <li><a class="reference internal" href="#large-state-between-activities">Large state between activities</a></li>
 <li><a class="reference internal" href="#and-the-multi-threaded-executor">And the multi-threaded executor?</a></li>
 </ul>
@@ -209,8 +210,8 @@ data-aria-dark="Switch to auto color mode">
 <p>Since chapter 3 your program has two activities: <code class="docutils literal notranslate"><span class="pre">control</span></code>, the loop, and <code class="docutils literal notranslate"><span class="pre">ros</span></code>, which
 spins the executor of ROS 2. A real program usually has more, each at its rate. This
 chapter puts the pieces together: publishing the state without touching the loop, the
-complete program, large state between activities, and what happens with the multi-threaded
-executor.</p>
+complete program, when one more activity is the right answer and when it is not, large
+state between activities, and what happens with the multi-threaded executor.</p>
 <section id="publishing-the-state-without-touching-the-loop">
 <h2>Publishing the state without touching the loop<a class="headerlink" href="#publishing-the-state-without-touching-the-loop" title="Link to this heading">#</a></h2>
 <p>The loop computes the speed of the motor. Publishing it on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> is work for
@@ -264,6 +265,10 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 in its thread, none of them yours. The loop does not publish through ROS 2 itself:
 publishing allocates memory and may take long, and in chapter 7 the loop is going to run
 in real time.</p>
+<p>What crosses from <code class="docutils literal notranslate"><span class="pre">control</span></code> to <code class="docutils literal notranslate"><span class="pre">report</span></code> is a <code class="docutils literal notranslate"><span class="pre">Shared</span></code>, so it is the latest state and
+nothing more: <code class="docutils literal notranslate"><span class="pre">control</span></code> publishes 500 values per second and <code class="docutils literal notranslate"><span class="pre">report</span></code> sees one in fifty,
+the one there is when each of its cycles begins. That is what a topic of state wants, and
+the value it takes is normally no more than one period of <code class="docutils literal notranslate"><span class="pre">control</span></code> old (2 ms).</p>
 </section>
 <section id="the-complete-program">
 <h2>The complete program<a class="headerlink" href="#the-complete-program" title="Link to this heading">#</a></h2>
@@ -273,14 +278,16 @@ three activities of CROM:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 15.0%" />
-<col style="width: 25.0%" />
-<col style="width: 60.0%" />
+<col style="width: 13.0%" />
+<col style="width: 20.0%" />
+<col style="width: 37.0%" />
+<col style="width: 30.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Activity</p></th>
 <th class="head"><p>Rate</p></th>
 <th class="head"><p>What it does</p></th>
+<th class="head"><p>What is its own</p></th>
 </tr>
 </thead>
 <tbody>
@@ -288,14 +295,17 @@ three activities of CROM:</p>
 <td><p>500 Hz, 1 ms deadline</p></td>
 <td><p>takes the motor toward the order within <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>; brakes when the order is
 older than 0.2 s</p></td>
+<td><p>the reader of <code class="docutils literal notranslate"><span class="pre">order</span></code>, the writer of <code class="docutils literal notranslate"><span class="pre">state</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros</span></code></p></td>
 <td><p>100 Hz</p></td>
 <td><p>spins the executor of ROS 2: its callbacks run here</p></td>
+<td><p>the writer of <code class="docutils literal notranslate"><span class="pre">order</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></td>
 <td><p>10 Hz</p></td>
 <td><p>publishes what the motor does, through ROS 2</p></td>
+<td><p>the reader of <code class="docutils literal notranslate"><span class="pre">state</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -441,9 +451,72 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 </span></pre></div>
 </div>
 <p>The motor climbs to 0.5 m/s, at most at <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>, and brakes to 0 when you stop the
-publisher. <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code> shows your node, and only your node. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the
-program and its three activities. Ctrl-C stops them in order and says how many control
-steps missed their deadline.</p>
+publisher: the program then prints <code class="docutils literal notranslate"><span class="pre">(no</span> <span class="pre">fresh</span> <span class="pre">order:</span> <span class="pre">braking)</span></code> next to the speed.
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code> shows your node, and only your node. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the program,
+<code class="docutils literal notranslate"><span class="pre">/ros2_with_crom</span></code>, and its three activities. Ctrl-C stops them in order and says how
+many control steps there were, how many missed their deadline and how many times it
+braked. With a number, <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span> <span class="pre">30</span></code>, it stops by itself after that many reports.</p>
+</section>
+<section id="one-more-activity-or-not">
+<h2>One more activity, or not?<a class="headerlink" href="#one-more-activity-or-not" title="Link to this heading">#</a></h2>
+<p>An activity costs little to write, so it is tempting to make one for every piece of the
+program. It is the right answer for some things and the wrong one for others.</p>
+<p><strong>An activity is a thread with a schedule.</strong> What it gives is that its step starts at its
+own instants, with its own deadline and its own priority, and that a slow step of another
+activity does not delay it. What it does not give is an order: two activities are two
+threads, each woken at its instants, and nothing says which of the two runs first when
+both are due.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>One more activity, when</p></th>
+<th class="head"><p>The same activity, when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The work has <strong>another rate</strong>: control at 500 Hz, a report at 10 Hz</p></td>
+<td><p>Two pieces run at the same rate, one after the other, on the same data: they are
+one step with two functions (and two marks, chapter 4)</p></td>
+</tr>
+<tr class="row-odd"><td><p>The work has <strong>another urgency</strong>: one part must meet 1 ms and run in real time,
+another may take 50 ms now and then</p></td>
+<td><p>The second piece needs what the first just computed, <strong>in this same cycle</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>The work <strong>may block or allocate</strong> (publishing through ROS 2, writing a file,
+printing) and must stay away from a loop that must not</p></td>
+<td><p>The pieces would share so much state that most of the step would be inside a
+<code class="docutils literal notranslate"><span class="pre">Guarded</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>You want its figures <strong>apart</strong>: its own line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, its own deadline and
+reaction</p></td>
+<td><p>You only want the computation to go faster on several cores: an activity is not
+a pool of workers</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Three consequences of splitting that are easy to forget:</p>
+<ul class="simple">
+<li><p><strong>What crosses takes time.</strong> A value published in a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> is seen by the other
+activity when its next cycle begins: up to one period of the reader later. A chain of
+three activities is not three steps in a row. It is three loops that each look at what
+the one before left.</p></li>
+<li><p><strong>What crosses is the latest.</strong> Through a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> the slower one sees some values and
+not others. If every value counts, it is a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code>, or it is one activity.</p></li>
+<li><p><strong>A deadline belongs to one activity.</strong> It says nothing about the whole way of a piece
+of data through several of them. A limit on that way is declared for the system, in
+part two (chapter 14).</p></li>
+</ul>
+<p>In <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> the three are well apart: three rates, one of them in real time, one
+that runs callbacks of unknown length and one that publishes through ROS 2. The filter and
+the command of chapter 4 are the opposite case: same rate, one after the other, one step.</p>
+<p>When the pieces <em>are</em> different parts of the system and still have to run in a fixed order
+in every cycle, the answer is not more activities but a sequence of components, which is
+chapter 12.</p>
 </section>
 <section id="large-state-between-activities">
 <h2>Large state between activities<a class="headerlink" href="#large-state-between-activities" title="Link to this heading">#</a></h2>
@@ -452,11 +525,23 @@ steps missed their deadline.</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Guarded</span><span class="o">&lt;</span><span class="n">Costmap</span><span class="o">&gt;</span><span class="w"> </span><span class="n">costmap</span><span class="p">(</span><span class="s">"costmap"</span><span class="p">,</span><span class="w"> </span><span class="n">Costmap</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">control</span><span class="p">});</span>
 </span></pre></div>
 </div>
-<p>Only those activities can touch it while they run. From anywhere else it is an error, not
-a race. A <code class="docutils literal notranslate"><span class="pre">with</span></code> inside another one is an error too: two guarded states never lock each
-other. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows, for each activity, how long it waited for it and how long it
-held it. <code class="docutils literal notranslate"><span class="pre">costmap_guard</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program, in Rust, C++ and
-Ada.</p>
+<p>Only those activities can touch it while they run; before and after, any thread. From
+anywhere else it is an error, not a race. A <code class="docutils literal notranslate"><span class="pre">with</span></code> inside another one is an error too:
+two guarded states never lock each other.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> is the one piece of chapter 5 where an activity may wait, so CROM measures
+it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> adds to the line of each activity how often it waited, the longest wait
+and the longest it held the state:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">... step 3 us (max 41 us), guarded: 12 waits (max 85 us), held max 310 us
+</span></pre></div>
+</div>
+<p>and a cycle that is late because it waited says for what, and who held it (<code class="docutils literal notranslate"><span class="pre">it</span> <span class="pre">waited</span>
+<span class="pre">1.8ms</span> <span class="pre">for</span> <span class="pre">'costmap',</span> <span class="pre">held</span> <span class="pre">by</span> <span class="pre">map</span></code>). How to read it: <code class="docutils literal notranslate"><span class="pre">held</span> <span class="pre">max</span></code> of the <em>other</em> activity
+is the longest your loop may have to wait. If that figure does not fit in the deadline of
+the loop, less has to be done inside <code class="docutils literal notranslate"><span class="pre">with</span></code>.</p>
+<p>Sharing a <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> between a real-time activity (chapter 7) and one that is not works,
+thanks to the priority the lock inherits, but the real-time one then waits for as long as
+the other holds it: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> (chapter 14) warns about it. <code class="docutils literal notranslate"><span class="pre">costmap_guard</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program, in Rust, C++ and Ada.</p>
 </section>
 <section id="and-the-multi-threaded-executor">
 <h2>And the multi-threaded executor?<a class="headerlink" href="#and-the-multi-threaded-executor" title="Link to this heading">#</a></h2>
@@ -464,10 +549,13 @@ Ada.</p>
 whether what you wanted was real parallelism, or only that control did not wait for the
 callbacks. The second you already have: each activity is a thread with its schedule, and
 what they share goes through <code class="docutils literal notranslate"><span class="pre">Shared</span></code>, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> or <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>, with no locks of
-yours.</p>
+yours. If some callbacks do end up running in threads of their own and not in a step of
+<code class="docutils literal notranslate"><span class="pre">ros</span></code>, remember chapter 5: they cannot publish in a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> whose writer belongs to
+<code class="docutils literal notranslate"><span class="pre">ros</span></code>. A <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> is the piece for that case, because anybody may send.</p>
 <p><strong>What you learned:</strong> several activities at different rates in one program, publishing the
-state from an activity of its own, <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> as a complete program, <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>
-for large state, and why you normally do not need the multi-threaded executor.</p>
+state from an activity of its own, <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> as a complete program, when one more
+activity is the right answer and when one step is, <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> for large state and how
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows its waits, and why you normally do not need the multi-threaded executor.</p>
 </section>
 </section>
 

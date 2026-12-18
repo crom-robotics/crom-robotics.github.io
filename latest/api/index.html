@@ -197,9 +197,76 @@ data-aria-dark="Switch to auto color mode">
           <section id="api">
 <h1>API<a class="headerlink" href="#api" title="Link to this heading">#</a></h1>
 <p>CROM has the same model in every language: a component, inputs and outputs, a step run by a
-schedule, services, actions, parameters, transforms, a life cycle. Each language says it in
-its own way. Underneath all of them is a <strong>C interface</strong>, the stable boundary of the core,
-which is also where a new language starts.</p>
+schedule, activities, services, actions, parameters, transforms, a life cycle. Each language
+says it in its own way, and a program in one talks to programs in the others and to ROS 2
+nodes. Everything is implemented once, in the Rust core. Underneath the other languages is
+a <strong>C interface</strong>, the stable boundary of the core, which is also where a new language
+starts.</p>
+<p>The languages differ in a few things:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Rust</p></th>
+<th class="head"><p>C++</p></th>
+<th class="head"><p>Python</p></th>
+<th class="head"><p>Ada</p></th>
+<th class="head"><p>TypeScript</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Topics, cycles, activities, the life cycle and groups</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-odd"><td><p>Services, actions, parameters, TF</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-even"><td><p>Real-time scheduling</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+</tr>
+<tr class="row-odd"><td><p>Several components in a fixed order (<code class="docutils literal notranslate"><span class="pre">Sequence</span></code>)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+</tr>
+<tr class="row-even"><td><p>Large messages read in place (<code class="docutils literal notranslate"><span class="pre">view()</span></code>)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Python and TypeScript keep their schedules and their deadlines are watched, but they are
+never real time. TypeScript runs every step in the one thread of Node. Ada and TypeScript
+are optional: they are built where their tools are installed.</p>
+<p>C++ and Python are also the languages of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> and <code class="docutils literal notranslate"><span class="pre">rclpy</span></code>: an ordinary ROS 2
+program in them can run some of its code as CROM activities, without making a component
+(<a class="reference internal" href="../ros2/index.html"><span class="doc">CROM and ROS 2</span></a>).</p>
 <div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
 <div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-1 sd-row-cols-md-2 sd-row-cols-lg-3 sd-g-2 sd-g-xs-2 sd-g-sm-2 sd-g-md-2 sd-g-lg-2 docutils">
 <div class="sd-col sd-d-flex-row docutils">
@@ -207,7 +274,7 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> Rust</div>
-<p class="sd-card-text">The core is written in Rust: the <code class="docutils literal notranslate"><span class="pre">crom</span></code> crate.</p>
+<p class="sd-card-text">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> crate. The core is written in Rust.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="rust.html"><span class="doc">Rust API</span></a></div>
 </div>
@@ -216,7 +283,8 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> C++</div>
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code>: C++17 headers, generated message types.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code>: C++17 headers, generated message types, and conversions to and from
+the types of ROS 2 for programs that use <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> too.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="cpp.html"><span class="doc">C++ API</span></a></div>
 </div>
@@ -225,7 +293,7 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> Python</div>
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_py</span></code>: pure Python on the C interface.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_py</span></code>: pure Python on the C interface. No generation step for messages.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="python.html"><span class="doc">Python API</span></a></div>
 </div>
@@ -234,7 +302,7 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> Ada</div>
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_ada</span></code>: packages and generated message types.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_ada</span></code>: packages and generated message types, with real time.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="ada.html"><span class="doc">Ada API</span></a></div>
 </div>
@@ -243,7 +311,8 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> TypeScript</div>
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_ts</span></code>: components for Node, with the static types of their messages.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_ts</span></code>: components for Node, with the static types of their messages, and the
+types of what the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command answers as JSON.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="typescript.html"><span class="doc">TypeScript API</span></a></div>
 </div>
@@ -261,7 +330,8 @@ which is also where a new language starts.</p>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-terminal" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z"></path></svg> The crom command</div>
-<p class="sd-card-text">Every command and option.</p>
+<p class="sd-card-text">Every command and option: looking at a system, checking it, its modes, the black
+box, deploying.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="cli.html"><span class="doc">The crom command</span></a></div>
 </div>

@@ -29,7 +29,7 @@ Who this book is for
 
 For anybody who writes robot software. Knowing ROS 2 helps — CROM is part of its world, and
 the book says where things are the same and where they differ — but it is not needed. You
-can follow it in Rust, C++, Python or Ada; the ideas are the same in all of them.
+can follow it in Rust, C++, Python, Ada or TypeScript; the ideas are the same in all of them.
 
 How to read it
 ==============

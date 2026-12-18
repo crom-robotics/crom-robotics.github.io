@@ -114,13 +114,17 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#what-depends-on-that-time">What depends on that time</a></li>
+<li><a class="reference internal" href="#who-says-what-time-it-is">Who says what time it is</a></li>
+<li><a class="reference internal" href="#what-follows-that-clock-and-what-does-not">What follows that clock, and what does not</a></li>
 <li><a class="reference internal" href="#instants-and-spans">Instants and spans</a></li>
 <li><a class="reference internal" href="#a-simulator">A simulator</a></li>
 <li><a class="reference internal" href="#machines-with-clocks-of-their-own">Machines with clocks of their own</a></li>
 <li><a class="reference internal" href="#recording-and-playing-back">Recording and playing back</a><ul>
 <li><a class="reference internal" href="#a-recording-as-the-time-of-the-system">A recording as the time of the system</a></li>
-<li><a class="reference internal" href="#the-same-run-bit-by-bit">The same run, bit by bit</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#lockstep-the-same-run-bit-by-bit">Lockstep: the same run, bit by bit</a><ul>
+<li><a class="reference internal" href="#a-simulator-in-lockstep">A simulator in lockstep</a></li>
 </ul>
 </li>
 </ul>
@@ -211,44 +215,47 @@ data-aria-dark="Switch to auto color mode">
 of the application is <strong>the clock of its domain</strong>, a page of shared memory that every
 component reads. Usually it is the clock of the system. When a simulator or a recording is
 the source of time, it is so <strong>for every component at once</strong>, with nothing to set in any of
-them.</p>
-<section id="what-depends-on-that-time">
-<h2>What depends on that time<a class="headerlink" href="#what-depends-on-that-time" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p>what is published is stamped with it, and “now” in a step (<code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code>) is that time;</p></li>
-<li><p><strong>cycles are instants of that time</strong>: a component at 100 Hz runs a hundred times per
-second of simulation, slower if the simulation is slow, not at all while it is paused;</p></li>
-<li><p><strong>freshness is judged by that time</strong>: pausing a simulator makes no data stale;</p></li>
-<li><p><strong>deadlines are still measured on the wall</strong>: computing takes what it takes;</p></li>
-<li><p>when time is reset (a simulator that starts again, a recording played from its start)
-everybody is told: cycles start afresh and transforms of the old time are forgotten. A
-step can ask (<code class="docutils literal notranslate"><span class="pre">cycle.time_reset()</span></code>), to forget what it keeps with stamps of the old time.</p></li>
-</ul>
-</section>
-<section id="instants-and-spans">
-<h2>Instants and spans<a class="headerlink" href="#instants-and-spans" title="Link to this heading">#</a></h2>
-<p>An instant of that clock is a <code class="docutils literal notranslate"><span class="pre">Time</span></code>; what is between two is a <code class="docutils literal notranslate"><span class="pre">Duration</span></code>, with a sign —
-the same pair in every language (<code class="docutils literal notranslate"><span class="pre">crom::Time</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::Duration</span></code> in C++ and Rust,
-<code class="docutils literal notranslate"><span class="pre">crom.Time</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.Duration</span></code> in Python, <code class="docutils literal notranslate"><span class="pre">Crom.Time</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Time_Span</span></code> in Ada,
-as in <code class="docutils literal notranslate"><span class="pre">Ada.Real_Time</span></code>). <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> gives a <code class="docutils literal notranslate"><span class="pre">Time</span></code>, the same for the whole step. No bare count of nanoseconds that might be a stamp, an age or a
-period:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
-</span><span data-line="2"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">last_seen</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="p">(</span><span class="mi">500</span><span class="n">ms</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="cm">/* it is stale */</span><span class="p">}</span>
-</span><span data-line="3"><span class="n">msg</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
-</span></pre></div>
+them: no <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> in each node, no subscription to <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, no thread for it.</p>
+<section id="who-says-what-time-it-is">
+<h2>Who says what time it is<a class="headerlink" href="#who-says-what-time-it-is" title="Link to this heading">#</a></h2>
+<p>The clock has a <strong>source</strong>, and one at a time:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 43.0%" />
+<col style="width: 43.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Source</p></th>
+<th class="head"><p>Who gives the time</p></th>
+<th class="head"><p>How it becomes the source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">system</span></code></p></td>
+<td><p>The clock of the machine</p></td>
+<td><p>It is the source when there is no other</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sim</span></code></p></td>
+<td><p>A ROS 2 node that publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>: Gazebo, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code></p></td>
+<td><p>By itself: the daemon follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> while somebody publishes it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">replay</span></code></p></td>
+<td><p>A recording that is played</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code> (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">common</span></code></p></td>
+<td><p>Another machine of the domain, the reference</p></td>
+<td><p>By itself, between machines whose clocks are not synchronized (below)</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p>Their arithmetic <strong>saturates instead of overflowing</strong>, and they go to and from the stamps of
-<code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code> the way ROS 2 writes them: whole seconds and the nanoseconds within
-the second, never negative. The rules are written once, in the core, and every language uses
-them: the same instant prints, compares and converts the same everywhere.</p>
-</section>
-<section id="a-simulator">
-<h2>A simulator<a class="headerlink" href="#a-simulator" title="Link to this heading">#</a></h2>
-<p>Whoever gives the time is its source, with nothing to configure. While a ROS 2 node
-publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> — Gazebo, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code> — the daemon makes the clock of the
-domain follow it, for CROM components and ROS 2 nodes alike. It does not matter what starts
-first: when the source changes, time is reset, and each process says so once. The clock has
-one source at a time, and when its source goes it is the system’s again.</p>
+<p>Nothing is configured in the components, and it does not matter what starts first. When
+the source changes, time is <strong>reset</strong>, and each process says so once. When the source
+goes (the simulator ends, the recording is over) the clock is the system’s again.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> shows who says what time it is:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock
 </span><span data-line="2"><span class="go">Source: sim</span>
 </span><span data-line="3"><span class="go">Now:    25.340000000</span>
@@ -257,17 +264,126 @@ one source at a time, and when its source goes it is the system’s again.</p>
 </span><span data-line="6"><span class="go">Daemon: auto: follows /clock, from /bridge_ros_gz_clock</span>
 </span></pre></div>
 </div>
-<p>For a robot that must never take another time, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code> keeps the system’s
-clock whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes the domain wait for
-<code class="docutils literal notranslate"><span class="pre">/clock</span></code>. A pin lasts as long as the daemon; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back.</p>
-<p>Following <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, the simulator runs freely: a component that cannot keep up skips
-cycles. With <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span> <span class="pre">&lt;world&gt;</span></code> the daemon <strong>drives</strong> a world of Gazebo
-instead, in lockstep with the cycles: the cycles due at an instant run, the world runs to the
-next instant a cycle is due, and waits there. Simulated time never gets ahead of the cycles,
-however slow the machine. It needs the control service of the world bridged to ROS 2
-(<code class="docutils literal notranslate"><span class="pre">/world/&lt;world&gt;/control</span></code>); the <code class="docutils literal notranslate"><span class="pre">lockstep</span></code> example shows the difference with an empty
-world. This one is not bit by bit, as the replay below is: the bridge with Gazebo is
-asynchronous.</p>
+<p>Because there is one clock for the domain, all the components of a system are always in
+the same time: none can be left behind in real time while the others follow a simulator.</p>
+</section>
+<section id="what-follows-that-clock-and-what-does-not">
+<h2>What follows that clock, and what does not<a class="headerlink" href="#what-follows-that-clock-and-what-does-not" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 20.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>Which clock</p></th>
+<th class="head"><p>What it means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code>, and the stamps of what is published</p></td>
+<td><p>the domain’s</p></td>
+<td><p>“Now” in a step is that time, the same for the whole step</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>When a cycle starts</strong></p></td>
+<td><p>the domain’s</p></td>
+<td><p>Cycles are instants of that time: a component at 100 Hz runs a hundred times per
+second <em>of simulation</em>, slower if the simulation is slow, not at all while it is
+paused</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Freshness</strong> (<code class="docutils literal notranslate"><span class="pre">max_age</span></code>)</p></td>
+<td><p>the domain’s</p></td>
+<td><p>Pausing a simulator makes no data stale</p></td>
+</tr>
+<tr class="row-odd"><td><p>Transforms</p></td>
+<td><p>the domain’s</p></td>
+<td><p>A lookup at <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> is a lookup at that time</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Deadlines</strong>, budgets, stuck steps, the times of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></p></td>
+<td><p>the machine’s</p></td>
+<td><p>Computing takes what it takes: how long a step runs is measured on the wall</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The last row is the one to remember. A deadline is about the <strong>machine</strong>: whether the step
+computes in time on this processor. No simulator changes how long a step takes, so
+simulated time is never used to measure it.</p>
+<p>What a simulator does change is how much a late cycle means. On the clock of the system a
+cycle can be late for two reasons: it started late, or its step took long. While a
+simulator or a recording gives the time, only the second can be known: the deadline counts
+from the moment the step starts, on the clock of the machine, and a step that takes longer
+is counted as a miss. But it is only counted. The warning on the console and the reactions
+of <code class="docutils literal notranslate"><span class="pre">on_miss</span></code> (chapter 6) act on the clock of the system alone: a simulation that runs
+slowly on a laptop does not deactivate the controller it is testing.</p>
+<p>It also means that a paused simulation looks right: no cycle runs, no data goes stale, no
+deadline is missed, and nothing has to be “caught up” when it goes on.</p>
+<p><strong>When time is reset</strong> (a simulator that starts again, a recording played from its start)
+everybody is told: cycles start afresh and transforms of the old time are forgotten. A
+step can ask (<code class="docutils literal notranslate"><span class="pre">cycle.time_reset()</span></code>), to forget what it keeps with stamps of the old time:
+a filter, a window of measures.</p>
+</section>
+<section id="instants-and-spans">
+<h2>Instants and spans<a class="headerlink" href="#instants-and-spans" title="Link to this heading">#</a></h2>
+<p>An instant of that clock is a <code class="docutils literal notranslate"><span class="pre">Time</span></code>; what is between two is a <code class="docutils literal notranslate"><span class="pre">Duration</span></code>, with a sign.
+It is the same pair in every language: <code class="docutils literal notranslate"><span class="pre">crom::Time</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::Duration</span></code> in C++ and
+Rust, <code class="docutils literal notranslate"><span class="pre">crom.Time</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.Duration</span></code> in Python, <code class="docutils literal notranslate"><span class="pre">Crom.Time</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Time_Span</span></code>
+in Ada, as in <code class="docutils literal notranslate"><span class="pre">Ada.Real_Time</span></code>. <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code> gives a <code class="docutils literal notranslate"><span class="pre">Time</span></code>, the same for the whole
+step. There is no bare count of nanoseconds that might be a stamp, an age or a period:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="2"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">last_seen</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="p">(</span><span class="mi">500</span><span class="n">ms</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="cm">/* it is stale */</span><span class="p">}</span>
+</span><span data-line="3"><span class="n">msg</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p>Two types instead of one number catch a family of mistakes: adding two instants, comparing
+a stamp with a period, taking an age for a time. The difference of two instants is a span;
+an instant plus a span is an instant.</p>
+<p>Their arithmetic <strong>saturates instead of overflowing</strong>, and they go to and from the stamps of
+<code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code> the way ROS 2 writes them: whole seconds and the nanoseconds within
+the second, never negative. The rules are written once, in the core, and every language uses
+them: the same instant prints, compares and converts the same everywhere.</p>
+</section>
+<section id="a-simulator">
+<h2>A simulator<a class="headerlink" href="#a-simulator" title="Link to this heading">#</a></h2>
+<p>While a ROS 2 node publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> the daemon makes the clock of the domain follow
+it, for CROM components and ROS 2 nodes alike. Start a Gazebo with its clock bridged, and
+every component already running goes to simulated time, saying so once.</p>
+<p>For the cases where “by itself” is not what you want, the clock can be <strong>pinned</strong>:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 66.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system</span></code></p></td>
+<td><p>The clock stays the system’s whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>: for a real robot, which
+must never take another time</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code></p></td>
+<td><p>The domain waits for <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, standing still until a node publishes it: for a
+run that must not start in real time</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span> <span class="pre">&lt;world&gt;</span></code></p></td>
+<td><p>The daemon <em>drives</em> a world of Gazebo, in lockstep with the cycles (last section)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code></p></td>
+<td><p>Back to following <code class="docutils literal notranslate"><span class="pre">/clock</span></code> while a node publishes it</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A pin lasts as long as the daemon.</p>
+<p>Following <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, the simulator runs freely, at its own pace. A component that cannot
+keep up skips cycles, as it would on a robot. That is usually what you want from a
+simulation: it shows what the machine can do. The last section is about the other case.</p>
 </section>
 <section id="machines-with-clocks-of-their-own">
 <h2>Machines with clocks of their own<a class="headerlink" href="#machines-with-clocks-of-their-own" title="Link to this heading">#</a></h2>
@@ -277,16 +393,17 @@ deals with both, with nothing to set.</p>
 <p><strong>Another CROM machine</strong> of the domain: if the system keeps both clocks synchronized (NTP,
 chrony), they agree already. Otherwise one machine is the reference (the one whose daemon
 is started with <code class="docutils literal notranslate"><span class="pre">--time-reference</span></code>, or that has <code class="docutils literal notranslate"><span class="pre">time_reference:</span> <span class="pre">true</span></code> in
-<code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, otherwise one the system keeps synchronized, otherwise
-the first by name) and the others follow it: their daemon asks it what time it is once a
+<code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, otherwise one the system keeps synchronized, otherwise the first by
+name) and the others follow it: their daemon asks it what time it is once a
 second, as NTP does, and makes the clock of its domain go a little faster or slower until
 they agree, never jumping, never going back.</p>
 <p><strong>A ROS 2 node with its own clock</strong>, say a base whose clock is 1.5 s behind: its scans would
 look 1.5 s old, and TF could not place them. Every message says when it was sent by that
 clock and arrives at a time of this one; the daemon measures how far that clock is, and
 moves the stamps of its headers (every <code class="docutils literal notranslate"><span class="pre">std_msgs/Header</span></code>, the transforms of <code class="docutils literal notranslate"><span class="pre">/tf</span></code> too)
-to this machine’s, when that clock is off by more than 20 ms. One offset for each clock, the same for every topic of that machine and
-held still, so that a scan and its transform are as far apart here as they were there.</p>
+to this machine’s, when that clock is off by more than 20 ms. One offset for each clock,
+the same for every topic of that machine and held still, so that a scan and its transform
+are as far apart here as they were there.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock
 </span><span data-line="2"><span class="go">Source: common</span>
 </span><span data-line="3"><span class="go">Now:    1796765032.344290242</span>
@@ -305,7 +422,12 @@ as they come.</p>
 <h2>Recording and playing back<a class="headerlink" href="#recording-and-playing-back" title="Link to this heading">#</a></h2>
 <p>With the talker running, record what it says, and stop with Ctrl-C:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>run.mcap<span class="w"> </span>/chatter
-</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>info<span class="w"> </span>run.mcap
+</span><span data-line="2"><span class="go">Recording to run.mcap (Ctrl-C to stop)</span>
+</span><span data-line="3"><span class="go">Recording /chatter [example_interfaces/msg/String]</span>
+</span><span data-line="4"><span class="go">^C</span>
+</span><span data-line="5"><span class="go">5 messages of 1 topics written to run.mcap</span>
+</span><span data-line="6"><span class="go">  /chatter  5</span>
+</span><span data-line="7"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>info<span class="w"> </span>run.mcap
 </span></pre></div>
 </div>
 <p>Stop the talker, start a listener, and play the recording: the listener hears what the
@@ -313,13 +435,37 @@ talker said, with the pace it said it.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap
 </span></pre></div>
 </div>
-<p>The recorder reads shared memory: it needs no daemon, and on a topic that keeps its last
-messages it misses none. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">record</span> <span class="pre">-a</span></code> records every topic that is not hidden, also those that appear
-later, and what ROS 2 nodes publish while <code class="docutils literal notranslate"><span class="pre">cromd</span></code> runs. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span></code> takes <code class="docutils literal notranslate"><span class="pre">--rate</span></code>,
-<code class="docutils literal notranslate"><span class="pre">--loop</span></code> and <code class="docutils literal notranslate"><span class="pre">--topics</span></code>. The files are <strong>MCAP</strong>, the format of <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code>: each side plays what the other
-recorded.</p>
+<p><strong>The recorder</strong> reads the shared memory of the machine, with a thread per topic that
+sleeps until something is published. Nothing goes through the network and it needs no
+daemon. What it gets of each topic depends on what the topic keeps (chapter 2):</p>
+<ul class="simple">
+<li><p>of a topic that keeps its last messages, every message, none missed;</p></li>
+<li><p>of a topic that only holds its latest value, what it could read in time. When it ends
+it says how many messages of each topic it wrote and how many were gone before it could
+read them, instead of leaving it to be guessed.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">record</span> <span class="pre">-a</span></code> records every topic that is not hidden, also those that appear
+later, and what ROS 2 nodes publish while <code class="docutils literal notranslate"><span class="pre">cromd</span></code> runs. <code class="docutils literal notranslate"><span class="pre">--duration</span> <span class="pre">30</span></code> stops by
+itself. A file that exists is never written over, and a recording that was cut short (the
+recorder was killed) is still read up to where it reaches.</p>
+<p><strong>The player</strong> publishes each topic as it was announced, with the pace it had. <code class="docutils literal notranslate"><span class="pre">--rate</span></code>
+changes the pace, <code class="docutils literal notranslate"><span class="pre">--loop</span></code> starts again at the end and <code class="docutils literal notranslate"><span class="pre">--topics</span></code> plays only some.</p>
+<p><strong>The same format as ros2 bag.</strong> The files are <strong>MCAP</strong> with the profile of ROS 2, what
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> writes by default. Each side plays and inspects what the other recorded, and
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">record</span></code> records a CROM system like any other:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>bag<span class="w"> </span>info<span class="w"> </span>run.mcap
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>run.mcap
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>bag<span class="w"> </span>record<span class="w"> </span>--topics<span class="w"> </span>/chatter<span class="w">      </span><span class="c1"># a CROM system, recorded by ROS 2</span>
+</span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>rosbag2_*/*.mcap
+</span></pre></div>
+</div>
+<p>One thing is not read yet: recordings that <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> compressed. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code> says so,
+and how to convert them.</p>
 <section id="a-recording-as-the-time-of-the-system">
 <h3>A recording as the time of the system<a class="headerlink" href="#a-recording-as-the-time-of-the-system" title="Link to this heading">#</a></h3>
+<p>Played like that, the messages are published <strong>now</strong>. What they say about time inside (the
+stamp of a header) is still that of the recording, and a component that compares it with
+its own “now” finds it hours old.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code> the recording is also <strong>the time of the whole domain</strong> while it plays.
 Record the planet and the moon of the last chapter, stop the broadcaster, and ask where the
 moon is “now” (stop the recorder with Ctrl-C before playing):</p>
@@ -329,26 +475,421 @@ moon is “now” (stop the recorder with Ctrl-C before playing):</p>
 </span></pre></div>
 </div>
 <p>The listener finds the moon where the recording says; without <code class="docutils literal notranslate"><span class="pre">--clock</span></code> it would say that
-the transforms it gets are of a time long gone. The time is also told on <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, for
-ROS 2 nodes with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code>. <code class="docutils literal notranslate"><span class="pre">--clock</span></code> is refused if the clock already has a source.</p>
+the transforms it gets are of a time long gone. Each message is published at its instant
+of that time, and every component lives in it: its cycles, its stamps, its freshness, its
+transforms. The time is also told on <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, for ROS 2 nodes with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--clock</span></code> is refused if the clock already has a source: there is one at a time, and a
+recording does not take the time away from a simulator that is running.</p>
 </section>
-<section id="the-same-run-bit-by-bit">
-<h3>The same run, bit by bit<a class="headerlink" href="#the-same-run-bit-by-bit" title="Link to this heading">#</a></h3>
+</section>
+<section id="lockstep-the-same-run-bit-by-bit">
+<h2>Lockstep: the same run, bit by bit<a class="headerlink" href="#lockstep-the-same-run-bit-by-bit" title="Link to this heading">#</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">--clock</span></code> the recording sets the time, and time goes on at its pace whether the
+components keep up or not. On a loaded machine a component skips a cycle in one replay and
+not in the next, and the two replays differ.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code> the recording does not just set the time: <strong>it waits for the
-components</strong>. At each instant the cycles that are due run one at a time, always in the same
-order (that of the names of their components), and only then does time go on. Nothing depends on how fast the machine is:</p>
+components</strong>. Time stands at an instant; the messages of that instant are published; the
+cycles that are due at it run; and only when all of them have ended does time go on to
+the next instant.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>bag<span class="w"> </span>play<span class="w"> </span>moon.mcap<span class="w"> </span>--lockstep<span class="w"> </span>--rate<span class="w"> </span><span class="m">1000</span>
 </span></pre></div>
 </div>
-<p>plays the recording as fast as the listener can follow, the listener still runs every one of
-its cycles, and played again it prints the same, digit by digit. A failure seen once in a
-recording is seen again every time. If a component does not end its step in ten seconds,
-the replay stops and says which. The components that hand their loop to CROM take part; a
-program with a loop of its own still goes by itself.</p>
-<p><strong>What you learned:</strong> the clock of the domain; simulators and recordings as the source of
-time with nothing to set; one time for the machines of a robot, and the stamps of ROS 2
-nodes with clocks of their own; a Gazebo world driven in lockstep; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code>; <code class="docutils literal notranslate"><span class="pre">--clock</span></code>
-and <code class="docutils literal notranslate"><span class="pre">--lockstep</span></code>.</p>
+<p>plays the recording as fast as the listener can follow (<code class="docutils literal notranslate"><span class="pre">--rate</span></code> is then the fastest it
+may go), the listener still runs every one of its cycles, and played again it prints the
+same, digit by digit.</p>
+<p><strong>What it guarantees:</strong></p>
+<ul class="simple">
+<li><p><strong>No cycle is skipped.</strong> Time does not go past an instant a cycle is due at until that
+cycle has run, however slow the machine or the step.</p></li>
+<li><p><strong>The order is always the same.</strong> The cycles due at one instant run one at a time, in
+the order of the names of their components. A <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> takes one turn for all its
+stages, in the order of the sequence. Which process woke up first no longer matters.</p></li>
+<li><p><strong>The same inputs give the same run.</strong> What a component computes depends on what it is
+given and on nothing else: not on the load of the machine, not on its speed. A failure
+seen once in a recording is seen again every time, also under a debugger.</p></li>
+</ul>
+<p><strong>What stays outside:</strong></p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 66.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>What happens to it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A program with a loop of its own</p></td>
+<td><p>It goes by itself: it reads the time, but nobody waits for it. Only the components
+that hand their loop to CROM take part</p></td>
+</tr>
+<tr class="row-odd"><td><p>ROS 2 nodes</p></td>
+<td><p>They follow the time told on <code class="docutils literal notranslate"><span class="pre">/clock</span></code> and are not waited for</p></td>
+</tr>
+<tr class="row-even"><td><p>How long a step takes</p></td>
+<td><p>It is real, and measured on the clock of the machine, as always. Lockstep makes the
+<em>results</em> the same, not the <em>timing</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>A step that hangs</p></td>
+<td><p>Time does not go on without it. If a component does not end its step in ten
+seconds, the replay stops and says which</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So lockstep is the tool for <strong>what</strong> a system computes: finding a bug, comparing two
+versions of an algorithm on the same data, tests that must not depend on the machine. For
+<strong>whether it computes in time</strong>, run it on the clock of the system and look at its
+deadlines (chapter 12).</p>
+<section id="a-simulator-in-lockstep">
+<h3>A simulator in lockstep<a class="headerlink" href="#a-simulator-in-lockstep" title="Link to this heading">#</a></h3>
+<p>A simulator can be driven the same way. Following <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, Gazebo runs freely and a
+component that cannot keep up skips cycles. With <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span> <span class="pre">&lt;world&gt;</span></code> the
+daemon <strong>drives</strong> the world instead, in rounds:</p>
+<ol class="arabic simple">
+<li><p>the cycles due at this instant run, one at a time;</p></li>
+<li><p>what they wrote leaves for the simulator;</p></li>
+<li><p>the world runs to the next instant a cycle is due, and stops there;</p></li>
+<li><p>what it published up to there (its sensors) comes in;</p></li>
+<li><p>only then time advances.</p></li>
+</ol>
+<p>Simulated time never gets ahead of the cycles: a step that takes long, or a slow machine,
+takes longer on the wall and changes nothing in the world.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-0">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/lockstep.rs">src/bin/lockstep.rs</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">};</span>
+</span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">time</span><span class="p">::{</span><span class="n">Duration</span><span class="p">,</span><span class="w"> </span><span class="n">Instant</span><span class="p">};</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">numbers</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="kt">u64</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">env</span><span class="p">::</span><span class="n">args</span><span class="p">().</span><span class="n">skip</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">filter_map</span><span class="p">(</span><span class="o">|</span><span class="n">a</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">parse</span><span class="p">().</span><span class="n">ok</span><span class="p">()).</span><span class="n">collect</span><span class="p">();</span>
+</span><span data-line="6"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="n">numbers</span><span class="p">.</span><span class="n">first</span><span class="p">().</span><span class="n">copied</span><span class="p">().</span><span class="n">unwrap_or</span><span class="p">(</span><span class="mi">150</span><span class="p">));</span>
+</span><span data-line="7"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">seconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">numbers</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">copied</span><span class="p">().</span><span class="n">unwrap_or</span><span class="p">(</span><span class="mi">10</span><span class="p">).</span><span class="n">max</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="p">;</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Component</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"lockstep"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">schedule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid rate"</span><span class="p">);</span>
+</span><span data-line="11"><span class="w">    </span><span class="c1">// The second of the domain's time being counted, its cycles, and when it began on the wall.</span>
+</span><span data-line="12"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">begin</span><span class="p">,</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">second</span><span class="p">,</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">cycles</span><span class="p">,</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">wall</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nb">None</span><span class="p">::</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="k">i64</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="k">u32</span><span class="p">,</span><span class="w"> </span><span class="n">Instant</span><span class="p">::</span><span class="n">now</span><span class="p">());</span>
+</span><span data-line="13"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="n">schedule</span><span class="p">,</span><span class="w"> </span><span class="p">(),</span><span class="w"> </span><span class="o">|</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="14"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">now</span><span class="p">().</span><span class="n">seconds</span><span class="p">();</span>
+</span><span data-line="15"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">time_reset</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="16"><span class="w">            </span><span class="fm">println!</span><span class="p">(</span><span class="s">"The time started again"</span><span class="p">);</span>
+</span><span data-line="17"><span class="w">            </span><span class="n">begin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">None</span><span class="p">;</span>
+</span><span data-line="18"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="19"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">begin</span><span class="p">.</span><span class="n">get_or_insert_with</span><span class="p">(</span><span class="o">||</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="20"><span class="w">            </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="21"><span class="w">            </span><span class="n">now</span>
+</span><span data-line="22"><span class="w">        </span><span class="p">});</span>
+</span><span data-line="23"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">floor</span><span class="p">()</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="24"><span class="w">            </span><span class="c1">// The first second is only part of one: not said.</span>
+</span><span data-line="25"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">second</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="26"><span class="w">                </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Second {second}: {cycles} cycles, {:.2} s of wall time"</span><span class="p">,</span><span class="w"> </span><span class="n">wall</span><span class="p">.</span><span class="n">elapsed</span><span class="p">().</span><span class="n">as_secs_f64</span><span class="p">());</span>
+</span><span data-line="27"><span class="w">            </span><span class="p">}</span>
+</span><span data-line="28"><span class="w">            </span><span class="p">(</span><span class="n">second</span><span class="p">,</span><span class="w"> </span><span class="n">cycles</span><span class="p">,</span><span class="w"> </span><span class="n">wall</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="p">.</span><span class="n">floor</span><span class="p">()</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">i64</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Instant</span><span class="p">::</span><span class="n">now</span><span class="p">());</span>
+</span><span data-line="29"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="30"><span class="w">        </span><span class="n">cycles</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="31"><span class="w">        </span><span class="n">std</span><span class="p">::</span><span class="n">thread</span><span class="p">::</span><span class="n">sleep</span><span class="p">(</span><span class="n">work</span><span class="p">);</span>
+</span><span data-line="32"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">seconds</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="33"><span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span>
+</span><span data-line="34"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="35"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="36"><span class="w">    </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="37"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Stopped: {} steps, {} skipped"</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">.</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">.</span><span class="n">skipped</span><span class="p">);</span>
+</span><span data-line="38"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="39"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-1">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/lockstep.cpp">cpp/lockstep.cpp</a></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cmath&gt;</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdlib&gt;</span>
+</span><span data-line="6"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span data-line="7"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+</span><span data-line="8"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;thread&gt;</span>
+</span><span data-line="9"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="n">argv</span><span class="p">)</span>
+</span><span data-line="14"><span class="p">{</span>
+</span><span data-line="15"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="w"> </span><span class="n">numbers</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">argc</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="17"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+</span><span data-line="18"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">strtoll</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span data-line="19"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">end</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">argv</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="20"><span class="w">      </span><span class="n">numbers</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+</span><span data-line="21"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="22"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="23"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">milliseconds</span><span class="p">(</span><span class="n">numbers</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">numbers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">150</span><span class="p">);</span>
+</span><span data-line="24"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">numbers</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">numbers</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">numbers</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span data-line="25"><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="26"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"lockstep"</span><span class="p">);</span>
+</span><span data-line="27"><span class="w">    </span><span class="c1">// The second of the domain's time being counted, its cycles, and when it began on the wall.</span>
+</span><span data-line="28"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">begin</span><span class="p">;</span>
+</span><span data-line="29"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span data-line="30"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">cycles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="31"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">wall</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">steady_clock</span><span class="o">::</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="32"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="33"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="34"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">().</span><span class="n">seconds</span><span class="p">();</span>
+</span><span data-line="35"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">time_reset</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="36"><span class="w">          </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"The time started again"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="37"><span class="w">          </span><span class="n">begin</span><span class="p">.</span><span class="n">reset</span><span class="p">();</span>
+</span><span data-line="38"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="39"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">begin</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="40"><span class="w">          </span><span class="n">begin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">;</span>
+</span><span data-line="41"><span class="w">          </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span data-line="42"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="43"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">whole</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">floor</span><span class="p">(</span><span class="n">now</span><span class="p">));</span>
+</span><span data-line="44"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">whole</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">second</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="45"><span class="w">          </span><span class="c1">// The first second is only part of one: not said.</span>
+</span><span data-line="46"><span class="w">          </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">second</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">second</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="o">*</span><span class="n">begin</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="47"><span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">duration</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">took</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">steady_clock</span><span class="o">::</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">wall</span><span class="p">;</span>
+</span><span data-line="48"><span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">printf</span><span class="p">(</span><span class="s">"Second %lld: %u cycles, %.2f s of wall time</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">second</span><span class="p">),</span><span class="w"> </span><span class="n">cycles</span><span class="p">,</span>
+</span><span data-line="49"><span class="w">              </span><span class="n">took</span><span class="p">.</span><span class="n">count</span><span class="p">());</span>
+</span><span data-line="50"><span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">fflush</span><span class="p">(</span><span class="n">stdout</span><span class="p">);</span>
+</span><span data-line="51"><span class="w">          </span><span class="p">}</span>
+</span><span data-line="52"><span class="w">          </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">whole</span><span class="p">;</span>
+</span><span data-line="53"><span class="w">          </span><span class="n">cycles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="54"><span class="w">          </span><span class="n">wall</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">steady_clock</span><span class="o">::</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="55"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="56"><span class="w">        </span><span class="o">++</span><span class="n">cycles</span><span class="p">;</span>
+</span><span data-line="57"><span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">this_thread</span><span class="o">::</span><span class="n">sleep_for</span><span class="p">(</span><span class="n">work</span><span class="p">);</span>
+</span><span data-line="58"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="o">*</span><span class="n">begin</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">seconds</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="59"><span class="w">          </span><span class="n">cycle</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span>
+</span><span data-line="60"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="61"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="62"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Stopped: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">report</span><span class="p">.</span><span class="n">steps</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" steps, "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">report</span><span class="p">.</span><span class="n">skipped</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" skipped"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="63"><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Error</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="64"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"lockstep: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">what</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="65"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="66"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="67"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="68"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/lockstep.py">py/lockstep.py</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
+</span><span data-line="6">
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span data-line="9">    <span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()]</span>
+</span><span data-line="10">    <span class="n">work</span> <span class="o">=</span> <span class="p">(</span><span class="n">numbers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">numbers</span> <span class="k">else</span> <span class="mi">150</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1000.0</span>
+</span><span data-line="11">    <span class="n">seconds</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">numbers</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">numbers</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">10</span>
+</span><span data-line="12">    <span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'lockstep'</span><span class="p">)</span>
+</span><span data-line="13">    <span class="c1"># The second of the domain's time being counted, its cycles, and when it began on the wall.</span>
+</span><span data-line="14">    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'begin'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'second'</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'cycles'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'wall'</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()}</span>
+</span><span data-line="15">
+</span><span data-line="16">    <span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="17">        <span class="n">now</span> <span class="o">=</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span><span class="o">.</span><span class="n">seconds</span>
+</span><span data-line="18">        <span class="k">if</span> <span class="n">cycle</span><span class="o">.</span><span class="n">time_reset</span><span class="p">:</span>
+</span><span data-line="19">            <span class="nb">print</span><span class="p">(</span><span class="s1">'The time started again'</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="20">            <span class="n">state</span><span class="p">[</span><span class="s1">'begin'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="21">        <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s1">'begin'</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="22">            <span class="n">state</span><span class="p">[</span><span class="s1">'begin'</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s1">'second'</span><span class="p">]</span> <span class="o">=</span> <span class="n">now</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span>
+</span><span data-line="23">        <span class="n">whole</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">now</span><span class="p">)</span>
+</span><span data-line="24">        <span class="k">if</span> <span class="n">whole</span> <span class="o">!=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'second'</span><span class="p">]:</span>
+</span><span data-line="25">            <span class="c1"># The first second is only part of one: not said.</span>
+</span><span data-line="26">            <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s1">'second'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">state</span><span class="p">[</span><span class="s1">'second'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'begin'</span><span class="p">]:</span>
+</span><span data-line="27">                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Second </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'second'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'cycles'</span><span class="p">]</span><span class="si">}</span><span class="s2"> cycles, "</span>
+</span><span data-line="28">                      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">state</span><span class="p">[</span><span class="s1">'wall'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s of wall time"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="29">            <span class="n">state</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">second</span><span class="o">=</span><span class="n">whole</span><span class="p">,</span> <span class="n">cycles</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">wall</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">())</span>
+</span><span data-line="30">        <span class="n">state</span><span class="p">[</span><span class="s1">'cycles'</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="31">        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">work</span><span class="p">)</span>
+</span><span data-line="32">        <span class="k">if</span> <span class="n">now</span> <span class="o">-</span> <span class="n">state</span><span class="p">[</span><span class="s1">'begin'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">seconds</span><span class="p">:</span>
+</span><span data-line="33">            <span class="n">cycle</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+</span><span data-line="34">
+</span><span data-line="35">    <span class="n">report</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+</span><span data-line="36">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Stopped: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">steps</span><span class="si">}</span><span class="s1"> steps, </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">skipped</span><span class="si">}</span><span class="s1"> skipped'</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="37">
+</span><span data-line="38">
+</span><span data-line="39"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+</span><span data-line="40">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="41">        <span class="n">main</span><span class="p">()</span>
+</span><span data-line="42">    <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+</span><span data-line="43">        <span class="k">pass</span>
+</span><span data-line="44">    <span class="k">except</span> <span class="n">crom</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="45">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'lockstep: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="46">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-3">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="literal-block-wrapper docutils container" id="id4">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/lockstep.adb">ada/lockstep.adb</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
+</span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
+</span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Real_Time</span><span class="p">;</span>
+</span><span data-line="4"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
+</span><span data-line="5"><span class="kn">with</span> <span class="n">Ada.Text_IO</span><span class="p">;</span>
+</span><span data-line="6"><span class="kn">with</span> <span class="n">Crom</span><span class="p">;</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="kd">procedure</span> <span class="nf">Lockstep</span> <span class="kr">is</span>
+</span><span data-line="9">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">Time</span><span class="p">;</span>
+</span><span data-line="10">
+</span><span data-line="11">   <span class="kd">function</span> <span class="nf">Image</span> <span class="p">(</span><span class="nv">Value</span> <span class="p">: </span><span class="nv">Long_Long_Integer</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">String</span> <span class="kr">is</span>
+</span><span data-line="12">     <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Fixed</span><span class="p">.</span><span class="n">Trim</span> <span class="p">(</span><span class="kt">Long_Long_Integer</span><span class="p">'</span><span class="na">Image</span> <span class="p">(</span><span class="n">Value</span><span class="p">),</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Left</span><span class="p">));</span>
+</span><span data-line="13">
+</span><span data-line="14">   <span class="c1">--  Seconds with two decimals.</span>
+</span><span data-line="15">   <span class="kd">function</span> <span class="nf">Hundredths</span> <span class="p">(</span><span class="nv">Value</span> <span class="p">: </span><span class="nv">Long_Float</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">String</span> <span class="kr">is</span>
+</span><span data-line="16">      <span class="no">Whole</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">Long_Long_Integer</span> <span class="p">:=</span> <span class="kt">Long_Long_Integer</span> <span class="p">(</span><span class="kt">Long_Float</span><span class="p">'</span><span class="na">Floor</span> <span class="p">(</span><span class="n">Value</span> <span class="o">*</span> <span class="mf">100.0</span><span class="p">));</span>
+</span><span data-line="17">      <span class="no">Cents</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">String</span> <span class="p">:=</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Whole</span> <span class="ow">mod</span> <span class="mi">100</span><span class="p">);</span>
+</span><span data-line="18">   <span class="kr">begin</span>
+</span><span data-line="19">      <span class="kr">return</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Whole</span> <span class="o">/</span> <span class="mi">100</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">"."</span> <span class="o">&amp;</span> <span class="p">(</span><span class="kr">if</span> <span class="n">Cents</span><span class="p">'</span><span class="na">Length</span> <span class="o">=</span> <span class="mi">1</span> <span class="kr">then</span> <span class="s">"0"</span> <span class="o">&amp;</span> <span class="n">Cents</span> <span class="kr">else</span> <span class="n">Cents</span><span class="p">);</span>
+</span><span data-line="20">   <span class="kr">end</span> <span class="nf">Hundredths</span><span class="p">;</span>
+</span><span data-line="21">
+</span><span data-line="22">   <span class="kd">procedure</span> <span class="nf">Say</span> <span class="p">(</span><span class="nv">Line</span> <span class="p">: </span><span class="nv">String</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="23">   <span class="kr">begin</span>
+</span><span data-line="24">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="n">Line</span><span class="p">);</span>
+</span><span data-line="25">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Flush</span><span class="p">;</span>
+</span><span data-line="26">   <span class="kr">end</span> <span class="nf">Say</span><span class="p">;</span>
+</span><span data-line="27">
+</span><span data-line="28">   <span class="n">Work</span>    <span class="p">:</span> <span class="kt">Duration</span> <span class="p">:=</span> <span class="mf">0.150</span><span class="p">;</span>
+</span><span data-line="29">   <span class="n">Seconds</span> <span class="p">:</span> <span class="kt">Long_Float</span> <span class="p">:=</span> <span class="mf">10.0</span><span class="p">;</span>
+</span><span data-line="30">
+</span><span data-line="31">   <span class="c1">--  The second of the domain's time being counted, its cycles, and when it began on the wall.</span>
+</span><span data-line="32">   <span class="n">Started</span> <span class="p">:</span> <span class="kt">Boolean</span> <span class="p">:=</span> <span class="kc">False</span><span class="p">;</span>
+</span><span data-line="33">   <span class="n">Begin_At</span> <span class="p">:</span> <span class="kt">Long_Float</span> <span class="p">:=</span> <span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="34">   <span class="n">Second</span>  <span class="p">:</span> <span class="kt">Long_Long_Integer</span> <span class="p">:=</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="35">   <span class="n">Cycles</span>  <span class="p">:</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="36">   <span class="n">Wall</span>    <span class="p">:</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">Time</span> <span class="p">:=</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">Clock</span><span class="p">;</span>
+</span><span data-line="37">
+</span><span data-line="38">   <span class="kd">procedure</span> <span class="nf">Step</span> <span class="p">(</span><span class="nv">Cycle</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="39">      <span class="no">Now</span>   <span class="p">:</span> <span class="kr">constant</span> <span class="kt">Long_Float</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Seconds</span> <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Now</span> <span class="p">(</span><span class="n">Cycle</span><span class="p">));</span>
+</span><span data-line="40">      <span class="no">Whole</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">Long_Long_Integer</span> <span class="p">:=</span> <span class="kt">Long_Long_Integer</span> <span class="p">(</span><span class="kt">Long_Float</span><span class="p">'</span><span class="na">Floor</span> <span class="p">(</span><span class="n">Now</span><span class="p">));</span>
+</span><span data-line="41">   <span class="kr">begin</span>
+</span><span data-line="42">      <span class="kr">if</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Time_Reset</span> <span class="p">(</span><span class="n">Cycle</span><span class="p">)</span> <span class="kr">then</span>
+</span><span data-line="43">         <span class="n">Say</span> <span class="p">(</span><span class="s">"The time started again"</span><span class="p">);</span>
+</span><span data-line="44">         <span class="n">Started</span> <span class="p">:=</span> <span class="kc">False</span><span class="p">;</span>
+</span><span data-line="45">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="46">      <span class="kr">if</span> <span class="ow">not</span> <span class="n">Started</span> <span class="kr">then</span>
+</span><span data-line="47">         <span class="n">Started</span> <span class="p">:=</span> <span class="kc">True</span><span class="p">;</span>
+</span><span data-line="48">         <span class="n">Begin_At</span> <span class="p">:=</span> <span class="n">Now</span><span class="p">;</span>
+</span><span data-line="49">         <span class="n">Second</span> <span class="p">:=</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="50">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="51">      <span class="kr">if</span> <span class="n">Whole</span> <span class="o">/=</span> <span class="n">Second</span> <span class="kr">then</span>
+</span><span data-line="52">         <span class="c1">--  The first second is only part of one: not said.</span>
+</span><span data-line="53">         <span class="kr">if</span> <span class="n">Second</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and then</span> <span class="kt">Long_Float</span> <span class="p">(</span><span class="n">Second</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">Begin_At</span> <span class="kr">then</span>
+</span><span data-line="54">            <span class="n">Say</span>
+</span><span data-line="55">              <span class="p">(</span><span class="s">"Second "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Second</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">": "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="kt">Long_Long_Integer</span> <span class="p">(</span><span class="n">Cycles</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" cycles, "</span>
+</span><span data-line="56">               <span class="o">&amp;</span> <span class="n">Hundredths</span> <span class="p">(</span><span class="kt">Long_Float</span> <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">To_Duration</span> <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">Clock</span> <span class="o">-</span> <span class="n">Wall</span><span class="p">)))</span>
+</span><span data-line="57">               <span class="o">&amp;</span> <span class="s">" s of wall time"</span><span class="p">);</span>
+</span><span data-line="58">         <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="59">         <span class="n">Second</span> <span class="p">:=</span> <span class="n">Whole</span><span class="p">;</span>
+</span><span data-line="60">         <span class="n">Cycles</span> <span class="p">:=</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="61">         <span class="n">Wall</span> <span class="p">:=</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Real_Time</span><span class="p">.</span><span class="n">Clock</span><span class="p">;</span>
+</span><span data-line="62">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="63">      <span class="n">Cycles</span> <span class="p">:=</span> <span class="n">Cycles</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="64">      <span class="kr">delay</span> <span class="n">Work</span><span class="p">;</span>
+</span><span data-line="65">      <span class="kr">if</span> <span class="n">Now</span> <span class="o">-</span> <span class="n">Begin_At</span> <span class="o">&gt;=</span> <span class="n">Seconds</span> <span class="kr">then</span>
+</span><span data-line="66">         <span class="n">Crom</span><span class="p">.</span><span class="n">Stop</span> <span class="p">(</span><span class="n">Cycle</span><span class="p">);</span>
+</span><span data-line="67">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="68">   <span class="kr">end</span> <span class="nf">Step</span><span class="p">;</span>
+</span><span data-line="69">
+</span><span data-line="70">   <span class="kd">procedure</span> <span class="nf">Run</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Run_Alone</span> <span class="p">(</span><span class="n">Step</span><span class="p">);</span>
+</span><span data-line="71">
+</span><span data-line="72">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
+</span><span data-line="73">   <span class="n">Report</span>    <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Run_Report</span><span class="p">;</span>
+</span><span data-line="74">   <span class="n">Numbers</span>   <span class="p">:</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="mi">0</span><span class="p">;</span>
+</span><span data-line="75">
+</span><span data-line="76"><span class="kr">begin</span>
+</span><span data-line="77">   <span class="kr">for</span> <span class="n">Index</span> <span class="ow">in</span> <span class="mi">1</span> <span class="p">..</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Argument_Count</span> <span class="kr">loop</span>
+</span><span data-line="78">      <span class="kr">declare</span>
+</span><span data-line="79">         <span class="no">Value</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="kt">Natural</span><span class="p">'</span><span class="na">Value</span> <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Argument</span> <span class="p">(</span><span class="n">Index</span><span class="p">));</span>
+</span><span data-line="80">      <span class="kr">begin</span>
+</span><span data-line="81">         <span class="n">Numbers</span> <span class="p">:=</span> <span class="n">Numbers</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="82">         <span class="kr">if</span> <span class="n">Numbers</span> <span class="o">=</span> <span class="mi">1</span> <span class="kr">then</span>
+</span><span data-line="83">            <span class="n">Work</span> <span class="p">:=</span> <span class="kt">Duration</span> <span class="p">(</span><span class="n">Value</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1000.0</span><span class="p">;</span>
+</span><span data-line="84">         <span class="kr">elsif</span> <span class="n">Numbers</span> <span class="o">=</span> <span class="mi">2</span> <span class="kr">then</span>
+</span><span data-line="85">            <span class="n">Seconds</span> <span class="p">:=</span> <span class="kt">Long_Float</span> <span class="p">(</span><span class="kt">Natural</span><span class="p">'</span><span class="na">Max</span> <span class="p">(</span><span class="n">Value</span><span class="p">,</span> <span class="mi">1</span><span class="p">));</span>
+</span><span data-line="86">         <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="87">      <span class="kr">exception</span>
+</span><span data-line="88">         <span class="kr">when</span> <span class="n">Constraint_Error</span> <span class="p">=&gt;</span> <span class="kc">null</span><span class="p">;</span>
+</span><span data-line="89">      <span class="kr">end</span><span class="p">;</span>
+</span><span data-line="90">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="91">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"lockstep"</span><span class="p">);</span>
+</span><span data-line="92">   <span class="n">Run</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">),</span> <span class="n">Report</span><span class="p">);</span>
+</span><span data-line="93">   <span class="n">Say</span>
+</span><span data-line="94">     <span class="p">(</span><span class="s">"Stopped: "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="kt">Long_Long_Integer</span> <span class="p">(</span><span class="n">Report</span><span class="p">.</span><span class="n">Steps</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" steps, "</span>
+</span><span data-line="95">      <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="kt">Long_Long_Integer</span> <span class="p">(</span><span class="n">Report</span><span class="p">.</span><span class="n">Skipped</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" skipped"</span><span class="p">);</span>
+</span><span data-line="96"><span class="kr">exception</span>
+</span><span data-line="97">   <span class="kr">when</span> <span class="n">Error</span> <span class="p">:</span> <span class="kr">others</span> <span class="p">=&gt;</span>
+</span><span data-line="98">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
+</span><span data-line="99">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"lockstep: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
+</span><span data-line="100">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span data-line="101"><span class="kr">end</span> <span class="nf">Lockstep</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</div>
+<p>The component runs ten cycles per second, and each step works for 150 ms: more than its
+period, so it cannot keep up in real time. Each second of the domain’s time it says how
+many cycles ran in it. It needs Gazebo with its clock and the control service of the world
+bridged to ROS 2 (<code class="docutils literal notranslate"><span class="pre">/world/&lt;world&gt;/control</span></code>):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_zenoh_cpp
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>rmw_zenoh_cpp<span class="w"> </span>rmw_zenohd<span class="w"> </span><span class="p">&amp;</span><span class="w">                 </span><span class="c1"># the Zenoh router</span>
+</span><span data-line="3"><span class="gp">$ </span>gz<span class="w"> </span>sim<span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>empty.sdf<span class="w"> </span><span class="p">&amp;</span><span class="w">                            </span><span class="c1"># a world, without a window</span>
+</span><span data-line="4"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>ros_gz_bridge<span class="w"> </span>parameter_bridge<span class="w"> </span>/clock@rosgraph_msgs/msg/Clock<span class="o">[</span>gz.msgs.Clock<span class="w"> </span><span class="se">\</span>
+</span><span data-line="5"><span class="w">    </span>/world/empty/control@ros_gz_interfaces/srv/ControlWorld<span class="w"> </span><span class="p">&amp;</span>
+</span><span data-line="6"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>lockstep<span class="w"> </span><span class="m">150</span><span class="w"> </span><span class="m">30</span><span class="w">              </span><span class="c1"># 30 s of the simulation</span>
+</span><span data-line="7"><span class="go">Second 9: 5 cycles, 1.00 s of wall time</span>
+</span><span data-line="8"><span class="go">Second 10: 5 cycles, 1.00 s of wall time</span>
+</span></pre></div>
+</div>
+<p>Its clock follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> by itself and Gazebo runs freely: half of the cycles are
+skipped. Now, while it runs, pin the clock from another terminal:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>clock<span class="w"> </span>pin<span class="w"> </span>gazebo<span class="w"> </span>empty
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">Second 8: 10 cycles, 2.52 s of wall time</span>
+</span><span data-line="2"><span class="go">Second 9: 10 cycles, 2.52 s of wall time</span>
+</span></pre></div>
+</div>
+<p>Every cycle runs, at its instant of the simulation, and a second of it takes longer on the
+wall: 1.5 s of steps and 1 s of the world moving at its own pace. The components see no
+reset when the clock is pinned or unpinned: time goes on from where it is.</p>
+<p>Two things to know about it:</p>
+<ul class="simple">
+<li><p><strong>It is not bit by bit</strong>, as the replay is: the bridge between CROM and Gazebo is
+asynchronous. It guarantees that no cycle is skipped and that the world does not move
+while a step computes; it does not guarantee the same digits in two runs.</p></li>
+<li><p><strong>It never leaves the world stopped.</strong> While the world cannot be driven (it is not
+there, it does not answer in 10 s, or a cycle does not) the daemon says so, follows
+<code class="docutils literal notranslate"><span class="pre">/clock</span></code> meanwhile and tries again every 5 s. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> says what it is doing.</p></li>
+</ul>
+<p><strong>What you learned:</strong> the clock of the domain and its sources, one at a time; what follows
+it (cycles, stamps, freshness, transforms) and what is measured on the machine (deadlines);
+<code class="docutils literal notranslate"><span class="pre">Time</span></code> and <code class="docutils literal notranslate"><span class="pre">Duration</span></code>; simulators as the source of time, and pinning the clock; one
+time for the machines of a robot, and the stamps of ROS 2 nodes with clocks of their own;
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span></code>, in the format of <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code>; <code class="docutils literal notranslate"><span class="pre">--clock</span></code>; and lockstep, for a recording and
+for a Gazebo world: what it guarantees and what stays outside.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch10_transforms.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch12_watching.html"><span class="doc">Next →</span></a></p>
 </div>

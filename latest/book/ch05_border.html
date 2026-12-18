@@ -116,9 +116,14 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#shared-the-latest-value-of-something">Shared: the latest value of something</a></li>
 <li><a class="reference internal" href="#messages-on-one-side-and-on-the-other">Messages, on one side and on the other</a></li>
-<li><a class="reference internal" href="#never-a-stale-order">Never a stale order</a></li>
+<li><a class="reference internal" href="#never-a-stale-order">Never a stale order</a><ul>
+<li><a class="reference internal" href="#why-the-stamp-is-put-on-arrival">Why the stamp is put on arrival</a></li>
+<li><a class="reference internal" href="#why-the-ports-belong-to-an-activity">Why the ports belong to an activity</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#mailbox-notices-that-arrive-once">Mailbox: notices that arrive once</a></li>
 <li><a class="reference internal" href="#state-too-large-to-copy">State too large to copy</a></li>
+<li><a class="reference internal" href="#which-one">Which one</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -210,8 +215,8 @@ data-aria-dark="Switch to auto color mode">
 <p>In chapter 3 the subscription and the loop shared one number. That works for a number, but
 not for a whole message, and it says nothing about when it arrived. As soon as the data is
 a <code class="docutils literal notranslate"><span class="pre">Twist</span></code> with its header, the temptation is a mutex, and with it the control loop may
-end up waiting for a callback to finish. CROM has two pieces for this border that never
-make anybody wait.</p>
+end up waiting for a callback to finish. CROM has three pieces for this border. Two of
+them never make anybody wait, and the third waits only for as long as it must.</p>
 <section id="shared-the-latest-value-of-something">
 <h2>Shared: the latest value of something<a class="headerlink" href="#shared-the-latest-value-of-something" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
@@ -239,33 +244,55 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 </div>
 </div>
 </div>
+<p>A <code class="docutils literal notranslate"><span class="pre">Shared</span></code> is <strong>state</strong>: the latest value of something, and only the latest. What it
+gives:</p>
 <ul class="simple">
-<li><p><strong>One writer, up to 16 readers, and nobody ever waits.</strong> Writing is preparing the value
-and publishing it. Reading is asking for the latest one published.</p></li>
-<li><p><strong>The memory is taken when it is made</strong>: what fits in the prototype, or in the capacity
-given (here, 256 bytes). A value that does not fit is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>) and changes
-nothing. Nothing is allocated in the loop.</p></li>
+<li><p><strong>One writer, up to 16 readers, and nobody ever waits.</strong> The writer has a copy of its
+own to change, and publishing makes that copy the latest value. Reading is asking for
+the latest one published. There is no lock between them: the <code class="docutils literal notranslate"><span class="pre">Shared</span></code> keeps enough
+buffers for the writer to always find a free one, so a writer never waits for a reader
+and a reader never waits for the writer, however slow the other is.</p></li>
+<li><p><strong>The memory is taken when it is made</strong> and never grows: what fits in the prototype, or
+in the capacity given (here, 256 bytes for the message as it is encoded). A value that
+does not fit is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>) and changes nothing: the readers keep seeing the
+value before. Nothing is allocated in the loop.</p></li>
 <li><p><strong>Inside a step, the reader sees one value</strong> for the whole step: the one there was when
 the cycle began, even if the writer publishes another one meanwhile. Two reads in the
 same step never contradict each other.</p></li>
+<li><p><strong>Before the first publication there is nothing</strong>: <code class="docutils literal notranslate"><span class="pre">get()</span></code> gives <code class="docutils literal notranslate"><span class="pre">nullptr</span></code>
+(<code class="docutils literal notranslate"><span class="pre">None</span></code> in Python), and the step has to decide what that means.</p></li>
 </ul>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<p><code class="docutils literal notranslate"><span class="pre">write()</span></code> gives the writer’s own copy, which keeps what it last published, so a
+step can change one field and leave the rest. Nobody sees the change until
+<code class="docutils literal notranslate"><span class="pre">publish()</span></code>.</p>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<p><code class="docutils literal notranslate"><span class="pre">publish(value)</span></code> takes the whole value.</p>
+</div>
+</div>
 </section>
 <section id="messages-on-one-side-and-on-the-other">
 <h2>Messages, on one side and on the other<a class="headerlink" href="#messages-on-one-side-and-on-the-other" title="Link to this heading">#</a></h2>
 <p>The types of CROM are plain structures with the same fields as the ones you already use.</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <p>They live in <code class="docutils literal notranslate"><span class="pre">crom::</span></code>, and each has its conversion:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">for_ros</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="n">state</span><span class="p">);</span><span class="w">       </span><span class="c1">// for rclcpp</span>
 </span><span data-line="2"><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">for_ros</span><span class="p">);</span><span class="w">  </span><span class="c1">// for the loop</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <p>They are made by <code class="docutils literal notranslate"><span class="pre">crom.message</span></code>. Copy the fields you need from one to the other:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">arrived</span> <span class="o">=</span> <span class="n">Order</span><span class="p">()</span>
 </span><span data-line="2"><span class="n">arrived</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">asked</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span>
@@ -279,9 +306,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p>The subscription keeps the order and stamps it with when it arrived, by the clock of CROM.
 The loop decides whether it is recent enough:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-6">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span>
 </span><span data-line="2"><span class="w">  </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">asked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="3"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">();</span>
@@ -307,9 +334,9 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-7">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Stamp</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'builtin_interfaces/msg/Time'</span><span class="p">)</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">on_order</span><span class="p">(</span><span class="n">asked</span><span class="p">):</span>
@@ -347,13 +374,51 @@ picture of the beginning of each cycle.</p></li>
 (<code class="docutils literal notranslate"><span class="pre">cycle.now</span></code> in Python) is one instant for the whole step. <code class="docutils literal notranslate"><span class="pre">crom::Time</span></code> and
 <code class="docutils literal notranslate"><span class="pre">crom::Duration</span></code> work like those of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>, convert to and from <code class="docutils literal notranslate"><span class="pre">std::chrono</span></code> and
 do not overflow.</p></li>
-<li><p>The stamp is put <strong>on arrival</strong>, with the clock of the domain, not with the sender’s:
-you judge the age, with your clock.</p></li>
+<li><p>No recent order means <strong>brake</strong>. That decision is the loop’s, in one line, and it holds
+whatever happens to the teleop, to the network or to the executor.</p></li>
 </ul>
+<section id="why-the-stamp-is-put-on-arrival">
+<h3>Why the stamp is put on arrival<a class="headerlink" href="#why-the-stamp-is-put-on-arrival" title="Link to this heading">#</a></h3>
+<p>The stamp is put when the callback runs, with the clock of CROM, not taken from the
+sender. There are three reasons:</p>
+<ul class="simple">
+<li><p>The sender’s clock may not be yours. A teleop on another machine whose clock is half a
+second off would make every order look old, or never old.</p></li>
+<li><p>The sender may not stamp at all. <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">pub</span></code> leaves the header at zero unless
+you fill it, and a plain <code class="docutils literal notranslate"><span class="pre">Twist</span></code> has no header.</p></li>
+<li><p>The loop compares the stamp with <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code>. Both are then the same clock, so the
+age means what it says, also when a simulator or a recording gives the time (chapter 10).</p></li>
+</ul>
+<p>What it implies is just as important. The age the loop measures is the time since <strong>the
+callback ran</strong>, not since the order was sent. The time the message spent on the network,
+and the time it waited for the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity to spin (up to 10 ms at 100 Hz, and longer
+if a callback is slow), is not in it. So “older than 0.2 s” really means “no callback
+brought an order in the last 0.2 s”. For a teleop that dies, that is exactly what you want
+to detect. For a bound on the whole way from the sender, the data has to reach the loop
+without going through a callback, and that is part two.</p>
+</section>
+<section id="why-the-ports-belong-to-an-activity">
+<h3>Why the ports belong to an activity<a class="headerlink" href="#why-the-ports-belong-to-an-activity" title="Link to this heading">#</a></h3>
 <p>The writer is given to the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity, because the callback that publishes runs in
 its steps. From then on only the steps of that activity can use it. If another thread
-tries while it runs, that is an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::Activity</span></code>), not a race. The rule
-of chapter 3, one place where each piece of your code runs, is now something CROM checks.</p>
+tries while it runs, that is an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::Activity</span></code>), not a race.</p>
+<p>“One writer” is not a convention here: it is what lets a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> work without a lock.
+Two threads publishing at once would break it in ways that show once a week. So CROM does
+not trust that there is one writer. It checks it:</p>
+<ul class="simple">
+<li><p>A writer given to one activity cannot be given to another: that is refused before
+anything runs, with the names of both.</p></li>
+<li><p>While the activity runs, publishing from any other thread is refused.</p></li>
+<li><p>Before <code class="docutils literal notranslate"><span class="pre">run</span></code> starts and after it ends, the thread of your <code class="docutils literal notranslate"><span class="pre">main</span></code> may use it: to
+leave a first value, or to read what was left.</p></li>
+</ul>
+<p>This matters more with ROS 2 in the same program than without it. Which thread runs a
+callback depends on which executor the node was added to, and that is easy to change by
+accident. If one day the subscription moves to another executor, in a thread of yours,
+the first order that arrives gives an error that names the <code class="docutils literal notranslate"><span class="pre">Shared</span></code> and its activity.
+The rule of chapter 3, one place where each piece of your code runs, is now something
+CROM checks.</p>
+</section>
 </section>
 <section id="mailbox-notices-that-arrive-once">
 <h2>Mailbox: notices that arrive once<a class="headerlink" href="#mailbox-notices-that-arrive-once" title="Link to this heading">#</a></h2>
@@ -361,9 +426,9 @@ of chapter 3, one place where each piece of your code runs, is now something CRO
 For notices that must not be lost or repeated (“brake”, “recalibrate”) there is the
 mailbox:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-6">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-8">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Mailbox</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">std_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">notices</span><span class="p">(</span><span class="s">"notices"</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">std_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="p">{},</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
 </span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">sender</span><span class="p">();</span><span class="w">       </span><span class="c1">// anybody may send</span>
 </span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">receiver</span><span class="p">();</span><span class="w">   </span><span class="c1">// only one receives</span>
@@ -373,9 +438,9 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-7">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
+<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-9">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'std_msgs/msg/String'</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
 </span><span data-line="3"><span class="n">sender</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">sender</span><span class="p">()</span>       <span class="c1"># anybody may send</span>
@@ -388,22 +453,138 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 </div>
 </div>
 </div>
-<p>Here it holds 8 notices of up to 64 bytes each, with their memory taken when it is made.</p>
+<p>Here it holds 8 notices of up to 64 bytes each, with their memory taken when it is made.
+What a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> gives:</p>
+<ul class="simple">
+<li><p><strong>Anybody sends, one receives.</strong> A sender belongs to nobody: a callback, any activity
+or a thread of yours may send. The receiver is one, and given to a step it belongs to
+that activity, as the writer of a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> does.</p></li>
+<li><p><strong>In order, each once.</strong> <code class="docutils literal notranslate"><span class="pre">drain</span></code> hands over every notice that arrived since the last
+time, in the order they were sent. None is seen twice and none is skipped.</p></li>
+<li><p><strong>Sending never waits.</strong> When the mailbox is full, <code class="docutils literal notranslate"><span class="pre">send</span></code> returns <code class="docutils literal notranslate"><span class="pre">false</span></code> and
+nothing is sent. The receiver is never made to hurry and the sender is never blocked:
+the sender is told, and decides (count it, try again in its next cycle, or treat it as
+a failure). A notice larger than the size given is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>).</p></li>
+</ul>
+<p>How many notices it must hold follows from the two rates: at most as many as the senders
+can send during one period of the receiver, plus some margin. A mailbox that is often full
+is a sign that the receiver is too slow for what it is sent, or that what is sent is not
+notices but state.</p>
 </section>
 <section id="state-too-large-to-copy">
 <h2>State too large to copy<a class="headerlink" href="#state-too-large-to-copy" title="Link to this heading">#</a></h2>
-<p>A costmap of 2000 × 2000 cells is not copied in every cycle. For that there is
-<code class="docutils literal notranslate"><span class="pre">crom::Guarded</span></code>, in Rust, C++ and Ada. It is reached only inside <code class="docutils literal notranslate"><span class="pre">with</span></code>, with a lock
-that inherits priority and that, when free, costs one atomic operation:</p>
+<p>A costmap of 2000 × 2000 cells is not copied in every cycle, as a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> would do. For
+that there is <code class="docutils literal notranslate"><span class="pre">crom::Guarded</span></code>, in Rust, C++ and Ada (not in Python, whose interpreter
+already runs one thread at a time):</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Guarded</span><span class="o">&lt;</span><span class="n">Costmap</span><span class="o">&gt;</span><span class="w"> </span><span class="n">costmap</span><span class="p">(</span><span class="s">"costmap"</span><span class="p">,</span><span class="w"> </span><span class="n">Costmap</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">control</span><span class="p">});</span>
 </span><span data-line="2"><span class="n">costmap</span><span class="p">.</span><span class="n">with</span><span class="p">([</span><span class="o">&amp;</span><span class="p">](</span><span class="n">Costmap</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">.</span><span class="n">paint</span><span class="p">(</span><span class="n">cell</span><span class="p">);});</span><span class="w">                           </span><span class="c1">// in the step of map</span>
 </span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">cost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">costmap</span><span class="p">.</span><span class="n">with</span><span class="p">([</span><span class="o">&amp;</span><span class="p">](</span><span class="n">Costmap</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="n">cell</span><span class="p">);});</span><span class="w">   </span><span class="c1">// in the step of control</span>
 </span></pre></div>
 </div>
-<p>We look at it more calmly in chapter 6, when there are several activities.</p>
+<ul class="simple">
+<li><p><strong>It is reached only inside</strong> <code class="docutils literal notranslate"><span class="pre">with</span></code>, which holds it while the function runs and
+returns what the function returns. That is a value, never a reference: the state is
+not reached outside.</p></li>
+<li><p><strong>Only the activities named when it is made</strong> (here <code class="docutils literal notranslate"><span class="pre">map</span></code> and <code class="docutils literal notranslate"><span class="pre">control</span></code>) can use it
+while they run. From anywhere else it is an error, not a race.</p></li>
+<li><p><strong>Here somebody may wait</strong>, and that is the difference with the other two: an activity
+that finds it held waits until the other lets go. The wait is bounded by what the other
+does inside <code class="docutils literal notranslate"><span class="pre">with</span></code>, and by nothing else: the lock inherits priority, so the activity
+that holds it runs with the priority of the one that waits until it is done. When it is
+free, taking it costs one atomic operation.</p></li>
+<li><p><strong>A</strong> <code class="docutils literal notranslate"><span class="pre">with</span></code> <strong>inside another one is an error</strong>: two guarded states never lock each
+other.</p></li>
+</ul>
+<p>Keep inside <code class="docutils literal notranslate"><span class="pre">with</span></code> only what needs the state: paint the cells, read one cell and copy it
+out. Anything slow goes before or after. We come back to it in chapter 6, when there are
+several activities.</p>
+</section>
+<section id="which-one">
+<h2>Which one<a class="headerlink" href="#which-one" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 19.0%" />
+<col style="width: 27.0%" />
+<col style="width: 27.0%" />
+<col style="width: 27.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Shared</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Mailbox</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Guarded</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>What it holds</p></td>
+<td><p>The latest value of something</p></td>
+<td><p>Notices, in the order they were sent</p></td>
+<td><p>One large state, changed in place</p></td>
+</tr>
+<tr class="row-odd"><td><p>Who writes</p></td>
+<td><p>One writer</p></td>
+<td><p>Any number of senders</p></td>
+<td><p>The activities named</p></td>
+</tr>
+<tr class="row-even"><td><p>Who reads</p></td>
+<td><p>Up to 16 readers</p></td>
+<td><p>One receiver</p></td>
+<td><p>The activities named</p></td>
+</tr>
+<tr class="row-odd"><td><p>Does anybody wait?</p></td>
+<td><p>Never</p></td>
+<td><p>Never</p></td>
+<td><p>Yes, for as long as the other is inside <code class="docutils literal notranslate"><span class="pre">with</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Two writes before a read</p></td>
+<td><p>The reader sees the second</p></td>
+<td><p>The receiver gets both</p></td>
+<td><p>Both changes are there</p></td>
+</tr>
+<tr class="row-odd"><td><p>Inside one step</p></td>
+<td><p>One value for the whole step</p></td>
+<td><p>Each notice once</p></td>
+<td><p>What it is while <code class="docutils literal notranslate"><span class="pre">with</span></code> holds it</p></td>
+</tr>
+<tr class="row-even"><td><p>When it does not fit</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>, and nothing changes</p></td>
+<td><p>Full: <code class="docutils literal notranslate"><span class="pre">send</span></code> says <code class="docutils literal notranslate"><span class="pre">false</span></code>. Too large: <code class="docutils literal notranslate"><span class="pre">TooLarge</span></code></p></td>
+<td><p>It is your type: it holds what you made it for</p></td>
+</tr>
+<tr class="row-odd"><td><p>Languages</p></td>
+<td><p>All</p></td>
+<td><p>All</p></td>
+<td><p>Rust, C++, Ada</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The difference that matters:</p>
+<ul class="simple">
+<li><p>A <code class="docutils literal notranslate"><span class="pre">Shared</span></code> answers <strong>“how is it now?”</strong>: the order to follow, the speed of the motor,
+the pose. Old values have no interest, and losing them is right.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> answers <strong>“what happened?”</strong>: brake, recalibrate, a goal was cancelled.
+Each one counts, and losing one or doing one twice is a failure.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> is for state that is <strong>too large to copy</strong> and that one activity changes
+in parts while another looks at it: a costmap, a particle filter.</p></li>
+</ul>
+<p>And when not to use each:</p>
+<ul class="simple">
+<li><p>Not a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for events. If “brake” is published and then “go” before the loop
+reads, the loop never sees “brake”.</p></li>
+<li><p>Not a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for state. A loop that reads slower than it is written to works on
+old values, one by one, until the mailbox fills.</p></li>
+<li><p>Not a <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> for small state. Copying a <code class="docutils literal notranslate"><span class="pre">Twist</span></code> costs less than any lock, and a
+<code class="docutils literal notranslate"><span class="pre">Shared</span></code> never makes the loop wait.</p></li>
+<li><p>For a single number that needs no stamp, the <code class="docutils literal notranslate"><span class="pre">std::atomic</span></code> of chapter 3 is still
+fine.</p></li>
+</ul>
 <p><strong>What you learned:</strong> <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for the latest state, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices, <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>
-for large state; <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> at the border; and how the loop
-decides by itself that an order is too old.</p>
+for large state, what each guarantees and when to use it; <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code> and
+<code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> at the border; why the stamp is put on arrival and what the age then
+means; why CROM checks which activity owns a port; and how the loop decides by itself
+that an order is too old.</p>
 </section>
 </section>
 

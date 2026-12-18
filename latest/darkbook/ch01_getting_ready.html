@@ -116,6 +116,8 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#what-you-got">What you got</a></li>
 <li><a class="reference internal" href="#three-words">Three words</a></li>
+<li><a class="reference internal" href="#the-pieces-and-what-each-one-does">The pieces, and what each one does</a></li>
+<li><a class="reference internal" href="#without-the-daemon">Without the daemon</a></li>
 <li><a class="reference internal" href="#one-more-terminal">One more terminal</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -249,10 +251,141 @@ built only where there is an Ada compiler).</p></td>
 <p>A <strong>component</strong> is a participant with a name: what ROS 2 calls a node. It connects to
 <strong>topics</strong> to read or write them. The components of a machine that share a <strong>domain</strong>
 (<code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code>, 0 by default) exchange data through shared memory, and the <strong>daemon</strong>,
-<code class="docutils literal notranslate"><span class="pre">cromd</span></code>, connects them with the rest of the ROS 2 world. The first component of a domain
-starts it; it leaves by itself when the domain has been empty for a while. The components
-keep exchanging data without it: only the ROS 2 side and the cleaning up after a component
-that dies need it.</p>
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code>, connects them with the rest of the ROS 2 world.</p>
+</section>
+<section id="the-pieces-and-what-each-one-does">
+<h2>The pieces, and what each one does<a class="headerlink" href="#the-pieces-and-what-each-one-does" title="Link to this heading">#</a></h2>
+<p>Four things work together when a CROM system runs. It helps to know from the start which
+one does what, because most questions (“why does ROS 2 not see my component?”, “what
+happens if this process dies?”) are answered by it.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 20.0%" />
+<col style="width: 34.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Piece</p></th>
+<th class="head"><p>What it is</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>What it does not do</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The <strong>core</strong></p></td>
+<td><p>A library, written in Rust, that is part of your program</p></td>
+<td><p>Everything a component does: its topics, its cycles and their contracts, its life
+cycle, its parameters, its traces. C++, Python, Ada and TypeScript reach it
+through one C interface, so a component behaves the same in all of them</p></td>
+<td><p>It is not a process. Nothing has to be running for a component to start</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Shared memory</strong></p></td>
+<td><p>The memory where the topics of a domain live</p></td>
+<td><p>It holds the values. Each writer owns the memory of what it writes; readers open it
+read-only. It is private to your user</p></td>
+<td><p>It does not leave the machine</p></td>
+</tr>
+<tr class="row-even"><td><p>The <strong>daemon</strong>, <code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
+<td><p>One process per domain</p></td>
+<td><p>It makes the components nodes of the ROS 2 graph, carries data to and from ROS 2
+nodes and other machines, and cleans up after a component that dies</p></td>
+<td><p>It is not in the path of the data between the components of a machine: they never
+ask it for anything to read or write a topic</p></td>
+</tr>
+<tr class="row-odd"><td><p>The <strong>router</strong></p></td>
+<td><p>The Zenoh router of ROS 2 (<code class="docutils literal notranslate"><span class="pre">rmw_zenohd</span></code>)</p></td>
+<td><p>It is where <code class="docutils literal notranslate"><span class="pre">cromd</span></code> meets the ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code></p></td>
+<td><p>It is not part of CROM, and components never talk to it: only <code class="docutils literal notranslate"><span class="pre">cromd</span></code> opens
+network connections</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>And one more that is not part of the system, but looks at it: the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command. It
+reads the shared memory of the domain without connecting to any topic, so looking at a
+system does not change it.</p>
+<p><strong>The core is where things happen.</strong> When a talker sets a value, the core encodes the
+message straight into shared memory. When a listener gets it, the core reads it from
+there. No other process takes part. That is why two components exchange data at the same
+speed with or without a daemon, and why a daemon that stops does not stop a robot.</p>
+<p><strong>Shared memory belongs to a domain and to a user.</strong> The domain of your user has a
+directory of its own, <code class="docutils literal notranslate"><span class="pre">/dev/shm/crom-&lt;uid&gt;-&lt;domain&gt;</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code> changes it), and
+no other user of the machine can read or write a topic in it. Two domains on one machine
+do not see each other. There is nothing to configure.</p>
+<p><strong>The daemon is the door to the outside.</strong> The first component of a domain starts
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> if it is not running, and there is never more than one per domain. A daemon
+started that way leaves by itself when the domain has had no components for a while. It
+sends a topic to the network only while somebody outside subscribes to it, so what stays
+between your components costs nothing outside.</p>
+<p><strong>The router belongs to ROS 2.</strong> ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> find each other
+through a Zenoh router, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> connects to the same one. It looks for it at
+<code class="docutils literal notranslate"><span class="pre">tcp/localhost:7447</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_ZENOH_ROUTER</span></code> changes it) and connects as soon as it is
+there, in whatever order things start. You only need it to work with ROS 2 nodes or with
+other machines:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_zenoh_cpp
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>rmw_zenoh_cpp<span class="w"> </span>rmw_zenohd
+</span></pre></div>
+</div>
+<p>The variable goes in every terminal where a ROS 2 node or a <code class="docutils literal notranslate"><span class="pre">ros2</span></code> command runs.
+Chapter 14 is about working with ROS 2.</p>
+</section>
+<section id="without-the-daemon">
+<h2>Without the daemon<a class="headerlink" href="#without-the-daemon" title="Link to this heading">#</a></h2>
+<p>Because the daemon is not in the path of the data, a system without it still works. It is
+only alone:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What</p></th>
+<th class="head"><p>Without <code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Topics between components of this machine</p></td>
+<td><p>They work as before</p></td>
+</tr>
+<tr class="row-odd"><td><p>Services between components of this machine</p></td>
+<td><p>They work as before</p></td>
+</tr>
+<tr class="row-even"><td><p>Cycles, contracts, deadlines, life cycle</p></td>
+<td><p>They work as before: they are in the core</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code></p></td>
+<td><p>They work for this machine, and say that no daemon runs</p></td>
+</tr>
+<tr class="row-even"><td><p>ROS 2 nodes and tools (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>, RViz)</p></td>
+<td><p>They do not see the components, and no data crosses</p></td>
+</tr>
+<tr class="row-odd"><td><p>Components on other machines</p></td>
+<td><p>Not reached</p></td>
+</tr>
+<tr class="row-even"><td><p>A component that dies (<code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>)</p></td>
+<td><p>Nobody removes what it left: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it as <code class="docutils literal notranslate"><span class="pre">dead</span></code> until a daemon cleans
+up. Its readers still find out that its writer is gone</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>You do not have to do anything for the usual case: the daemon starts and leaves by itself.
+A deployed robot does it the other way: <code class="docutils literal notranslate"><span class="pre">CROM_AUTOSTART=0</span></code> stops components from starting
+it, and the system starts <code class="docutils literal notranslate"><span class="pre">cromd</span></code> as a service (chapter 16). A daemon you start yourself
+does not leave by itself.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span></code> says which daemon serves the domain, who started it and whether it reaches
+the router:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>daemon
+</span><span data-line="2"><span class="go">cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while</span>
+</span><span data-line="3"><span class="go">  reaches the router (tcp/localhost:7447), security off</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">stop</span></code> asks it to leave in order, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">restart</span></code> stops it and
+starts another. Try it at the end of the next chapter, with a talker and a listener
+running: they keep talking.</p>
 </section>
 <section id="one-more-terminal">
 <h2>One more terminal<a class="headerlink" href="#one-more-terminal" title="Link to this heading">#</a></h2>
@@ -268,6 +401,9 @@ that dies need it.</p>
 </div>
 <p>It lists the components and the ROS 2 nodes of the domain, their state and what their
 cycles are doing. Run it whenever a chapter starts something.</p>
+<p><strong>What you learned:</strong> the workspace and its packages; components, topics and domains; the
+four pieces (the core in your program, shared memory, the daemon <code class="docutils literal notranslate"><span class="pre">cromd</span></code> and the Zenoh
+router of ROS 2) and what each does; what still works without the daemon.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch02_topics.html"><span class="doc">Next →</span></a></p>
 </div>

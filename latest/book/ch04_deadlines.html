@@ -117,6 +117,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#declaring-the-deadline">Declaring the deadline</a></li>
 <li><a class="reference internal" href="#reacting">Reacting</a></li>
 <li><a class="reference internal" href="#a-budget">A budget</a></li>
+<li><a class="reference internal" href="#three-different-times">Three different times</a></li>
 <li><a class="reference internal" href="#a-step-that-does-not-end">A step that does not end</a></li>
 <li><a class="reference internal" href="#marking-stretches-of-the-step">Marking stretches of the step</a></li>
 </ul>
@@ -297,8 +298,8 @@ component (chapter 11), but its schedule is the one you are reading about:</p>
 </section>
 <section id="a-budget">
 <h2>A budget<a class="headerlink" href="#a-budget" title="Link to this heading">#</a></h2>
-<p>The deadline is when the step must have finished. The budget is how much <strong>computing</strong> it
-needs at most:</p>
+<p>The deadline is when the step must have finished. The budget is how much <strong>computing</strong> the
+step itself needs at most:</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
 <label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
@@ -315,10 +316,101 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 </div>
 </div>
 </div>
-<p>A step that goes over its budget is counted (<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code>) and said. But the budget
-is most useful before anything starts: with the budgets of all the real-time loops of a
-machine, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> verifies that they fit in its processors before anything runs
-(chapter 14).</p>
+<p>A step that takes longer than its budget is counted (<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code>) and said.</p>
+</section>
+<section id="three-different-times">
+<h2>Three different times<a class="headerlink" href="#three-different-times" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">every(2ms).deadline(1ms).budget(300us)</span></code> says three things that are easy to mix up:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 42.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What it is</p></th>
+<th class="head"><p>Who decides it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">every(2ms)</span></code></p></td>
+<td><p>The <strong>period</strong>: how often a cycle starts</p></td>
+<td><p>The system: at what rate this has to be controlled</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">deadline(1ms)</span></code></p></td>
+<td><p>The <strong>deadline</strong>: how long the cycle may take to finish, at most, from the moment
+it had to start</p></td>
+<td><p>The problem: how much latency it can stand (the physics, the control loop)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">budget(300us)</span></code></p></td>
+<td><p>The <strong>budget</strong>: how much computing the step itself needs, at most</p></td>
+<td><p>The code, on that machine: it is your promise of how long it takes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The difference that matters:</p>
+<ul class="simple">
+<li><p>The <strong>deadline</strong> is a requirement from outside: “the order to the motor has to be out
+within 1 ms”.</p></li>
+<li><p>The <strong>budget</strong> is a property of your code: “my step needs 300 µs of processor”.</p></li>
+</ul>
+<p>Between the two is everything that is not your code: waiting for the processor to be free,
+other work of higher priority that gets in the way. These always hold:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">budget (C)  ≤  real response time (R)  ≤  deadline (D)  ≤  period (T)
+</span><span data-line="2">  300 µs    ≤            R             ≤      1 ms      ≤     2 ms
+</span></pre></div>
+</div>
+<p>In the example the step computes for 300 µs, and there are 700 µs of margin for whatever
+else the machine does before the cycle is late.</p>
+<p><strong>What CROM uses the deadline for:</strong></p>
+<ul class="simple">
+<li><p><strong>Watching.</strong> Every cycle that ends late counts as a <code class="docutils literal notranslate"><span class="pre">deadline_misses</span></code> and is said.</p></li>
+<li><p><strong>Reacting.</strong> With <code class="docutils literal notranslate"><span class="pre">on_miss</span></code>, above: stop, deactivate or fault after <code class="docutils literal notranslate"><span class="pre">n</span></code> misses in
+the last <code class="docutils literal notranslate"><span class="pre">m</span></code> cycles.</p></li>
+<li><p><strong>Finding a stuck step.</strong> After ten times the deadline (next section).</p></li>
+<li><p><strong>Giving the real-time priority.</strong> CROM derives it from the deadline: the shorter, the
+higher (chapter 7). A deadline shorter than the period is also the way to say “this
+loop is urgent”.</p></li>
+</ul>
+<p>Without a deadline of its own, the deadline is the period: the cycle only has to end
+before the next one starts.</p>
+<p><strong>What CROM uses the budget for:</strong></p>
+<ul class="simple">
+<li><p><strong>Proving, before anything runs,</strong> that all the real-time activities of each processor
+meet their deadlines. For each one <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> works out the worst response time
+<code class="docutils literal notranslate"><span class="pre">R</span></code>: its budget plus what those of higher priority can take from it. And it checks
+that <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">≤</span> <span class="pre">D</span></code>. That is a line like <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">5ms</span> <span class="pre">(budget),</span> <span class="pre">T</span> <span class="pre">100ms,</span> <span class="pre">D</span> <span class="pre">20ms:</span> <span class="pre">R</span> <span class="pre">10ms</span></code> in its
+output (chapter 14). Without a budget, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says “not guaranteed”: it cannot
+prove anything.</p></li>
+<li><p><strong>Warning while it runs.</strong> A step that takes longer than its budget counts as a
+<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code> and is said.</p></li>
+</ul>
+<p><strong>Why both are needed:</strong></p>
+<ul class="simple">
+<li><p>A <strong>missed deadline</strong> may not be the fault of your step. Perhaps your code took its
+300 µs, but other work of higher priority held the processor. It is a problem <strong>of the
+system</strong>.</p></li>
+<li><p>A <strong>budget overrun</strong> is the fault of your step: it took longer than you promised. And it
+usually warns <strong>before</strong> anything fails. If the step starts taking 600 µs it still
+meets the 1 ms deadline, but the proof of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> no longer holds. That warning
+reaches you before the day when, with more load, the missed deadlines begin.</p></li>
+</ul>
+<p><strong>When to use each:</strong></p>
+<ul class="simple">
+<li><p><strong>A deadline</strong>, in any loop where latency matters (control, safety, the chain from a
+sensor to an actuator). Make it shorter than the period when the output has to be ready
+early in the period, or to give the loop more priority.</p></li>
+<li><p><strong>A budget</strong>, in the real-time activities you want to <em>guarantee</em>, that is, the ones
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> must be able to prove, and to notice when the code gets slower. It is
+best measured on the robot and not on your computer, because the same step takes a
+different time on each machine. That is why <code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file, measured
+on the robot, takes precedence over the <code class="docutils literal notranslate"><span class="pre">budget</span></code> of the code.</p></li>
+<li><p><strong>Without real time</strong> (a logger, a user interface) the period is enough, and perhaps a
+deadline if you want to be told when it runs late. A budget adds little there.</p></li>
+</ul>
 </section>
 <section id="a-step-that-does-not-end">
 <h2>A step that does not end<a class="headerlink" href="#a-step-that-does-not-end" title="Link to this heading">#</a></h2>
@@ -379,8 +471,9 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 </div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> (chapter 8) shows the steps and their marks.</p>
-<p><strong>What you learned:</strong> the deadline, the reactions when it is missed (<code class="docutils literal notranslate"><span class="pre">on_miss</span></code>), the
-budget, stuck steps (<code class="docutils literal notranslate"><span class="pre">on_stuck</span></code>) and the marks inside a step (<code class="docutils literal notranslate"><span class="pre">span</span></code>).</p>
+<p><strong>What you learned:</strong> the deadline and the reactions when it is missed (<code class="docutils literal notranslate"><span class="pre">on_miss</span></code>); the
+budget, and how period, deadline and budget differ and what CROM uses each for; stuck
+steps (<code class="docutils literal notranslate"><span class="pre">on_stuck</span></code>); and the marks inside a step (<code class="docutils literal notranslate"><span class="pre">span</span></code>).</p>
 </section>
 </section>
 

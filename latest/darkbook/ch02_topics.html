@@ -118,9 +118,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#a-listener">A listener</a></li>
 <li><a class="reference internal" href="#reading-the-latest-value">Reading the latest value</a></li>
 <li><a class="reference internal" href="#reading-in-every-way">Reading, in every way</a></li>
+<li><a class="reference internal" href="#how-the-data-travels">How the data travels</a></li>
 <li><a class="reference internal" href="#several-writers-several-readers">Several writers, several readers</a></li>
-<li><a class="reference internal" href="#sizes">Sizes</a></li>
+<li><a class="reference internal" href="#how-much-memory-a-topic-takes">How much memory a topic takes</a></li>
 <li><a class="reference internal" href="#events-that-must-not-be-lost">Events that must not be lost</a></li>
+<li><a class="reference internal" href="#what-a-reader-that-arrives-late-gets">What a reader that arrives late gets</a></li>
+<li><a class="reference internal" href="#looking-at-topics-from-outside">Looking at topics from outside</a></li>
 <li><a class="reference internal" href="#try-it">Try it</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -582,68 +585,403 @@ talker both write <code class="docutils literal notranslate"><span class="pre">/
 </section>
 <section id="reading-in-every-way">
 <h2>Reading, in every way<a class="headerlink" href="#reading-in-every-way" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">get</span></code> is the one you will use most, but an input answers more questions than “what is
+the value?”. Each of these is a different question:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 35.0%" />
-<col style="width: 65.0%" />
+<col style="width: 20.0%" />
+<col style="width: 40.0%" />
+<col style="width: 40.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>A reader asks</p></th>
-<th class="head"><p>With</p></th>
+<tr class="row-odd"><th class="head"><p>Call</p></th>
+<th class="head"><p>What it gives</p></th>
+<th class="head"><p>Use it when</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>the latest value, whoever wrote it</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
+<td><p>The latest value, whoever wrote it, or nothing if nobody ever wrote. Asking again
+gives the same value until a newer one is published</p></td>
+<td><p>Always, for state: a scan, a pose, a command</p></td>
 </tr>
-<tr class="row-odd"><td><p>whether there is a newer one than the last it took</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<td><p>Whether there is a value newer than the last one you read. It does not read it</p></td>
+<td><p>The work is only worth doing on new data: “process the image if it is a new one”</p></td>
 </tr>
-<tr class="row-even"><td><p>to sleep until there is (outside a cycle)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+<td><p>The latest value, only if it is at most that old. Otherwise nothing</p></td>
+<td><p>Old data is worse than no data, and your code has something to do without it: use
+the camera if it is recent, go on with the lidar if not</p></td>
 </tr>
-<tr class="row-odd"><td><p>the value only if it is recent enough</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<td><p>How old the value you last read is</p></td>
+<td><p>You want the number itself: to log it, to weigh a measurement, to slow down as it
+gets older</p></td>
 </tr>
-<tr class="row-even"><td><p>the new value of each writer</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
+<td><p>The new value of <strong>each writer</strong> since the last look, oldest first, and who wrote
+each one. With a history (below), every message kept</p></td>
+<td><p>A topic with several writers that say different things (<code class="docutils literal notranslate"><span class="pre">/tf</span></code>), and events
+where every message counts</p></td>
 </tr>
-<tr class="row-odd"><td><p>how old the last value is</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code></p></td>
+<td><p>The latest value read in place, in shared memory, without copying it. Valid until
+the next call on the input</p></td>
+<td><p>Large messages: an image, a point cloud. Rust and C++</p></td>
 </tr>
-<tr class="row-even"><td><p>the value in place, without copying it (large messages)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code> (Rust and C++)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+<td><p>Nothing: it sleeps until <code class="docutils literal notranslate"><span class="pre">updated()</span></code> would be true, or the time is over</p></td>
+<td><p>A program with a loop of its own that has nothing to do until data comes. Not in a
+step: a step that asks to wait is refused</p></td>
 </tr>
-<tr class="row-odd"><td><p>where the value comes from</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code>: sequence number, source stamp, writer</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code></p></td>
+<td><p>Where the value you last read comes from: its sequence number, the time it was
+written, its writer</p></td>
+<td><p>Telling whether a value was lost in between (the numbers jump), or who said it</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>A few things make them easy to use together:</p>
+<ul class="simple">
+<li><p><strong>Reading and looking are different.</strong> <code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span></code> and <code class="docutils literal notranslate"><span class="pre">drain</span></code> read: after
+them, <code class="docutils literal notranslate"><span class="pre">updated()</span></code> is false until something newer is published. <code class="docutils literal notranslate"><span class="pre">updated</span></code>, <code class="docutils literal notranslate"><span class="pre">age</span></code> and
+<code class="docutils literal notranslate"><span class="pre">info</span></code> only look. <code class="docutils literal notranslate"><span class="pre">age</span></code> and <code class="docutils literal notranslate"><span class="pre">info</span></code> speak about the value you last read, not about
+one you have not read yet.</p></li>
+<li><p><strong>Ages are measured from the moment the value was written</strong>, by the clock of the domain.
+When a simulator or a recording drives the time (chapter 11), ages follow it: a paused
+simulation makes no data old.</p></li>
+<li><p><strong>A value outlives its writer.</strong> If the talker dies, <code class="docutils literal notranslate"><span class="pre">get</span></code> still gives the last thing
+it said. <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code> is what tells stale data from good data, and <code class="docutils literal notranslate"><span class="pre">has_writer()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">writers()</span></code> say whether anybody is still writing.</p></li>
+<li><p><strong>Read an input with</strong> <code class="docutils literal notranslate"><span class="pre">get</span></code> <strong>or with</strong> <code class="docutils literal notranslate"><span class="pre">view</span></code>, not with both: each is a reading.</p></li>
+<li><p>The names follow each language: <code class="docutils literal notranslate"><span class="pre">Get_Fresh</span></code> in Ada, a <code class="docutils literal notranslate"><span class="pre">max_age</span></code> in seconds in
+Python. TypeScript has <code class="docutils literal notranslate"><span class="pre">get()</span></code>, <code class="docutils literal notranslate"><span class="pre">updated()</span></code> and <code class="docutils literal notranslate"><span class="pre">take()</span></code>, which gives the newest
+message only if it was not taken yet.</p></li>
+</ul>
+<p>Inside a cycle (the next chapter) the answers are the same, with one difference that
+matters: <code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span></code>, <code class="docutils literal notranslate"><span class="pre">updated</span></code> and <code class="docutils literal notranslate"><span class="pre">info</span></code> speak about what the topic held when
+the cycle began, for the whole step.</p>
+</section>
+<section id="how-the-data-travels">
+<h2>How the data travels<a class="headerlink" href="#how-the-data-travels" title="Link to this heading">#</a></h2>
+<p>What <code class="docutils literal notranslate"><span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code> do explains most of how CROM behaves, so it is worth one page.</p>
+<p><strong>A topic is memory that its writer owns.</strong> When a component connects to a topic for
+writing, the core reserves shared memory for it: a few buffers, each large enough for one
+message. <code class="docutils literal notranslate"><span class="pre">set</span></code> encodes the message straight into a buffer that no reader is looking at,
+and then makes it the latest one. A reader never sees a message half written.</p>
+<p><strong>A reader looks at that memory.</strong> A reader opens the memory of each writer of its topic,
+read-only. <code class="docutils literal notranslate"><span class="pre">get</span></code> decodes the latest message into a value of its own; <code class="docutils literal notranslate"><span class="pre">view</span></code> reads it
+where it is. Nothing goes through a socket, a broker or the daemon.</p>
+<p>What follows from that:</p>
+<ul class="simple">
+<li><p><strong>No copy between processes.</strong> A 900 KiB image is written once, into shared memory, and
+read from there by every reader. With <code class="docutils literal notranslate"><span class="pre">view</span></code> a reader does not copy it either.</p></li>
+<li><p><strong>Nobody waits for anybody.</strong> A writer always finds a free buffer, so <code class="docutils literal notranslate"><span class="pre">set</span></code> takes the
+same time with no readers, with ten, or with one that stopped. A reader that only looks
+takes what is there and goes on. A slow or stopped reader does not slow its writer down,
+and cannot.</p></li>
+<li><p><strong>The newest value wins.</strong> If a writer publishes twice before a reader looks, the reader
+sees the second value. There is no queue to fill, and so no question of what to do when
+it is full. Sequence numbers (<code class="docutils literal notranslate"><span class="pre">info()</span></code>) say how many were written in between.</p></li>
+<li><p><strong>Processes are isolated.</strong> Readers cannot write the memory of a writer, so a component
+cannot corrupt the data of another one. When a component dies, even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> removes it from the ROS 2 graph and frees what it held within a fraction of a
+second, and the other writers and readers of its topics are not disturbed.</p></li>
+<li><p><strong>Types are checked.</strong> A writer of another type on the same topic is an error for the
+readers while it is there, not garbage.</p></li>
+<li><p><strong>Waiting does not poll.</strong> A reader in <code class="docutils literal notranslate"><span class="pre">wait</span></code> sleeps in the kernel and is woken by the
+publication.</p></li>
+</ul>
+<p>In steady state, setting and getting a topic reserve no memory and make no system call.
+That is what lets the same <code class="docutils literal notranslate"><span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code> be used in a real-time step (chapter 13).</p>
+<p>Data only leaves shared memory when somebody outside the machine asks for it: a ROS 2
+node, or a component on another machine. Then <code class="docutils literal notranslate"><span class="pre">cromd</span></code> reads the topic like one more
+reader and sends it out, and writes what comes from outside into a topic of the same
+kind. The components do not notice the difference.</p>
 </section>
 <section id="several-writers-several-readers">
 <h2>Several writers, several readers<a class="headerlink" href="#several-writers-several-readers" title="Link to this heading">#</a></h2>
-<p>A topic can have any number of both, CROM components and ROS 2 nodes alike. <code class="docutils literal notranslate"><span class="pre">get</span></code> gives
-the value published last; <code class="docutils literal notranslate"><span class="pre">drain</span></code> gives one per writer and says which writer each one
-comes from. A writer never waits for its readers: a slow or stopped reader does not slow it
-down, and cannot.</p>
+<p>A topic can have any number of both, CROM components and ROS 2 nodes alike. Each writer
+has memory of its own, so two writers never step on each other. <code class="docutils literal notranslate"><span class="pre">get</span></code> gives the value
+published last, whoever wrote it; <code class="docutils literal notranslate"><span class="pre">drain</span></code> gives one per writer and says which writer
+each one comes from.</p>
+<p>Each writer admits up to 64 readers by default (<code class="docutils literal notranslate"><span class="pre">max_readers</span></code> in the options of the
+output). One reader too many is told so, with what to change, and the others are not
+disturbed.</p>
 </section>
-<section id="sizes">
-<h2>Sizes<a class="headerlink" href="#sizes" title="Link to this heading">#</a></h2>
-<p>A topic takes its memory when its writer connects. By default it is <strong>elastic</strong>: a type
-with a largest message (a <code class="docutils literal notranslate"><span class="pre">Twist</span></code>) takes exactly that room, and any other starts small
-(4 KiB) and grows when a message does not fit, with nothing lost. For real time, or when the
-size is known, declare it: <code class="docutils literal notranslate"><span class="pre">capacity</span></code> is the largest message, and <code class="docutils literal notranslate"><span class="pre">fixed</span></code> takes that
-memory once, at the start, and never again — a message that does not fit is refused with
-an error that says both sizes, and nothing is published.</p>
-<p>A camera is the typical case: 640x480 color images are 900 KiB each, ten times per second.</p>
+<section id="how-much-memory-a-topic-takes">
+<h2>How much memory a topic takes<a class="headerlink" href="#how-much-memory-a-topic-takes" title="Link to this heading">#</a></h2>
+<p>A topic takes its memory when its writer connects. You never have to size it, unless you
+want a guarantee for real time. There are two kinds:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 41.0%" />
+<col style="width: 41.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><strong>Elastic</strong> (the default)</p></th>
+<th class="head"><p><strong>Fixed</strong> (<code class="docutils literal notranslate"><span class="pre">fixed</span></code>)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Size of a message</p></td>
+<td><p>What the type says, if the type has a largest message (a <code class="docutils literal notranslate"><span class="pre">Twist</span></code>). Any other type
+(a <code class="docutils literal notranslate"><span class="pre">LaserScan</span></code>, a <code class="docutils literal notranslate"><span class="pre">String</span></code>) starts with 4 KiB, or with the <code class="docutils literal notranslate"><span class="pre">capacity</span></code> you
+declare</p></td>
+<td><p>What the type says, or the <code class="docutils literal notranslate"><span class="pre">capacity</span></code> you declare. A type without a largest
+message must declare one: connecting is refused otherwise, and the error says what
+to declare</p></td>
+</tr>
+<tr class="row-odd"><td><p>A message that does not fit</p></td>
+<td><p>The writer makes the topic larger, to the next power of two. The message is
+published and nothing is lost</p></td>
+<td><p>It is refused with an error that says both sizes, and nothing is published</p></td>
+</tr>
+<tr class="row-even"><td><p>Readers that hold every buffer</p></td>
+<td><p>The writer adds buffers instead of waiting</p></td>
+<td><p>It has a buffer for each of 8 readers reading at the same time
+(<code class="docutils literal notranslate"><span class="pre">wait_free_readers</span></code>), and two more for the writer</p></td>
+</tr>
+<tr class="row-odd"><td><p>When memory is reserved</p></td>
+<td><p>When the writer connects, and again each time it grows</p></td>
+<td><p>Once, when the writer connects. Never again</p></td>
+</tr>
+<tr class="row-even"><td><p>Use it for</p></td>
+<td><p>Almost everything</p></td>
+<td><p>Real time, and data whose size you know: an image of a known resolution</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Why fixed exists.</strong> Growing reserves memory and makes system calls, and a real-time
+step must do neither while it runs. A cycle declared real-time (chapter 13) makes the
+topics it writes fixed by itself, before it starts.</p>
+<p><strong>How much it is.</strong> A topic keeps several buffers, not one: the two the writer needs, and
+one for each reader that may be reading at the same moment. An elastic topic starts with
+four buffers and a fixed one has ten. So the memory of a topic is several times the size
+of its largest message, and a history (below) adds to it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> shows the real
+figure for each topic in its <code class="docutils literal notranslate"><span class="pre">MEM</span></code> column.</p>
+<p><strong>Growing has a limit.</strong> A topic never grows past the largest message its type allows.
+What comes from another machine cannot make a topic grow without end either: for a type
+without a largest message the limit is 64 MiB there, and what goes past it is counted as
+dropped.</p>
+<p><strong>A full shared memory is an error at the start,</strong> when a topic is made, that says how
+much was needed and how much is left. It is never a process killed in the middle of a
+write. <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> is half of the memory of the machine by default; in a container, give
+it room (<code class="docutils literal notranslate"><span class="pre">--shm-size</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">memory</span></code> shows both kinds side by side. Once per second it publishes a longer note on
+an elastic topic and on a fixed one of 2 KiB:</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-10" name="sd-tab-set-2" type="radio">
 <label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-10">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
 <div class="literal-block-wrapper docutils container" id="id11">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/camera.rs">src/bin/camera.rs</a></span><a class="headerlink" href="#id11" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/memory.rs">src/bin/memory.rs</a></span><a class="headerlink" href="#id11" title="Link to this code">#</a></div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">msg</span><span class="p">::</span><span class="n">ExampleString</span><span class="p">;</span>
+</span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Error</span><span class="p">,</span><span class="w"> </span><span class="n">Options</span><span class="p">,</span><span class="w"> </span><span class="n">Rate</span><span class="p">};</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">Error</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Component</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"memory"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="6"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="p">::</span><span class="o">&lt;</span><span class="n">ExampleString</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/notes"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="7"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">fixed</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="8"><span class="w">        </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out_with</span><span class="p">::</span><span class="o">&lt;</span><span class="n">ExampleString</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/notes_fixed"</span><span class="p">,</span><span class="w"> </span><span class="n">Options</span><span class="p">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="mi">2048</span><span class="p">).</span><span class="n">fixed</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="9"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Rate</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="k">usize</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="k">loop</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">        </span><span class="n">count</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">note</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">"note {count}: {}"</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">1500</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">count</span><span class="p">)));</span>
+</span><span data-line="14"><span class="w">        </span><span class="n">notes</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="o">&amp;</span><span class="n">note</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="15"><span class="w">        </span><span class="fm">println!</span><span class="p">(</span><span class="s">"A note of {} characters: /notes has room for {} bytes"</span><span class="p">,</span><span class="w"> </span><span class="n">note</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">len</span><span class="p">(),</span><span class="w"> </span><span class="n">notes</span><span class="p">.</span><span class="n">capacity</span><span class="p">());</span>
+</span><span data-line="16"><span class="w">        </span><span class="k">match</span><span class="w"> </span><span class="n">fixed</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="o">&amp;</span><span class="n">note</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="17"><span class="w">            </span><span class="nb">Ok</span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">println!</span><span class="p">(</span><span class="s">"  /notes_fixed took it too"</span><span class="p">),</span>
+</span><span data-line="18"><span class="w">            </span><span class="nb">Err</span><span class="p">(</span><span class="n">Error</span><span class="p">::</span><span class="n">TooLarge</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="19"><span class="w">                </span><span class="fm">println!</span><span class="p">(</span><span class="s">"  /notes_fixed refused it: it never grows past {} bytes"</span><span class="p">,</span><span class="w"> </span><span class="n">fixed</span><span class="p">.</span><span class="n">capacity</span><span class="p">())</span>
+</span><span data-line="20"><span class="w">            </span><span class="p">}</span>
+</span><span data-line="21"><span class="w">            </span><span class="nb">Err</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">e</span><span class="p">),</span>
+</span><span data-line="22"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="23"><span class="w">        </span><span class="n">rate</span><span class="p">.</span><span class="n">sleep</span><span class="p">();</span>
+</span><span data-line="24"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="25"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-11">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
+<div class="literal-block-wrapper docutils container" id="id12">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/memory.cpp">cpp/memory.cpp</a></span><a class="headerlink" href="#id12" title="Link to this code">#</a></div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string&gt;</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="6"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/example_interfaces/msg/string.hpp"</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span>
+</span><span data-line="9"><span class="p">{</span>
+</span><span data-line="10"><span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">example_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Component</span><span class="w"> </span><span class="n">component</span><span class="p">(</span><span class="s">"memory"</span><span class="p">);</span>
+</span><span data-line="13"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/notes"</span><span class="p">);</span>
+</span><span data-line="14"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">fixed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/notes_fixed"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Options</span><span class="o">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="mi">2048</span><span class="p">).</span><span class="n">as_fixed</span><span class="p">());</span>
+</span><span data-line="15"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Rate</span><span class="w"> </span><span class="n">rate</span><span class="p">(</span><span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="16"><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">note</span><span class="p">;</span>
+</span><span data-line="17"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;;</span><span class="w"> </span><span class="o">++</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="18"><span class="w">      </span><span class="n">note</span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"note "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="mi">1500</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="sc">'x'</span><span class="p">);</span>
+</span><span data-line="19"><span class="w">      </span><span class="n">notes</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">note</span><span class="p">);</span>
+</span><span data-line="20"><span class="w">      </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"A note of "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">note</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" characters: /notes has room for "</span><span class="w"> </span><span class="o">&lt;&lt;</span>
+</span><span data-line="21"><span class="w">        </span><span class="n">notes</span><span class="p">.</span><span class="n">capacity</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" bytes"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="22"><span class="w">      </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="23"><span class="w">        </span><span class="n">fixed</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">note</span><span class="p">);</span>
+</span><span data-line="24"><span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"  /notes_fixed took it too"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="25"><span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Error</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="26"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">status</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Status</span><span class="o">::</span><span class="n">TooLarge</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="27"><span class="w">          </span><span class="k">throw</span><span class="p">;</span>
+</span><span data-line="28"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="29"><span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"  /notes_fixed refused it: it never grows past "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">fixed</span><span class="p">.</span><span class="n">capacity</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" bytes"</span><span class="w"> </span><span class="o">&lt;&lt;</span>
+</span><span data-line="30"><span class="w">          </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="31"><span class="w">      </span><span class="p">}</span>
+</span><span data-line="32"><span class="w">      </span><span class="n">rate</span><span class="p">.</span><span class="n">sleep</span><span class="p">();</span>
+</span><span data-line="33"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="34"><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Error</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="35"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"memory: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">what</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="36"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="37"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="38"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-12" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-12">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
+<div class="literal-block-wrapper docutils container" id="id13">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/memory.py">py/memory.py</a></span><a class="headerlink" href="#id13" title="Link to this code">#</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
+</span><span data-line="4">
+</span><span data-line="5">
+</span><span data-line="6"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span data-line="7">    <span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
+</span><span data-line="8">    <span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'memory'</span><span class="p">)</span>
+</span><span data-line="9">    <span class="n">notes</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/notes'</span><span class="p">)</span>
+</span><span data-line="10">    <span class="n">fixed</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/notes_fixed'</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">fixed</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span><span data-line="11">    <span class="n">rate</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Rate</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="12">    <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="13">    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span data-line="14">        <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="15">        <span class="n">note</span> <span class="o">=</span> <span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="sa">f</span><span class="s1">'note </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1">: '</span> <span class="o">+</span> <span class="s1">'x'</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1500</span> <span class="o">*</span> <span class="n">count</span><span class="p">))</span>
+</span><span data-line="16">        <span class="n">notes</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">note</span><span class="p">)</span>
+</span><span data-line="17">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'A note of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">note</span><span class="o">.</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s1"> characters: /notes has room for </span><span class="si">{</span><span class="n">notes</span><span class="o">.</span><span class="n">capacity</span><span class="si">}</span><span class="s1"> bytes'</span><span class="p">,</span>
+</span><span data-line="18">              <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="19">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="20">            <span class="n">fixed</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">note</span><span class="p">)</span>
+</span><span data-line="21">            <span class="nb">print</span><span class="p">(</span><span class="s1">'  /notes_fixed took it too'</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="22">        <span class="k">except</span> <span class="n">crom</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="23">            <span class="k">if</span> <span class="n">error</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">TOO_LARGE</span><span class="p">:</span>
+</span><span data-line="24">                <span class="k">raise</span>
+</span><span data-line="25">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'  /notes_fixed refused it: it never grows past </span><span class="si">{</span><span class="n">fixed</span><span class="o">.</span><span class="n">capacity</span><span class="si">}</span><span class="s1"> bytes'</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="26">        <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
+</span><span data-line="27">
+</span><span data-line="28">
+</span><span data-line="29"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+</span><span data-line="30">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="31">        <span class="n">main</span><span class="p">()</span>
+</span><span data-line="32">    <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+</span><span data-line="33">        <span class="k">pass</span>
+</span><span data-line="34">    <span class="k">except</span> <span class="n">crom</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="35">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s1">'memory: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<input id="sd-tab-item-13" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-13-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-13">
+Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-13-content">
+<div class="literal-block-wrapper docutils container" id="id14">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/memory.adb">ada/memory.adb</a></span><a class="headerlink" href="#id14" title="Link to this code">#</a></div>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
+</span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
+</span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
+</span><span data-line="4"><span class="kn">with</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
+</span><span data-line="5"><span class="kn">with</span> <span class="n">Ada.Text_IO</span><span class="p">;</span>
+</span><span data-line="6"><span class="kn">with</span> <span class="n">Crom.Topics</span><span class="p">;</span>
+</span><span data-line="7"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg</span><span class="p">;</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="kd">procedure</span> <span class="nf">Memory</span> <span class="kr">is</span>
+</span><span data-line="10">
+</span><span data-line="11">   <span class="kn">use</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
+</span><span data-line="12">
+</span><span data-line="13">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">is new</span> <span class="nc">Crom.Topics</span>
+</span><span data-line="14">     <span class="p">(</span>Example_Interfaces.String_Msg.Message<span class="p">,</span> Example_Interfaces.String_Msg.Type_Name<span class="p">,</span>
+</span><span data-line="15">      Example_Interfaces.String_Msg.Encode<span class="p">,</span> Example_Interfaces.String_Msg.Decode<span class="p">);</span>
+</span><span data-line="16">
+</span><span data-line="17">   <span class="kd">function</span> <span class="nf">Image</span> <span class="p">(</span><span class="nv">N</span> <span class="p">: </span><span class="nv">Natural</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">String</span> <span class="kr">is</span>
+</span><span data-line="18">     <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Fixed</span><span class="p">.</span><span class="n">Trim</span> <span class="p">(</span><span class="kt">Natural</span><span class="p">'</span><span class="na">Image</span> <span class="p">(</span><span class="n">N</span><span class="p">),</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Left</span><span class="p">));</span>
+</span><span data-line="19">
+</span><span data-line="20">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
+</span><span data-line="21">   <span class="n">Notes</span>     <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Output</span><span class="p">;</span>
+</span><span data-line="22">   <span class="n">Strict</span>    <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Output</span><span class="p">;</span>
+</span><span data-line="23">   <span class="n">Rate</span>      <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Rate</span><span class="p">;</span>
+</span><span data-line="24">   <span class="n">Note</span>      <span class="p">:</span> <span class="n">Example_Interfaces</span><span class="p">.</span><span class="n">String_Msg</span><span class="p">.</span><span class="n">Message</span><span class="p">;</span>
+</span><span data-line="25">   <span class="kt">Count</span>     <span class="p">:</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="26">   <span class="n">Rigid</span>     <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Options</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Default_Options</span><span class="p">;</span>
+</span><span data-line="27">
+</span><span data-line="28"><span class="kr">begin</span>
+</span><span data-line="29">   <span class="n">Rigid</span><span class="p">.</span><span class="n">Capacity</span> <span class="p">:=</span> <span class="mi">2048</span><span class="p">;</span>
+</span><span data-line="30">   <span class="n">Rigid</span><span class="p">.</span><span class="n">Fixed</span> <span class="p">:=</span> <span class="kc">True</span><span class="p">;</span>
+</span><span data-line="31">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"memory"</span><span class="p">);</span>
+</span><span data-line="32">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Notes</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/notes"</span><span class="p">);</span>
+</span><span data-line="33">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Strict</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/notes_fixed"</span><span class="p">,</span> <span class="n">Rigid</span><span class="p">);</span>
+</span><span data-line="34">   <span class="n">Crom</span><span class="p">.</span><span class="n">Start</span> <span class="p">(</span><span class="n">Rate</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="35">   <span class="kr">loop</span>
+</span><span data-line="36">      <span class="n">Note</span><span class="p">.</span><span class="n">data</span> <span class="p">:=</span> <span class="n">To_Unbounded_String</span> <span class="p">(</span><span class="s">"note "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="kt">Count</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">": "</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="p">..</span> <span class="mi">1500</span> <span class="o">*</span> <span class="kt">Count</span> <span class="p">=&gt;</span> <span class="p">'</span><span class="na">x</span><span class="p">'));</span>
+</span><span data-line="37">      <span class="n">Strings</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Notes</span><span class="p">,</span> <span class="n">Note</span><span class="p">);</span>
+</span><span data-line="38">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
+</span><span data-line="39">        <span class="p">(</span><span class="s">"A note of "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Length</span> <span class="p">(</span><span class="n">Note</span><span class="p">.</span><span class="n">data</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" characters: /notes has room for "</span>
+</span><span data-line="40">         <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Strings</span><span class="p">.</span><span class="n">Capacity</span> <span class="p">(</span><span class="n">Notes</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" bytes"</span><span class="p">);</span>
+</span><span data-line="41">      <span class="kr">begin</span>
+</span><span data-line="42">         <span class="n">Strings</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Strict</span><span class="p">,</span> <span class="n">Note</span><span class="p">);</span>
+</span><span data-line="43">         <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="s">"  /notes_fixed took it too"</span><span class="p">);</span>
+</span><span data-line="44">      <span class="kr">exception</span>
+</span><span data-line="45">         <span class="kr">when</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Too_Large_Error</span> <span class="p">=&gt;</span>
+</span><span data-line="46">            <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
+</span><span data-line="47">              <span class="p">(</span><span class="s">"  /notes_fixed refused it: it never grows past "</span> <span class="o">&amp;</span> <span class="n">Image</span> <span class="p">(</span><span class="n">Strings</span><span class="p">.</span><span class="n">Capacity</span> <span class="p">(</span><span class="n">Strict</span><span class="p">))</span> <span class="o">&amp;</span> <span class="s">" bytes"</span><span class="p">);</span>
+</span><span data-line="48">      <span class="kr">end</span><span class="p">;</span>
+</span><span data-line="49">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Flush</span><span class="p">;</span>
+</span><span data-line="50">      <span class="kt">Count</span> <span class="p">:=</span> <span class="kt">Count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="51">      <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
+</span><span data-line="52">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="53"><span class="kr">exception</span>
+</span><span data-line="54">   <span class="kr">when</span> <span class="n">Error</span> <span class="p">:</span> <span class="kr">others</span> <span class="p">=&gt;</span>
+</span><span data-line="55">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"memory: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
+</span><span data-line="56">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span data-line="57"><span class="kr">end</span> <span class="nf">Memory</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>memory_cpp
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>topic<span class="w"> </span>info<span class="w"> </span>/notes
+</span></pre></div>
+</div>
+<p>A camera is the typical case for a declared size: 640x480 color images are 900 KiB each,
+ten times per second.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-14" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-14-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-14">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-14-content">
+<div class="literal-block-wrapper docutils container" id="id15">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/camera.rs">src/bin/camera.rs</a></span><a class="headerlink" href="#id15" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">msg</span><span class="p">::</span><span class="n">sensor</span><span class="p">::{</span><span class="n">Image</span><span class="p">,</span><span class="w"> </span><span class="n">Time</span><span class="p">};</span>
 </span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Options</span><span class="p">,</span><span class="w"> </span><span class="n">Rate</span><span class="p">};</span>
 </span><span data-line="3">
@@ -686,11 +1024,11 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
 </div>
 </div>
 </div>
-<input id="sd-tab-item-11" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-11">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
-<div class="literal-block-wrapper docutils container" id="id12">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/camera.cpp">cpp/camera.cpp</a></span><a class="headerlink" href="#id12" title="Link to this code">#</a></div>
+<input id="sd-tab-item-15" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-15-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-15">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-15-content">
+<div class="literal-block-wrapper docutils container" id="id16">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/camera.cpp">cpp/camera.cpp</a></span><a class="headerlink" href="#id16" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstddef&gt;</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
 </span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -740,11 +1078,11 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 </div>
 </div>
 </div>
-<input id="sd-tab-item-12" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-12">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
-<div class="literal-block-wrapper docutils container" id="id13">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/camera.py">py/camera.py</a></span><a class="headerlink" href="#id13" title="Link to this code">#</a></div>
+<input id="sd-tab-item-16" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-16-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-16">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-16-content">
+<div class="literal-block-wrapper docutils container" id="id17">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/camera.py">py/camera.py</a></span><a class="headerlink" href="#id17" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
@@ -790,14 +1128,150 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
 </div>
 </div>
 <p>The capacity is the pixels plus some room for the header. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span> <span class="pre">/image</span></code> says
-the size of the topic and how often an elastic one grew; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span> <span class="pre">/image</span></code> its rate.</p>
+the size of the topic and whether it is fixed or grows; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span> <span class="pre">/image</span></code> its rate.</p>
 </section>
 <section id="events-that-must-not-be-lost">
 <h2>Events that must not be lost<a class="headerlink" href="#events-that-must-not-be-lost" title="Link to this heading">#</a></h2>
-<p>Some data is not state: requests, events, messages for people. For them an output can keep
-its last messages (the <code class="docutils literal notranslate"><span class="pre">history</span></code> option): a reader that drains the topic gets every one of
-them, in order, and the writer still never waits — when the history is full, the oldest go,
-and the sequence numbers tell the reader.</p>
+<p>Some data is not state: requests, events, messages for people. For them the newest value
+is not enough: every message counts. An output can keep its last messages with the
+<code class="docutils literal notranslate"><span class="pre">history</span></code> option:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-17" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-17-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-17">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-17-content">
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Options</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">history</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="n">Options</span><span class="p">::</span><span class="n">default</span><span class="p">()</span><span class="w"> </span><span class="p">};</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out_with</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Event</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/events"</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-18" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-18-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-18">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-18-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="n">options</span><span class="p">;</span>
+</span><span data-line="2"><span class="n">options</span><span class="p">.</span><span class="n">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">Event</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/events"</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-19" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-19-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-19">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-19-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">events</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">Event</span><span class="p">,</span> <span class="s1">'/events'</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">history</span><span class="o">=</span><span class="mi">32</span><span class="p">))</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>A reader that drains the topic then gets every one of those messages, in order, and
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> forwards every one of them to ROS 2. What does not change:</p>
+<ul class="simple">
+<li><p><strong>The writer still never waits.</strong> When the history is full, the oldest messages go, and
+the sequence numbers tell the reader that some are missing. A history is as long as you
+declare it, not endless: size it for the slowest reader you expect.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get</span></code> <strong>still gives the latest value.</strong> <code class="docutils literal notranslate"><span class="pre">get</span></code> and <code class="docutils literal notranslate"><span class="pre">drain</span></code> are two readings of the
+same topic: what <code class="docutils literal notranslate"><span class="pre">get</span></code> read, a drain still brings, once.</p></li>
+<li><p><strong>It costs memory and one copy per message</strong>: about <code class="docutils literal notranslate"><span class="pre">history</span></code> times the capacity.
+That is why it is not the default. State does not need it.</p></li>
+</ul>
+</section>
+<section id="what-a-reader-that-arrives-late-gets">
+<h2>What a reader that arrives late gets<a class="headerlink" href="#what-a-reader-that-arrives-late-gets" title="Link to this heading">#</a></h2>
+<p>A robot does not start all at once, so it matters what a reader finds when it connects
+after its writer:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>The reader connects, and</p></th>
+<th class="head"><p>It gets</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>a writer is there, and has written</p></td>
+<td><p>its latest value, at once: a topic holds a value</p></td>
+</tr>
+<tr class="row-odd"><td><p>a writer is there, with a history</p></td>
+<td><p>its latest value. The messages kept from before the reader arrived are for a reader
+that asks for them (<code class="docutils literal notranslate"><span class="pre">transient_local</span></code> in the options of the input)</p></td>
+</tr>
+<tr class="row-even"><td><p>a writer appears later</p></td>
+<td><p>everything it writes from then on (with <code class="docutils literal notranslate"><span class="pre">drain</span></code> and a history, every message)</p></td>
+</tr>
+<tr class="row-odd"><td><p>the writer is gone</p></td>
+<td><p>nothing. What a writer that left wrote is not shown to a reader that arrives later.
+A reader that was already there keeps the last value</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So a map, a configuration or a static transform written once is there for whoever comes
+later, as long as its writer lives. The same holds across the border with ROS 2: the
+daemon asks the ROS 2 publishers that keep their messages for what they said before, so a
+<code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> told once by <code class="docutils literal notranslate"><span class="pre">robot_state_publisher</span></code> reaches a component that starts
+later (chapter 10). The other options of this kind (<code class="docutils literal notranslate"><span class="pre">depth</span></code>, <code class="docutils literal notranslate"><span class="pre">reliable</span></code>) are what the
+topic announces to ROS 2 nodes, for their own queues: between components there is no queue.</p>
+</section>
+<section id="looking-at-topics-from-outside">
+<h2>Looking at topics from outside<a class="headerlink" href="#looking-at-topics-from-outside" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command answers different questions with different tools. <code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>,
+<code class="docutils literal notranslate"><span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code> read the shared memory of the domain: they do not connect to the
+topic and do not take a reader place, so looking changes nothing. <code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">echo</span></code> and
+<code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">hz</span></code> read the messages, so they join the topic as one more reader.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 76.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>What it shows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></p></td>
+<td><p>The components and the ROS 2 nodes: where each runs (<code class="docutils literal notranslate"><span class="pre">local</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span></code>, or another
+machine), its process, whether it is alive, how many topics it reads (<code class="docutils literal notranslate"><span class="pre">IN</span></code>) and
+writes (<code class="docutils literal notranslate"><span class="pre">OUT</span></code>), and what its cycles are doing (the next chapter)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code></p></td>
+<td><p>One line per topic, refreshed every second: writers and readers (on this machine
+<code class="docutils literal notranslate"><span class="pre">+</span></code> outside it), publications per second (<code class="docutils literal notranslate"><span class="pre">HZ</span></code>), time since the last one
+(<code class="docutils literal notranslate"><span class="pre">AGE</span></code>), size of the newest message (<code class="docutils literal notranslate"><span class="pre">SIZE</span></code>), shared memory the topic takes
+(<code class="docutils literal notranslate"><span class="pre">MEM</span></code>), and how many messages the slowest reader is behind (<code class="docutils literal notranslate"><span class="pre">LAG</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code></p></td>
+<td><p>A diagnosis in sentences, problems first: nobody writing, a writer that is gone or
+that never published, endpoints that disagree on the type, no reader places left,
+readers that fall behind, <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running or not reaching the router</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span> <span class="pre">&lt;topic&gt;</span></code></p></td>
+<td><p>The type and its hash, and each writer and reader with its process, its capacity,
+whether its memory is fixed or grows (and how often it grew), and the settings it
+announces to ROS 2</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code></p></td>
+<td><p>The live map: who is really connected to whom, and whether through shared memory
+or through <code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code></p></td>
+<td><p>What is said, and how often. <code class="docutils literal notranslate"><span class="pre">echo</span></code> prints the newest message of each writer: a
+topic holds its latest value, so messages in between are not shown</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>top<span class="w"> </span>--once
+</span><span data-line="2"><span class="go">TOPIC     TYPE                           WR   RD   HZ    AGE     SIZE     MEM      LAG</span>
+</span><span data-line="3"><span class="go">/chatter  example_interfaces/msg/String  1+1  2+1  2.0   769 ms  24 B     1.8 MiB  0</span>
+</span><span data-line="4"><span class="go">/cloud    sensor_msgs/msg/PointCloud2    1    1    30.0  12 ms   9.4 MiB  38 MiB   0</span>
+</span></pre></div>
+</div>
+<p>(The figures are an example.) Reach for <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> when the question is “is data
+flowing, and how fast?”, for <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> when it is “why does my reader get nothing?”,
+and for <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code> when it is about memory or types.</p>
 </section>
 <section id="try-it">
 <h2>Try it<a class="headerlink" href="#try-it" title="Link to this heading">#</a></h2>
@@ -816,11 +1290,18 @@ and the sequence numbers tell the reader.</p>
 <li><p>Stop the talker and run <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">/chatter</span></code>: it says that nobody is writing the topic,
 and how many readers wait. Kill it with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code> instead, and it says that the writer
 is gone and how old its last value is, until <code class="docutils literal notranslate"><span class="pre">cromd</span></code> cleans up.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom_examples</span> <span class="pre">camera_cpp</span></code> and look at <code class="docutils literal notranslate"><span class="pre">/image</span></code> with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code>
-and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code>.</p></li>
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom_examples</span> <span class="pre">camera_cpp</span></code> and look at <code class="docutils literal notranslate"><span class="pre">/image</span></code> with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code> and the <code class="docutils literal notranslate"><span class="pre">MEM</span></code> column of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>.</p></li>
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom_examples</span> <span class="pre">memory_cpp</span></code> and ask <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span> <span class="pre">/notes</span></code> every few
+seconds: it says how often the topic was made again.</p></li>
+<li><p>With the talker and the listener running, stop the daemon (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">stop</span></code>): they
+keep talking. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> still lists them, and says that no daemon runs.</p></li>
 </ul>
-<p><strong>What you learned:</strong> a topic holds a value; <code class="docutils literal notranslate"><span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code>; <code class="docutils literal notranslate"><span class="pre">drain</span></code> for several
-writers; the same types as ROS 2.</p>
+<p><strong>What you learned:</strong> a topic holds a value; <code class="docutils literal notranslate"><span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code>, and the other ways of
+reading (<code class="docutils literal notranslate"><span class="pre">updated</span></code>, <code class="docutils literal notranslate"><span class="pre">get_fresh</span></code>, <code class="docutils literal notranslate"><span class="pre">age</span></code>, <code class="docutils literal notranslate"><span class="pre">drain</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span></code>, <code class="docutils literal notranslate"><span class="pre">wait</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code>) and
+when to use each; how data travels through shared memory, and why nobody waits and nobody
+copies; elastic and fixed topics and the memory they take; <code class="docutils literal notranslate"><span class="pre">history</span></code> for events; what a
+late reader gets; the tools that look at topics; the same types as ROS 2.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch01_getting_ready.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch03_cycles.html"><span class="doc">Next →</span></a></p>
 </div>

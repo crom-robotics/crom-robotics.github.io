@@ -332,12 +332,19 @@ to a <em>schedule</em>. You do not write the thread, the loop or the wait. There
 <code class="docutils literal notranslate"><span class="pre">control</span></code>, the loop, and <code class="docutils literal notranslate"><span class="pre">ros</span></code>, which spins the executor of ROS 2.</p></li>
 <li><p><strong>run.</strong> <code class="docutils literal notranslate"><span class="pre">crom::run</span></code> (<code class="docutils literal notranslate"><span class="pre">crom.run</span></code> in Python) runs the activities until one of them
 ends (the others end with it) or until Ctrl-C. When it returns, it gives a report of
-each activity.</p></li>
+each activity, in the order you gave them.</p></li>
 </ul>
 <p>What matters about the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity is that the callbacks of your node run <strong>in it</strong>,
-at its rate. If a callback takes 30 ms, <code class="docutils literal notranslate"><span class="pre">ros</span></code> is late. <code class="docutils literal notranslate"><span class="pre">control</span></code> never is, because it
+at its rate. If a callback takes 30 ms, <code class="docutils literal notranslate"><span class="pre">ros</span></code> is late. <code class="docutils literal notranslate"><span class="pre">control</span></code> is not, because it
 runs somewhere else. The number they share (<code class="docutils literal notranslate"><span class="pre">wanted</span></code>) is all that crosses between them
 for now. In chapter 5 we change it for something better.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>In C++ the step of <code class="docutils literal notranslate"><span class="pre">ros</span></code> calls <code class="docutils literal notranslate"><span class="pre">spin_some(0ms)</span></code>, which serves every callback that
+waits. In Python it calls <code class="docutils literal notranslate"><span class="pre">spin_once(timeout_sec=0.0)</span></code>, which serves one: at 100 Hz
+that is at most a hundred callbacks per second. Give <code class="docutils literal notranslate"><span class="pre">ros</span></code> a higher rate if your
+node receives more than that.</p>
+</div>
 </section>
 <section id="who-runs-what">
 <h2>Who runs what<a class="headerlink" href="#who-runs-what" title="Link to this heading">#</a></h2>
@@ -356,15 +363,21 @@ CROM differ:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>One per activity, made by CROM</p></td>
-<td><p>The step of that activity, and nothing else. CROM creates the thread when <code class="docutils literal notranslate"><span class="pre">run</span></code>
+<td><p>The step of that activity, and nothing else. CROM makes the thread when <code class="docutils literal notranslate"><span class="pre">run</span></code>
 starts, wakes it at each instant of its schedule, and stops and joins it when the
 run ends. In chapter 7, CROM also gives it its real-time priority.</p></td>
 </tr>
 <tr class="row-odd"><td><p>The thread that calls <code class="docutils literal notranslate"><span class="pre">run</span></code> (your <code class="docutils literal notranslate"><span class="pre">main</span></code>)</p></td>
-<td><p>It stays inside <code class="docutils literal notranslate"><span class="pre">run</span></code> until the run ends. It takes Ctrl-C and looks after the
-life cycle of the program (chapter 9). It runs no step.</p></td>
+<td><p>It stays inside <code class="docutils literal notranslate"><span class="pre">run</span></code> until the run ends, and it runs no step. A hundred times
+per second it looks at what is asked of the program from outside (chapter 9: its
+life cycle), and it runs your code for those changes, if you give any. It also
+takes Ctrl-C. It never has real-time priority.</p></td>
 </tr>
-<tr class="row-even"><td><p>The threads of ROS 2</p></td>
+<tr class="row-even"><td><p>One more of CROM, for the whole process</p></td>
+<td><p>It looks, a few times per second, for a step that does not end (chapter 4). It
+runs none of your code and never has real-time priority.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The threads of ROS 2</p></td>
 <td><p>Whatever <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>, <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> and the middleware make for themselves keep working
 as they did. Your <em>callbacks</em>, though, run only where the executor spins: in the
 steps of <code class="docutils literal notranslate"><span class="pre">ros</span></code>.</p></td>
@@ -375,36 +388,118 @@ steps of <code class="docutils literal notranslate"><span class="pre">ros</span>
 <p>So you never create, prioritize or join a thread, and there is still exactly one place
 where each piece of your code runs. Before <code class="docutils literal notranslate"><span class="pre">run</span></code> and after it, the program is yours as in
 any <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p>
+<p>How a run ends:</p>
+<ul class="simple">
+<li><p><strong>One activity ends, and the others end with it.</strong> An activity ends when its step asks
+for it (<code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code>), or for the reasons of chapter 4. No activity is left running
+alone.</p></li>
+<li><p><strong>Ctrl-C</strong> (SIGINT, and SIGTERM too). The step in progress of each activity finishes,
+the activities stop in order and <code class="docutils literal notranslate"><span class="pre">run</span></code> returns. A second signal ends the process as
+usual.</p></li>
+<li><p><strong>A step throws.</strong> The run ends, and the exception leaves <code class="docutils literal notranslate"><span class="pre">run</span></code> once everything has
+stopped.</p></li>
+</ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><code class="docutils literal notranslate"><span class="pre">rclcpp::init</span></code> is told not to install its signal handlers
 (<code class="docutils literal notranslate"><span class="pre">SignalHandlerOptions::None</span></code>; <code class="docutils literal notranslate"><span class="pre">SignalHandlerOptions.NO</span></code> in Python) because CROM
-takes Ctrl-C: the step in progress of each activity finishes, the activities stop in
-order and <code class="docutils literal notranslate"><span class="pre">run</span></code> returns. Then you call <code class="docutils literal notranslate"><span class="pre">shutdown</span></code> yourself.</p>
+takes Ctrl-C, as said above. Then you call <code class="docutils literal notranslate"><span class="pre">shutdown</span></code> yourself. In Python, call
+<code class="docutils literal notranslate"><span class="pre">crom.run</span></code> from the main thread, which is where the interpreter takes signals.</p>
 </div>
 <p>You did not have to create anything else. CROM groups the activities of your program
-under the name of the executable: if it is called <code class="docutils literal notranslate"><span class="pre">motor</span></code>, the activity is
-<code class="docutils literal notranslate"><span class="pre">/motor:control</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. In the graph of ROS 2 nothing changes: your program still
-has only its node <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, with no extra nodes in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>.</p>
+under the name of the executable (in Python, the name of the script, without <code class="docutils literal notranslate"><span class="pre">.py</span></code>): if
+it is called <code class="docutils literal notranslate"><span class="pre">motor</span></code>, the activity is <code class="docutils literal notranslate"><span class="pre">/motor:control</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. In the graph of
+ROS 2 nothing changes: your program still has only its node <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, with no
+extra nodes in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>.</p>
 </section>
 <section id="what-the-schedule-guarantees">
 <h2>What the schedule guarantees<a class="headerlink" href="#what-the-schedule-guarantees" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">crom::Schedule::every(2ms)</span></code> (<code class="docutils literal notranslate"><span class="pre">period=0.002</span></code> in Python) means:</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom::Schedule::every(2ms)</span></code> (<code class="docutils literal notranslate"><span class="pre">period=0.002</span></code> in Python) means that the first cycle
+starts at once and the next ones at <strong>fixed instants</strong>: 0, 2, 4, 6 ms…
+<code class="docutils literal notranslate"><span class="pre">crom::Schedule::hz(500.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">hz=500.0</span></code>) is the same thing said in hertz.</p>
+<p><strong>Fixed instants, not a pause between steps.</strong> The loop most of us write first is “do the
+work, then sleep 2 ms”. Its period is the pause <em>plus</em> the work: with a step of 0.3 ms it
+runs every 2.3 ms, that is 435 times per second and not 500, and the error adds up cycle
+after cycle. CROM does not sleep <em>for</em> a time. It sleeps <em>until</em> the next instant, and
+that instant is counted from the first one, not from the end of the step:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">work, then sleep 2 ms:   0 ......... 2.3 ........ 4.6 ........ 6.9 ........ 9.2
+</span><span data-line="2">every(2ms):              0 ........ 2 ........ 4 ........ 6 ........ 8 ........ 10
+</span></pre></div>
+</div>
+<p>So the error does not add up, whether a step takes more or less. A step that takes 0.3 ms
+or 1.5 ms changes nothing in when the next one starts. A wall timer of ROS 2 aims at fixed
+instants too. What an activity adds is around it: a thread for that step alone, and the
+figures below.</p>
+<p><strong>A cycle that is late is skipped, not caught up.</strong> Suppose a step takes 5 ms once:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">instant (ms):    0     2     4     6     8
+</span><span data-line="2">the long step:   [==============]                 from 0 to 5
+</span><span data-line="3">instant 2:             skipped
+</span><span data-line="4">instant 4:                      [=]               starts at 5, 1 ms late
+</span><span data-line="5">instant 6:                         [=]            on time again
+</span></pre></div>
+</div>
+<p>The cycle of instant 2 went by whole while the step was still running: it is <strong>skipped</strong>,
+and counted. The cycle of instant 4 starts as soon as the long step ends, 1 ms late. The
+cycle of instant 6 is on time again. Two things were <em>not</em> done, on purpose:</p>
 <ul class="simple">
-<li><p>The first cycle starts at once, and the next ones at <strong>fixed instants</strong>: 0, 2, 4, 6 ms…
-The error does not add up, whether a step takes more or less.</p></li>
-<li><p>If a step takes so long that it eats the next cycle, that cycle is <strong>skipped</strong> and
-counted (<code class="docutils literal notranslate"><span class="pre">skipped</span></code>). Late steps are not caught up in a burst: the schedule keeps its
-phase.</p></li>
-<li><p>Every start that comes late is measured. The report gives the latest start
-(<code class="docutils literal notranslate"><span class="pre">max_late</span></code>), the longest step (<code class="docutils literal notranslate"><span class="pre">max_step</span></code>) and how many steps there were.</p></li>
+<li><p>The lost cycles are not run one after the other in a burst to “catch up”. A control
+step run three times in a row computes three times on the same inputs, a few
+microseconds apart, and loads the machine exactly when it is already behind.</p></li>
+<li><p>The schedule does not move. After the long step the instants are still 6, 8, 10: the
+schedule <strong>keeps its phase</strong>. Anything that counts on this loop running at even
+instants (a filter with a fixed time step, another machine) is right again one cycle
+later.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">crom::Schedule::hz(500.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">hz=500.0</span></code>) is the same thing said in hertz.</p>
+<p><strong>Everything that goes wrong is counted.</strong> There are three different ways of being late,
+and each has its figure:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 43.0%" />
+<col style="width: 35.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Figure</p></th>
+<th class="head"><p>What it counts</p></th>
+<th class="head"><p>Where you see it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Late start</p></td>
+<td><p>How long after its instant a cycle started. Usually the fault of the machine:
+the processor was busy with something else (chapter 7)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cycle.late()</span></code> in the step (<code class="docutils literal notranslate"><span class="pre">cycle.late</span></code>), <code class="docutils literal notranslate"><span class="pre">max_late</span></code> in the report,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code> (chapter 8)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+<td><p>Instants that went by whole because a step of this same activity was still running</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">skipped</span></code> in the report</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+<td><p>Cycles that <strong>finished</strong> after their deadline, which is counted from the instant
+the cycle had to start. With no deadline of its own, the deadline is the period
+(chapter 4)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">deadline_misses</span></code> in the report</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>They are related, but they are not the same. A cycle can start on time and finish late (a
+slow step). It can start late and still finish in time (a short step and a generous
+deadline). And a late start eats the deadline: the cycle of instant 4 above started at 5,
+so with a deadline of 1 ms it had already missed it before running.</p>
+<p>The report also has <code class="docutils literal notranslate"><span class="pre">steps</span></code> (how many steps ran) and <code class="docutils literal notranslate"><span class="pre">max_step</span></code> (the longest one).</p>
+<p><strong>What the schedule does not promise.</strong> It says when a cycle <em>should</em> start. Whether the
+thread gets the processor at that instant depends on what else the machine is doing:
+that is what real time is for (chapter 7). And it does not make a step shorter.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Python keeps the schedule too, but it is never real time: expect a jitter of the order
-of a millisecond. For a loop at 500 Hz that has to be exact, write that loop in C++.
-The ideas of every chapter are the same in both.</p>
+of a millisecond. And the interpreter runs the Python code of one thread at a time, so
+a long callback in <code class="docutils literal notranslate"><span class="pre">ros</span></code> can delay a step of <code class="docutils literal notranslate"><span class="pre">control</span></code> in a way it cannot in C++.
+For a loop at 500 Hz that has to be exact, write that loop in C++. The ideas of every
+chapter are the same in both.</p>
 </div>
 </section>
 <section id="look-at-it-from-outside">
@@ -412,29 +507,104 @@ The ideas of every chapter are the same in both.</p>
 <p>With the program running, in another terminal:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
 </span><span data-line="2"><span class="go">COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
-</span><span data-line="3"><span class="go">/motor          local  495188  alive  0   0    0    running: ... [drives the life cycle]</span>
+</span><span data-line="3"><span class="go">/motor          local  495188  alive  0   0    0    running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]</span>
 </span><span data-line="4"><span class="go">/motor:control  local  495188  alive  0   0    0    running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)</span>
 </span><span data-line="5"><span class="go">/motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)</span>
 </span></pre></div>
 </div>
-<p>You see your program, <code class="docutils literal notranslate"><span class="pre">/motor</span></code>, and its activities, each with its rate, how many steps it
-has run and how late it has been. The first line is the thread that called <code class="docutils literal notranslate"><span class="pre">run</span></code>. Now you
-also know whether your callbacks are keeping up. Publish an order and watch how the rate
-stays as regular:</p>
+<p>There is one line for your program, <code class="docutils literal notranslate"><span class="pre">/motor</span></code>, and one for each of its activities,
+<code class="docutils literal notranslate"><span class="pre">/motor:control</span></code> and <code class="docutils literal notranslate"><span class="pre">/motor:ros</span></code>. All have the same <code class="docutils literal notranslate"><span class="pre">PID</span></code>: they are threads of one
+process. The columns:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 82.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>What it says</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WHERE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">local</span></code>: it runs on this machine</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">STATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">alive</span></code>, or <code class="docutils literal notranslate"><span class="pre">dead</span></code> for a process that is gone and has not been cleaned up yet</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">IN</span></code>, <code class="docutils literal notranslate"><span class="pre">OUT</span></code>, <code class="docutils literal notranslate"><span class="pre">SRV</span></code></p></td>
+<td><p>How many topics it reads and writes through CROM, and services. Zero here: the
+topics of this program belong to its ROS 2 node, <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, which has a
+line of its own with <code class="docutils literal notranslate"><span class="pre">ros2</span></code> under <code class="docutils literal notranslate"><span class="pre">WHERE</span></code>. They will count in part two</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CYCLE</span></code></p></td>
+<td><p>What its loop is doing, read from left to right below</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>And the text under <code class="docutils literal notranslate"><span class="pre">CYCLE</span></code>:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Part</p></th>
+<th class="head"><p>What it says</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">running</span></code></p></td>
+<td><p>The last cycle ran its step. Chapters 4, 7 and 9 add more words here</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">500</span> <span class="pre">Hz</span></code></p></td>
+<td><p>The rate of the schedule</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2041</span> <span class="pre">steps</span></code></p></td>
+<td><p>Cycles that ran their step, so far</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">held</span></code></p></td>
+<td><p>Cycles in which the step was not run on purpose (chapter 9, and part two)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">late</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">skipped</span></code></p></td>
+<td><p>The two counters of the table above</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">step</span> <span class="pre">1.2</span> <span class="pre">us</span> <span class="pre">(max</span> <span class="pre">9</span> <span class="pre">us)</span></code></p></td>
+<td><p>How long the last step took, and the longest one so far</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code></p></td>
+<td><p>This line is the thread that called <code class="docutils literal notranslate"><span class="pre">run</span></code>: it runs no step of yours</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The line of <code class="docutils literal notranslate"><span class="pre">/motor:ros</span></code> tells you something you did not know before: how long your
+callbacks take, all together, each time the executor spins (<code class="docutils literal notranslate"><span class="pre">step</span></code>), and the worst case
+so far (<code class="docutils literal notranslate"><span class="pre">max</span></code>). The program writes these figures in shared memory as it goes, without
+system calls, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads them without the program noticing. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span> <span class="pre">--json</span></code>
+gives the same to a program, with how late the last cycle started and the latest start
+besides (<code class="docutils literal notranslate"><span class="pre">last_late</span></code>, <code class="docutils literal notranslate"><span class="pre">max_late</span></code>).</p>
+<p>Publish an order and watch how the rate stays as regular:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/Twist<span class="w"> </span><span class="s2">"{linear: {x: 0.5}}"</span>
 </span></pre></div>
 </div>
-<p>Now load the machine (a large build, for instance) and look again: the delays grow. We
-will fix that in chapter 7 with real time. What matters now is that <strong>you see it</strong>:
-before, you did not even have the figure.</p>
+<p>Now load the machine (a large build, for instance), let it run for a while and stop the
+program with Ctrl-C: the latest start of its report (<code class="docutils literal notranslate"><span class="pre">max_late</span></code>) has grown, and <code class="docutils literal notranslate"><span class="pre">crom</span>
+<span class="pre">ps</span></code> may have shown cycles <code class="docutils literal notranslate"><span class="pre">late</span></code> or <code class="docutils literal notranslate"><span class="pre">skipped</span></code>. We will fix that in chapter 7 with real time. What matters now is
+that <strong>you see it</strong>: before, you did not even have the figure.</p>
 </section>
 <section id="what-still-fails">
 <h2>What still fails<a class="headerlink" href="#what-still-fails" title="Link to this heading">#</a></h2>
 <p>This program has a rate, but it still carries a problem from chapter 1: if the teleop
 dies, <code class="docutils literal notranslate"><span class="pre">wanted</span></code> keeps the last order and the motor keeps going. We fix it in chapter 5.</p>
 <p><strong>What you learned:</strong> activities of CROM inside a ROS 2 program, the executor of ROS 2
-spinning in one of them, which thread runs what, the schedule (<code class="docutils literal notranslate"><span class="pre">every</span></code>, <code class="docutils literal notranslate"><span class="pre">hz</span></code>), <code class="docutils literal notranslate"><span class="pre">run</span></code>
-and its report, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> showing each activity with its rate and its delays.</p>
+spinning in one of them, which thread runs what and how a run ends, what a schedule
+guarantees (fixed instants without drift, late cycles skipped and not caught up) and its
+three figures (late start, <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, <code class="docutils literal notranslate"><span class="pre">late</span></code>), <code class="docutils literal notranslate"><span class="pre">run</span></code> and its report, and how to read
+each activity in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>.</p>
 </section>
 </section>
 

@@ -121,6 +121,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#mix-crom-and-ros-2">Mix CROM and ROS 2</a></li>
 <li><a class="reference internal" href="#look-at-the-system">Look at the system</a></li>
 <li><a class="reference internal" href="#break-things">Break things</a></li>
+<li><a class="reference internal" href="#a-loop-with-a-contract">A loop with a contract</a></li>
+<li><a class="reference internal" href="#inside-a-ros-2-node">Inside a ROS 2 node</a></li>
+<li><a class="reference internal" href="#check-a-system-before-it-runs">Check a system before it runs</a></li>
+<li><a class="reference internal" href="#notes">Notes</a></li>
 <li><a class="reference internal" href="#where-next">Where next</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -206,15 +210,19 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="get-started">
 <h1>Get started<a class="headerlink" href="#get-started" title="Link to this heading">#</a></h1>
-<p>From a clone to CROM components that talk to each other and to ROS 2 nodes, in a few
-minutes. Then the <a class="reference internal" href="../book/index.html"><span class="doc">Book</span></a> takes it from there.</p>
+<p>From a clone to programs that use CROM and talk to ROS 2 nodes, in a few minutes: two
+components, the tools to look at them, a loop with a contract, and a ROS 2 node with a
+CROM loop inside. Then the <a class="reference internal" href="../book/index.html"><span class="doc">Book</span></a> takes it from there.</p>
 <section id="requirements">
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Linux.</p></li>
 <li><p>ROS 2 Rolling, with <code class="docutils literal notranslate"><span class="pre">rosdep</span></code> and <code class="docutils literal notranslate"><span class="pre">colcon</span></code>.</p></li>
 <li><p>An Ada compiler (<code class="docutils literal notranslate"><span class="pre">gnat</span></code> and <code class="docutils literal notranslate"><span class="pre">gprbuild</span></code>) only if you want the Ada examples.</p></li>
+<li><p>Node (<code class="docutils literal notranslate"><span class="pre">nodejs</span></code>) only if you want the TypeScript examples.</p></li>
 </ul>
+<p>Ada and TypeScript are optional: without their tools those parts are skipped and the rest
+of the workspace builds as before.</p>
 </section>
 <section id="build">
 <h2>Build<a class="headerlink" href="#build" title="Link to this heading">#</a></h2>
@@ -232,7 +240,9 @@ ROS 2 demo nodes the examples talk to. Source <code class="docutils literal notr
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p><a class="reference external" href="https://pixi.sh">Pixi</a> works too for the core, with ROS 2 Rolling from RoboStack:
-inside the CROM repository, <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">test</span></code> builds it and runs its tests.</p>
+inside the CROM repository, <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">test</span></code> builds it and runs its tests, and
+<code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">shell</span> <span class="pre">-e</span> <span class="pre">pkg</span></code> opens a shell with ROS 2 Rolling and the CROM packages installed,
+without the examples.</p>
 </div>
 </section>
 <section id="two-components">
@@ -245,30 +255,43 @@ inside the CROM repository, <code class="docutils literal notranslate"><span cla
 </span></pre></div>
 </div>
 <p>The listener prints what the talker publishes, through shared memory: the data never
-touches the network. <code class="docutils literal notranslate"><span class="pre">talker_cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">talker_py</span></code> and <code class="docutils literal notranslate"><span class="pre">talker_ada</span></code> are the same program in
-C++, Python and Ada (and so are the listeners): any of them talks to any other.</p>
+touches the network. These two are written in Rust. <code class="docutils literal notranslate"><span class="pre">talker_cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">talker_py</span></code>,
+<code class="docutils literal notranslate"><span class="pre">talker_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">talker_ts</span></code> are the same program in C++, Python, Ada and TypeScript
+(and so are the listeners): any of them talks to any other.</p>
 <p>The first component also started <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, the CROM daemon. Nothing is launched for it:
 it connects the components with the ROS 2 graph and cleans up after the ones that die, and
 it leaves by itself when the domain has had no components for a while.</p>
+<p>A topic holds <strong>its latest value</strong>, not a queue: a listener that looks less often than the
+talker writes sees the newest message, not a backlog. That is what state needs (a scan, a
+velocity command). For events where every message counts, an output keeps its last ones
+and a reader drains them.</p>
 </section>
 <section id="join-the-ros-2-graph">
 <h2>Join the ROS 2 graph<a class="headerlink" href="#join-the-ros-2-graph" title="Link to this heading">#</a></h2>
-<p>CROM talks to ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>. Start the Zenoh router ROS 2 uses:</p>
+<p>CROM talks to ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>. In every terminal where a ROS 2 node or a
+<code class="docutils literal notranslate"><span class="pre">ros2</span></code> command runs, choose it first:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_zenoh_cpp
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>daemon<span class="w"> </span>stop<span class="w">    </span><span class="c1"># once, if a ros2 daemon was started with another RMW</span>
+</span></pre></div>
+</div>
+<p>Then start the Zenoh router ROS 2 uses:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>rmw_zenoh_cpp<span class="w"> </span>rmw_zenohd
 </span></pre></div>
 </div>
-<p>That is all. With <code class="docutils literal notranslate"><span class="pre">RMW_IMPLEMENTATION=rmw_zenoh_cpp</span></code> in your ROS 2 terminals, the CROM
-components are nodes for every tool:</p>
+<p>That is all: <code class="docutils literal notranslate"><span class="pre">cromd</span></code> is already running, and it connects to the router as soon as it is
+there. Now the CROM components are nodes for every tool:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>node<span class="w"> </span>list
 </span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>list<span class="w"> </span>-t
 </span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>info<span class="w"> </span>/chatter<span class="w"> </span>-v
 </span><span data-line="4"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/chatter
 </span></pre></div>
 </div>
+<p>Everything uses domain 0 unless <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> says otherwise. Set it the same in every
+terminal.</p>
 </section>
 <section id="mix-crom-and-ros-2">
 <h2>Mix CROM and ROS 2<a class="headerlink" href="#mix-crom-and-ros-2" title="Link to this heading">#</a></h2>
-<p>With the CROM talker still running, start a ROS 2 listener — it hears it:</p>
+<p>With the CROM talker still running, start a ROS 2 listener. It hears it:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>demo_nodes_cpp<span class="w"> </span>listener
 </span></pre></div>
 </div>
@@ -285,19 +308,110 @@ running, <code class="docutils literal notranslate"><span class="pre">/chatter</
 </span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>graph<span class="w">           </span><span class="c1"># who is really connected to whom, and through what</span>
 </span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>why<span class="w"> </span>/chatter<span class="w">    </span><span class="c1"># what is going on with a topic</span>
 </span><span data-line="5"><span class="gp">$ </span>crom<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/chatter
+</span><span data-line="6"><span class="gp">$ </span>crom<span class="w"> </span>topic<span class="w"> </span>hz<span class="w"> </span>/chatter
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code> read the shared memory of the machine. They subscribe
-to nothing: looking does not change what you look at.</p>
+to nothing: looking does not change what you look at. They list the ROS 2 nodes too, with
+less detail.</p>
 </section>
 <section id="break-things">
 <h2>Break things<a class="headerlink" href="#break-things" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Kill the CROM talker with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code> and run <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>: it is gone
 from both within a fraction of a second, and the listeners keep running.</p></li>
-<li><p>Kill <code class="docutils literal notranslate"><span class="pre">cromd</span></code>: the CROM components keep talking to each other, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says that
-ROS 2 no longer sees them. Start it again (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom</span> <span class="pre">cromd</span></code>) and they are back on
-the graph.</p></li>
+<li><p>Stop <code class="docutils literal notranslate"><span class="pre">cromd</span></code> (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span> <span class="pre">stop</span></code>): the CROM components keep talking to each other, and
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says that ROS 2 no longer sees them. Start it again (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom</span> <span class="pre">cromd</span></code>)
+and they are back on the graph.</p></li>
+</ul>
+</section>
+<section id="a-loop-with-a-contract">
+<h2>A loop with a contract<a class="headerlink" href="#a-loop-with-a-contract" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">relay</span></code> hands its loop to CROM. Twice per second it reads <code class="docutils literal notranslate"><span class="pre">/chatter</span></code> and writes what it
+heard on <code class="docutils literal notranslate"><span class="pre">/relay</span></code>, and it declares that it only works on data at most 2.5 s old:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>relay
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>talker
+</span></pre></div>
+</div>
+<p>While both run, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows what the cycles of the relay are doing, without asking
+the relay anything:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
+</span><span data-line="3"><span class="go">/relay     local  872106  alive  1   1    -    running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)</span>
+</span><span data-line="4"><span class="go">/talker    local  872108  alive  0   1    -    -</span>
+</span></pre></div>
+</div>
+<p>Now stop the talker with Ctrl-C and wait a few seconds. The last value gets older than
+2.5 s and the step stops running: the same line says <code class="docutils literal notranslate"><span class="pre">held</span></code>. The relay is alive and on
+schedule, waiting for data that is recent enough. The program has no check for that; the
+contract on the input does it.</p>
+<p>To see a loop that does not keep its rate, give the relay some pretended work per step, in
+milliseconds. With 700 ms of work on a period of 500 ms every cycle ends late, and some
+never start:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>relay<span class="w"> </span><span class="m">700</span>
+</span></pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">/relay     local  872240  alive  1   1    -    running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
+</span></pre></div>
+</div>
+<p>Every step is traced too, without writing anything for it:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>stats
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>gantt<span class="w"> </span>--seconds<span class="w"> </span><span class="m">2</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">relay_cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">relay_py</span></code> and <code class="docutils literal notranslate"><span class="pre">relay_ada</span></code> are the same program in the other languages.</p>
+</section>
+<section id="inside-a-ros-2-node">
+<h2>Inside a ROS 2 node<a class="headerlink" href="#inside-a-ros-2-node" title="Link to this heading">#</a></h2>
+<p>A ROS 2 node does not have to become a component to use CROM. <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> is an
+<code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, with its subscription to <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, its publisher on
+<code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> and its parameter <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>. In the same program a CROM activity
+drives a simulated motor at 500 Hz, in real time where the system allows it, with a
+deadline, and brakes by itself when the last order is older than 0.2 s. The executor of
+<code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> is spun by another activity.</p>
+<p>With the router running and <code class="docutils literal notranslate"><span class="pre">RMW_IMPLEMENTATION=rmw_zenoh_cpp</span></code>, in three terminals:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/TwistStamped<span class="w"> </span><span class="s2">"{twist: {linear: {x: 0.5}}}"</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/motor/velocity<span class="w"> </span>--field<span class="w"> </span>twist.linear.x
+</span></pre></div>
+</div>
+<p>The motor ramps to 0.5 m/s, and brakes to 0 when the publisher stops. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows
+the program with its three activities, the rate of each and how late the control loop
+ever started. ROS 2 sees only the node <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>. Ctrl-C stops the activities in
+order and says how many control steps missed their deadline.</p>
+<p>This is where the <a class="reference internal" href="../book/index.html"><span class="doc">Book</span></a> starts: the node you already have, with a
+loop that CROM keeps on time.</p>
+</section>
+<section id="check-a-system-before-it-runs">
+<h2>Check a system before it runs<a class="headerlink" href="#check-a-system-before-it-runs" title="Link to this heading">#</a></h2>
+<p>Any CROM program says what it declares, as YAML, without running:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">CROM_DESCRIBE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>relay
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> puts some of the examples together as one
+system, in three languages. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks each process what it declares (none of
+them runs) and says whether they fit together:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check<span class="w"> </span>--file<span class="w"> </span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>crom_examples<span class="k">)</span>/share/crom_examples/crom.system.yaml
+</span></pre></div>
+</div>
+</section>
+<section id="notes">
+<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cromd</span></code> looks for the router at <code class="docutils literal notranslate"><span class="pre">tcp/localhost:7447</span></code>. <code class="docutils literal notranslate"><span class="pre">CROM_ZENOH_ROUTER</span></code> changes
+it.</p></li>
+<li><p>The shared memory of a domain is private to your user.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CROM_AUTOSTART=0</span></code> stops components from starting <code class="docutils literal notranslate"><span class="pre">cromd</span></code>: run it yourself, for
+example as a service. A <code class="docutils literal notranslate"><span class="pre">cromd</span></code> you start does not leave by itself, and there is never
+more than one per domain.</p></li>
+<li><p>For real time the system has to allow it: <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code> must be 90 or more and
+<code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span></code> must be <code class="docutils literal notranslate"><span class="pre">unlimited</span></code>. <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span> <span class="pre">crom_examples</span> <span class="pre">metronome</span> <span class="pre">rt</span></code> tells you.</p></li>
 </ul>
 </section>
 <section id="where-next">
@@ -319,7 +433,7 @@ deadlines, real time, the tools, the life cycle, and then the CROM component.</p
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-shield-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m8.533.133 5.25 1.68A1.75 1.75 0 0 1 15 3.48V7c0 1.566-.32 3.182-1.303 4.682-.983 1.498-2.585 2.813-5.032 3.855a1.697 1.697 0 0 1-1.33 0c-2.447-1.042-4.049-2.357-5.032-3.855C1.32 10.182 1 8.566 1 7V3.48a1.75 1.75 0 0 1 1.217-1.667l5.25-1.68a1.748 1.748 0 0 1 1.066 0Zm-.61 1.429.001.001-5.25 1.68a.251.251 0 0 0-.174.237V7c0 1.36.275 2.666 1.057 3.859.784 1.194 2.121 2.342 4.366 3.298a.196.196 0 0 0 .154 0c2.245-.957 3.582-2.103 4.366-3.297C13.225 9.666 13.5 8.358 13.5 7V3.48a.25.25 0 0 0-.174-.238l-5.25-1.68a.25.25 0 0 0-.153 0ZM11.28 6.28l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l.97.97 2.97-2.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"></path></svg> Critical systems and CROM</div>
-<p class="sd-card-text">Why CROM exists, and what it guarantees.</p>
+<p class="sd-card-text">What CROM guarantees, how, and what happens when a guarantee is broken.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a></div>
 </div>
@@ -337,7 +451,7 @@ deadlines, real time, the tools, the life cycle, and then the CROM component.</p
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> API</div>
-<p class="sd-card-text">The reference of every language.</p>
+<p class="sd-card-text">The reference of every language, and of the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="../api/index.html"><span class="doc">API</span></a></div>
 </div>

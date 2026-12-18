@@ -114,13 +114,47 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#time-is-explicit-and-it-is-checked">Time is explicit, and it is checked</a></li>
-<li><a class="reference internal" href="#data-you-can-trust">Data you can trust</a></li>
-<li><a class="reference internal" href="#determinism">Determinism</a></li>
+<li><a class="reference internal" href="#where-the-guarantees-apply">Where the guarantees apply</a></li>
+<li><a class="reference internal" href="#time-is-explicit-and-it-is-checked">Time is explicit, and it is checked</a><ul>
+<li><a class="reference internal" href="#a-fixed-rate-without-drift">A fixed rate, without drift</a></li>
+<li><a class="reference internal" href="#deadlines-and-a-reaction-when-they-are-missed">Deadlines, and a reaction when they are missed</a></li>
+<li><a class="reference internal" href="#budgets-and-a-proof-before-anything-runs">Budgets, and a proof before anything runs</a></li>
+<li><a class="reference internal" href="#a-step-that-does-not-end">A step that does not end</a></li>
+<li><a class="reference internal" href="#real-time-with-priorities-that-follow-from-the-deadlines">Real time, with priorities that follow from the deadlines</a></li>
+<li><a class="reference internal" href="#a-step-never-waits-for-somebody-else">A step never waits for somebody else</a></li>
+<li><a class="reference internal" href="#a-data-path-that-does-not-allocate">A data path that does not allocate</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#data-you-can-trust">Data you can trust</a><ul>
+<li><a class="reference internal" href="#a-picture-per-cycle">A picture per cycle</a></li>
+<li><a class="reference internal" href="#freshness-contracts">Freshness contracts</a></li>
+<li><a class="reference internal" href="#the-latest-value-or-every-message">The latest value, or every message</a></li>
+<li><a class="reference internal" href="#memory-that-is-known">Memory that is known</a></li>
+<li><a class="reference internal" href="#types-and-bytes-that-are-checked">Types and bytes that are checked</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#determinism">Determinism</a><ul>
+<li><a class="reference internal" href="#components-in-a-fixed-order">Components in a fixed order</a></li>
+<li><a class="reference internal" href="#a-bound-for-a-chain">A bound for a chain</a></li>
+<li><a class="reference internal" href="#one-clock-for-the-whole-system">One clock for the whole system</a></li>
+<li><a class="reference internal" href="#replays-that-are-the-same-bit-by-bit">Replays that are the same, bit by bit</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#isolation-and-failures">Isolation and failures</a></li>
+<li><a class="reference internal" href="#a-system-that-degrades-on-purpose">A system that degrades on purpose</a><ul>
+<li><a class="reference internal" href="#modes">Modes</a></li>
+<li><a class="reference internal" href="#what-falls-is-put-back-to-work">What falls is put back to work</a></li>
+<li><a class="reference internal" href="#faults-on-purpose">Faults on purpose</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#systems-that-start-and-stop-as-one">Systems that start and stop as one</a></li>
 <li><a class="reference internal" href="#threads-you-do-not-write">Threads you do not write</a></li>
-<li><a class="reference internal" href="#you-can-see-what-happens">You can see what happens</a></li>
+<li><a class="reference internal" href="#checked-before-it-starts">Checked before it starts</a></li>
+<li><a class="reference internal" href="#you-can-see-what-happens">You can see what happens</a><ul>
+<li><a class="reference internal" href="#the-black-box">The black box</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#from-the-desk-to-the-robot">From the desk to the robot</a></li>
 <li><a class="reference internal" href="#how-crom-itself-is-built">How CROM itself is built</a></li>
 <li><a class="reference internal" href="#what-is-not-there-yet">What is not there yet</a></li>
 </ul>
@@ -213,172 +247,696 @@ system has to answer questions that a demo never asks. <em>How late can this com
 What happens if this sensor stops? Can this process take another one down with it? Will
 the same input give the same output tomorrow?</em></p>
 <p>ROS 2 is where robot software lives today, and CROM is built to keep it there. What CROM
-adds is a way of writing components in which those questions have answers — answers given
-by the middleware and checked by it, not left to the discipline of each programmer.</p>
+adds is a way of running your code in which those questions have answers. The answers are
+given by the middleware and checked by it. They are not left to the discipline of each
+programmer.</p>
+<p>This page goes through each guarantee: what it is, how CROM provides it, what happens when
+it is broken, and how you see it with the tools. The <a class="reference internal" href="../book/index.html"><span class="doc">Book</span></a> teaches
+the same things step by step, with programs.</p>
 <nav class="contents local" id="on-this-page">
 <p class="topic-title">On this page</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#time-is-explicit-and-it-is-checked" id="id1">Time is explicit, and it is checked</a></p></li>
-<li><p><a class="reference internal" href="#data-you-can-trust" id="id2">Data you can trust</a></p></li>
-<li><p><a class="reference internal" href="#determinism" id="id3">Determinism</a></p></li>
-<li><p><a class="reference internal" href="#isolation-and-failures" id="id4">Isolation and failures</a></p></li>
-<li><p><a class="reference internal" href="#systems-that-start-and-stop-as-one" id="id5">Systems that start and stop as one</a></p></li>
-<li><p><a class="reference internal" href="#threads-you-do-not-write" id="id6">Threads you do not write</a></p></li>
-<li><p><a class="reference internal" href="#you-can-see-what-happens" id="id7">You can see what happens</a></p></li>
-<li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id8">How CROM itself is built</a></p></li>
-<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id9">What is not there yet</a></p></li>
+<li><p><a class="reference internal" href="#where-the-guarantees-apply" id="id1">Where the guarantees apply</a></p></li>
+<li><p><a class="reference internal" href="#time-is-explicit-and-it-is-checked" id="id2">Time is explicit, and it is checked</a></p></li>
+<li><p><a class="reference internal" href="#data-you-can-trust" id="id3">Data you can trust</a></p></li>
+<li><p><a class="reference internal" href="#determinism" id="id4">Determinism</a></p></li>
+<li><p><a class="reference internal" href="#isolation-and-failures" id="id5">Isolation and failures</a></p></li>
+<li><p><a class="reference internal" href="#a-system-that-degrades-on-purpose" id="id6">A system that degrades on purpose</a></p></li>
+<li><p><a class="reference internal" href="#systems-that-start-and-stop-as-one" id="id7">Systems that start and stop as one</a></p></li>
+<li><p><a class="reference internal" href="#threads-you-do-not-write" id="id8">Threads you do not write</a></p></li>
+<li><p><a class="reference internal" href="#checked-before-it-starts" id="id9">Checked before it starts</a></p></li>
+<li><p><a class="reference internal" href="#you-can-see-what-happens" id="id10">You can see what happens</a></p></li>
+<li><p><a class="reference internal" href="#from-the-desk-to-the-robot" id="id11">From the desk to the robot</a></p></li>
+<li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id12">How CROM itself is built</a></p></li>
+<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id13">What is not there yet</a></p></li>
 </ul>
 </nav>
+<section id="where-the-guarantees-apply">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Where the guarantees apply</a><a class="headerlink" href="#where-the-guarantees-apply" title="Link to this heading">#</a></h2>
+<p>There are two ways to use CROM, and they give different things:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 39.0%" />
+<col style="width: 39.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Activities inside a ROS 2 program</p></th>
+<th class="head"><p>A CROM component</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>What it is</p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> or <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> program keeps its node, and gives some of its code to
+CROM to run on a schedule</p></td>
+<td><p>A participant that reads and writes its topics through CROM, and is a node of the
+ROS 2 graph</p></td>
+</tr>
+<tr class="row-odd"><td><p>Time</p></td>
+<td><p>Fixed rate, deadlines, reactions, budgets, real time, traces, the life cycle</p></td>
+<td><p>The same</p></td>
+</tr>
+<tr class="row-even"><td><p>Data</p></td>
+<td><p>It arrives in the callbacks of ROS 2. Your code stamps it and decides whether it is
+recent enough</p></td>
+<td><p>A picture of the inputs per cycle, freshness contracts kept by CROM, shared memory</p></td>
+</tr>
+<tr class="row-odd"><td><p>Repeatable runs</p></td>
+<td><p>No: the callbacks run when the executor gets to them</p></td>
+<td><p>Yes: an order between components, and replays in lockstep</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So the guarantees about <strong>time</strong> are there from the first activity you add to a node you
+already have. The guarantees about <strong>data</strong> and <strong>repeatability</strong> need the component,
+because they depend on CROM carrying the data. The sections below say which is which.</p>
+</section>
 <section id="time-is-explicit-and-it-is-checked">
-<h2><a class="toc-backref" href="#id1" role="doc-backlink">Time is explicit, and it is checked</a><a class="headerlink" href="#time-is-explicit-and-it-is-checked" title="Link to this heading">#</a></h2>
-<p>A CROM component does not wait for callbacks. It <strong>hands its loop to CROM</strong>, and CROM runs
-its step at a fixed rate:</p>
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Time is explicit, and it is checked</a><a class="headerlink" href="#time-is-explicit-and-it-is-checked" title="Link to this heading">#</a></h2>
+<p>Your code does not wait for a callback. It <strong>hands its loop to CROM</strong>: you give a <em>step</em>
+and a <em>schedule</em>, and CROM runs the step in a thread it makes.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
+</span><span data-line="2"><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="cm">/* ... */</span><span class="p">});</span>
+</span></pre></div>
+</div>
+<p>That one line of schedule carries most of what follows.</p>
+<section id="a-fixed-rate-without-drift">
+<h3>A fixed rate, without drift<a class="headerlink" href="#a-fixed-rate-without-drift" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Without drift</strong>: cycles are fixed instants. A late cycle does not move the next ones, and
-the cycles that could not run are counted as <em>skipped</em>, not silently piled up.</p></li>
-<li><p><strong>Deadlines</strong> are declared and measured. A cycle that ends after its deadline is counted,
-per component, and shown live by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>.</p></li>
-<li><p><strong>Real-time scheduling</strong> is asked for in one line. The priority is not chosen by hand: it
-follows from the deadline (the shorter, the higher), with the same rule in every process,
-so priorities across a system are consistent by construction. The memory of the process
-is locked in RAM, and the cycles can be tied to a processor. Where the system does not
-allow it, the error says what to change.</p></li>
-<li><p><strong>A step never waits for somebody else.</strong> Calls that wait (asking a service and waiting
-for the answer, waiting for an action to end) are <strong>refused inside a step</strong>, by CROM, with
-an error that says what to use instead: ask in one cycle, look at the answer in the next.
-A slow server cannot steal the pace of its clients.</p></li>
-<li><p><strong>The data path does not allocate.</strong> In steady state, reading and writing topics, taking
-the picture of a cycle and tracing it reserve no memory and make no system call besides
-reading the clock. A test counts the allocations of thousands of cycles and fails on the
-first one.</p></li>
+<li><p><strong>What it is.</strong> The cycles start at fixed instants: 0, 2, 4, 6 ms. A step that takes
+more or less does not move the next ones, so the error does not add up.</p></li>
+<li><p><strong>How.</strong> The instants are those of the schedule, not “one period after the step
+ended”. CROM wakes the thread for each one.</p></li>
+<li><p><strong>When it is broken.</strong> A step so long that it eats the next cycle makes that cycle
+<em>skipped</em>. It is counted, and it is not run later in a burst: the schedule keeps its
+phase. A cycle that starts late is measured.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the rate, the steps and the <code class="docutils literal notranslate"><span class="pre">skipped</span></code> cycles of
+every activity while it runs. The report of the run gives the latest start
+(<code class="docutils literal notranslate"><span class="pre">max_late</span></code>) and the longest step (<code class="docutils literal notranslate"><span class="pre">max_step</span></code>). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code> shows how
+regular the period really was.</p></li>
 </ul>
+</section>
+<section id="deadlines-and-a-reaction-when-they-are-missed">
+<h3>Deadlines, and a reaction when they are missed<a class="headerlink" href="#deadlines-and-a-reaction-when-they-are-missed" title="Link to this heading">#</a></h3>
+<ul>
+<li><p><strong>What it is.</strong> The deadline is how long a cycle may take to finish, from the instant it
+had to start. If none is declared, it is the period.</p></li>
+<li><p><strong>How.</strong> CROM measures every cycle. Nothing has to be written in the step.</p></li>
+<li><p><strong>When it is broken.</strong> The cycle is counted as late and it is said on the console, at
+once and then at most every ten seconds. The schedule can ask for more, after a number
+of misses in the last cycles. One slow cycle need not be a fault; three of the last five
+usually is:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reaction</p></th>
+<th class="head"><p>What happens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>warn</p></td>
+<td><p>It is said, at most every ten seconds. This is the default.</p></td>
+</tr>
+<tr class="row-odd"><td><p>deactivate</p></td>
+<td><p>The component goes to inactive: no step runs until something activates it.</p></td>
+</tr>
+<tr class="row-even"><td><p>fault</p></td>
+<td><p>The error processing of a ROS 2 managed node: its code for the <code class="docutils literal notranslate"><span class="pre">error</span></code>
+transition runs.</p></td>
+</tr>
+<tr class="row-odd"><td><p>stop</p></td>
+<td><p>The run ends, and says why.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The same reactions exist for a number of cycles in a row held by a stale input
+(<code class="docutils literal notranslate"><span class="pre">on_stale</span></code>).</p>
+</li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> counts the <code class="docutils literal notranslate"><span class="pre">late</span></code> cycles and shows the cause of a
+reaction next to the state: <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">(deactivated:</span> <span class="pre">deadline:</span> <span class="pre">3</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">last</span> <span class="pre">5</span> <span class="pre">cycles</span>
+<span class="pre">over</span> <span class="pre">10ms)</span></code>. The reaction is an error on the console, and the black box keeps it.</p></li>
+</ul>
+<p>Deadlines only count on the clock of the system. When a simulator or a recording drives
+the time, it says nothing of how long the computing takes.</p>
+</section>
+<section id="budgets-and-a-proof-before-anything-runs">
+<h3>Budgets, and a proof before anything runs<a class="headerlink" href="#budgets-and-a-proof-before-anything-runs" title="Link to this heading">#</a></h3>
+<ul>
+<li><p><strong>What it is.</strong> The budget is how much computing the step itself needs, at most. The
+deadline is a requirement from outside (“the order must be out within 1 ms”). The budget
+is a property of your code on that machine (“my step needs 300 µs”).</p></li>
+<li><p><strong>How.</strong> With the budgets, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> works out, for each processor, the worst
+response time of every real-time activity: its own budget plus what the activities of
+higher or equal priority can take from it. It fits if that time is at most the deadline.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">  processor 0 of this_computer: 2 real-time activities, utilization 0.10
+</span><span data-line="2">    /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
+</span><span data-line="3">    /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
+</span><span data-line="4">! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
+</span><span data-line="5">~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+</span></pre></div>
+</div>
+<p>The budget comes from the code (<code class="docutils literal notranslate"><span class="pre">.budget(...)</span></code> in the schedule) or, better, from
+<code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file, measured on the robot: the same step takes a different
+time on each machine.</p>
+</li>
+<li><p><strong>When it is broken.</strong> Before running: an activity whose response time is longer than
+its deadline is an error of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>, with the numbers. One without a budget is a
+warning: “not guaranteed”. While running: a step that takes longer than its budget is
+counted (<code class="docutils literal notranslate"><span class="pre">budget_overruns</span></code>) and said. It usually warns before any deadline is missed,
+because the proof stops holding before the margin is gone.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> before the system starts, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code>
+on the running system, where it uses the longest step seen so far (a measure, not a
+guarantee).</p></li>
+</ul>
+<p>Only activities tied to a processor (<code class="docutils literal notranslate"><span class="pre">.cpu(n)</span></code>) can be proved. For the others Linux
+decides where they run, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> gives the utilization and a warning.
+<a class="reference internal" href="../book/ch04_deadlines.html"><span class="doc">4. Deadlines: knowing when you are late, and what to do</span></a> explains period, deadline and budget side by side.</p>
+</section>
+<section id="a-step-that-does-not-end">
+<h3>A step that does not end<a class="headerlink" href="#a-step-that-does-not-end" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> A step that hangs (a blocked driver, an endless loop) is worse than a
+slow one: no later cycle runs, so no deadline of a later cycle is ever counted.</p></li>
+<li><p><strong>How.</strong> One thread per process watches the steps in progress.</p></li>
+<li><p><strong>When it is broken.</strong> A step still running after ten times its deadline (at least one
+second) is said. With <code class="docutils literal notranslate"><span class="pre">on_stuck</span></code> the schedule sets the time and can end the process
+instead, with exit code 70, so that whoever supervises it starts it again. The units
+that <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> writes do. A component stuck in its step also counts as <em>lost</em> for
+the modes of the system (below).</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows <code class="docutils literal notranslate"><span class="pre">(stuck</span> <span class="pre">in</span> <span class="pre">its</span> <span class="pre">step</span> <span class="pre">for</span> <span class="pre">3s)</span></code> next to the state.</p></li>
+</ul>
+</section>
+<section id="real-time-with-priorities-that-follow-from-the-deadlines">
+<h3>Real time, with priorities that follow from the deadlines<a class="headerlink" href="#real-time-with-priorities-that-follow-from-the-deadlines" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> The thread of the activity runs under the real-time scheduling of Linux,
+so the ordinary programs of the machine do not delay it.</p></li>
+<li><p><strong>How.</strong> It is asked for in the schedule. The priority is not chosen by hand. It follows
+from the deadline, the shorter the higher: 1 ms is priority 80, 10 ms is 70, 100 ms is
+60. The rule is the same in every process, so the loops of a whole system are ordered
+the same way without anybody agreeing on numbers. The memory of the process is kept in
+RAM, and <code class="docutils literal notranslate"><span class="pre">.cpu(n)</span></code> ties the cycles to one processor. A real-time cycle also makes the
+topics it writes <em>fixed</em>: their memory is reserved whole before it starts and never
+grows.</p></li>
+<li><p><strong>When it is broken.</strong> If the system does not allow real time, <code class="docutils literal notranslate"><span class="pre">Realtime::Required</span></code>
+fails with an error that says what to change (<code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code>, <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">Realtime::IfPermitted</span></code> goes on with ordinary scheduling and says so. It never
+pretends.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">rt80</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> checks what the
+machine allows. The <code class="docutils literal notranslate"><span class="pre">metronome</span></code> example measures how late the cycles start, with and
+without real time.</p></li>
+</ul>
+<p>Real time is offered in Rust, C++, Ada and C. Python and TypeScript keep the schedule and
+their deadlines are watched, but they are never real time: expect a jitter of the order of
+a millisecond.</p>
+</section>
+<section id="a-step-never-waits-for-somebody-else">
+<h3>A step never waits for somebody else<a class="headerlink" href="#a-step-never-waits-for-somebody-else" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> A loop has a pace to keep. A server that is slow to answer must not take
+it away.</p></li>
+<li><p><strong>How.</strong> The calls that wait (asking a service and waiting for the answer, waiting for a
+goal of an action to end) are refused inside a step. CROM refuses them, it is not a
+convention. The step asks in one cycle and looks at the answer in the ones that follow,
+as it reads any input.</p></li>
+<li><p><strong>When it is broken.</strong> The call returns an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::WouldBlock</span></code> in C++)
+that says what to use instead. Nothing blocks.</p></li>
+</ul>
+<p>Between the activities of one program there are no locks to write either. <code class="docutils literal notranslate"><span class="pre">Shared</span></code>
+carries the latest value of something (one writer, nobody waits). <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> carries
+notices, in order, each once, and sending never waits. <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> holds state too large to
+copy; its lock inherits priority, so a real-time step waits only for the section of the
+other activity, never for whatever else runs. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows how long each activity
+waited for it.</p>
+</section>
+<section id="a-data-path-that-does-not-allocate">
+<h3>A data path that does not allocate<a class="headerlink" href="#a-data-path-that-does-not-allocate" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> In steady state, reading and writing a topic, taking the picture of a
+cycle, publishing the status and tracing the step reserve no memory and make no system
+call. Waiting for the next cycle is the only call a cycle makes.</p></li>
+<li><p><strong>How it is kept.</strong> Two tests run thousands of cycles. One counts every allocation and
+the other every system call of the thread, and they fail on the first one.</p></li>
+<li><p><strong>What it does not cover.</strong> Your step. No <code class="docutils literal notranslate"><span class="pre">new</span></code>, no string that grows and no printing
+in a real-time loop are still your business. Python and Ada still allocate when they
+read messages with strings or sequences.</p></li>
+</ul>
+<p>On a laptop with a <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel, the cycles of a loop at 1 kHz started at most
+about half a millisecond late in a minute, idle or loaded. That is the latency
+<code class="docutils literal notranslate"><span class="pre">cyclictest</span></code> measures on the same machine without CROM: CROM adds nothing measurable to
+it. The figure that counts is the one on
+your robot, and <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span></code> (package <code class="docutils literal notranslate"><span class="pre">crom_bench</span></code>) measures it there.</p>
+</section>
 </section>
 <section id="data-you-can-trust">
-<h2><a class="toc-backref" href="#id2" role="doc-backlink">Data you can trust</a><a class="headerlink" href="#data-you-can-trust" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Data you can trust</a><a class="headerlink" href="#data-you-can-trust" title="Link to this heading">#</a></h2>
+<p>These guarantees are of the CROM component: they hold for the data that CROM carries. In a
+ROS 2 program with activities, the data arrives through the callbacks of the node, and the
+step decides on its age itself (<a class="reference internal" href="../book/ch05_border.html"><span class="doc">5. The border between the callbacks and the loop</span></a>).</p>
+<section id="a-picture-per-cycle">
+<h3>A picture per cycle<a class="headerlink" href="#a-picture-per-cycle" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>A picture per cycle.</strong> When a cycle begins, CROM takes a picture of the inputs of the
-component. During the step they do not change: two reads of one input never disagree,
-and the step reasons about one consistent instant.</p></li>
-<li><p><strong>Freshness contracts.</strong> An input can declare how old its value may be. While that does
-not hold the step <strong>does not run</strong>: the cycle is <em>held</em>, counted, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> tells
-which input broke its contract and by how much. A controller that requires a pose newer
-than half a second simply cannot compute a command from an older one; with nobody
-commanding, the robot brakes.</p></li>
-<li><p><strong>Bounded messages.</strong> A writer declares the largest message it publishes. A larger one is
-refused with an error that says both sizes; nothing half-written is ever read.</p></li>
-<li><p><strong>Types are checked.</strong> Messages carry the type identity of ROS 2. A writer of another type
-on the same topic is an error for its readers, not silent garbage.</p></li>
+<li><p><strong>What it is.</strong> When a cycle begins, CROM takes a picture of the inputs of the
+component. During the step they do not change.</p></li>
+<li><p><strong>Why.</strong> Two reads of one input in one step never disagree, and a pose and a scan read
+in the same step belong to the same instant of the program. The step reasons about one
+moment, whatever is published meanwhile.</p></li>
+<li><p><strong>How you see it.</strong> There is nothing to see, and that is the point: there is no
+callback that can run in the middle.</p></li>
 </ul>
+</section>
+<section id="freshness-contracts">
+<h3>Freshness contracts<a class="headerlink" href="#freshness-contracts" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">);</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/cmd_vel"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">scan</span><span class="p">.</span><span class="n">set_max_age</span><span class="p">(</span><span class="mi">150</span><span class="n">ms</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">),</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="7"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">reading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scan</span><span class="p">.</span><span class="n">get</span><span class="p">();</span><span class="w">      </span><span class="c1">// never null here: the contract says so</span>
+</span><span data-line="8"><span class="w">    </span><span class="n">cmd</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="n">compute</span><span class="p">(</span><span class="o">*</span><span class="n">reading</span><span class="p">,</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">()));</span>
+</span><span data-line="9"><span class="w">  </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>What it is.</strong> An input declares how old its value may be.</p></li>
+<li><p><strong>How.</strong> CROM checks it before each step, by the clock of the domain.</p></li>
+<li><p><strong>When it is broken.</strong> The step <strong>does not run</strong>: the cycle is <em>held</em> and counted. The
+program has no check for it, so it cannot forget it. A controller that needs a scan
+newer than 150 ms cannot compute a command from an older one; with nobody commanding,
+the robot brakes. After a number of held cycles in a row, <code class="docutils literal notranslate"><span class="pre">on_stale</span></code> reacts as for
+deadlines: warn, deactivate, fault or stop.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the cycle as <code class="docutils literal notranslate"><span class="pre">held</span></code> and counts the held cycles.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">&lt;topic&gt;</span></code> says what is the matter with the topic: nobody writing, a writer
+that is gone, a writer that never published.</p></li>
+<li><p><strong>Before it runs.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> compares each contract with the writer of its topic:
+a <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of the writer can never be met and is an error; one below
+its period plus its deadline is a warning, because the value is too old whenever the
+writer runs late.</p></li>
+</ul>
+</section>
+<section id="the-latest-value-or-every-message">
+<h3>The latest value, or every message<a class="headerlink" href="#the-latest-value-or-every-message" title="Link to this heading">#</a></h3>
+<p>A topic holds its <strong>latest value</strong>, with no queue. A reader that is slower than its writer
+sees the newest value, not a backlog. That is what state needs: a scan, an odometry, a
+velocity command. Acting on the oldest of ten queued commands is rarely what a controller
+wants.</p>
+<p>For events and requests, where every message counts, an output keeps its last messages
+(<code class="docutils literal notranslate"><span class="pre">history</span></code>) and a reader drains them, in order. The writer still never waits: when the
+history is full the oldest go, and the reader can tell by the sequence numbers.</p>
+</section>
+<section id="memory-that-is-known">
+<h3>Memory that is known<a class="headerlink" href="#memory-that-is-known" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> Every topic takes its memory when it is made. By default it takes what
+its type needs and grows if a larger message comes. Declared <em>fixed</em>, it is reserved
+whole and never grows.</p></li>
+<li><p><strong>When it is broken.</strong> A message that does not fit in a fixed topic is refused with an
+error that gives both sizes, and nothing is published. Nothing half written is ever
+read. A shared memory that is full is an error when the topic is made, never a process
+killed when it writes.</p></li>
+<li><p><strong>Before it runs.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> adds up the memory of every output, per process and
+per machine, and says when it does not fit. An output of a real-time activity whose type
+has no largest size and no declared capacity is an error.</p></li>
+</ul>
+</section>
+<section id="types-and-bytes-that-are-checked">
+<h3>Types and bytes that are checked<a class="headerlink" href="#types-and-bytes-that-are-checked" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Types.</strong> Messages carry the type identity of ROS 2. A writer of another type on the
+same topic is an error for its readers, not silent garbage, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it
+before anything runs.</p></li>
+<li><p><strong>Signed messages.</strong> Freshness says whether a value is recent. It does not say whether
+its bytes are the ones that were written. With integrity declared for a topic, each
+message carries a CRC-32C of its topic, number, stamp, length and bytes, and a reader
+refuses what does not match: a byte changed by a faulty process, a message damaged on
+the network, one whose writer does not sign. What is refused is as if it had not come.
+It is counted, said and kept in the black box, and if it goes on the freshness contract
+reacts as to a topic that stops. It is off unless declared. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code> says
+what each reader refused.</p></li>
+</ul>
+</section>
 </section>
 <section id="determinism">
-<h2><a class="toc-backref" href="#id3" role="doc-backlink">Determinism</a><a class="headerlink" href="#determinism" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Determinism</a><a class="headerlink" href="#determinism" title="Link to this heading">#</a></h2>
+<section id="components-in-a-fixed-order">
+<h3>Components in a fixed order<a class="headerlink" href="#components-in-a-fixed-order" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Components in a fixed order.</strong> Several components can run one after the other in one
-sequence, every cycle, each on a fresh picture of what the ones before it just published.
-Data crosses the whole chain in one cycle, and the order never depends on which thread
-wakes up first. Each component of a sequence can still go at its own rate, kept without
-drift.</p></li>
-<li><p><strong>One clock for the whole system.</strong> The time of a CROM system is the clock of its domain:
-the system’s, or a simulator’s, or a recording’s — for every component at once, with
-nothing to set in each. Freshness is judged by that time, so pausing a simulator makes no
-data stale; deadlines are still measured on the wall.</p></li>
-<li><p><strong>Replays that are the same, bit by bit.</strong> In <em>lockstep</em>, a recording advances instant by
-instant and waits for every component: the cycles due at an instant run one at a time, in
-a fixed order. What a component computes then depends on its inputs and on nothing else
-— not the load of the machine, not the scheduler. Every replay is the same replay.</p></li>
+<li><p><strong>What it is.</strong> Several components of a process run one after the other, in the order
+the program gives, in every cycle (a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>).</p></li>
+<li><p><strong>Why.</strong> Each one takes the picture of its inputs right before its own step, so data
+crosses the whole chain sensor → filter → controller in one cycle. The order never
+depends on which thread wakes up first. Each component can still go at a rate of its
+own, kept without drift.</p></li>
+<li><p><strong>Between processes.</strong> The order can be declared in the system file instead
+(<code class="docutils literal notranslate"><span class="pre">schedule:</span></code>), without touching the code: each process starts at its offset in the
+period. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says whether it fits and bounds the chains with it.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the place of each one (<code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code>, <code class="docutils literal notranslate"><span class="pre">[order</span>
+<span class="pre">sense_to_drive</span> <span class="pre">#2,</span> <span class="pre">+20</span> <span class="pre">ms]</span></code>), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span></code> draws what ran and when.</p></li>
 </ul>
+</section>
+<section id="a-bound-for-a-chain">
+<h3>A bound for a chain<a class="headerlink" href="#a-bound-for-a-chain" title="Link to this heading">#</a></h3>
+<p>A chain is a path of data (<code class="docutils literal notranslate"><span class="pre">/scan</span></code> → the controller → <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>) with the longest it
+may take, declared in the system file. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> bounds it with the period and the
+deadline of each component on the path, or with the response time where it knows it, and
+fails when the bound is over the limit. A component without cycles, or in Python, cannot
+be bounded, and it says so.</p>
+</section>
+<section id="one-clock-for-the-whole-system">
+<h3>One clock for the whole system<a class="headerlink" href="#one-clock-for-the-whole-system" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> The time of the application is the clock of its domain, a page of shared
+memory that every component reads. It is the clock of the system, or of a simulator, or
+of a recording, for every component at once. There is nothing to set in each one.</p></li>
+<li><p><strong>What follows from it.</strong> Cycles are instants of that time: a component at 100 Hz runs a
+hundred times per second of simulation, and not at all while it is paused. Freshness is
+judged by that time, so pausing a simulator makes no data stale. Deadlines are still
+measured on the wall, because computing takes what it takes.</p></li>
+<li><p><strong>When time is reset</strong> (a simulator that starts again, a recording played from its
+start) every component is told: cycles start afresh and transforms of the old time are
+forgotten.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> says who gives the time.</p></li>
+</ul>
+</section>
+<section id="replays-that-are-the-same-bit-by-bit">
+<h3>Replays that are the same, bit by bit<a class="headerlink" href="#replays-that-are-the-same-bit-by-bit" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>What it is.</strong> In <em>lockstep</em>, the source of time advances instant by instant and waits
+for the components. The cycles due at an instant run one at a time, in the order of the
+names of their components, and time goes on only when all of them have ended.</p></li>
+<li><p><strong>Why.</strong> What a component computes then depends on what it is given and on nothing
+else: not the load of the machine, not which process woke up first. A failure seen once
+can be seen again, figure by figure.</p></li>
+<li><p><strong>How.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--lockstep</span></code> plays a recording that way, as fast as the
+components can follow or as slowly as they need. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span></code> drives a
+world of Gazebo the same way: simulated time never gets ahead of the cycles, however
+slow the machine.</p></li>
+<li><p><strong>When it is broken.</strong> A component that does not answer is named, and time does not go
+on without it.</p></li>
+<li><p><strong>Who takes part.</strong> The components that hand their loop to CROM. A program with a loop
+of its own still goes by itself.</p></li>
+</ul>
+</section>
 </section>
 <section id="isolation-and-failures">
-<h2><a class="toc-backref" href="#id4" role="doc-backlink">Isolation and failures</a><a class="headerlink" href="#isolation-and-failures" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Isolation and failures</a><a class="headerlink" href="#isolation-and-failures" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>Each writer owns its memory</strong>, and readers map it read-only. A component cannot corrupt
-the data of another one, by bug or by design.</p></li>
+<li><p><strong>Each writer owns its memory</strong>, and readers map it read-only. The memory of a topic is
+sealed by its writer when it is made: the kernel lets no other process write it or
+change its size. A component cannot corrupt the data of another one.</p></li>
 <li><p><strong>A reader never blocks a writer.</strong> A slow or stopped reader does not make anybody wait.</p></li>
-<li><p><strong>A crash stays where it happened.</strong> When a component dies — even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code> — the
+<li><p><strong>A crash stays where it happened.</strong> When a component dies, even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>, the
 daemon removes it from the graph, frees what it held and deletes its records within a
-fraction of a second. The other writers and readers of its topics are not disturbed, and
-a reader can tell that a value has no writer any more.</p></li>
-<li><p><strong>Private by default.</strong> The shared memory of a system belongs to the user who runs it: no
-other user of the machine can read, write or prepare it. Components open no network
-connections; only the daemon does, so there is one place where what leaves and enters the
-machine is decided.</p></li>
+fraction of a second. The other writers and readers of its topics are not disturbed. A
+reader keeps the last value and can tell that it has no writer any more.</p></li>
+<li><p><strong>The daemon is not in the data path.</strong> Components of a machine keep exchanging data if
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> stops. Only the link with ROS 2 and the cleaning up wait for it.</p></li>
+<li><p><strong>Private by default.</strong> The shared memory of a system belongs to the user who runs it:
+no other user of the machine can read, write or prepare it. Components open no network
+connections. Only the daemon does, so there is one place where what leaves and enters
+the machine is decided.</p></li>
+</ul>
+<p>You can try the third one in a minute: <a class="reference internal" href="../getting_started/index.html"><span class="doc">Get started</span></a>, “Break things”.</p>
+</section>
+<section id="a-system-that-degrades-on-purpose">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">A system that degrades on purpose</a><a class="headerlink" href="#a-system-that-degrades-on-purpose" title="Link to this heading">#</a></h2>
+<p>A failure that is contained still leaves a robot without one of its parts. What the whole
+system does then is declared in the system file. It is not programmed in each component.</p>
+<section id="modes">
+<h3>Modes<a class="headerlink" href="#modes" title="Link to this heading">#</a></h3>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">modes</span><span class="p">:</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">nominal</span><span class="p">:</span>
+</span><span data-line="3"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/lidar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/camera</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/pilot</span><span class="p p-Indicator">]</span>
+</span><span data-line="4"><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+</span><span data-line="5"><span class="w">      </span><span class="nt">/pilot</span><span class="p">:</span>
+</span><span data-line="6"><span class="w">        </span><span class="nt">max_speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
+</span><span data-line="7"><span class="w">  </span><span class="nt">degraded</span><span class="p">:</span>
+</span><span data-line="8"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/lidar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/pilot</span><span class="p p-Indicator">]</span>
+</span><span data-line="9"><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+</span><span data-line="10"><span class="w">      </span><span class="nt">/pilot</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">        </span><span class="nt">max_speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.3</span>
+</span><span data-line="12"><span class="w">  </span><span class="nt">safe_stop</span><span class="p">:</span>
+</span><span data-line="13"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/stopper</span><span class="p p-Indicator">]</span>
+</span><span data-line="14"><span class="w">  </span><span class="nt">within</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500ms</span><span class="w">             </span><span class="c1"># what a change may take</span>
+</span><span data-line="15"><span class="w">  </span><span class="nt">when</span><span class="p">:</span><span class="w">                     </span><span class="c1"># by themselves, only towards safer modes</span>
+</span><span data-line="16"><span class="w">    </span><span class="nt">lost /camera</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">degraded</span>
+</span><span data-line="17"><span class="w">    </span><span class="nt">stale /scan 300ms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">safe_stop</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>What it is.</strong> A mode says which components are active and which parameters they take.
+The rules go to a safer mode when a component is <em>lost</em> (its process gone, not active
+any more, or stuck in its step) or a topic is <em>stale</em>.</p></li>
+<li><p><strong>How.</strong> The daemon makes each change whole and in order: first it deactivates what
+leaves, then it sets the parameters, then it activates what enters, whoever writes
+before whoever reads. All within the time limit. The components need nothing for this:
+they are taken through their life cycle and given parameters.</p></li>
+<li><p><strong>When it is broken.</strong> A change that fails (a transition refused, a parameter refused,
+the time) goes to the fallback of the mode, and from there down to the safe mode, saying
+why. Rules only go down. Going back up is asked for, by a person or by a program.</p></li>
+<li><p><strong>Before it runs.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> proves that every mode has what its components need:
+every input with a freshness contract has a writer that is active in that mode.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span></code> says the mode and why, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">log</span></code> every change
+with its cause and how long it took, and the mode is on the topic <code class="docutils literal notranslate"><span class="pre">/crom/mode</span></code> for
+components and ROS 2 nodes.</p></li>
 </ul>
 </section>
+<section id="what-falls-is-put-back-to-work">
+<h3>What falls is put back to work<a class="headerlink" href="#what-falls-is-put-back-to-work" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">restart:</span></code> in the system file gives each component how many restarts it may have in a
+window of time, and how long its process has to come back. A component that a reaction
+took out of work is taken through its life cycle again by the daemon. A process that died
+is started again by systemd, limited by the same numbers. Past its restarts, the component
+is lost: it is said as an incident, and the rules of the modes take over. What somebody
+took out of work on purpose is left alone. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> say how many
+restarts each had.</p>
+</section>
+<section id="faults-on-purpose">
+<h3>Faults on purpose<a class="headerlink" href="#faults-on-purpose" title="Link to this heading">#</a></h3>
+<p>Reactions are only proven if the faults happen. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span></code> makes them happen, when
+wanted and the same way each time: a topic that loses messages, stops, arrives late or
+corrupted; a component whose steps take longer, one that never ends, a process killed;
+the time that starts again. Only the components that accept faults apply them
+(<code class="docutils literal notranslate"><span class="pre">CROM_FAULTS=1</span></code>): on a robot that did not declare it, there is no way to inject one.</p>
+</section>
+</section>
 <section id="systems-that-start-and-stop-as-one">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">Systems that start and stop as one</a><a class="headerlink" href="#systems-that-start-and-stop-as-one" title="Link to this heading">#</a></h2>
-<p>Every component that hands its loop to CROM has the life cycle of a ROS 2 managed node, and
-its step only runs while it is active — enforced by CROM, not left to the component.</p>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Systems that start and stop as one</a><a class="headerlink" href="#systems-that-start-and-stop-as-one" title="Link to this heading">#</a></h2>
+<p>Every component that hands its loop to CROM has the life cycle of a ROS 2 managed node
+(unconfigured, inactive, active, finalized), and its step only runs while it is active.
+CROM enforces that; it is not left to the component. A ROS 2 program with activities has
+it too: the thread that calls <code class="docutils literal notranslate"><span class="pre">run</span></code> looks after it.</p>
 <p>Components can form a <strong>group</strong> with one life cycle, each with its own code for the
 transitions:</p>
 <ul class="simple">
 <li><p><strong>Going up, all or none.</strong> The leader goes first and then the others, in their order. If
 one refuses, those that already went are taken back, in reverse order: nothing is left
 half configured.</p></li>
-<li><p><strong>Going down, always.</strong> The group first stops starting steps and <strong>waits for the ones in
-progress, in every thread</strong>; then the members go down in reverse order. No code for a
-transition ever runs during a step of its group. And the group goes down whoever refuses:
-stopping a robot cannot depend on one component agreeing.</p></li>
+<li><p><strong>Going down, always.</strong> The group first stops starting steps and waits for the ones in
+progress, in every thread. Then the members go down in reverse order. No code for a
+transition ever runs during a step of its group. And the group goes down whoever
+refuses: stopping a robot cannot depend on one component agreeing.</p></li>
+<li><p><strong>A fault is not a refusal.</strong> Code for a transition that throws (or panics) does not
+just refuse it: the transition is undone and the run ends with that error, instead of
+waiting for ever in a state nobody can leave.</p></li>
 </ul>
 <p>In EasyNav on CROM, the controller is the last to go up and the first to go down: the
 robot is braked before anything else is touched.</p>
-<ul class="simple">
-<li><p><strong>A fault is not a refusal.</strong> Code for a transition that throws (or panics) does not just
-refuse it: the transition is undone and the run ends with that error, instead of waiting
-for ever in a state nobody can leave.</p></li>
-</ul>
+<p>The transitions can be asked from outside with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code>, and with <code class="docutils literal notranslate"><span class="pre">ros2</span>
+<span class="pre">lifecycle</span></code> for a component written to be driven. They are answered between cycles, never
+inside a step.</p>
 </section>
 <section id="threads-you-do-not-write">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">Threads you do not write</a><a class="headerlink" href="#threads-you-do-not-write" title="Link to this heading">#</a></h2>
-<p>A component that does several things at several paces declares <strong>activities</strong> and
-<strong>loops</strong>, and CROM makes the threads, prioritizes them and stops them together. The ports
-given to an activity are <strong>its own</strong>: its outputs are written from its step only — from
-anywhere else it is an error, not a race. Activities cooperate through a <code class="docutils literal notranslate"><span class="pre">Shared</span></code> value
-(the latest state, one writer, nobody waits) or a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (notices, in order, each once,
-sending never waits): no locks in the application, no priority inversion. And no step of any
-of them runs while a transition is made.</p>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Threads you do not write</a><a class="headerlink" href="#threads-you-do-not-write" title="Link to this heading">#</a></h2>
+<p>A program that does several things at several paces declares <strong>activities</strong> and <strong>loops</strong>,
+and CROM makes the threads, gives them their priorities and stops them together. The ports
+given to an activity are <strong>its own</strong>: its outputs are written from its step only. From
+anywhere else it is an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::Activity</span></code>), not a race. No step of any of
+them runs while a transition is made.</p>
+<p>So there is exactly one place where each piece of your code runs, and CROM checks it. In a
+ROS 2 program the executor is one more activity: the callbacks of the node run in its
+steps, at its rate, and a callback that takes 30 ms delays that activity and not the
+control loop (<a class="reference internal" href="../book/ch03_first_loop.html"><span class="doc">3. A loop at a fixed rate inside your node</span></a>).</p>
+</section>
+<section id="checked-before-it-starts">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Checked before it starts</a><a class="headerlink" href="#checked-before-it-starts" title="Link to this heading">#</a></h2>
+<p>Much of the above is checked while it runs. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> checks what it can before
+anything does. Every program of CROM, in any language, says what it declares without
+running (<code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE=1</span></code>): its components, cycles, topics, types, contracts and
+parameters. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks every process of the system file and says whether they fit
+together:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check
+</span><span data-line="2"><span class="go">crom check: 4 components in 5 processes (not described: camera)</span>
+</span><span data-line="3"><span class="go">  ! /chatter has 2 writers (/talker, /talker2): add it to multi: if that is meant</span>
+</span><span data-line="4"><span class="go">  ! /controller reads /odom with max_age 50ms: /base writes it every 100ms, so it is often older</span>
+</span><span data-line="5"><span class="go">  ~ process lidar: ended with code 1 before saying what it declares: cannot open /dev/ttyUSB0</span>
+</span><span data-line="6"><span class="go">    chain scan_to_cmd (/scan → /controller → /cmd_vel): at most 15ms (limit 30ms)</span>
+</span><span data-line="7"><span class="go">2 errors, 1 warning</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>It checks</p></th>
+<th class="head"><p>What is an error</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Writers and servers</p></td>
+<td><p>Something read that nobody writes, or called that nobody serves, unless it is said
+to come from outside</p></td>
+</tr>
+<tr class="row-odd"><td><p>Types</p></td>
+<td><p>Two types, or two definitions, under one name</p></td>
+</tr>
+<tr class="row-even"><td><p>One writer per topic</p></td>
+<td><p>Two writers of a topic that was not declared to have several</p></td>
+</tr>
+<tr class="row-odd"><td><p>Freshness</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of its writer</p></td>
+</tr>
+<tr class="row-even"><td><p>Chains</p></td>
+<td><p>A path of data whose bound is over its limit</p></td>
+</tr>
+<tr class="row-odd"><td><p>Real time</p></td>
+<td><p>An activity whose response time is longer than its deadline; a processor used over
+100 %</p></td>
+</tr>
+<tr class="row-even"><td><p>Parameters</p></td>
+<td><p>A value of another type or out of range; a required parameter nobody gives</p></td>
+</tr>
+<tr class="row-odd"><td><p>Memory</p></td>
+<td><p>More shared memory than the machine has</p></td>
+</tr>
+<tr class="row-even"><td><p>Modes</p></td>
+<td><p>A mode in which a component lacks the writer of an input with a contract</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A process that is not a CROM program, or that fails to describe itself, is a warning. It
+is never hidden.</p>
+<p><strong>A sealed system.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--seal</span></code> writes what it checked, with a fingerprint, and
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code> makes a domain run only that. A component, a port or a type that is not in
+the seal is refused when it is made, with why, and nothing is rewired. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says
+whether everything sealed runs. A seal that was edited refuses everything new: closed,
+never open by mistake.</p>
+<p>This is strict only when declared. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first, and what it
+finds stops the deploy only in a system that asks for rigor (<code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>,
+<code class="docutils literal notranslate"><span class="pre">chains:</span></code>). <a class="reference internal" href="../book/ch14_system.html"><span class="doc">14. A system checked before it starts</span></a> shows a system file and its check.</p>
 </section>
 <section id="you-can-see-what-happens">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">You can see what happens</a><a class="headerlink" href="#you-can-see-what-happens" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">You can see what happens</a><a class="headerlink" href="#you-can-see-what-happens" title="Link to this heading">#</a></h2>
 <p>A system that cannot be observed cannot be trusted. In CROM:</p>
 <ul class="simple">
 <li><p><strong>Every step is traced</strong>, always, in a ring of shared memory that costs the component a
 few words per step and no system call. A step can mark stretches of its own with a name.
-<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, or a file for
-Perfetto.</p></li>
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, or a file
+for Perfetto.</p></li>
 <li><p><strong>The state of every cycle is visible from outside</strong> while it runs: rate, steps, held,
-late and skipped cycles, step times, or a step that does not return.</p></li>
-<li><p><strong>Looking does not disturb.</strong> The tools read shared memory; they subscribe to nothing.</p></li>
+late and skipped cycles, step times, a step that does not return.</p></li>
+<li><p><strong>Looking does not disturb.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>
+read shared memory. They subscribe to nothing, take no reader place and copy no data.</p></li>
+<li><p><strong>A program can look too.</strong> In any language, a supervisor reads the life cycle and the
+cycles of another component, and the rate and age of a topic without subscribing to it.</p></li>
 </ul>
+<section id="the-black-box">
+<h3>The black box<a class="headerlink" href="#the-black-box" title="Link to this heading">#</a></h3>
+<p>When a robot did something it should not have, the question is what happened in the
+seconds before.</p>
+<ul>
+<li><p><strong>What it is.</strong> With <code class="docutils literal notranslate"><span class="pre">blackbox:</span></code> in the system file (or <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">on</span></code>), CROM
+keeps what its components and its daemon said about themselves: transitions, reactions,
+late cycles, stuck steps, faults, changes of mode, processes that died, warnings of the
+loggers. It does not keep the data of the topics; a recording does that.</p></li>
+<li><p><strong>How.</strong> A component only writes into a ring in shared memory, with no system call in
+the step. The daemon puts it on disk: what is new every second, and a warning or worse
+at once, so that what happened right before a crash is there. Something grave makes an
+<em>incident</em>: a copy of what came before is kept apart.</p></li>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">--since</span> <span class="pre">1m</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">incidents</span></code>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>blackbox<span class="w"> </span>--since<span class="w"> </span>1m
+</span><span data-line="2"><span class="go">2026-12-16 10:31:02.114  [WARN] [/pilot] late: 3 cycle(s) over their deadline of 10ms (the worst took 14ms; said at most every 10 s)</span>
+</span><span data-line="3"><span class="go">2026-12-16 10:31:02.120  [ERROR] [/pilot] reaction: deadline: 3 of the last 10 cycles over 10ms: deactivated</span>
+</span><span data-line="4"><span class="go">2026-12-16 10:31:02.131  [ERROR] [cromd] mode: nominal -&gt; safe_stop (rule lost /pilot): reached in 4 ms</span>
+</span></pre></div>
+</div>
+</li>
+</ul>
+<p>It is off unless declared.</p>
+</section>
+</section>
+<section id="from-the-desk-to-the-robot">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">From the desk to the robot</a><a class="headerlink" href="#from-the-desk-to-the-robot" title="Link to this heading">#</a></h2>
+<p>What runs on the robot should be what was checked on the desk.</p>
+<ul class="simple">
+<li><p><strong>Deploying.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> takes the workspace to the computer of the robot, runs it
+there as services of systemd, and goes back to the release before if the new one does
+not come up. The robot needs neither ROS 2 nor CROM installed.</p></li>
+<li><p><strong>Signed releases.</strong> Each release carries the SHA-256 of every file and a signature. The
+robot checks it before the release starts, and each time its daemon starts: a file
+changed by hand stops it, in a system that declares rigor.</p></li>
+<li><p><strong>Known contents.</strong> The same sources give the same binaries wherever they are built (the
+CI builds CROM twice and compares), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">sbom</span></code> writes what a system is made of as
+an SPDX document.</p></li>
+<li><p><strong>A secured network.</strong> Off by default, and one step to turn on: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">enable</span></code>
+(or <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code> when deploying) gives each machine a certificate, and the router
+and the nodes of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> use mutual TLS. A node without a certificate does not get
+in. A machine can also say which names leave it and which enter, and <code class="docutils literal notranslate"><span class="pre">access:</span></code> what
+each other machine may publish, subscribe, call and rewire.</p></li>
+</ul>
+<p><a class="reference internal" href="../book/deploying.html"><span class="doc">Deploying to a robot: crom deploy</span></a> has all of it.</p>
 </section>
 <section id="how-crom-itself-is-built">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">How CROM itself is built</a><a class="headerlink" href="#how-crom-itself-is-built" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id12" role="doc-backlink">How CROM itself is built</a><a class="headerlink" href="#how-crom-itself-is-built" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>A core in Rust</strong>, memory safe, with a C interface as the stable boundary underneath every
-language. No panic and no exception crosses it; every argument is checked.</p></li>
-<li><p><strong>Unsafe code kept small, in known places, and only going down.</strong> The main crate forbids
-it. The shared-memory store keeps it in three modules: the system calls, the mapped memory
-(seen only through checked accessors) and its layout. The C interface converts every
-pointer it receives once, at its entry, into safe types. Every crate has a budget of
-<code class="docutils literal notranslate"><span class="pre">unsafe</span></code> that CI enforces and that can only go down. What runs without the operating
-system is checked with Miri, and the rest runs under AddressSanitizer.</p></li>
-<li><p><strong>Few dependencies.</strong> The core uses one third-party crate, vendored. The shared-memory store
-is model checked with <code class="docutils literal notranslate"><span class="pre">loom</span></code>, the code of every language is tested against hundreds of
-messages serialised by ROS 2 and against corrupted ones, and the C++ tests run under
-AddressSanitizer and UBSan.</p></li>
-<li><p><strong>Ada</strong>, a language with a long history in critical software, is a first-class citizen
-next to Rust, C++ and Python.</p></li>
+<li><p><strong>A core in Rust</strong>, memory safe, with a C interface as the stable boundary underneath
+every other language. No panic and no exception crosses it; every argument is checked.
+Everything is implemented once, in the core: the languages only adapt it.</p></li>
+<li><p><strong>Unsafe code kept small, in known places, and only going down.</strong> The <code class="docutils literal notranslate"><span class="pre">crom</span></code> crate,
+the daemon and the command forbid it. The shared-memory store allows it in three
+modules: the system calls, the mapped memory (seen only through checked accessors) and
+its layout. The C interface converts every pointer it receives once, at its entry, into
+safe types. Every crate has a budget of <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> that CI enforces: it may only go
+down, and every exception is written down with its reason. What runs without the
+operating system is checked with Miri.</p></li>
+<li><p><strong>Few dependencies.</strong> The core uses one third-party crate, vendored, and builds offline
+with the oldest Rust it supports (1.75).</p></li>
+<li><p><strong>Tested for the bad cases.</strong> The store and the ring of the mailbox are model checked
+(against a reference, and every interleaving with <code class="docutils literal notranslate"><span class="pre">loom</span></code>). The code of every language
+is tested against messages serialised by ROS 2 and against corrupted ones. The C++ tests
+run under AddressSanitizer and UBSan.</p></li>
+<li><p><strong>Five languages, one model.</strong> Rust, C++, Python, Ada and TypeScript. Ada, a language
+with a long history in critical software, is a first-class citizen. Python and
+TypeScript are for what is not real time: tools, supervision, interfaces.</p></li>
 </ul>
 </section>
 <section id="what-is-not-there-yet">
-<h2><a class="toc-backref" href="#id9" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
 <p>CROM is young, and honest about it. It is not certified, and it does not claim to be
-certifiable today. On the way to critical deployments:</p>
+certifiable today. Not there yet:</p>
 <ul class="simple">
-<li><p>evidence for certification and qualification of the tools;</p></li>
-<li><p>redundancy, fault injection and a black box;</p></li>
-<li><p>temporal partitioning and certified operating systems;</p></li>
-<li><p>modes of the whole system, and a controlled supply chain;</p></li>
-<li><p>encrypted, authenticated connections between machines, and per-component permissions.</p></li>
+<li><p>evidence for certification (traceability, hazard analysis, a safety manual) and
+qualification of the tools;</p></li>
+<li><p>redundancy (voting, a hot standby);</p></li>
+<li><p>temporal partitioning: budgets are checked and overruns are said, but a step is not
+stopped when it uses more processor than it declared;</p></li>
+<li><p>certifiable operating systems. CROM runs on Linux;</p></li>
+<li><p>a black box that also keeps the data of the topics;</p></li>
+<li><p>restricting what each component of the same user may read;</p></li>
+<li><p>the measure of real time on a robot, not only on a laptop.</p></li>
 </ul>
 <p>Follow the progress on <a class="extlink-repo reference external" href="https://github.com/crom-robotics/CROM">GitHub</a>.</p>
 </section>

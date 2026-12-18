@@ -114,9 +114,15 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#states-and-transitions">States and transitions</a></li>
 <li><a class="reference internal" href="#a-heater-driven-from-outside">A heater, driven from outside</a></li>
+<li><a class="reference internal" href="#the-step-only-runs-while-active">The step only runs while active</a></li>
+<li><a class="reference internal" href="#where-the-code-of-a-transition-runs">Where the code of a transition runs</a></li>
+<li><a class="reference internal" href="#refusing-and-failing">Refusing and failing</a></li>
+<li><a class="reference internal" href="#crom-lifecycle-and-ros2-lifecycle"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code></a></li>
 <li><a class="reference internal" href="#several-components-one-life">Several components, one life</a></li>
 <li><a class="reference internal" href="#by-hand">By hand</a></li>
+<li><a class="reference internal" href="#when-the-system-reacts-deactivate-and-fault">When the system reacts: <code class="docutils literal notranslate"><span class="pre">Deactivate</span></code> and <code class="docutils literal notranslate"><span class="pre">Fault</span></code></a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -204,9 +210,94 @@ data-aria-dark="Switch to auto color mode">
 <p>A component that drives a motor should not drive it before it is configured, nor after it
 was told to stop. CROM gives every component that hands its loop to it the <strong>life cycle of
 a ROS 2 managed node</strong>: <em>unconfigured</em>, <em>inactive</em>, <em>active</em>, <em>finalized</em>. Its step only
-runs while it is <strong>active</strong> — and that is enforced by CROM, not left to the component.
+runs while it is <strong>active</strong>, and that is enforced by CROM, not left to the component.
 A component that says nothing is active from its first cycle, so the examples so far never
 had to think about it.</p>
+<section id="states-and-transitions">
+<h2>States and transitions<a class="headerlink" href="#states-and-transitions" title="Link to this heading">#</a></h2>
+<p>A component is always in one of four states:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>State</p></th>
+<th class="head"><p>What it means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><em>unconfigured</em></p></td>
+<td><p>It exists and can be seen, but it has set nothing up. Its step does not run.</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>inactive</em></p></td>
+<td><p>It is configured and ready. Its step does not run.</p></td>
+</tr>
+<tr class="row-even"><td><p><em>active</em></p></td>
+<td><p>It works: its step runs in every cycle.</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>finalized</em></p></td>
+<td><p>It ended. Its cycles are over and <code class="docutils literal notranslate"><span class="pre">run</span></code> returns (<code class="docutils literal notranslate"><span class="pre">Stop::Finalized</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It goes from one to another through <strong>transitions</strong>, and a component can have code of its
+own for each of them:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 42.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Transition</p></th>
+<th class="head"><p>From</p></th>
+<th class="head"><p>To</p></th>
+<th class="head"><p>What its code is for</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">configure</span></code></p></td>
+<td><p>unconfigured</p></td>
+<td><p>inactive</p></td>
+<td><p>Getting ready: open the device, read the configuration, reserve what it needs</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">activate</span></code></p></td>
+<td><p>inactive</p></td>
+<td><p>active</p></td>
+<td><p>The last thing before working: the step runs from the next cycle</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deactivate</span></code></p></td>
+<td><p>active</p></td>
+<td><p>inactive</p></td>
+<td><p>Leaving things safe: the step does not run any more (the motor is braked)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cleanup</span></code></p></td>
+<td><p>inactive</p></td>
+<td><p>unconfigured</p></td>
+<td><p>Undoing what <code class="docutils literal notranslate"><span class="pre">configure</span></code> did: close the device</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">shutdown</span></code></p></td>
+<td><p>any but finalized</p></td>
+<td><p>finalized</p></td>
+<td><p>Ending in order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">error</span></code></p></td>
+<td><p>any but finalized</p></td>
+<td><p>unconfigured, or finalized</p></td>
+<td><p>Recovering from a fault. It is never asked from outside: only a reaction makes it
+(last section)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A transition that does not start from the state the component is in is refused by CROM
+itself, before it reaches the component: an unconfigured component cannot be activated.</p>
+</section>
 <section id="a-heater-driven-from-outside">
 <h2>A heater, driven from outside<a class="headerlink" href="#a-heater-driven-from-outside" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
@@ -400,34 +491,229 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 </div>
 </div>
 </div>
-<p>The heater starts <strong>unconfigured</strong> and does nothing until it is told:</p>
+<p>By default the transitions that lead to <em>active</em> are made when the run starts, with the
+code of the component, like any other. The heater asks for something else: its schedule
+says the state it starts in (<code class="docutils literal notranslate"><span class="pre">start_in</span></code>; <code class="docutils literal notranslate"><span class="pre">start</span></code> in Python and TypeScript). It starts
+<strong>unconfigured</strong> and does nothing until it is told:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>heater
 </span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span>list
-</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>configure
-</span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>activate
-</span><span data-line="5"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>deactivate
-</span><span data-line="6"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>cleanup<span class="w">      </span><span class="c1"># refused while it is still hot</span>
-</span><span data-line="7"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>shutdown
+</span><span data-line="3"><span class="go">COMPONENT  PID      STATE</span>
+</span><span data-line="4"><span class="go">/heater    1051120  unconfigured</span>
+</span><span data-line="5"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>configure
+</span><span data-line="6"><span class="go">/heater: unconfigured -&gt; inactive</span>
+</span><span data-line="7"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>activate
+</span><span data-line="8"><span class="go">/heater: inactive -&gt; active</span>
+</span><span data-line="9"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>deactivate
+</span><span data-line="10"><span class="go">/heater: active -&gt; inactive</span>
+</span><span data-line="11"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>cleanup<span class="w">      </span><span class="c1"># refused while it is still hot</span>
+</span><span data-line="12"><span class="go">crom: /heater refused to cleanup: it stays inactive</span>
+</span><span data-line="13"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>shutdown
 </span></pre></div>
 </div>
-<p>Its code for each transition can <strong>refuse</strong> it: the heater will not be cleaned up while it
-is hot, and stays inactive. A transition that does not start from the current state is
-refused by CROM itself. And because the heater is a managed node for ROS 2 too,
-<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/heater</span> <span class="pre">activate</span></code> and the lifecycle managers of ROS 2 drive it the
-same way (with <code class="docutils literal notranslate"><span class="pre">cromd</span></code> and the Zenoh router running, as in every exchange with ROS 2).
-<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code> also works on a component with no code for its transitions.</p>
-<p>Transitions are attended between cycles, never inside a step: the code of a transition never
-runs at the same time as the step of its component.</p>
-<p>Refusing is a decision; <strong>failing</strong> is a fault. Returning <code class="docutils literal notranslate"><span class="pre">false</span></code> (an error, in Rust)
-refuses a transition, and the component stays where it was. An exception in the code of a transition (a panic in
-Rust) is not a refusal: the transition is refused and undone in the same way, and the run
-<strong>ends with that error</strong> — instead of waiting for ever, unconfigured, for a transition that
-will never be accepted. The exception leaves <code class="docutils literal notranslate"><span class="pre">run</span></code> as it was thrown.</p>
+<p>While it is active it prints a temperature twice per second. Deactivated, the temperature
+stops moving: the step is not running. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the state of every component next
+to its cycles.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code> also works on a component with no code for its transitions: they
+are simply made. Try <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/relay</span> <span class="pre">deactivate</span></code> on the relay of chapter 3.</p>
+</section>
+<section id="the-step-only-runs-while-active">
+<h2>The step only runs while active<a class="headerlink" href="#the-step-only-runs-while-active" title="Link to this heading">#</a></h2>
+<p>That sentence holds for every way of running code of the last three chapters, because all
+the cycles of a component share one life cycle:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 32.0%" />
+<col style="width: 68.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Kind of cycle</p></th>
+<th class="head"><p>What it does while the component is not active</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The main cycles (<code class="docutils literal notranslate"><span class="pre">run</span></code>)</p></td>
+<td><p>They keep their pace and their step does not run. They are the ones that attend the
+transitions asked for</p></td>
+</tr>
+<tr class="row-odd"><td><p>A stage of a sequence or of a loop</p></td>
+<td><p>It sits its cycles out. The other stages of the sequence run as usual</p></td>
+</tr>
+<tr class="row-even"><td><p>Cycles with a name, and activities</p></td>
+<td><p>They follow the main ones: they run while the component is active, and end when it
+is shut down</p></td>
+</tr>
+<tr class="row-odd"><td><p>The cycles of a follower of a group</p></td>
+<td><p>They follow the leader of the group (below)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So “inactive” is not a flag the step must remember to look at. Code that must not run
+before <code class="docutils literal notranslate"><span class="pre">configure</span></code> or after <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> goes in the step, and CROM does not call it.</p>
+</section>
+<section id="where-the-code-of-a-transition-runs">
+<h2>Where the code of a transition runs<a class="headerlink" href="#where-the-code-of-a-transition-runs" title="Link to this heading">#</a></h2>
+<p>A request for a transition is not attended when it arrives. It waits, and the thread that
+runs the main cycles of the component looks at it <strong>between two cycles</strong>, at least twenty
+times per second, however slow the rate of the component is. The code of the transition
+runs there, in that thread.</p>
+<p>That is why it needs no lock. The step and the code of the transitions are run by the same
+thread, one after the other, so they never run at the same time. When the component has
+activities or loops in other threads, the transition also waits until no step of any of
+them is in progress, and none starts until it is done (chapter 5). <code class="docutils literal notranslate"><span class="pre">configure</span></code> can fill
+the tables the step reads, and <code class="docutils literal notranslate"><span class="pre">cleanup</span></code> can close the device the step uses: nothing
+reads them meanwhile.</p>
+<p>The price is that a transition takes at least until the cycle in progress ends. A step
+that takes long, or that hangs, delays it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code> waits five seconds for
+the answer (<code class="docutils literal notranslate"><span class="pre">--timeout</span></code>). Out of time, the request is never left behind: if the
+component had not taken it, it is withdrawn and will not be done; if it had, the command
+says the component is still doing it, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">get</span></code> shows how it ends.</p>
+</section>
+<section id="refusing-and-failing">
+<h2>Refusing and failing<a class="headerlink" href="#refusing-and-failing" title="Link to this heading">#</a></h2>
+<p>The code of a transition can end in three ways. Two of them are easy to mix up:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 40.0%" />
+<col style="width: 44.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What it means</p></th>
+<th class="head"><p>What happens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Accepting</strong></p></td>
+<td><p>The transition is done</p></td>
+<td><p>The component changes state, and whoever asked is told</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Refusing</strong></p></td>
+<td><p>A decision: “not now”. The heater will not be cleaned up while it is hot</p></td>
+<td><p>The component stays in the state it was in, whoever asked is told that it refused,
+and the run goes on. The transition can be asked for again</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Failing</strong></p></td>
+<td><p>A fault: the code broke while it tried</p></td>
+<td><p>The transition is refused in the same way, and the run <strong>ends with that error</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A refusal leaves the component working, or waiting, where it was. A failure does not,
+because a component whose code for <code class="docutils literal notranslate"><span class="pre">configure</span></code> is broken would otherwise wait for ever,
+unconfigured, for a transition that will never be accepted. Each language says the two in
+its own way:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 34.0%" />
+<col style="width: 22.0%" />
+<col style="width: 28.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Language</p></th>
+<th class="head"><p>The code for the transitions</p></th>
+<th class="head"><p>Refusing</p></th>
+<th class="head"><p>Failing</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rust</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">run_managed</span></code>, which gives the step and the transitions as events</p></td>
+<td><p>returning an error</p></td>
+<td><p>a panic</p></td>
+</tr>
+<tr class="row-odd"><td><p>C++</p></td>
+<td><p>a fourth argument of <code class="docutils literal notranslate"><span class="pre">run</span></code></p></td>
+<td><p>returning <code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>an exception, which leaves <code class="docutils literal notranslate"><span class="pre">run</span></code> as it was thrown</p></td>
+</tr>
+<tr class="row-even"><td><p>Python</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">on_transition</span></code> of <code class="docutils literal notranslate"><span class="pre">run</span></code></p></td>
+<td><p>returning <code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td><p>an exception, which leaves <code class="docutils literal notranslate"><span class="pre">run</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Ada</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">Transition_Handler</span></code> with <code class="docutils literal notranslate"><span class="pre">On_Transition</span></code>, for groups and transitions by hand</p></td>
+<td><p>returning <code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td><p>an exception</p></td>
+</tr>
+<tr class="row-even"><td><p>TypeScript</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">onTransition</span></code> of <code class="docutils literal notranslate"><span class="pre">run</span></code> (it may be <code class="docutils literal notranslate"><span class="pre">async</span></code>)</p></td>
+<td><p>returning <code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>what it throws</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="crom-lifecycle-and-ros2-lifecycle">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code><a class="headerlink" href="#crom-lifecycle-and-ros2-lifecycle" title="Link to this heading">#</a></h2>
+<p>Two commands drive the same life cycle. They differ in what they need and in what they
+reach:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 39.0%" />
+<col style="width: 39.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Which components</p></td>
+<td><p>Every component that hands its loop to CROM</p></td>
+<td><p>The ones written to be driven: those with code for their transitions, or that do
+not start active</p></td>
+</tr>
+<tr class="row-odd"><td><p>What it needs</p></td>
+<td><p>Nothing: it reads and writes the shared memory of the machine</p></td>
+<td><p>The Zenoh router and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> (chapter 1), as every exchange with ROS 2, and
+<code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code> installed</p></td>
+</tr>
+<tr class="row-even"><td><p>How it asks</p></td>
+<td><p>It leaves the request in the status of the component</p></td>
+<td><p>It calls the services of a managed node (<code class="docutils literal notranslate"><span class="pre">change_state</span></code>, <code class="docutils literal notranslate"><span class="pre">get_state</span></code>…), which
+the component offers</p></td>
+</tr>
+<tr class="row-odd"><td><p>Other machines</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code> show them too; <code class="docutils literal notranslate"><span class="pre">set</span></code> acts on this machine</p></td>
+<td><p>Wherever ROS 2 reaches</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A component written to be driven is a managed node for ROS 2 in full: it offers the
+services of <code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code> and tells every transition on <code class="docutils literal notranslate"><span class="pre">&lt;node&gt;/transition_event</span></code>.
+So the lifecycle managers of ROS 2 drive it like any other managed node:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>lifecycle<span class="w"> </span>nodes
+</span><span data-line="2"><span class="go">/heater</span>
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>lifecycle<span class="w"> </span>get<span class="w"> </span>/heater
+</span><span data-line="4"><span class="go">unconfigured [1]</span>
+</span><span data-line="5"><span class="gp">$ </span>ros2<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/heater<span class="w"> </span>configure
+</span><span data-line="6"><span class="go">Transitioning successful</span>
+</span></pre></div>
+</div>
+<p>Both ways end in the same place: the request is attended between two cycles, by the thread
+that runs them, with the same code and the same rules. The other components are not
+offered to <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> because they were not written to be stopped from outside;
+<code class="docutils literal notranslate"><span class="pre">Schedule::lifecycle_services</span></code> says otherwise for one of them.</p>
 </section>
 <section id="several-components-one-life">
 <h2>Several components, one life<a class="headerlink" href="#several-components-one-life" title="Link to this heading">#</a></h2>
-<p>A robot is configured, activated and stopped <strong>as one</strong>. Components can form a <strong>group</strong>:
-one leads, the others follow it, each with its own code for the transitions.</p>
+<p>A robot is configured, activated and stopped <strong>as one</strong>. Components of one process can
+form a <strong>group</strong>: one leads, the others follow it (<code class="docutils literal notranslate"><span class="pre">follow</span></code>), each with its own code for
+the transitions (<code class="docutils literal notranslate"><span class="pre">follow_with</span></code>; in C++, a second argument of <code class="docutils literal notranslate"><span class="pre">follow</span></code>). The cycles of the followers run while the leader is
+active, and it is the leader that is asked for transitions.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
 <label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-3">
@@ -791,15 +1077,42 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content
 </div>
 </div>
 </div>
-<ul class="simple">
-<li><p><strong>Going up</strong> (configure, activate): the leader first, then the followers in the order they
-followed. <strong>All or none</strong>: if one refuses, those that already went are taken back, in
-reverse order, the leader included, and nobody changes state.</p></li>
-<li><p><strong>Going down</strong> (deactivate, cleanup, shutdown): the group first stops starting steps and
-<strong>waits for the steps in progress, in every thread</strong>. Then the followers go down in reverse
-order and the leader last — and the group goes down <strong>whoever refuses</strong>: stopping cannot
-depend on one member agreeing. The refusal is said.</p></li>
-</ul>
+<p>The order is not the same going up and going down, and neither is what a refusal does:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 40.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Going up (<code class="docutils literal notranslate"><span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">activate</span></code>)</p></th>
+<th class="head"><p>Going down (<code class="docutils literal notranslate"><span class="pre">deactivate</span></code>, <code class="docutils literal notranslate"><span class="pre">cleanup</span></code>, <code class="docutils literal notranslate"><span class="pre">shutdown</span></code>)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Order</p></td>
+<td><p>The leader first, then the followers in the order they followed</p></td>
+<td><p>The followers in reverse order, the leader last</p></td>
+</tr>
+<tr class="row-odd"><td><p>Before it starts</p></td>
+<td><p>Nothing special</p></td>
+<td><p>The group stops starting steps and <strong>waits for the steps in progress, in every
+thread</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>When one refuses</p></td>
+<td><p><strong>All or none</strong>: those that already went are taken back, in reverse order, the
+leader included, and nobody changes state</p></td>
+<td><p>The group goes down <strong>whoever refuses</strong>. The refusal is said, and it leaves no part
+of the group behind</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Why the difference? Going up is a promise that everything is ready, so half a robot
+activated is worse than none. Going down is what makes a robot safe, so stopping cannot
+depend on one member agreeing.</p>
 <p>In this example the arm is not calibrated, so it refuses to be activated the first time.
 Watch the base being taken back:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>group
@@ -815,23 +1128,75 @@ Watch the base being taken back:</p>
 </span><span data-line="11"><span class="go">robot: deactivate</span>
 </span></pre></div>
 </div>
-<p>The group stays inactive. Ask again — the arm is calibrated now — and it works. Then shut it
+<p>The group stays inactive. Ask again (the arm is calibrated now) and it works. Then shut it
 down and see the order reversed:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/robot<span class="w"> </span>activate
 </span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/robot<span class="w"> </span>shutdown
 </span></pre></div>
 </div>
-<p>The life cycle belongs to the leader: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/arm</span> <span class="pre">activate</span></code> is refused.</p>
+<p>The life cycle belongs to the leader: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/arm</span> <span class="pre">activate</span></code> is refused. No
+code for a transition runs during a step of the group, and code that tries to change its
+own group from inside a transition (another transition, a new member) is told no. The
+failure of the code of a follower ends the run of its leader with that error.</p>
+<p>In TypeScript the code of the members goes in the <code class="docutils literal notranslate"><span class="pre">onTransition</span></code> of the leader, which
+calls them in order and takes back the ones that went up when one refuses: the example
+shows it.</p>
 </section>
 <section id="by-hand">
 <h2>By hand<a class="headerlink" href="#by-hand" title="Link to this heading">#</a></h2>
 <p>A program without cycles, or a test, can make a transition by hand (<code class="docutils literal notranslate"><span class="pre">transition</span></code>;
-<code class="docutils literal notranslate"><span class="pre">transition_with</span></code> in Rust, to give code for it), with the code of the leader and of its
-followers, exactly as the cycles would — as long as no cycle of the group is running. The
-<code class="docutils literal notranslate"><span class="pre">group</span></code> example configures its robot this way before its cycles start.</p>
-<p><strong>What you learned:</strong> the managed life cycle of every component; code for transitions that
-can refuse, and that ends the run when it fails; groups that go up all or none and go down
-always, never during a step.</p>
+<code class="docutils literal notranslate"><span class="pre">transition_with</span></code> in Rust, to give code for it; <code class="docutils literal notranslate"><span class="pre">Make_Transition</span></code> in Ada), with the
+code of the leader and of its followers, exactly as the cycles would, as long as no cycle
+of the group is running. The <code class="docutils literal notranslate"><span class="pre">group</span></code> example configures its robot this way before its
+cycles start, and shuts it down this way if the run ended with Ctrl-C. A run goes on from
+the state the component is in.</p>
+</section>
+<section id="when-the-system-reacts-deactivate-and-fault">
+<h2>When the system reacts: <code class="docutils literal notranslate"><span class="pre">Deactivate</span></code> and <code class="docutils literal notranslate"><span class="pre">Fault</span></code><a class="headerlink" href="#when-the-system-reacts-deactivate-and-fault" title="Link to this heading">#</a></h2>
+<p>The life cycle is also what CROM uses to take a component out of work by itself. The
+schedule of chapter 5 can react when cycles keep missing their deadline (<code class="docutils literal notranslate"><span class="pre">on_miss</span></code>) or
+when an input keeps being stale (<code class="docutils literal notranslate"><span class="pre">on_stale</span></code>). Two of the reactions are transitions:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reaction</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Miss::Deactivate</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> transition, with the code of the component: it is inactive, and
+no step runs until something activates it again (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>, a manager)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Miss::Fault</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">error</span></code> transition, the error processing of ROS 2. Its code makes things
+safe and says whether the component recovered: accepted, the component is
+unconfigured and can be configured again; refused, it is finalized</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The heater has code for <code class="docutils literal notranslate"><span class="pre">error</span></code>: it stops heating and accepts, so after a fault it can
+be configured anew. The reaction is said as an error on the console, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows
+its cause next to the state, for instance <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">(deactivated:</span> <span class="pre">deadline:</span> <span class="pre">3</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">last</span>
+<span class="pre">5</span> <span class="pre">cycles</span> <span class="pre">over</span> <span class="pre">10ms)</span></code>. A ROS 2 tool that follows <code class="docutils literal notranslate"><span class="pre">transition_event</span></code> sees the fault as the
+error transitions of <code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code>. The reactions to missed deadlines only act while
+the clock of the domain is the system’s: a slow simulation takes no component out of work
+(chapter 11).</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">Deactivate</span></code> when the component can simply wait until somebody decides (a manager,
+a person). Use <code class="docutils literal notranslate"><span class="pre">Fault</span></code> when it must put its hardware in a safe state by itself and start
+from scratch. The other two reactions, warning and stopping the run, do not touch the life
+cycle. The <code class="docutils literal notranslate"><span class="pre">watchdog</span></code> example shows them.</p>
+<p><strong>What you learned:</strong> the four states and the transitions between them; that no step of any
+kind of cycle runs unless the component is active; transitions attended between cycles, in
+the thread of the cycles, so their code needs no lock; code that refuses, and that ends the
+run when it fails; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> for every component and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> for the
+ones written to be driven; groups that go up all or none and go down always; and the
+reactions that use the life cycle.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch05_activities.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch07_parameters.html"><span class="doc">Next →</span></a></p>
 </div>
