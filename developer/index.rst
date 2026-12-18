@@ -10,19 +10,22 @@ For those who want to know how CROM works inside, and for those who want to make
       :link: design
       :link-type: doc
 
-      The pieces of CROM and how they fit: the store, the cycles, the daemon, the clock.
+      The pieces of CROM and how they fit: the repository, the crates, the store, the
+      cycles and activities, the daemon, the clock, and what ``crom check`` is built on.
 
    .. grid-item-card:: :octicon:`git-pull-request` Contributing
       :link: contributing
       :link-type: doc
 
-      Building, testing, the rules of the code, and how a change gets in.
+      Building and testing with colcon, cargo or Pixi, the scripts, what the CI checks and
+      the rules of the code.
 
    .. grid-item-card:: :octicon:`plug` A new language
       :link: new_language
       :link-type: doc
 
-      How the bindings are built on the C interface, and how to add one.
+      How C++, Python, Ada and TypeScript are built on the C interface, and how to add
+      one more.
 
 .. toctree::
    :hidden:

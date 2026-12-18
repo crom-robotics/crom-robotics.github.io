@@ -21,40 +21,68 @@ all of which can be measured:
 None of the four depends on how messages travel. They depend on **when and in what order
 your code runs**, and on what it sees when it runs.
 
-What you have, and what is missing
-==================================
+What you have, and what CROM adds
+=================================
 
 With ROS 2 communication is solved: discovery, types, QoS, tools, visualization,
-recordings. What your code does is decided by the executor: when something arrives or a
+recordings. When your code runs is decided by the executor: when something arrives or a
 timer expires, the callback is queued, and the executor runs it when its turn comes. For
 many parts of a robot that is exactly what you want.
 
-For a control loop, a safety monitor or a chain sensor → filter → control, it leaves
-several questions without an answer:
+ROS 2 is a general-purpose system, and it leaves the timing of each application to the
+application. For a control loop, a safety monitor or a chain sensor → filter → control,
+that means some questions are yours to answer:
 
 .. list-table::
    :header-rows: 1
    :widths: 45 55
 
    * - Question
-     - With a typical ROS 2 node
+     - How it is answered in a ROS 2 node
    * - How late did this callback start?
-     - You do not know, unless you measure it yourself
+     - You measure it yourself
    * - How long did it take, and was that more than expected?
      - The same: you measure it and you publish it
    * - What happens when a slow callback meets the control timer?
-     - With a single-threaded executor, control waits; with a multi-threaded one, you need
-       locks
+     - With a single-threaded executor, control waits its turn; with a multi-threaded
+       one, they run at once and what they share needs locks
    * - Is the data I use 10 ms old, or 2 s old?
-     - It depends on you looking at the stamp and deciding what to do
-   * - Can this thread run with real-time priority?
-     - Yes, if you create and configure the thread yourself
+     - You look at the stamp and decide what to do
+   * - Can this loop run with real-time priority?
+     - Yes: you create the thread and set up its scheduling yourself
    * - Does the failure show again if I play the recording?
-     - Only if the callbacks run in the same order, and nothing says they will
+     - If the callbacks run in the same order, which is not fixed
 
-None of this is impossible. People do it, with a lot of care and a lot of code of their
-own. The idea of CROM is that you do not have to write that code: you declare the rate,
-the deadline and the freshness you need, and CROM keeps them, watches them and shows them.
+None of this is impossible. People do it, with care and with code of their own. CROM is
+an extension of ROS 2 that brings that code with it: you declare the rate, the deadline
+and the freshness you need, and CROM keeps them, watches them and shows them. Your node,
+its topics and its tools stay as they are.
+
+This is where each of the four meanings appears in the first part of the book:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 58 20
+
+   * - Meaning
+     - What you will do
+     - Chapter
+   * - Rate
+     - Give a loop a schedule, and see from outside how it keeps it
+     - 3
+   * - Deadline
+     - Declare it, and say what happens when it is missed
+     - 4
+   * - Coherent and fresh data
+     - Pass data between the callbacks and the loop without locks, with one value for
+       the whole step, and brake when the order is old
+     - 5 and 6
+   * - Repeatable
+     - Play a recording with the programs in step with it
+     - 10
+
+Chapters 7, 8 and 9 add what a loop needs around that: real time, the tools to see what
+happened, and a life cycle.
 
 An example you will recognize
 =============================
@@ -104,20 +132,23 @@ A node that drives a motor from ``/cmd_vel``:
              def on_timer(self):
                  drive(self.last.linear.x)
 
-It works, and in a demo it looks perfect. But:
+It works, and in a demo it looks perfect. Each of the four meanings asks for a little
+more:
 
-- If the teleop dies, the node keeps the last order and the motor keeps going. Avoiding
-  that takes a time stamp, a comparison and a decision.
-- If another callback of the same executor takes 30 ms, the 2 ms timer waits 30 ms, and
-  nobody finds out.
-- If you move the subscription to another thread so that it does not disturb, the last
-  order needs a lock, and the control loop may end up waiting for that lock.
-- If you want real-time priority, you have to take the timer out to a thread of your own,
-  set up its scheduling and make sure it does not allocate memory in every turn.
+- **Fresh data.** If the teleop dies, the node keeps the last order and the motor keeps
+  going. Avoiding that takes a time stamp, a comparison and a decision.
+- **Rate.** If another callback of the same executor takes 30 ms, the 2 ms timer waits
+  30 ms, and nothing says so.
+- **Coherent data.** If you move the subscription to another thread so that it does not
+  disturb, the last order needs a lock, and the control loop may end up waiting for that
+  lock.
+- **Deadline.** If you want real-time priority, the timer goes out to a thread of your
+  own, with its scheduling set up and with care not to allocate memory in every turn.
 
 In the next chapters you will turn this node into one that runs its control every 2 ms for
 real, brakes by itself when the order is old, says so when it is late and can be seen from
 outside, **without ceasing to be a ROS 2 node** and without writing a single thread.
 
 **What you learned:** what "deterministic" means here (rate, deadline, coherent and fresh
-data, repeatable), and which questions a typical ROS 2 node leaves open.
+data, repeatable), which questions ROS 2 leaves to each application, and where CROM
+answers each of them in this part.

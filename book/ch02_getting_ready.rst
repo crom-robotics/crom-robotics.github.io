@@ -21,9 +21,11 @@ CROM is built like any other package of your workspace:
    $ colcon build --symlink-install
    $ source install/setup.bash
 
-``rosdep`` brings what is missing: the Rust toolchain for the core of CROM, ``rmw_zenoh_cpp``
-and the ROS 2 demo nodes the examples talk to. Source ``install/setup.bash`` in every
-terminal you use.
+``rosdep`` brings what is missing: ``cargo`` for the core of CROM, which is written in
+Rust, ``rmw_zenoh_cpp`` and the ROS 2 demo nodes the examples talk to. Source
+``install/setup.bash`` in every terminal you use. The Ada examples are built only where
+there is an Ada compiler (``gnat`` and ``gprbuild``); this part of the book does not need
+them.
 
 One graph
 =========
@@ -44,7 +46,10 @@ And start the Zenoh router, as with any system on ``rmw_zenoh``:
 
 Use the same ``ROS_DOMAIN_ID`` everywhere (0 if you say nothing). There is nothing else to
 do. The daemon of CROM, ``cromd``, is started by the first program that needs it, and it
-connects to the router as soon as it finds it.
+connects to the router as soon as it finds it. There is one per domain, and it leaves by
+itself when the domain has been empty for a while. It is what lets the tools of CROM see
+the ROS 2 nodes, and it cleans up after a program that died. It is not in the path of the
+data: the programs of a machine keep working if it is not running.
 
 A first look
 ============
@@ -64,11 +69,14 @@ The listener hears the talker, as always. Now look at the system:
 .. code-block:: console
 
    $ ros2 node list            # the two nodes
-   $ crom ps                   # each program and each node: where it runs, what it reads and writes
+   $ crom ps                   # each program and each node: where it runs, how many topics it reads and writes
    $ crom top                  # the topics, live: writers, readers, rate, age
 
-``crom ps`` and ``crom top`` read the shared memory of the machine. They do not subscribe to
-anything, so looking does not change what you look at. You will use them in every chapter.
+``crom ps`` has one line for each of the two. Its column ``WHERE`` says ``local`` for what
+CROM runs on this machine, which it knows in detail, and ``ros2`` for a ROS 2 node, which
+it sees through the daemon. ``crom ps`` and ``crom top`` read the shared memory of the
+machine. They do not subscribe to anything, so looking does not change what you look at.
+You will use them in every chapter, and chapter 8 goes through them one by one.
 
 What your package adds
 ======================
@@ -106,6 +114,8 @@ What your package adds
       ``crom_cpp`` is headers only (C++17). The message types of CROM live in a namespace of
       their own, ``crom::geometry_msgs::msg::Twist``, in ``crom/geometry_msgs/msg/twist.hpp``,
       so they sit next to those of ``rosidl`` in the same program without clashing.
+      ``crom/ros/geometry_msgs/msg/twist.hpp`` includes both and adds the conversion
+      between them (chapter 5).
 
    .. tab-item:: Python
       :sync: python
@@ -119,8 +129,9 @@ What your package adds
          <exec_depend>crom_py</exec_depend>
 
       The module is ``crom``. A message type is asked by its ROS 2 name,
-      ``crom.message('geometry_msgs/msg/Twist')``, and it is a class of its own, made from
-      the definition of the interface package, next to the one ``rclpy`` uses.
+      ``crom.message('geometry_msgs/msg/Twist')``, and it is a class of its own, next to
+      the one ``rclpy`` uses. There is no generation step: the class is built from the
+      installed definition of the interface package the first time it is asked for.
 
 For your own interface packages one line in their ``CMakeLists.txt`` is enough, next to the
 usual ``rosidl`` generation:
@@ -130,8 +141,11 @@ usual ``rosidl`` generation:
    find_package(crom_idl REQUIRED)
    crom_interface_package(my_interfaces DEPENDS std_msgs geometry_msgs)
 
-The types of CROM are generated once, when the package is built, from the same ``.msg``,
-``.srv`` and ``.action`` files: both sides use the same definitions.
+``DEPENDS`` names the other interface packages its types contain. Their CROM types come
+from the packages ``crom_std_msgs`` and ``crom_geometry_msgs``, which the ``package.xml``
+has to depend on. The types of CROM are generated once, when the package is built, from
+the same ``.msg``, ``.srv`` and ``.action`` files: both sides use the same definitions.
 
 **What you learned:** how to build CROM, one graph for everything (``rmw_zenoh``, the same
-domain), ``crom ps`` and ``crom top``, and which dependencies a package of yours adds.
+domain), what ``cromd`` is for, ``crom ps`` and ``crom top``, and which dependencies a
+package of yours adds.

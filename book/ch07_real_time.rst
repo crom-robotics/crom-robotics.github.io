@@ -6,6 +6,40 @@ to go ahead of the normal programs of the machine when its time comes. That is t
 real-time scheduling of Linux, and today you do it by hand: you create the thread, give it
 a policy and a priority, lock the memory. With CROM you ask for it in the schedule.
 
+What real time is, and what it is not
+=====================================
+
+Real time is not "fast". It is **a bound on how late**. A loop at 500 Hz whose cycles
+start within 50 µs of their instant, always, is real time. One that usually starts within
+5 µs and once a minute within 30 ms is not, however fast it looks on average.
+
+Linux shares the processors among ordinary programs by turns: every thread gets its part,
+and none can hold the others back for long. That is fair, and it is why the start of a
+cycle can be a few milliseconds late when a build is running. Under real-time scheduling a
+thread has a fixed priority, and the rule is another one: **the ready thread with the
+highest priority runs, at once, until it has nothing more to do**. Every ordinary thread
+waits for it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - What it gives
+     - What it does not give
+   * - The step starts when its instant comes, even with the machine loaded with
+       ordinary work
+     - A shorter step: the code takes what it takes
+   * - The memory of the process stays in RAM: no step waits for a page to come back
+       from disk
+     - A bound on what the step itself does: if it allocates or blocks, it is late all
+       the same
+   * - An order between the loops of the machine: the most urgent goes first
+     - A bound on the kernel itself: that is what a ``PREEMPT_RT`` kernel adds
+
+The other side of the rule matters as much: a real-time step that does not end leaves the
+ordinary threads of its processor waiting. A real-time step has to be short and bounded,
+and ``on_stuck`` (chapter 4) is there for the day it is not.
+
 Asking for it
 =============
 
@@ -14,14 +48,26 @@ Asking for it
    crom::Activity control(
      "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
 
-- ``crom::Realtime::IfPermitted``: real time if the system allows it; if not, it goes on
-  with normal scheduling and says so.
+- ``crom::Realtime::IfPermitted``: real time if the system allows it; if not, the activity
+  runs with ordinary scheduling. Which of the two it was is in the report of
+  ``crom::run`` (``realtime``, the priority, or nothing) and in ``crom ps``.
 - ``crom::Realtime::Required``: real time or nothing. If the system does not allow it,
-  ``crom::run`` throws an error that says what is missing.
+  ``crom::run`` throws an error that says what is missing, and nothing runs.
+- ``crom::Realtime::Off``: ordinary scheduling, which is what you get if you say nothing.
 
-The thread of the activity, which CROM makes (chapter 3), is the one that gets the
-real-time policy and priority. The memory of the process stays in RAM: no waiting for a
-page to come back from disk in the middle of a step.
+When the thread of the activity, which CROM makes (chapter 3), is about to run its first
+cycle, CROM does for it what you would do by hand:
+
+#. It checks that the process may lock its memory, and refuses now if it may not, instead
+   of failing somewhere else later.
+#. It keeps the memory of the process in RAM, the one there is and the one it takes
+   later. This is for the whole process and stays so until it ends.
+#. It ties the thread to a processor, if the schedule says ``.cpu(n)``.
+#. It puts the thread under the real-time policy of Linux with fixed priorities
+   (``SCHED_FIFO``), with the priority that follows from its deadline.
+
+Only that thread is real time. The thread of ``main``, the other activities and the
+threads of ROS 2 stay as they were.
 
 Real time is offered in C++, Rust, Ada and C. Python is never real time: a Python
 activity keeps its schedule and its deadline is watched, with a jitter of the order of a
@@ -30,28 +76,89 @@ millisecond. A usual split is the loop in C++ and the rest in whatever you like.
 The priority is not chosen by hand
 ==================================
 
-The priority follows from the deadline: **the shorter, the higher**. A deadline of 1 ms is
-priority 80, 10 ms is 70, 100 ms is 60: ten less each time the deadline is ten times
-longer, and never above 90. So all the loops of a system are ordered in the same way,
-without two people choosing priorities that step on each other. The report of
-``crom::run`` says which priority it ran with (``realtime``), and ``crom ps`` shows it as
-``running rt80``.
+The priority follows from the deadline: **the shorter, the higher**.
 
-``.cpu(n)`` ties the cycles to one processor, with or without real time.
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - Deadline
+     - Priority
+   * - 100 µs or less
+     - 90
+   * - 1 ms
+     - 80
+   * - 2 ms
+     - 77
+   * - 10 ms
+     - 70
+   * - 100 ms
+     - 60
+   * - 1 s
+     - 50
+
+It is ten less each time the deadline is ten times longer, never above 90 and never below
+1. Our ``control`` has a deadline of 1 ms, so it runs at 80. Without ``.deadline(1ms)``
+its deadline would be its period, 2 ms, and its priority 77. That is the fourth use of the
+deadline of chapter 4: a deadline shorter than the period also says "this loop is urgent".
+
+Why it is done this way:
+
+- **The loop that can wait least goes first.** With fixed priorities, ordering by
+  deadline is the classic rule (deadline monotonic): a loop that must finish in 1 ms
+  cannot stand behind one that has 100 ms, while the one with 100 ms can let it pass.
+- **Every process computes the same.** The priority depends only on the deadline, so two
+  loops in two programs written by two people are ordered correctly without anybody
+  agreeing on numbers.
+- **It can be checked.** Because the priorities follow a rule, ``crom check`` can work
+  out, from the budgets of chapter 4, whether every real-time loop of a processor meets
+  its deadline (chapter 14).
+- **Above 90 are threads of the kernel** that a program must not starve.
+
+The report of ``crom::run`` says which priority it ran with (``realtime``), and ``crom
+ps`` shows it after the state: ``running rt80: 500 Hz, ...``.
+
+One processor for the loop
+==========================
+
+``.cpu(n)`` ties the cycles to one processor, by its number, with or without real time:
+
+.. code-block:: cpp
+
+   crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).cpu(3)
+
+A thread that is not tied is moved by Linux from one processor to another as it sees fit.
+Tied, the loop always finds its data where it left it, and it competes only with what
+runs on that processor. It also makes the guarantee possible: ``crom check`` proves the
+deadlines one processor at a time, so it can only prove the activities that are tied to
+one. For the others it gives the load and a warning. A processor the machine does not
+have is an error when the run starts.
 
 The system has to allow it
 ==========================
 
-If it says ``Real time is not allowed here``, look at:
+A program may use real time only if the system lets its user do so. Look at:
 
 .. code-block:: console
 
    $ ulimit -r     # must be 90 or more
    $ ulimit -l     # must be unlimited
 
-On Ubuntu they are set in ``/etc/security/limits.conf``. ``crom doctor`` checks them and
-says what to change. With a ``PREEMPT_RT`` kernel the delays are bounded much more tightly
-than with the desktop one.
+The first is the highest real-time priority the user may ask for, and the second how much
+memory a process may keep in RAM. On Ubuntu they are set in
+``/etc/security/limits.conf`` (``rtprio`` and ``memlock``). With ``Required``, the error
+of ``crom::run`` says which of the two is missing and how to allow it. For a robot you
+deploy to, ``crom doctor`` checks the real-time limit from your computer and says what to
+change (:doc:`deploying`).
+
+The kernel counts too. With the desktop kernel the cycles of a real-time loop are no
+longer delayed by ordinary programs, but the kernel itself may hold the processor for a
+while. A ``PREEMPT_RT`` kernel bounds that much more tightly. And the processor matters:
+idle cores that sleep deeply wake up late. A robot that needs less limits the sleep
+states of its processor and keeps some cores for its loops (``isolcpus``), which is where
+``.cpu(n)`` sends them. In the measurements of CROM, the late start of a cycle is the
+latency of the machine itself: CROM adds nothing that can be measured to it. What counts
+in the end is the figure on the robot, with its own load.
 
 Check it
 ========
@@ -62,29 +169,71 @@ its cycles started:
 .. code-block:: console
 
    $ ros2 run crom_examples metronome_cpp
+   1000 Hz for 5 s...
+   Ordinary scheduling
+   5000 cycles: latest start 1351 us, longest step 0 us, 2 late, 0 skipped
    $ ros2 run crom_examples metronome_cpp rt
+   1000 Hz for 5 s...
+   Real time, priority 80
+   5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
 
-Repeat it with the machine loaded (a large build): without real time the delays grow; with
-real time they hardly move.
+The figures are examples, from a desktop kernel. The priority is 80 because its deadline
+is its period, 1 ms. If the second run says ``Real time is not allowed here``, the limits
+above are missing. Repeat both with the machine loaded (a large build): without real time
+the latest start grows; with real time it hardly moves. ``metronome_py`` shows what to
+expect of Python.
+
+In your own program there are three places to look:
+
+- ``crom ps``: ``running rt80`` means the loop has real time, and plain ``running`` that
+  it has not.
+- The report of ``crom::run``: ``realtime`` has the priority, or nothing.
+- ``crom trace stats`` (chapter 8): the latest start of the loop, before and after.
 
 What a real-time step must not do
 =================================
 
-Asking for real time does not turn a step into a real-time one. The step must not block or
-allocate memory in every turn either. CROM helps on its side:
+Asking for real time does not turn a step into a real-time one. Real time only makes sure
+the step *starts* on time. Whether it *ends* on time is up to what it does:
 
-- Reading a ``Shared``, publishing in it, sending to a ``Mailbox`` or touching a
-  ``Guarded`` does not allocate memory and does not wait (the ``Guarded`` waits at most for
-  as long as another one holds it, with priority inheritance).
-- Calls that wait (asking a service and waiting for the answer, for instance) are refused
-  inside a step with ``crom::Status::WouldBlock``: a step has a rate to keep.
-- Trace marks with a literal name (``cycle.span("filter")``) do not allocate memory. A
-  name made at run time goes in a ``crom::SpanName`` made once outside the loop.
+.. list-table::
+   :header-rows: 1
+   :widths: 30 35 35
 
-What you do inside the step is your business: no ``new``, no ``std::string`` that grows,
-no ``std::cout`` and no calls to ``rclcpp`` in the real-time loop. That is why, in
-``ros2_with_crom``, publishing on ``/motor/velocity`` is done by the ``report`` activity
-and not by ``control``.
+   * - A real-time step must not
+     - Why
+     - What CROM does about it
+   * - Wait for somebody else: an answer, a lock held by an ordinary thread, a file, the
+       network
+     - Whoever it waits for has no real time, so the wait has no bound
+     - The calls of CROM that wait are refused inside a step
+       (``crom::Status::WouldBlock``), and nothing is sent. ``Shared`` and ``Mailbox``
+       never wait. A ``Guarded`` waits only for what the other does inside ``with``,
+       with priority inheritance
+   * - Allocate memory in every cycle
+     - The allocator may take a lock or ask the system for memory, and both take a time
+       nobody bounds
+     - ``Shared`` and ``Mailbox`` take their memory when they are made. In steady
+       state, reading and publishing in them, sending and marking the trace allocate
+       nothing
+   * - Touch memory that is not in RAM
+     - A page that has to come from disk takes milliseconds
+     - The memory of the process is kept in RAM
+   * - Run without a bound
+     - Every ordinary thread of that processor waits for it
+     - The deadline, the budget and ``on_stuck`` (chapter 4) tell you, and
+       ``Stuck::Exit`` ends the process
+
+Two details on the trace marks: one with a literal name (``cycle.span("filter")``)
+copies nothing. A name made at run time goes in a ``crom::SpanName`` made once outside the
+loop; given as a ``std::string`` it would be copied in every cycle.
+
+What CROM cannot do is look inside your step. No ``new``, no ``std::string`` that grows,
+no ``std::cout`` and no calls to ``rclcpp`` in the real-time loop: that part is yours.
+That is why, in ``ros2_with_crom``, publishing on ``/motor/velocity`` is done by the
+``report`` activity and not by ``control``. If something slips in, the figures show it
+before it hurts: a longest step (``max``) far from the usual one in ``crom ps``, budget
+overruns, and the histogram of ``crom trace hist`` with a long tail.
 
 The executor of ROS 2 is not real time
 ======================================
@@ -95,6 +244,7 @@ Leave it with normal scheduling, and let the real-time loop talk to it through `
 and ``Mailbox``, which never make it wait. The two worlds stay what they are: ROS 2 does
 the communication, the loop keeps its time.
 
-**What you learned:** ``.realtime(...)`` in the schedule, the priority that follows from
-the deadline, what the system must allow, ``metronome`` to check it, and what a real-time
-step must not do.
+**What you learned:** what real time is (a bound on lateness, not speed) and what it does
+not give; ``.realtime(...)`` in the schedule and what CROM does with the thread; the
+priority that follows from the deadline, and why; ``.cpu(n)``; what the system must allow;
+``metronome`` and the places to check it; and what a real-time step must not do.

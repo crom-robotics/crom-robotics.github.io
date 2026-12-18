@@ -89,8 +89,8 @@ component (chapter 11), but its schedule is the one you are reading about:
 A budget
 ========
 
-The deadline is when the step must have finished. The budget is how much **computing** it
-needs at most:
+The deadline is when the step must have finished. The budget is how much **computing** the
+step itself needs at most:
 
 .. tab-set::
    :sync-group: language
@@ -109,10 +109,94 @@ needs at most:
 
          crom.activity('control', control_step, period=0.002, deadline=0.001, budget=0.0003)
 
-A step that goes over its budget is counted (``budget_overruns``) and said. But the budget
-is most useful before anything starts: with the budgets of all the real-time loops of a
-machine, ``crom check`` verifies that they fit in its processors before anything runs
-(chapter 14).
+A step that takes longer than its budget is counted (``budget_overruns``) and said.
+
+Three different times
+=====================
+
+``every(2ms).deadline(1ms).budget(300us)`` says three things that are easy to mix up:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 42 40
+
+   * -
+     - What it is
+     - Who decides it
+   * - ``every(2ms)``
+     - The **period**: how often a cycle starts
+     - The system: at what rate this has to be controlled
+   * - ``deadline(1ms)``
+     - The **deadline**: how long the cycle may take to finish, at most, from the moment
+       it had to start
+     - The problem: how much latency it can stand (the physics, the control loop)
+   * - ``budget(300us)``
+     - The **budget**: how much computing the step itself needs, at most
+     - The code, on that machine: it is your promise of how long it takes
+
+The difference that matters:
+
+- The **deadline** is a requirement from outside: "the order to the motor has to be out
+  within 1 ms".
+- The **budget** is a property of your code: "my step needs 300 µs of processor".
+
+Between the two is everything that is not your code: waiting for the processor to be free,
+other work of higher priority that gets in the way. These always hold:
+
+.. code-block:: text
+
+   budget (C)  ≤  real response time (R)  ≤  deadline (D)  ≤  period (T)
+     300 µs    ≤            R             ≤      1 ms      ≤     2 ms
+
+In the example the step computes for 300 µs, and there are 700 µs of margin for whatever
+else the machine does before the cycle is late.
+
+**What CROM uses the deadline for:**
+
+- **Watching.** Every cycle that ends late counts as a ``deadline_misses`` and is said.
+- **Reacting.** With ``on_miss``, above: stop, deactivate or fault after ``n`` misses in
+  the last ``m`` cycles.
+- **Finding a stuck step.** After ten times the deadline (next section).
+- **Giving the real-time priority.** CROM derives it from the deadline: the shorter, the
+  higher (chapter 7). A deadline shorter than the period is also the way to say "this
+  loop is urgent".
+
+Without a deadline of its own, the deadline is the period: the cycle only has to end
+before the next one starts.
+
+**What CROM uses the budget for:**
+
+- **Proving, before anything runs,** that all the real-time activities of each processor
+  meet their deadlines. For each one ``crom check`` works out the worst response time
+  ``R``: its budget plus what those of higher priority can take from it. And it checks
+  that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
+  output (chapter 14). Without a budget, ``crom check`` says "not guaranteed": it cannot
+  prove anything.
+- **Warning while it runs.** A step that takes longer than its budget counts as a
+  ``budget_overruns`` and is said.
+
+**Why both are needed:**
+
+- A **missed deadline** may not be the fault of your step. Perhaps your code took its
+  300 µs, but other work of higher priority held the processor. It is a problem **of the
+  system**.
+- A **budget overrun** is the fault of your step: it took longer than you promised. And it
+  usually warns **before** anything fails. If the step starts taking 600 µs it still
+  meets the 1 ms deadline, but the proof of ``crom check`` no longer holds. That warning
+  reaches you before the day when, with more load, the missed deadlines begin.
+
+**When to use each:**
+
+- **A deadline**, in any loop where latency matters (control, safety, the chain from a
+  sensor to an actuator). Make it shorter than the period when the output has to be ready
+  early in the period, or to give the loop more priority.
+- **A budget**, in the real-time activities you want to *guarantee*, that is, the ones
+  ``crom check`` must be able to prove, and to notice when the code gets slower. It is
+  best measured on the robot and not on your computer, because the same step takes a
+  different time on each machine. That is why ``budgets:`` in the system file, measured
+  on the robot, takes precedence over the ``budget`` of the code.
+- **Without real time** (a logger, a user interface) the period is enough, and perhaps a
+  deadline if you want to be told when it runs late. A budget adds little there.
 
 A step that does not end
 ========================
@@ -181,5 +265,6 @@ takes the time, mark it:
 
 ``crom trace`` (chapter 8) shows the steps and their marks.
 
-**What you learned:** the deadline, the reactions when it is missed (``on_miss``), the
-budget, stuck steps (``on_stuck``) and the marks inside a step (``span``).
+**What you learned:** the deadline and the reactions when it is missed (``on_miss``); the
+budget, and how period, deadline and budget differ and what CROM uses each for; stuck
+steps (``on_stuck``); and the marks inside a step (``span``).

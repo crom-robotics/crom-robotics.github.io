@@ -6,15 +6,61 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
 
 .. code-block:: text
 
-     Rust API (crom)      C++ (crom_cpp)   Python (crom_py)   Ada (crom_ada)
-          │                     └──────────────┬──────────────────┘
-          │                          C interface (crom-sys: libcrom_c, crom.h)
-          ├────────────────────────────────────┘
+     Rust API       C++          Python       Ada           TypeScript
+     (crom)         (crom_cpp)   (crom_py)    (crom_ada)    (crom_ts)
+        │               └────────────┴──────┬─────┴──────────────┘
+        │                    C interface (crom-sys: libcrom_c, crom.h)
+        ├───────────────────────────────────┘
      crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
      crom-core (names, domain, records, graph)
                                    ▲
-     cromd (gateway, services, clock) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
+     cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
      crom-cli (the crom command: reads shared memory, asks cromd)
+
+One rule shapes all of it: **everything is implemented once, in the Rust core**. The
+schedule, the life cycle, the reactions, services, actions, parameters, TF: the bindings
+adapt them to their language and add nothing of their own. A fix in the core is a fix in
+five languages, and a program behaves the same in all of them.
+
+The repository
+==============
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 76
+
+   * - Directory
+     - What it is
+   * - ``crom``
+     - The Rust workspace: the crates below, the ``cromd`` daemon and the ``crom`` command.
+       Also ``verify`` (model checking of the store) and ``gentest`` (the generated message
+       code, compiled and checked against ROS 2), kept outside the released workspace.
+   * - ``crom_cpp``
+     - The C++ API: headers on the C interface.
+   * - ``crom_py``
+     - The Python API: ``ctypes`` on the C interface.
+   * - ``crom_ada``
+     - The Ada API, built where an Ada compiler is installed.
+   * - ``crom_ts``
+     - The TypeScript API for Node, built where Node is installed: ``@crom/node`` on the C
+       interface and ``@crom/types``, the messages in CDR with nothing native.
+   * - ``crom_idl``
+     - CMake that generates the types of a package of ROS 2 interfaces, once, and installs
+       them.
+   * - ``crom_interfaces``
+     - The types of the usual ROS 2 interface packages: ``crom_std_msgs``,
+       ``crom_sensor_msgs`` and so on.
+   * - ``crom_dds_bridge``
+     - A bridge of topics between DDS and CROM, for hardware that speaks only DDS.
+   * - ``crom_bench``
+     - The same publisher and subscriber as CROM components and as ROS 2 nodes, to measure,
+       and ``crom_bench_wcet``, the worst case of each primitive.
+   * - ``crom_guide_test``
+     - Builds and runs the first package of the guide as it is written there (tests only).
+   * - ``docs``
+     - The user documentation: this site includes it in its API pages.
+   * - ``tools``
+     - Scripts for development: see :doc:`contributing`.
 
 The crates
 ==========
@@ -26,51 +72,85 @@ The crates
    * - Crate
      - What it is
    * - ``crom-core``
-     - The model shared by components and the daemon: names (resolved as in ROS 2), the
-       domain and its directory, the endpoint records each component writes, the graph.
+     - The model shared by components and the daemon: names (resolved as in ROS 2, with
+       the remapping rules of the command line), the domain and its directory, the
+       endpoint records each component writes, the graph.
    * - ``crom-shm``
-     - The shared-memory store: one segment per writer, mapped read-only by its readers,
-       with pinning across processes so that a reader never sees a value being rewritten
-       and never blocks the writer. Also the clock page of the domain, the status page of
-       each cycle, the trace rings and the locks. Model checked with ``loom``.
+     - The shared-memory store: one segment per writer, sealed by it and mapped read-only
+       by its readers, with pinning across processes so that a reader never sees a value
+       being rewritten and never blocks the writer. Also the clock page of the domain, the
+       status page of each cycle, the trace rings, the ring of the mailbox, the ring of
+       the black box and the lock with priority inheritance. Model checked with ``loom``.
    * - ``crom-idl``
      - Interface definitions: the ``.msg``/``.srv``/``.action`` parser, the RIHS01 type hash
        of ROS 2, CDR, and the generators of message types for each language.
    * - ``crom``
-     - The Rust API: components, inputs and outputs, cycles and sequences, the life cycle and
-       groups, parameters, services, actions, TF, logging.
+     - The Rust API: components, inputs and outputs, cycles, sequences, activities and
+       loops, the life cycle and groups, parameters, services, actions, TF, logging, what a
+       program declares.
    * - ``crom-sys``
      - The C interface every other language is built on.
    * - ``crom-zenoh``
      - The wire protocol of ``rmw_zenoh`` and a session on Zenoh.
    * - ``cromd``
      - The daemon: announces the components on the ROS 2 graph, bridges topics, services and
-       actions with Zenoh, follows ``/clock``, cleans up after components that die.
+       actions with Zenoh, follows ``/clock``, cleans up after components that die, keeps
+       the modes and the restarts of the system, and writes the black box to disk.
    * - ``crom-cli``
-     - The ``crom`` command.
+     - The ``crom`` command: the tools that look (``ps``, ``top``, ``graph``, ``why``,
+       ``trace``), ``crom check``, ``crom deploy`` and the rest.
 
 The data path
 =============
 
-A writer owns a segment of shared memory sized for its largest message, and its readers map
-it read-only. Publishing writes a new value and makes it visible atomically; readers take
-the latest one, or the new value of each writer, without locks the writer would have to wait
-for. The daemon is not in this path: two components of a machine keep talking without it.
-When somebody outside subscribes to a topic, the daemon reads it like any other reader and
-forwards it to Zenoh; what comes from outside it writes into shared memory as one more
-writer.
+A writer owns a segment of shared memory, and its readers map it read-only. Publishing
+writes a new value and makes it visible atomically; readers take the latest one, or the new
+value of each writer, without locks the writer would have to wait for. The daemon is not in
+this path: two components of a machine keep talking without it. When somebody outside
+subscribes to a topic, the daemon reads it like any other reader and forwards it to Zenoh;
+what comes from outside it writes into shared memory as one more writer.
+
+The memory of a topic comes from its type. A type with a largest message takes exactly
+that. Any other starts small and grows when a message does not fit. A topic declared fixed
+is reserved whole and never grows; a real-time cycle makes its outputs fixed by itself,
+because growing reserves memory and makes system calls.
 
 Cycles
 ======
 
 A cycle runs a step at fixed instants of the clock of the domain. Before each step it takes
 the picture of the declared inputs and checks their freshness contracts; after it, it
-accounts for the step (time, deadline, lateness) and writes the status page that ``crom ps``
-reads and the trace ring that ``crom trace`` reads. A sequence drives several cycles from
-one: each stage begins right before its own step. The life cycle is attended at the start
-of a cycle, never during a step; groups share one life cycle, with the code of each member
-run in order, all or none going up, and only once no step of the group is in progress going
-down.
+accounts for the step (time, deadline, budget, lateness) and writes the status page that
+``crom ps`` reads and the trace ring that ``crom trace`` reads. The reactions to missed
+deadlines and stale inputs are decided there too. A thread per process watches the steps
+in progress, to say when one does not end.
+
+A sequence drives several cycles from one: each stage begins right before its own step. The
+life cycle is attended at the start of a cycle, never during a step. Groups share one life
+cycle, with the code of each member run in order, all or none going up, and only once no
+step of the group is in progress going down.
+
+Activities and loops
+====================
+
+An activity is a schedule, its ports and a step, in a thread CROM makes. A loop is a
+sequence with a name, run the same way. One ``run`` starts all of them and stops them
+together, and the thread that calls it makes the transitions of the life cycle, with no
+step in progress. The ports given to an activity belong to it while it runs: a use from
+another thread is an error, not a race.
+
+Activities exchange data through ``Shared`` (the latest value, one writer, nobody waits),
+``Mailbox`` (notices in order) and ``Guarded`` (large state, with a lock that inherits
+priority). They are in the core, so every language has the same ones.
+
+A program that makes no component still has one: **the component of the process**, made
+when an activity first needs it and called as the program. That is what lets an
+``rclcpp`` or ``rclpy`` program use activities next to its own nodes. CROM sees that
+component; ROS 2 does not.
+
+Languages that cannot be called from another thread go through a bridge: a thread of CROM
+keeps the rate, the deadline and the life cycle, and the step runs in the thread of the
+language. TypeScript works this way: no thread of CROM ever calls JavaScript.
 
 The clock
 =========
@@ -79,7 +159,22 @@ The time of a domain is a page of shared memory written by its single source: no
 system's clock), a recording played with its clock, or the daemon following ``/clock``. A
 change of source, or time going back, changes its epoch: cycles start afresh and transform
 buffers forget what moved. In lockstep, the source waits for every due cycle before moving
-time on.
+time on. Machines whose clocks are not synchronized take the time of one of them, and
+follow it by going a little faster or slower.
+
+What a program declares
+=======================
+
+Any CROM program describes itself without running (``CROM_DESCRIBE=1``): it runs as far as
+its cycles, in a domain of its own, writes as YAML the components, cycles, ports, types,
+contracts and parameters it made, and ends. No step runs.
+
+``crom check`` is built on that. It asks every process of the system file, all at once and
+off the network, and checks that they fit: writers, types, freshness, chains, the response
+time of the real-time activities of each processor, parameters, memory and modes. ``crom
+check --seal`` writes what it checked, and a sealed domain refuses everything else.
+``crom deploy`` runs the check, packs the pixi environment of the workspace for the robot,
+and installs the system there as units of systemd.
 
 Principles
 ==========
@@ -89,5 +184,13 @@ Principles
   holds the cycle.
 - **Errors that say what to do.** Every refusal says why, and what to change.
 - **Nothing in the way.** No daemon in the local data path, no allocation in steady state,
-  no system call but reading the clock.
+  and no system call in a cycle but waiting for the next one.
+- **Simple by default, strict when declared.** A program written as in ROS 2 works with
+  nothing declared. Budgets, chains, a sealed system and security appear only when
+  somebody asks for them.
+- **One way to do each thing.** What has a home in the core is done nowhere else. CI counts
+  the exceptions, and the count only goes down.
+- **Light.** The machinery of CROM works on demand and does not poll: a reader that waits
+  sleeps in the kernel, and a topic leaves the machine only while somebody outside wants
+  it.
 - **Part of ROS 2.** Same interfaces, same tools, same conventions.

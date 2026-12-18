@@ -4,9 +4,9 @@
 #################################
 
 A robot does several things at several paces: it commands its motors every couple of
-milliseconds and plans every hundred. In most middlewares that means writing threads, and
-then the locks and barriers that keep them from stepping on each other — the part of a
-robot program where the worst bugs live. In CROM you **declare** how a component runs and
+milliseconds and plans every hundred. Usually that means writing threads, and then the
+locks and barriers that keep them from stepping on each other, which is the part of a
+robot program where the hardest bugs live. In CROM you **declare** how a component runs and
 CROM makes the threads, gives them their priority and stops them in order. Nobody writes a
 thread, a lock or a barrier.
 
@@ -66,6 +66,69 @@ enough for a component that does one thing. ``crom::run`` (``crom.run`` in Pytho
 every activity and loop in a thread of its own, keeps your thread for the life cycle,
 and returns when all of them stopped: when one ends — a ``stop()``, an exception, Ctrl-C
 — the others end with it (``Together`` in their reports).
+
+The threads CROM makes, and what yours does
+===========================================
+
+It helps to know exactly which threads a program has, because that is what decides what
+may wait for what:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 22 50
+
+   * - Thread
+     - Who makes it
+     - What it does
+   * - The one that calls ``component.run`` or ``Sequence::run``
+     - You (it is yours)
+     - It runs the cycles, and between two cycles it makes the transitions of the life
+       cycle and applies the changes of parameters. ``run`` returns when the run ends
+   * - One per **activity**
+     - CROM, in ``crom::run``
+     - It runs the cycles of that activity, with its schedule: its rate, its deadline, its
+       real-time priority and its processor, if it asked for them (chapter 13)
+   * - One per **loop**
+     - CROM, in ``crom::run``
+     - It runs the stages of the loop, one after the other, in every cycle
+   * - The one that calls ``crom::run``
+     - You
+     - It looks after the life cycle and the parameters of the component (the line
+       ``[drives the life cycle]`` of ``crom ps``), and runs no step of yours.
+       ``crom::run`` returns when every activity and loop has stopped
+   * - One watcher per process
+     - CROM, with the first component
+     - It finds the steps that do not end (chapter 3). It runs under ordinary scheduling,
+       and does not wake while there are no cycles to watch
+
+So a program with two activities and a loop has three threads that run your steps, and
+yours, which runs none of them. That last one matters: transitions and parameters are handled away from
+the threads that have a pace to keep.
+
+**Starting and stopping is CROM's job.** ``crom::run`` starts every thread, and when one
+of them ends (a ``stop()``, an error or an exception in a step, Ctrl-C) it stops the
+others, lets the cycles in progress finish, waits for all of them and only then returns.
+The reports say how each one ended: the others say ``Together``. What a step throws leaves
+``crom::run`` once everything has stopped, so an error never leaves a thread behind.
+
+**What you may do from each thread.** A port given to an activity is used from its step
+only (below). Anything else that two activities both touch must be one of the three
+channels of this chapter. A plain variable written by one step and read by another is a
+data race, as in any program with threads; the examples use an atomic counter only to
+count.
+
+Two languages are different, and say so:
+
+- **Python** activities run in threads CROM makes, but the interpreter runs one of them at
+  a time, so Python is never real time. Expect a jitter of the order of a millisecond.
+- **TypeScript** has one thread of JavaScript. A thread of CROM keeps the rate and the
+  deadline of each activity, and the steps run in the thread of Node, one after another.
+  What one step decides and another uses is then a plain variable, with no lock and no
+  mailbox, and an activity is ``run({ hz, name: 'plan' }, step)``. There is no real time
+  there either.
+
+Stages and schedules
+====================
 
 What each ``add`` of a sequence or a loop gives back is a **stage**, which can be told:
 
@@ -148,29 +211,236 @@ The ports given to an activity become **its own** while it runs:
 That is how two activities share a component without sharing data by accident: each piece
 of state has one owner, and the owner is written in the code.
 
-Cooperation without locks: Shared and Mailbox
-=============================================
+Cooperation without locks: Shared, Mailbox and Guarded
+======================================================
 
-Activities still need to tell each other things. Two kinds of channel cover what robots do,
-and neither ever makes anybody wait:
+Activities still need to tell each other things. A mutex of your own would work, and
+would bring back what activities took away: a control step at 500 Hz that waits behind a
+planner holding a lock is late, and nobody can say for how long. CROM gives three
+channels instead. Each fits one kind of data, and each says exactly who waits for whom.
 
-- a **Shared** value is the latest state of something — a speed, a pose, a plan. One writer,
-  up to 16 readers; the reader sees one value for its whole step. In the example, plan
-  decides the speed and control applies the latest one.
-- a **Mailbox** carries notices — "brake", "abort the mission". Anybody sends, the owner of
-  the receiver takes them in order, each once; sending to a full mailbox says so instead of
-  waiting. In the example, plan tells control to brake, once.
+.. list-table::
+   :header-rows: 1
+   :widths: 16 28 28 28
 
-Their memory is taken when they are made and never grows: a value that does not fit is an
-error, never an allocation in a real-time step. They contain no ``unsafe`` code: even a
-fault in their (model-checked) protocols could only give wrong bytes, never undefined
-behaviour.
+   * -
+     - ``Shared``
+     - ``Mailbox``
+     - ``Guarded``
+   * - What it is
+     - The latest value of something: a speed, a pose, a plan
+     - Notices, each to be handled once: "brake", "abort the mission"
+     - One large state used in place: a costmap, a particle filter
+   * - Who writes
+     - One writer, which belongs to one activity
+     - Anybody: senders go anywhere
+     - The activities and loops named when it is made
+   * - Who reads
+     - Up to 16 readers
+     - One receiver, which belongs to one activity
+     - The same ones
+   * - What a reader gets
+     - The value there was when its cycle began, the same for the whole step. Nothing
+       before the first publication
+     - Every notice, in the order they were sent, each once
+     - The state itself, inside ``with``
+   * - Who waits
+     - Nobody, ever
+     - Nobody, ever
+     - Whoever asks while another holds it, for as long as that one holds it
+   * - When it is full
+     - It cannot be: a newer value replaces the one before
+     - ``send`` says ``false`` and nothing is sent. The sender decides what to do
+     - It is one value: there is nothing to fill
+   * - A value too large
+     - An error (``TooLarge``), and nothing changes
+     - An error (``TooLarge``), and nothing changes
+     - It has the size it was made with
+   * - Memory
+     - Taken when it is made. It never grows
+     - Taken when it is made. It never grows
+     - Taken when it is made
+   * - Languages
+     - Rust, C++, Python, Ada
+     - Rust, C++, Python, Ada
+     - Rust, C++, Ada
 
-State too large to copy in every cycle, like a costmap that one activity changes in parts
-and another looks at, is a **Guarded** state: it is reached only inside ``with``, by the
-activities and loops it was given to, and its lock inherits priority, so a real-time step
-never waits behind a slower thread for longer than that thread holds it. ``costmap_guard``
-in ``crom_examples`` is a complete program (Rust, C++ and Ada).
+The rule of thumb: ``Shared`` for the latest value of a small or medium state,
+``Mailbox`` for notices, ``Guarded`` only for large state that is changed in parts.
+
+Shared: the latest value
+------------------------
+
+A ``Shared`` is a topic inside the process. It works as topics do (chapter 2): the writer
+fills a buffer no reader is looking at and makes it the latest, so the writer always finds
+a free one and a reader never sees a value half written. That is why nobody waits.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let speed = crom::Shared::new("speed", Twist::default())?;           // the latest value
+         plan.step((speed.writer()?, notices.sender()), |_, (speed, notices)| {
+             *speed.write() = decide();
+             speed.publish()?;
+             Ok(())
+         })?;
+         control.step((speed.reader()?, notices.receiver()?), |_, (speed, notices)| {
+             if let Some(speed) = speed.get()? { /* the same value for the whole step */ }
+             Ok(())
+         })?;
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Shared<Twist> speed("speed", Twist{});   // the latest value
+         auto writer = speed.writer();     // to one activity: writer.write() = decide(); writer.publish();
+         auto reader = speed.reader();     // to another: const Twist * now = reader.get();  (null before the first)
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         speed = crom.Shared('speed', Twist, capacity=256)       # the latest value
+         writer, reader = speed.writer(), speed.reader()         # writer.publish(value); reader.get() (None before the first)
+
+- The writer changes **its own copy** (``write``) and makes it seen with ``publish``.
+  Until it publishes, no reader sees anything of what it is changing.
+- A reader given to a step takes its value **when the cycle begins**, like an input: plan
+  may publish ten times during a control step, and control works on one value from start
+  to end.
+- The writer given to a step belongs to that activity: writing from another one is an
+  error (``Activity``) while it runs. Readers go anywhere.
+- Its room is that of the prototype it is made with, or a capacity you declare. A value
+  with a longer string than that does not fit, and is an error instead of an allocation
+  in a real-time step. In ``activities``, the speed is a text with room for 64 bytes.
+- Every publication copies the whole value. That is nothing for a ``Twist`` and too much
+  for a costmap of 2000 x 2000 cells: for that there is ``Guarded``.
+
+Mailbox: notices, each once
+---------------------------
+
+Some things must not be "the latest": if plan says "brake" and then "resume", control has
+to see both, in that order. A ``Mailbox`` is a bounded queue for that.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let notices = crom::Mailbox::new("notices", 8, Text::default())?;    // notices, in order
+         // In plan's step:
+         if must_brake() && !notices.send(&Text::new("brake"))? { /* full: said, not waited */ }
+         // In control's step:
+         notices.drain(|notice| brake(notice))?;
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Mailbox<String> notices("notices", 8, String{}, 64);   // notices, in order; 8 of up to 64 bytes
+         auto sender = notices.sender();   // anybody: sender.send(String{...}) is false when full
+         auto receiver = notices.receiver();  // one: receiver.drain([](const String & n) {...});
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         notices = crom.Mailbox('notices', String, 8, size=64)   # notices, in order
+         sender, receiver = notices.sender(), notices.receiver() # sender.send(value) is False when full; receiver.drain()
+
+- **Sending never waits.** A mailbox has room for the number of notices it was made with.
+  When it is full, ``send`` returns ``false``: nothing is lost in silence, and the sender
+  chooses (try again in the next cycle, count it, stop). In ``activities``, plan prints
+  ``no room for the notice``.
+- **One receiver.** It belongs to the activity whose step it was given to, which takes
+  the notices with ``drain`` at the pace of its own cycles. A mailbox that fills up means
+  that the receiver is too slow for what it is sent, or the mailbox too small.
+- **Anybody sends**, from any activity.
+
+``Shared`` and ``Mailbox`` contain no ``unsafe`` code. Their buffers are atomic words, so
+even a fault in their (model-checked) protocols could only give wrong bytes, never
+undefined behaviour. And they reserve no memory while they work.
+
+Guarded: large state, in place
+------------------------------
+
+A costmap that one activity paints a few cells of and another looks at cannot be copied
+in every cycle. A ``Guarded`` keeps the value in one place, behind a lock. It is the only
+one of the three where somebody waits, so it is built to make that wait short and known:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let costmap = crom::Guarded::new("costmap", Costmap::new(2000, 2000), &[map.owner(), control.owner()])?;
+         let painted = costmap.clone();                       // clones are the same state
+         map.step((), move |_, ()| { painted.with(|c| c.paint(cell))?; Ok(()) })?;
+         control.step((), move |_, ()| { let cost = looked.with(|c| c.at(cell))?; /* ... */ Ok(()) })?;
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
+         costmap.with([&](Costmap & c) {c.paint(cell);});                     // in map's step
+         const double cost = costmap.with([&](Costmap & c) {return c.at(cell);});  // in control's
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         package Costmaps is new Crom.Activities.Guarded_States (Costmap);
+         Grid : Costmaps.Guarded;
+         Costmaps.Create (Grid, "costmap", Empty, (Map'Unchecked_Access, Control'Unchecked_Access));
+
+- **It is reached only inside** ``with``, which holds the lock while your function runs
+  and gives it back when it returns, also when it throws. There is no way to keep a
+  pointer to the state and use it later.
+- **Its lock inherits priority.** If control, in real time, asks for the costmap while map
+  paints, map runs at the priority of control until it lets go. So control waits for the
+  painting and for nothing else: not for whatever other thread would have got in front of
+  map. This is the classic problem of priority inversion, solved once, in CROM.
+- **Its users are declared.** Only the activities and loops named when it is made may use
+  it while they run; from anywhere else it is an error (``Activity``). Before the run and
+  after it, any thread may, to prepare the state or to read what is left.
+- **No** ``with`` **inside another**, of this state or of any other: it is refused. Two
+  guarded states can therefore never lock each other.
+- **Free, it costs almost nothing:** one atomic operation, no system call, no allocation.
+- **The waits are measured.** ``crom ps`` shows, for each activity, how often it waited,
+  its longest wait and the longest it held the state. The trace marks each wait
+  (``wait:costmap``), and a cycle that is late because it waited says for what and who
+  held it (``it waited 1.8ms for 'costmap', held by map``).
+
+Keep inside ``with`` only what needs the state: copy out, or write in, the least. The
+expensive work goes outside. ``crom check`` warns about a guarded state shared by a
+real-time activity and one that is not (the real-time one waits as long as the other
+holds it), or by real-time activities with deadlines ten times apart.
+
+Python has no ``Guarded``: its own lock already runs one thread at a time.
+
+``costmap_guard`` is a complete program: ``map`` paints a row of obstacles five times per
+second, and ``control`` looks at the cell under the robot a hundred times per second.
+
+.. example:: costmap_guard
 
 Loops: sequences in threads CROM makes
 ======================================
@@ -212,9 +482,63 @@ transition goes on. A real-time activity never waits for a transition, and the c
 transition never sees half a step. That is what lets a component change its configuration
 without a lock: nothing reads it while it changes.
 
-**What you learned:** activities and loops instead of threads; ports owned by their
-activity; ``Shared`` for state and ``Mailbox`` for notices, without locks or waits;
-``Guarded`` for large state shared in place; no step runs during a transition.
+Activities without a component
+==============================
+
+Everything so far belonged to a component you made. Sometimes there is none to make: an
+ordinary ROS 2 program, with its own nodes, that only wants a schedule, a deadline,
+reactions, real time and a line in ``crom ps`` for **some** of its code. It can have
+activities without making a component:
+
+.. code-block:: cpp
+
+   crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
+   control.step(crom::Ports(order_reader), [&](crom::Cycle & cycle) {/* ... */});
+   crom::Activity ros("ros", crom::Schedule::hz(100.0));
+   ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
+   const auto reports = crom::run({&control, &ros});   // optional: start state, on_transition
+   const crom::Time now = crom::now();                  // the clock of the domain, outside a step
+
+These activities belong to **the component of the process**:
+
+.. list-table::
+   :widths: 30 70
+
+   * - What it is
+     - A component like any other, one per process, made the first time it is needed, in
+       the domain of the environment
+   * - Its name
+     - That of the program: ``/ros2_with_crom`` for the program ``ros2_with_crom``
+   * - What CROM sees
+     - Everything: its activities in ``crom ps`` (``/ros2_with_crom:control``), its steps
+       in ``crom trace``, its life cycle (``crom lifecycle set /ros2_with_crom
+       deactivate``)
+   * - What ROS 2 sees
+     - Nothing of it. It offers no services and no topics: the program has its own nodes
+       for that
+   * - What it cannot do
+     - Run together with the activities of a component you made: one ``crom::run`` is of
+       the process or of a component, and mixing them is refused
+
+In the fragment above the two halves of the program meet in a ``Shared``: the activity
+that spins the ROS 2 executor writes the last order it received, and the control activity
+reads it, in real time, without a lock. The control loop keeps its 2 ms whatever the
+callbacks of the ROS 2 side take.
+
+The other languages have the same thing: ``crom::process::component()`` in Rust,
+``crom.activity(...)`` and ``crom.run([...])`` in Python, ``Create`` without a node in
+Ada, and ``run({ hz }, step)`` imported from ``@crom/node`` in TypeScript.
+
+Use it when CROM comes to a program that already exists and is going to stay a ROS 2
+program. When you write something new, make a component: it has a name of its own in the
+ROS 2 graph, parameters, and topics the tools can see. Chapter 14 runs ``ros2_with_crom``
+and looks at the border between the two sides.
+
+**What you learned:** the ways of running code and when to use each; which threads CROM
+makes and what the calling thread does; ports owned by their activity; ``Shared`` for the
+latest value, ``Mailbox`` for notices and ``Guarded`` for large state in place, with who
+waits in each; loops; no step runs during a transition; activities of the component of
+the process, for a program without a component.
 
 .. container:: crom-dark-nav
 

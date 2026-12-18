@@ -9,23 +9,117 @@ declares, and that can be checked **before anything runs**.
 What a program declares
 =======================
 
+Everything you wrote in the last three chapters is a declaration: the topics a component
+reads and writes, its rate and its deadline, the freshness it demands, its parameters and
+their limits. Any program of CROM, in any language, says all of it without running:
+
 .. code-block:: console
 
-   $ CROM_DESCRIBE=1 ros2 run my_robot motor        # or: ros2 run my_robot motor --crom-describe
+   $ CROM_DESCRIBE=1 ros2 run crom_examples relay      # or: ros2 run crom_examples relay --crom-describe
+   # What this program declares (crom --crom-describe).
+   crom__describe:
+     version: 1
+     crom: 0.0.1
+   /relay:
+     crom:
+       cycle:
+         rate: 2.0
+         deadline: 500ms
+       inputs:
+         /chatter:
+           type: example_interfaces/msg/String
+           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+           max_age: 2500ms
+       outputs:
+         /relay:
+           type: example_interfaces/msg/String
+           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
 
-A program of CROM, instead of starting, says which components it has, what it reads and
-writes and with which types, at what rate and with what deadline, what freshness it
-demands, which parameters it needs and what computing budgets its loops have.
+That is the ``relay`` of chapter 11: twice per second, a deadline equal to its period,
+and data at most 2.5 s old. The description also has the services, the actions and the
+parameters of each component (as a ROS 2 parameter file has them, with their limits), and
+for each activity what is its own and the loop it runs in.
+
+The program runs as far as its cycles, in a domain of its own: nothing of the real domain
+is touched, no daemon starts and **no step runs**. Then it writes and ends. The same
+program says the same in every language.
 
 The system file
 ===============
 
 ``crom.system.yaml``, in the root of the workspace, says which processes make the system
-and on which machines. They can be programs of CROM or any ROS 2 node:
+and on which machines. They can be programs of CROM or any ROS 2 node. This is the one of
+``crom_examples``, which puts four of its programs together, in three languages:
 
 .. code-block:: yaml
 
-   external: [/image_raw]               # written by somebody outside (a driver)
+   system: examples
+   machines:
+     this_computer:
+       ssh: localhost
+       processes:
+         talker:
+           run: ros2 run crom_examples talker_cpp
+         relay:
+           run: ros2 run crom_examples relay
+         listener:
+           run: ros2 run crom_examples listener_py
+         cruise:
+           run: ros2 run crom_examples cruise --ros-args --params-file params/cruise.params.yaml
+
+   # Deployed (crom deploy), only what was checked runs: everything else is refused.
+   closed: true
+
+   # From /chatter to /relay through the relay: at most its period and its deadline.
+   chains:
+     chatter_to_relay:
+       path: [/chatter, /relay, /relay]
+       max_latency: 1500ms
+
+The machines and their processes are the heart of the file. Each of the other sections
+is optional and declares one more thing about the system. Simple is the default; rigour
+comes when it is declared.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Section
+     - What it says
+   * - ``system``, ``domain``
+     - The name of the system, and the ``ROS_DOMAIN_ID`` of every process
+   * - ``machines``
+     - Each computer: how to reach it (``ssh``), its ``platform``, and what ``crom check``
+       needs to know about it (``cores``, ``shm``)
+   * - ``processes``
+     - Of each machine. Each one is a command line (``run``), with what it starts after
+       (``after``), its scheduling (``realtime`` or ``nice``, ``cpus``), a memory limit
+       (``memory``) and its environment (``env``). ``describe: no`` is for a process that
+       only runs on the robot, such as a driver: it is not asked what it declares
+   * - ``external``
+     - Topics written by somebody outside what is checked (a ROS 2 driver)
+   * - ``multi``
+     - Topics with several writers on purpose
+   * - ``chains``
+     - Paths of data with the most they may take (below)
+   * - ``budgets``
+     - How long each step takes at most, measured on the robot (below)
+   * - ``schedule``
+     - The order and the activation of activities (chapter 12)
+   * - ``modes``, ``restart``
+     - What the system does when a part fails (below)
+   * - ``blackbox``
+     - Keep what happens on each machine (below)
+   * - ``closed``
+     - Only what was checked runs (below)
+   * - ``integrity``, ``security``
+     - Signed messages, and a secured network (below)
+
+A larger one, with a driver that is a ROS 2 node:
+
+.. code-block:: yaml
+
+   external: [/image_raw]               # written outside the system (a ROS 2 driver)
    multi: [/diagnostics]                # several writers, on purpose
    chains:
      scan_to_cmd:
@@ -36,12 +130,14 @@ and on which machines. They can be programs of CROM or any ROS 2 node:
        processes:
          camera:
            run: ros2 run usb_cam usb_cam_node_exe
-           describe: no                 # it only runs on the robot: it is not asked
-         motor:
-           run: ros2 run my_robot motor
+           describe: no                 # only runs on the robot: not asked
 
 ``crom check``
 ==============
+
+``crom check`` asks every process of the file what it declares, all at once, each in a
+domain of its own and off the network, and says whether they fit together. None of them
+runs a step. This is what it says of a system with two mistakes in it:
 
 .. code-block:: console
 
@@ -52,30 +148,190 @@ and on which machines. They can be programs of CROM or any ROS 2 node:
        chain chatter_to_relay (/chatter → /relay → /relay): at most 1s (limit 1500ms)
    1 error, 1 warning
 
-It asks each process what it declares (all at once, each one isolated and off the
-network) and says whether they fit. Errors (``!``) make it fail; warnings (``~``) are
-said:
+Errors (``!``) make it fail; warnings (``~``) are said and do not. The first line here is
+a misspelled topic, the kind of mistake that otherwise shows up as a robot that does
+nothing. The second is a freshness contract that only holds when the talker is on time.
 
-- Everything that is read has somebody who writes it, and everything that is called has
-  somebody who serves it, or it is said to come from outside (``external:``).
-- One type, with one definition, per name.
-- One writer per topic, except those of ``multi:``.
-- Freshness that can be kept: a ``max_age`` below the period of whoever writes is an
-  error.
-- Chains: the path of a piece of data with the most it may take. Its bound is the period
-  plus the deadline of each component on the path; one without cycles, or in Python,
-  cannot be bounded.
-- The real-time loops of each machine fit in its processors, with their budgets
-  (chapter 4).
+What it checks, from what the programs declare:
 
-A process that is not of CROM, or that fails to describe itself, is a warning: it is
-never hidden. ``crom check --live`` checks the running system as it is.
+.. list-table::
+   :header-rows: 1
+   :widths: 26 74
+
+   * - What
+     - The rule
+   * - Writers and servers
+     - Everything that is read has somebody who writes it, and everything that is called
+       has somebody who serves it, or it is said to come from outside (``external:``)
+   * - Types
+     - One type, with one definition (its hash), per name
+   * - One writer
+     - One writer per topic, except those of ``multi:`` (``/tf`` and ``/tf_static`` always
+       are), and one server per service and per action
+   * - Freshness
+     - A ``max_age`` below the period of whoever writes is an error: the data would often
+       be older. Below its period plus its deadline it is a warning: it fails when the
+       writer runs late
+   * - Loops
+     - Components without cycles that feed each other, where each value may set off the
+       next without end
+   * - Chains
+     - The longest a piece of data may take along a path, against its limit (below)
+   * - Time
+     - The real-time activities of each machine fit in its processors (next section)
+   * - Parameters
+     - What the command line and the parameter files of each process give, against what
+       its components declare
+   * - Memory
+     - What the topics take, against the memory of each process and of each machine
+   * - Guarded states
+     - One shared by a real-time activity and one that is not, or by real-time ones with
+       deadlines ten times apart, is a warning (chapter 6)
+   * - The rest of the file
+     - The order (``schedule:``), the modes, the restarts and the signed topics are
+       checked too: they name what exists, and they fit
+
+A process that is not a program of CROM, that fails or that says nothing in 15 s is a
+warning with its name: it is never hidden. What it might write makes a missing writer a
+warning instead of an error. ``crom check --live`` checks the running domain as it is,
+and ``crom check --file F`` another file:
+
+.. code-block:: console
+
+   $ crom check --file $(ros2 pkg prefix crom_examples)/share/crom_examples/crom.system.yaml
+
+Whether it fits in time
+=======================
+
+Chapter 4 left a promise: with a budget, ``crom check`` can **prove** that every
+real-time activity meets its deadline. This is that proof. Four letters are used, which
+are the three times of chapter 4 and the result:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 30 60
+
+   * -
+     - What it is
+     - Where it comes from
+   * - ``C``
+     - The cost: how long the step computes, at most
+     - ``budgets:`` in the system file, measured on the robot (``file``); or the
+       ``budget`` of the schedule in the code (``budget``); or, with ``--live``, the
+       longest step seen so far (``measured``, which is not a guarantee)
+   * - ``T``
+     - The period
+     - The schedule
+   * - ``D``
+     - The deadline
+     - The schedule; the period if none is given
+   * - ``R``
+     - The **response time**: the longest it can take from the instant the cycle had to
+       start until its step has ended
+     - Worked out by ``crom check``
+
+``R`` is not ``C``. While a step waits for the processor, or is interrupted, other work
+runs: on its processor, everything of more or equal priority. CROM gives the priorities
+from the deadlines (chapter 7), so ``crom check`` knows them. For each processor it adds,
+to the cost of each activity, what the others can take from it, and that is ``R``. The
+activity fits if ``R ≤ D``.
+
+.. code-block:: console
+
+       processor 0 of this_computer: 2 real-time activities, utilization 0.10
+         /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
+         /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
+     ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
+     ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+
+The first three lines are the camera and the smoother of ``ordered`` (chapter 12), both
+tied to processor 0 with a budget of 5 ms. They have the same deadline, so the same
+priority, and each may have to wait for the other: 5 ms of its own and 5 ms of the other
+are 10 ms, less than the 20 ms of the deadline. It fits, whatever else the machine does
+at a lower priority.
+
+The **utilization** of a processor is the share of its time that its activities ask for:
+each ``C / T``, added up. Two steps of 5 ms every 100 ms are 0.10. Above 1 they ask for
+more time than there is, and no order of execution can help: the fourth line is that
+error. Below 1 it may still not fit, and that is what ``R`` is for.
+
+What the proof needs, and what it says when it does not have it:
+
+- **A budget.** Without one there is no ``C``: the activity is listed as "not
+  guaranteed", a warning.
+- **A processor.** Only activities tied to a processor (``cpu()`` in the schedule) can
+  be proved. The others get the utilization and a warning, because Linux places them.
+- **Real time.** The proof is about activities with real-time scheduling. Python is
+  never real time.
+
+It also says when the file asks for a processor the machine does not have (``cores:``),
+when two activities have equal priorities on one processor, and when a process is given
+a ``realtime:`` above its own activities. A loop counts as one task with all its stages,
+and an activity woken by data comes as often as its data is written.
+
+The budgets are best measured on the robot, since the same step takes a different time on
+each machine. That is why the file can give them, and why what the file says takes
+precedence over the code:
+
+.. code-block:: yaml
+
+   budgets:                    # how long each step takes at most, measured on the robot
+     /controller_node:rt: 2ms
+
+Chains: from a sensor to an actuator
+====================================
+
+A deadline bounds one step. What matters to the robot is usually longer: from the scan to
+the command. A **chain** is a path of data, written as topics and the components between
+them, with the most it may take:
+
+.. code-block:: yaml
+
+   chains:
+     scan_to_cmd:
+       path: [/scan, /controller, /cmd_vel]
+       max_latency: 30ms
+       network: 2ms            # what the network adds where it goes from machine to machine
+
+``crom check`` bounds it and compares. Each component on the path adds its **period plus
+its deadline**: in the worst case the data arrives just after a cycle began, waits a whole
+period for the next one, and that cycle ends at its deadline. That is the ``at most 1s``
+of the relay above: 500 ms of period and 500 ms of deadline. Where the response time is
+known it is used instead of the deadline. And in an order of ``schedule:`` (chapter 12) a
+stage adds its deadline and not its period, because it does not wait for its turn: this
+is the figure that shows what declaring the order is worth.
+
+A component without cycles, or in Python, cannot be bounded, and the chain says so. A
+system that declares chains is asking for rigour: there, what ``crom check`` finds stops
+a deploy.
+
+Parameters and memory
+=====================
+
+Two more things are known before starting, and are a common reason for a system that
+does not come up:
+
+.. code-block:: console
+
+       memory of robot: 412 MiB of 1.9 GiB of /dev/shm (21%); largest: /points 256 MiB, /map 48 MiB
+     ! /controller needs parameter robot_radius: give it with -p robot_radius:=<value> or in its parameter file
+     ~ max_sped is given to /controller (in params/nav.yaml), which does not declare it (max_speed?)
+
+- **Parameters** (chapter 13). A value of another type or out of range is an error, with
+  where it was given. So is a required parameter nobody gives. A name nobody declares,
+  which a node would ignore without a word, is a warning with the name that was probably
+  meant.
+- **Memory** (chapter 11). Each output says what it takes now and at most, and ``crom
+  check`` adds it up: per process against its ``memory:``, and per machine against its
+  ``/dev/shm`` (over 80 % is a warning, over 100 % an error). An output of a real-time
+  activity whose type has no largest size and no capacity declared is an error.
 
 Modes: what the system does when a part fails
 =============================================
 
 A robot without its camera can go on slowly with the laser; without the laser, it has to
-stop. That is declared in the system file, not programmed in every component:
+stop. Every robot has rules like these, and they are usually spread over the code of
+several nodes. With CROM they are declared in the system file:
 
 .. code-block:: yaml
 
@@ -97,37 +353,171 @@ stop. That is declared in the system file, not programmed in every component:
        lost /camera: degraded
        stale /scan 300ms: safe_stop
 
-Each mode says which components are active and with which parameters, and the rules go to
-a safer mode when a component is lost or a topic stops arriving. The daemon makes each
-change whole and in order, within a time limit; if it fails, it goes down to the safe
-mode, saying why. The components need nothing for this: they are taken through their life
-cycle and given parameters, as any ROS 2 life cycle manager would do. ``crom check``
-verifies before starting that every mode has what its components need.
+A **mode** says which of the components it names are active, and which parameters they
+take. Components no mode names are left as they are. The modes are written from the most
+capable to the safest: the first one is where the system starts (``initial:`` says
+another), and the last one is the **safe mode**, where any failure ends (``safe:``). The
+safe mode should need nothing that can be lost: a stopper, not the sensors.
+
+The components need nothing for this. None of the parts of this robot knows about modes:
+they are taken through their life cycle and given parameters, as any ROS 2 life cycle
+manager would do. The daemon of the machine keeps the modes.
+
+**A change of mode** is made whole and in order, within the time limit ``within:``:
+
+1. what leaves is deactivated first, in reverse order;
+2. the parameters are set, and judged by each component as in any other way;
+3. what enters is activated, whoever writes before whoever reads.
+
+**If any step fails** (a transition refused, a parameter refused, the time limit), the
+system does not stay half way. It goes to the ``fallback:`` of the mode that was asked
+for, if it has one, and from there down to the safe mode, saying why. A fallback is
+always a safer mode, so this always ends.
+
+**The rules** (``when:``) change the mode by themselves:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Rule
+     - It holds when
+   * - ``lost /camera: degraded``
+     - a component of the current mode is lost: its process is gone, it is not active
+       any more, or it is stuck in its step
+   * - ``stale /scan 300ms: safe_stop``
+     - a topic has had nothing new for that long
+
+Rules only go **down**, towards safer modes. Going back up is never automatic: somebody
+asks for it, a person or a program, once the cause is gone. Right after a change the
+system can be given time to settle (``settle:``), during which the rules do not act.
+
+``crom check`` verifies the modes before anything runs: every component named exists,
+every parameter is declared and its value fits, every input with a freshness contract of
+a component active in a mode has a writer active in that mode, and the rules name what
+exists and only go down.
+
+``rover`` in ``crom_examples`` is a robot with these modes, in three languages, and
+``modes.system.yaml`` its system file:
 
 .. code-block:: console
 
-   $ crom mode               # which mode it is in, and why
+   $ ros2 run crom_examples rover lidar & ros2 run crom_examples rover_cpp camera &
+   $ ros2 run crom_examples rover_py pilot & ros2 run crom_examples rover stopper &
+   $ crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
+   crom check: 4 components in 4 processes
+   fine: 0 errors, 0 warnings
+     1. nominal (initial): /lidar, /camera, /pilot
+         /pilot max_speed=1.0
+     2. degraded: /lidar, /pilot
+         /pilot max_speed=0.3
+     3. safe_stop (safe): /stopper
+     when lost /camera -> degraded
+     when stale /scan 300ms -> safe_stop
+   cromd takes them now and goes to nominal
    $ crom mode set degraded
+   degraded: reached
+   $ crom mode               # which mode it is in, and why
    $ crom mode log           # every change, with its cause
+   2026-12-16 06:21:55 UTC  (none) -> nominal  start  reached in 48 ms
+   2026-12-16 06:21:59 UTC  nominal -> degraded  crom mode set (ana@laptop)  reached in 19 ms
+   2026-12-16 06:22:00 UTC  degraded -> safe_stop  rule stale /scan 300ms: nothing new for 301 ms  reached in 46 ms
 
-``rover`` in ``crom_examples`` is a robot with these modes, in three languages, and
-``modes.system.yaml`` its system file.
+Stop the camera while in ``nominal`` and the system goes to ``degraded`` by its rule.
+Stop the lidar and it goes to ``safe_stop``. ``crom mode set nominal`` then fails and says
+why, with the component that did not follow, and the system is back in ``safe_stop``.
+
+The mode is also published on ``/crom/mode``, for components and ROS 2 nodes (``ros2
+topic echo /crom/mode``). A program can manage the modes too, in any language: ask for
+one from inside its step without waiting, and follow how it went. ``mode_manager`` in
+``crom_examples`` brings the rover back from ``safe_stop`` once it can, which rules never
+do.
 
 What falls is put back to work
 ==============================
 
-``restart:`` in the system file gives each component how many restarts it may have in a
-window of time. The daemon takes it through its life cycle again; if the process died,
-systemd starts it again. Past the limit the component is given up as lost, and the rules
-of the modes take over.
+Going to a safer mode is one answer to a failure. Often a better first answer is to try
+again, a bounded number of times:
+
+.. code-block:: yaml
+
+   restart:
+     /camera:
+       max: 1          # restarts it may have...
+       within: 60s     # ...in this window
+       grace: 3s       # how long its process may take to come back (5 s if not said)
+
+A component of this list that falls is put back to work. One that a reaction took out (a
+fault on its deadlines, a deactivation) is taken through its life cycle again by the
+daemon. One whose process died is started again by systemd, in a deployed system, and the
+daemon takes it to work when it comes back. What somebody took out of work on purpose
+(``crom lifecycle set``, a change of mode) is left as it is.
+
+Past ``max`` restarts in ``within``, or when its process does not come back in ``grace``,
+the component is **lost**: it is said as an incident, and the rule ``lost`` of the modes
+takes over. So the two sections work together: first try again, then degrade. ``crom
+restart`` and ``crom ps`` say how many restarts each component had in its window, and
+which are lost.
+
+The black box
+=============
+
+``blackbox: on`` in the system file turns on the black box of chapter 8 on every machine
+of the system, from the start. It keeps what the components and the daemon said about
+themselves (transitions, reactions, late cycles, stuck steps, changes of mode, restarts,
+processes that died, and what the loggers say from ``WARN`` up), and a copy around each
+grave event. A component only writes to shared memory, with no system call in its step;
+the daemon puts it on disk. With the modes and the restarts, it is what answers "why did
+the robot stop last night": ``crom blackbox incidents`` and ``crom blackbox show``.
+
+A sealed system: only what was verified runs
+============================================
+
+``crom check`` verifies what the file describes. On a robot, the next question is whether
+what runs **is** what was verified. A system that declares ``closed: true`` answers it:
+
+.. code-block:: console
+
+   $ crom check --seal crom.sealed.yaml       # write what was checked, when it fits
+   $ crom seal crom.sealed.yaml               # seal the domain with it
+   $ crom ps
+   sealed 3f2a91c4 as robot: complete
+   ...
+   $ ros2 run crom_examples listener --ros-args -r chatter:=/chater
+   sealed system: /listener: input /chater (example_interfaces/msg/String) is not in the sealed
+   system (fingerprint 3f2a91c4)
+
+The seal is what ``crom check`` found to fit together: every component, the machine it
+runs on, its ports with their types and definitions, and what is outside, with a
+fingerprint. In a sealed domain:
+
+- a component, a port or a type that is not in the seal is refused when it is made, with
+  why. A component of the seal may start again and connect its ports again;
+- nothing is rewired: the connections are the ones that were verified;
+- ``crom ps`` says whether everything sealed for the machine runs (``complete``, or what
+  is missing), and ``crom seal`` lists what was refused;
+- a seal that cannot be read, or that was edited afterwards, refuses everything new: it
+  is closed, never open by mistake. ``crom seal --off`` lifts it.
+
+``crom deploy`` does all of this by itself for a system with ``closed: true``. It is for
+the robot that is delivered, not for the afternoon in which you are still changing
+things: without it, a new node joins the system as it always did.
+
+Two more declarations go in the same direction. ``integrity: [/cmd_vel]`` makes every
+writer of a topic sign its messages with a check of what they are and say, and every
+reader refuse what does not match, as if it had not come. And ``security: on`` gives each
+machine a certificate when it is deployed, so that the router and the nodes speak with
+mutual TLS and a node without a certificate does not get in.
 
 Deploying
 =========
 
 ``crom deploy`` builds (on your laptop, for the robot), sends and starts the system the
-file describes, and runs ``crom check`` first. With ``closed: true`` it seals what was
-checked: on the robot only what was verified runs. Simple is the default; rigour, when it
-is declared. :doc:`deploying` has all of it.
+file describes, and runs ``crom check`` first. What the check finds is said, and the
+deploy goes on, unless the system declares rigour (``closed: true``, ``chains:`` or
+``modes:``): then an error stops it. On the robot the system runs as services that start
+at boot, and a release that does not come up gives way to the one before.
+:doc:`deploying` has all of it.
 
 A whole system: EasyNav
 =======================
@@ -148,14 +538,16 @@ Where to go from here
 =====================
 
 - :repo:`crom_examples`: every program of this book and many more, in Rust, C++, Python
-  and Ada.
+  and Ada, and many of them in TypeScript.
 - :doc:`The API <../api/index>` of each language, and the command line.
 - :doc:`../critical/index` and :doc:`../ros2/index`, for what CROM gives to critical
   systems and how it lives with ROS 2.
 
-**What you learned:** what a program declares, the system file, ``crom check`` and what it
-verifies, the modes of the system, restarts, ``crom deploy``, and a whole navigation stack
-running this way.
+**What you learned:** what a program declares; the system file and its sections; ``crom
+check`` and what it verifies, with the proof that the real-time activities fit in time
+(``C``, ``T``, ``D`` and ``R``) and the bound of a chain; the modes of the system, with
+their rules and what happens when a change fails; restarts; the black box; sealing a
+checked system; ``crom deploy``; and a whole navigation stack running this way.
 
 .. container:: crom-by-crom
 
