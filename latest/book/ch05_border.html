@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>5. The border between the callbacks and the loop - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="6. Several activities in one program" href="ch06_activities.html" /><link rel="prev" title="4. Deadlines: knowing when you are late, and what to do" href="ch04_deadlines.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch05_border.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch05_border.html"/>
+  <meta property="og:title" content="5. The border between the callbacks and the loop"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#shared-the-latest-value-of-something">Shared: the latest value of something</a></li>
+<li><a class="reference internal" href="#messages-on-one-side-and-on-the-other">Messages, on one side and on the other</a></li>
+<li><a class="reference internal" href="#never-a-stale-order">Never a stale order</a></li>
+<li><a class="reference internal" href="#mailbox-notices-that-arrive-once">Mailbox: notices that arrive once</a></li>
+<li><a class="reference internal" href="#state-too-large-to-copy">State too large to copy</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch05_border.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">5. The border between the callbacks and the loop</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="the-border-between-the-callbacks-and-the-loop">
+<h1>5. The border between the callbacks and the loop<a class="headerlink" href="#the-border-between-the-callbacks-and-the-loop" title="Link to this heading">#</a></h1>
+<p>In chapter 3 the subscription and the loop shared one number. That works for a number, but
+not for a whole message, and it says nothing about when it arrived. As soon as the data is
+a <code class="docutils literal notranslate"><span class="pre">Twist</span></code> with its header, the temptation is a mutex, and with it the control loop may
+end up waiting for a callback to finish. CROM has two pieces for this border that never
+make anybody wait.</p>
+<section id="shared-the-latest-value-of-something">
+<h2>Shared: the latest value of something<a class="headerlink" href="#shared-the-latest-value-of-something" title="Link to this heading">#</a></h2>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/ros/geometry_msgs/msg/twist_stamped.hpp"</span><span class="w">  </span><span class="c1">// the type of CROM, and to_ros / from_ros</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">crom</span><span class="o">::</span><span class="n">Shared</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="w"> </span><span class="n">order</span><span class="p">(</span>
+</span><span data-line="4"><span class="w">  </span><span class="s">"order"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="p">{},</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span>
+</span><span data-line="5"><span class="k">auto</span><span class="w"> </span><span class="n">order_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">writer</span><span class="p">();</span><span class="w">   </span><span class="c1">// only one</span>
+</span><span data-line="6"><span class="k">auto</span><span class="w"> </span><span class="n">order_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">reader</span><span class="p">();</span><span class="w">   </span><span class="c1">// up to 16</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Order</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'geometry_msgs/msg/TwistStamped'</span><span class="p">)</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">order</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'order'</span><span class="p">,</span> <span class="n">Order</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">order_writer</span> <span class="o">=</span> <span class="n">order</span><span class="o">.</span><span class="n">writer</span><span class="p">()</span>   <span class="c1"># only one</span>
+</span><span data-line="5"><span class="n">order_reader</span> <span class="o">=</span> <span class="n">order</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>   <span class="c1"># up to 16</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<ul class="simple">
+<li><p><strong>One writer, up to 16 readers, and nobody ever waits.</strong> Writing is preparing the value
+and publishing it. Reading is asking for the latest one published.</p></li>
+<li><p><strong>The memory is taken when it is made</strong>: what fits in the prototype, or in the capacity
+given (here, 256 bytes). A value that does not fit is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>) and changes
+nothing. Nothing is allocated in the loop.</p></li>
+<li><p><strong>Inside a step, the reader sees one value</strong> for the whole step: the one there was when
+the cycle began, even if the writer publishes another one meanwhile. Two reads in the
+same step never contradict each other.</p></li>
+</ul>
+</section>
+<section id="messages-on-one-side-and-on-the-other">
+<h2>Messages, on one side and on the other<a class="headerlink" href="#messages-on-one-side-and-on-the-other" title="Link to this heading">#</a></h2>
+<p>The types of CROM are plain structures with the same fields as the ones you already use.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<p>They live in <code class="docutils literal notranslate"><span class="pre">crom::</span></code>, and each has its conversion:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">for_ros</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="n">state</span><span class="p">);</span><span class="w">       </span><span class="c1">// for rclcpp</span>
+</span><span data-line="2"><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">for_ros</span><span class="p">);</span><span class="w">  </span><span class="c1">// for the loop</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-3">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<p>They are made by <code class="docutils literal notranslate"><span class="pre">crom.message</span></code>. Copy the fields you need from one to the other:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">arrived</span> <span class="o">=</span> <span class="n">Order</span><span class="p">()</span>
+</span><span data-line="2"><span class="n">arrived</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">asked</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="never-a-stale-order">
+<h2>Never a stale order<a class="headerlink" href="#never-a-stale-order" title="Link to this heading">#</a></h2>
+<p>The subscription keeps the order and stamps it with when it arrived, by the clock of CROM.
+The loop decides whether it is recent enough:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-4">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">  </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">asked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">();</span>
+</span><span data-line="4"><span class="w">    </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">asked</span><span class="p">);</span>
+</span><span data-line="5"><span class="w">    </span><span class="n">next</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">now</span><span class="p">().</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="6"><span class="w">    </span><span class="n">order_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="7"><span class="w">  </span><span class="p">});</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="c1">// The callbacks run in the `ros` activity (chapter 3): the writer is its own.</span>
+</span><span data-line="10"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
+</span><span data-line="11"><span class="n">ros</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);});</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="w"> </span><span class="n">too_old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="n">ms</span><span class="p">;</span>
+</span><span data-line="14"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">));</span>
+</span><span data-line="15"><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="16"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="17"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span><span class="w">   </span><span class="c1">// nullptr before the first order</span>
+</span><span data-line="18"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="o">::</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">too_old</span><span class="p">;</span>
+</span><span data-line="19"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w">   </span><span class="c1">// no recent order: brake</span>
+</span><span data-line="20"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">most</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span>
+</span><span data-line="21"><span class="w">  </span><span class="n">speed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">clamp</span><span class="p">(</span><span class="n">wanted</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">most</span><span class="p">,</span><span class="w"> </span><span class="n">most</span><span class="p">);</span>
+</span><span data-line="22"><span class="p">});</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Stamp</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'builtin_interfaces/msg/Time'</span><span class="p">)</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">on_order</span><span class="p">(</span><span class="n">asked</span><span class="p">):</span>
+</span><span data-line="4">    <span class="n">arrived</span> <span class="o">=</span> <span class="n">Order</span><span class="p">()</span>
+</span><span data-line="5">    <span class="n">arrived</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">stamp</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">to_msg</span><span class="p">(</span><span class="n">Stamp</span><span class="p">)</span>
+</span><span data-line="6">    <span class="n">arrived</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">asked</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span>
+</span><span data-line="7">    <span class="n">order_writer</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="n">arrived</span><span class="p">)</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="n">sub</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">create_subscription</span><span class="p">(</span><span class="n">TwistStamped</span><span class="p">,</span> <span class="s1">'/cmd_vel'</span><span class="p">,</span> <span class="n">on_order</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="n">too_old</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Duration</span><span class="p">(</span><span class="mf">0.2</span><span class="p">)</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="k">def</span><span class="w"> </span><span class="nf">control_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="14">    <span class="k">nonlocal</span> <span class="n">speed</span>
+</span><span data-line="15">    <span class="n">asked</span> <span class="o">=</span> <span class="n">order_reader</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>   <span class="c1"># None before the first order</span>
+</span><span data-line="16">    <span class="n">fresh</span> <span class="o">=</span> <span class="p">(</span><span class="n">asked</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span data-line="17">             <span class="ow">and</span> <span class="n">cycle</span><span class="o">.</span><span class="n">now</span> <span class="o">-</span> <span class="n">crom</span><span class="o">.</span><span class="n">Time</span><span class="o">.</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">stamp</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">too_old</span><span class="p">)</span>
+</span><span data-line="18">    <span class="n">wanted</span> <span class="o">=</span> <span class="n">asked</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span> <span class="k">if</span> <span class="n">fresh</span> <span class="k">else</span> <span class="mf">0.0</span>   <span class="c1"># no recent order: brake</span>
+</span><span data-line="19">    <span class="n">most</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="mf">0.002</span>
+</span><span data-line="20">    <span class="n">speed</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">wanted</span> <span class="o">-</span> <span class="n">speed</span><span class="p">,</span> <span class="o">-</span><span class="n">most</span><span class="p">),</span> <span class="n">most</span><span class="p">)</span>
+</span><span data-line="21">
+</span><span data-line="22"><span class="c1"># The callbacks run in the `ros` activity (chapter 3): the writer is its own.</span>
+</span><span data-line="23"><span class="n">ros</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'ros'</span><span class="p">,</span> <span class="n">ros_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">order_writer</span><span class="p">])</span>
+</span><span data-line="24"><span class="n">control</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
+</span><span data-line="25">                        <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">order_reader</span><span class="p">])</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<ul class="simple">
+<li><p>The reader is <strong>given</strong> to the <code class="docutils literal notranslate"><span class="pre">control</span></code> activity (<code class="docutils literal notranslate"><span class="pre">crom::Ports(order_reader)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">inputs=[order_reader]</span></code>): while it runs, the reader is its own, and it shows the
+picture of the beginning of each cycle.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">crom::now()</span></code> is the time of the clock of CROM outside a step, and <code class="docutils literal notranslate"><span class="pre">cycle.now()</span></code>
+(<code class="docutils literal notranslate"><span class="pre">cycle.now</span></code> in Python) is one instant for the whole step. <code class="docutils literal notranslate"><span class="pre">crom::Time</span></code> and
+<code class="docutils literal notranslate"><span class="pre">crom::Duration</span></code> work like those of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>, convert to and from <code class="docutils literal notranslate"><span class="pre">std::chrono</span></code> and
+do not overflow.</p></li>
+<li><p>The stamp is put <strong>on arrival</strong>, with the clock of the domain, not with the sender’s:
+you judge the age, with your clock.</p></li>
+</ul>
+<p>The writer is given to the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity, because the callback that publishes runs in
+its steps. From then on only the steps of that activity can use it. If another thread
+tries while it runs, that is an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::Activity</span></code>), not a race. The rule
+of chapter 3, one place where each piece of your code runs, is now something CROM checks.</p>
+</section>
+<section id="mailbox-notices-that-arrive-once">
+<h2>Mailbox: notices that arrive once<a class="headerlink" href="#mailbox-notices-that-arrive-once" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> is state: if it is published twice before you read it, you see only the latest.
+For notices that must not be lost or repeated (“brake”, “recalibrate”) there is the
+mailbox:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-6">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Mailbox</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">std_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">notices</span><span class="p">(</span><span class="s">"notices"</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">std_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="p">{},</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">sender</span><span class="p">();</span><span class="w">       </span><span class="c1">// anybody may send</span>
+</span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">notices</span><span class="p">.</span><span class="n">receiver</span><span class="p">();</span><span class="w">   </span><span class="c1">// only one receives</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="n">sender</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span><span class="w">                     </span><span class="c1">// false when full: it never waits</span>
+</span><span data-line="6"><span class="n">receiver</span><span class="p">.</span><span class="n">drain</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">std_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">String</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="cm">/* in order, each notice once */</span><span class="p">});</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-7">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'std_msgs/msg/String'</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">sender</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">sender</span><span class="p">()</span>       <span class="c1"># anybody may send</span>
+</span><span data-line="4"><span class="n">receiver</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">receiver</span><span class="p">()</span>   <span class="c1"># only one receives</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">sender</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>                <span class="c1"># False when full: it never waits</span>
+</span><span data-line="7"><span class="k">for</span> <span class="n">notice</span> <span class="ow">in</span> <span class="n">receiver</span><span class="o">.</span><span class="n">drain</span><span class="p">():</span>
+</span><span data-line="8">    <span class="o">...</span>                         <span class="c1"># in order, each notice once</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>Here it holds 8 notices of up to 64 bytes each, with their memory taken when it is made.</p>
+</section>
+<section id="state-too-large-to-copy">
+<h2>State too large to copy<a class="headerlink" href="#state-too-large-to-copy" title="Link to this heading">#</a></h2>
+<p>A costmap of 2000 × 2000 cells is not copied in every cycle. For that there is
+<code class="docutils literal notranslate"><span class="pre">crom::Guarded</span></code>, in Rust, C++ and Ada. It is reached only inside <code class="docutils literal notranslate"><span class="pre">with</span></code>, with a lock
+that inherits priority and that, when free, costs one atomic operation:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Guarded</span><span class="o">&lt;</span><span class="n">Costmap</span><span class="o">&gt;</span><span class="w"> </span><span class="n">costmap</span><span class="p">(</span><span class="s">"costmap"</span><span class="p">,</span><span class="w"> </span><span class="n">Costmap</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">control</span><span class="p">});</span>
+</span><span data-line="2"><span class="n">costmap</span><span class="p">.</span><span class="n">with</span><span class="p">([</span><span class="o">&amp;</span><span class="p">](</span><span class="n">Costmap</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">.</span><span class="n">paint</span><span class="p">(</span><span class="n">cell</span><span class="p">);});</span><span class="w">                           </span><span class="c1">// in the step of map</span>
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">cost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">costmap</span><span class="p">.</span><span class="n">with</span><span class="p">([</span><span class="o">&amp;</span><span class="p">](</span><span class="n">Costmap</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="n">cell</span><span class="p">);});</span><span class="w">   </span><span class="c1">// in the step of control</span>
+</span></pre></div>
+</div>
+<p>We look at it more calmly in chapter 6, when there are several activities.</p>
+<p><strong>What you learned:</strong> <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for the latest state, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices, <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>
+for large state; <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code> and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> at the border; and how the loop
+decides by itself that an order is too old.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch04_deadlines.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">4. Deadlines: knowing when you are late, and what to do</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch06_activities.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">6. Several activities in one program</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

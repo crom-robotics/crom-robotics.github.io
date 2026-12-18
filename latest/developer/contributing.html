@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=589588bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -69,22 +69,21 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
@@ -92,6 +91,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
 </ul>
@@ -305,5 +305,6 @@ interface.</p></li>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script src="../_static/version_switcher.js?v=00abdd5a"></script>
-      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
 </html>

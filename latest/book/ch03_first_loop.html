@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3. A loop at a fixed rate inside your node - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="4. Deadlines: knowing when you are late, and what to do" href="ch04_deadlines.html" /><link rel="prev" title="2. Getting ready" href="ch02_getting_ready.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch03_first_loop.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch03_first_loop.html"/>
+  <meta property="og:title" content="3. A loop at a fixed rate inside your node"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#the-program">The program</a></li>
+<li><a class="reference internal" href="#who-runs-what">Who runs what</a></li>
+<li><a class="reference internal" href="#what-the-schedule-guarantees">What the schedule guarantees</a></li>
+<li><a class="reference internal" href="#look-at-it-from-outside">Look at it from outside</a></li>
+<li><a class="reference internal" href="#what-still-fails">What still fails</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch03_first_loop.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">3. A loop at a fixed rate inside your node</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="a-loop-at-a-fixed-rate-inside-your-node">
+<h1>3. A loop at a fixed rate inside your node<a class="headerlink" href="#a-loop-at-a-fixed-rate-inside-your-node" title="Link to this heading">#</a></h1>
+<p>We are going to take the 2 ms timer away from the node of chapter 1 and give it to CROM.
+The node is still a ROS 2 node: it creates its subscription as always and its executor
+serves it as always. What is new is <strong>when</strong> each thing runs: the control loop, and the
+executor too, on a schedule that CROM keeps.</p>
+<section id="the-program">
+<h2>The program<a class="headerlink" href="#the-program" title="Link to this heading">#</a></h2>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;atomic&gt;</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;memory&gt;</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="8"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"geometry_msgs/msg/twist.hpp"</span>
+</span><span data-line="9"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"rclcpp/rclcpp.hpp"</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">std</span><span class="o">::</span><span class="nn">chrono_literals</span><span class="p">;</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="n">argv</span><span class="p">)</span>
+</span><span data-line="14"><span class="p">{</span>
+</span><span data-line="15"><span class="w">  </span><span class="c1">// CROM takes Ctrl-C: it stops the activities in order.</span>
+</span><span data-line="16"><span class="w">  </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">init</span><span class="p">(</span>
+</span><span data-line="17"><span class="w">    </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">InitOptions</span><span class="p">(),</span><span class="w"> </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">SignalHandlerOptions</span><span class="o">::</span><span class="n">None</span><span class="p">);</span>
+</span><span data-line="18">
+</span><span data-line="19"><span class="w">  </span><span class="c1">// The node, as always.</span>
+</span><span data-line="20"><span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">rclcpp</span><span class="o">::</span><span class="n">Node</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"motor_bridge"</span><span class="p">);</span>
+</span><span data-line="21"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">wanted</span><span class="p">{</span><span class="mf">0.0</span><span class="p">};</span>
+</span><span data-line="22"><span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="o">&gt;</span><span class="p">(</span>
+</span><span data-line="23"><span class="w">    </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+</span><span data-line="24"><span class="w">    </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">msg</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="p">;});</span>
+</span><span data-line="25"><span class="w">  </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">executors</span><span class="o">::</span><span class="n">SingleThreadedExecutor</span><span class="w"> </span><span class="n">executor</span><span class="p">;</span>
+</span><span data-line="26"><span class="w">  </span><span class="n">executor</span><span class="p">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
+</span><span data-line="27">
+</span><span data-line="28"><span class="w">  </span><span class="c1">// The executor, on a schedule: a hundred times per second</span>
+</span><span data-line="29"><span class="w">  </span><span class="c1">// it serves what waits.</span>
+</span><span data-line="30"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
+</span><span data-line="31"><span class="w">  </span><span class="n">ros</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="32"><span class="w">    </span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);</span>
+</span><span data-line="33"><span class="w">  </span><span class="p">});</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="w">  </span><span class="c1">// The control loop, every 2 ms.</span>
+</span><span data-line="36"><span class="w">  </span><span class="kt">double</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="37"><span class="w">  </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">));</span>
+</span><span data-line="38"><span class="w">  </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="39"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">most</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span><span class="w">  </span><span class="c1">// at most 2 m/s²</span>
+</span><span data-line="40"><span class="w">    </span><span class="n">speed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">clamp</span><span class="p">(</span><span class="n">wanted</span><span class="p">.</span><span class="n">load</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">most</span><span class="p">,</span><span class="w"> </span><span class="n">most</span><span class="p">);</span>
+</span><span data-line="41"><span class="w">  </span><span class="p">});</span>
+</span><span data-line="42">
+</span><span data-line="43"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">({</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">});</span>
+</span><span data-line="44"><span class="w">  </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">shutdown</span><span class="p">();</span>
+</span><span data-line="45"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reports</span><span class="p">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+</span><span data-line="46"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">steps</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" steps, "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">skipped</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" skipped, "</span>
+</span><span data-line="47"><span class="w">            </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"latest start "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">max_late</span><span class="p">.</span><span class="n">count</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" us</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span data-line="48"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="49"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
+</span><span data-line="4"><span class="kn">from</span><span class="w"> </span><span class="nn">geometry_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">Twist</span>
+</span><span data-line="5"><span class="kn">import</span><span class="w"> </span><span class="nn">rclpy</span>
+</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">rclpy.executors</span><span class="w"> </span><span class="kn">import</span> <span class="n">SingleThreadedExecutor</span>
+</span><span data-line="7"><span class="kn">from</span><span class="w"> </span><span class="nn">rclpy.signals</span><span class="w"> </span><span class="kn">import</span> <span class="n">SignalHandlerOptions</span>
+</span><span data-line="8">
+</span><span data-line="9">
+</span><span data-line="10"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span data-line="11">    <span class="c1"># CROM takes Ctrl-C: it stops the activities in order.</span>
+</span><span data-line="12">    <span class="n">rclpy</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
+</span><span data-line="13">        <span class="n">args</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">,</span> <span class="n">signal_handler_options</span><span class="o">=</span><span class="n">SignalHandlerOptions</span><span class="o">.</span><span class="n">NO</span><span class="p">)</span>
+</span><span data-line="14">
+</span><span data-line="15">    <span class="c1"># The node, as always.</span>
+</span><span data-line="16">    <span class="n">node</span> <span class="o">=</span> <span class="n">rclpy</span><span class="o">.</span><span class="n">create_node</span><span class="p">(</span><span class="s1">'motor_bridge'</span><span class="p">)</span>
+</span><span data-line="17">    <span class="n">wanted</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="18">
+</span><span data-line="19">    <span class="k">def</span><span class="w"> </span><span class="nf">on_order</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="20">        <span class="k">nonlocal</span> <span class="n">wanted</span>
+</span><span data-line="21">        <span class="n">wanted</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span>
+</span><span data-line="22">
+</span><span data-line="23">    <span class="n">sub</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">create_subscription</span><span class="p">(</span><span class="n">Twist</span><span class="p">,</span> <span class="s1">'/cmd_vel'</span><span class="p">,</span> <span class="n">on_order</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+</span><span data-line="24">    <span class="n">executor</span> <span class="o">=</span> <span class="n">SingleThreadedExecutor</span><span class="p">()</span>
+</span><span data-line="25">    <span class="n">executor</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+</span><span data-line="26">
+</span><span data-line="27">    <span class="c1"># The executor, on a schedule: a hundred times per second</span>
+</span><span data-line="28">    <span class="c1"># it serves what waits.</span>
+</span><span data-line="29">    <span class="k">def</span><span class="w"> </span><span class="nf">ros_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="30">        <span class="n">executor</span><span class="o">.</span><span class="n">spin_once</span><span class="p">(</span><span class="n">timeout_sec</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="31">
+</span><span data-line="32">    <span class="c1"># The control loop, every 2 ms.</span>
+</span><span data-line="33">    <span class="n">speed</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="34">
+</span><span data-line="35">    <span class="k">def</span><span class="w"> </span><span class="nf">control_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="36">        <span class="k">nonlocal</span> <span class="n">speed</span>
+</span><span data-line="37">        <span class="n">most</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="mf">0.002</span>  <span class="c1"># at most 2 m/s²</span>
+</span><span data-line="38">        <span class="n">speed</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">wanted</span> <span class="o">-</span> <span class="n">speed</span><span class="p">,</span> <span class="o">-</span><span class="n">most</span><span class="p">),</span> <span class="n">most</span><span class="p">)</span>
+</span><span data-line="39">
+</span><span data-line="40">    <span class="n">ros</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'ros'</span><span class="p">,</span> <span class="n">ros_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+</span><span data-line="41">    <span class="n">control</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">control_step</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">)</span>
+</span><span data-line="42">    <span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">])</span>
+</span><span data-line="43">    <span class="n">rclpy</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+</span><span data-line="44">    <span class="n">r</span> <span class="o">=</span> <span class="n">reports</span><span class="o">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="45">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">steps</span><span class="si">}</span><span class="s1"> steps, </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">skipped</span><span class="si">}</span><span class="s1"> skipped'</span><span class="p">)</span>
+</span><span data-line="46">
+</span><span data-line="47">
+</span><span data-line="48"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+</span><span data-line="49">    <span class="n">main</span><span class="p">()</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>Two things are new:</p>
+<ul class="simple">
+<li><p><strong>Activities.</strong> An activity is one way of running: a <em>step</em>, which CROM calls according
+to a <em>schedule</em>. You do not write the thread, the loop or the wait. There are two here:
+<code class="docutils literal notranslate"><span class="pre">control</span></code>, the loop, and <code class="docutils literal notranslate"><span class="pre">ros</span></code>, which spins the executor of ROS 2.</p></li>
+<li><p><strong>run.</strong> <code class="docutils literal notranslate"><span class="pre">crom::run</span></code> (<code class="docutils literal notranslate"><span class="pre">crom.run</span></code> in Python) runs the activities until one of them
+ends (the others end with it) or until Ctrl-C. When it returns, it gives a report of
+each activity.</p></li>
+</ul>
+<p>What matters about the <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity is that the callbacks of your node run <strong>in it</strong>,
+at its rate. If a callback takes 30 ms, <code class="docutils literal notranslate"><span class="pre">ros</span></code> is late. <code class="docutils literal notranslate"><span class="pre">control</span></code> never is, because it
+runs somewhere else. The number they share (<code class="docutils literal notranslate"><span class="pre">wanted</span></code>) is all that crosses between them
+for now. In chapter 5 we change it for something better.</p>
+</section>
+<section id="who-runs-what">
+<h2>Who runs what<a class="headerlink" href="#who-runs-what" title="Link to this heading">#</a></h2>
+<p>It is worth being precise about threads, because this is where a node and a program with
+CROM differ:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Thread</p></th>
+<th class="head"><p>What runs in it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>One per activity, made by CROM</p></td>
+<td><p>The step of that activity, and nothing else. CROM creates the thread when <code class="docutils literal notranslate"><span class="pre">run</span></code>
+starts, wakes it at each instant of its schedule, and stops and joins it when the
+run ends. In chapter 7, CROM also gives it its real-time priority.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The thread that calls <code class="docutils literal notranslate"><span class="pre">run</span></code> (your <code class="docutils literal notranslate"><span class="pre">main</span></code>)</p></td>
+<td><p>It stays inside <code class="docutils literal notranslate"><span class="pre">run</span></code> until the run ends. It takes Ctrl-C and looks after the
+life cycle of the program (chapter 9). It runs no step.</p></td>
+</tr>
+<tr class="row-even"><td><p>The threads of ROS 2</p></td>
+<td><p>Whatever <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>, <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> and the middleware make for themselves keep working
+as they did. Your <em>callbacks</em>, though, run only where the executor spins: in the
+steps of <code class="docutils literal notranslate"><span class="pre">ros</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So you never create, prioritize or join a thread, and there is still exactly one place
+where each piece of your code runs. Before <code class="docutils literal notranslate"><span class="pre">run</span></code> and after it, the program is yours as in
+any <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code class="docutils literal notranslate"><span class="pre">rclcpp::init</span></code> is told not to install its signal handlers
+(<code class="docutils literal notranslate"><span class="pre">SignalHandlerOptions::None</span></code>; <code class="docutils literal notranslate"><span class="pre">SignalHandlerOptions.NO</span></code> in Python) because CROM
+takes Ctrl-C: the step in progress of each activity finishes, the activities stop in
+order and <code class="docutils literal notranslate"><span class="pre">run</span></code> returns. Then you call <code class="docutils literal notranslate"><span class="pre">shutdown</span></code> yourself.</p>
+</div>
+<p>You did not have to create anything else. CROM groups the activities of your program
+under the name of the executable: if it is called <code class="docutils literal notranslate"><span class="pre">motor</span></code>, the activity is
+<code class="docutils literal notranslate"><span class="pre">/motor:control</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. In the graph of ROS 2 nothing changes: your program still
+has only its node <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, with no extra nodes in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>.</p>
+</section>
+<section id="what-the-schedule-guarantees">
+<h2>What the schedule guarantees<a class="headerlink" href="#what-the-schedule-guarantees" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom::Schedule::every(2ms)</span></code> (<code class="docutils literal notranslate"><span class="pre">period=0.002</span></code> in Python) means:</p>
+<ul class="simple">
+<li><p>The first cycle starts at once, and the next ones at <strong>fixed instants</strong>: 0, 2, 4, 6 ms…
+The error does not add up, whether a step takes more or less.</p></li>
+<li><p>If a step takes so long that it eats the next cycle, that cycle is <strong>skipped</strong> and
+counted (<code class="docutils literal notranslate"><span class="pre">skipped</span></code>). Late steps are not caught up in a burst: the schedule keeps its
+phase.</p></li>
+<li><p>Every start that comes late is measured. The report gives the latest start
+(<code class="docutils literal notranslate"><span class="pre">max_late</span></code>), the longest step (<code class="docutils literal notranslate"><span class="pre">max_step</span></code>) and how many steps there were.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">crom::Schedule::hz(500.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">hz=500.0</span></code>) is the same thing said in hertz.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Python keeps the schedule too, but it is never real time: expect a jitter of the order
+of a millisecond. For a loop at 500 Hz that has to be exact, write that loop in C++.
+The ideas of every chapter are the same in both.</p>
+</div>
+</section>
+<section id="look-at-it-from-outside">
+<h2>Look at it from outside<a class="headerlink" href="#look-at-it-from-outside" title="Link to this heading">#</a></h2>
+<p>With the program running, in another terminal:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span><span data-line="2"><span class="go">COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
+</span><span data-line="3"><span class="go">/motor          local  495188  alive  0   0    0    running: ... [drives the life cycle]</span>
+</span><span data-line="4"><span class="go">/motor:control  local  495188  alive  0   0    0    running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)</span>
+</span><span data-line="5"><span class="go">/motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)</span>
+</span></pre></div>
+</div>
+<p>You see your program, <code class="docutils literal notranslate"><span class="pre">/motor</span></code>, and its activities, each with its rate, how many steps it
+has run and how late it has been. The first line is the thread that called <code class="docutils literal notranslate"><span class="pre">run</span></code>. Now you
+also know whether your callbacks are keeping up. Publish an order and watch how the rate
+stays as regular:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/Twist<span class="w"> </span><span class="s2">"{linear: {x: 0.5}}"</span>
+</span></pre></div>
+</div>
+<p>Now load the machine (a large build, for instance) and look again: the delays grow. We
+will fix that in chapter 7 with real time. What matters now is that <strong>you see it</strong>:
+before, you did not even have the figure.</p>
+</section>
+<section id="what-still-fails">
+<h2>What still fails<a class="headerlink" href="#what-still-fails" title="Link to this heading">#</a></h2>
+<p>This program has a rate, but it still carries a problem from chapter 1: if the teleop
+dies, <code class="docutils literal notranslate"><span class="pre">wanted</span></code> keeps the last order and the motor keeps going. We fix it in chapter 5.</p>
+<p><strong>What you learned:</strong> activities of CROM inside a ROS 2 program, the executor of ROS 2
+spinning in one of them, which thread runs what, the schedule (<code class="docutils literal notranslate"><span class="pre">every</span></code>, <code class="docutils literal notranslate"><span class="pre">hz</span></code>), <code class="docutils literal notranslate"><span class="pre">run</span></code>
+and its report, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> showing each activity with its rate and its delays.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch02_getting_ready.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">2. Getting ready</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch04_deadlines.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">4. Deadlines: knowing when you are late, and what to do</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

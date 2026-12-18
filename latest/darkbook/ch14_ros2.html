@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>14. Living with ROS 2 - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/darkbook/ch14_ros2.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/darkbook/ch14_ros2.html"/>
+  <meta property="og:title" content="14. Living with ROS 2"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#the-link">The link</a></li>
+<li><a class="reference internal" href="#namespaces-names-and-parameters">Namespaces, names and parameters</a></li>
+<li><a class="reference internal" href="#the-ros-2-tools">The ROS 2 tools</a></li>
+<li><a class="reference internal" href="#your-interfaces">Your interfaces</a></li>
+<li><a class="reference internal" href="#hardware-that-speaks-only-dds">Hardware that speaks only DDS</a></li>
+<li><a class="reference internal" href="#crom-in-a-ros-2-program">CROM in a ROS 2 program</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/darkbook/ch14_ros2.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">14. Living with ROS 2</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="living-with-ros-2">
+<h1>14. Living with ROS 2<a class="headerlink" href="#living-with-ros-2" title="Link to this heading">#</a></h1>
+<p>Everything in this book was a ROS 2 node too. This chapter gathers what matters when a
+CROM system works next to ROS 2 software — which is the usual case. See also
+<a class="reference internal" href="../ros2/index.html"><span class="doc">CROM and ROS 2</span></a>.</p>
+<section id="the-link">
+<h2>The link<a class="headerlink" href="#the-link" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>The daemon (<code class="docutils literal notranslate"><span class="pre">cromd</span></code>) talks to ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>: start <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">run</span>
+<span class="pre">rmw_zenoh_cpp</span> <span class="pre">rmw_zenohd</span></code> and set <code class="docutils literal notranslate"><span class="pre">RMW_IMPLEMENTATION=rmw_zenoh_cpp</span></code> on the ROS 2 side.
+The daemon connects to the router as soon as it is there (<code class="docutils literal notranslate"><span class="pre">tcp/localhost:7447</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">CROM_ZENOH_ROUTER</span></code>).</p></li>
+<li><p>Use the same <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> everywhere (0 by default).</p></li>
+<li><p>A topic leaves the machine only while somebody outside reads it.</p></li>
+<li><p>Between components of one machine the data stays in shared memory, with or without the
+daemon and the router.</p></li>
+</ul>
+</section>
+<section id="namespaces-names-and-parameters">
+<h2>Namespaces, names and parameters<a class="headerlink" href="#namespaces-names-and-parameters" title="Link to this heading">#</a></h2>
+<p>The command line of a component is that of a ROS 2 node:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>talker<span class="w"> </span>--ros-args<span class="w"> </span>-r<span class="w"> </span>__ns:<span class="o">=</span>/robot1
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>listener<span class="w"> </span>--ros-args<span class="w"> </span>-r<span class="w"> </span>chatter:<span class="o">=</span>/robot1/chatter
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>cruise<span class="w"> </span>--ros-args<span class="w"> </span>-r<span class="w"> </span>__node:<span class="o">=</span>cruise_left<span class="w"> </span>-p<span class="w"> </span>max_speed:<span class="o">=</span><span class="m">0</span>.5
+</span><span data-line="4"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>cruise<span class="w"> </span>--ros-args<span class="w"> </span>--params-file<span class="w"> </span>my.params.yaml
+</span></pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">__ns</span></code>, every relative name of the component moves with it: write relative names
+(<code class="docutils literal notranslate"><span class="pre">chatter</span></code>, not <code class="docutils literal notranslate"><span class="pre">/chatter</span></code>) in components meant to run in several robots. A remapping
+(<code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">from:=to</span></code>) points a topic, service or action somewhere else before the component
+connects; names are resolved as ROS 2 resolves them. A rule that cannot be read stops the
+program, saying what is wrong in it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code> does the same to a component that is
+already running.</p>
+</section>
+<section id="the-ros-2-tools">
+<h2>The ROS 2 tools<a class="headerlink" href="#the-ros-2-tools" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<tbody>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node|topic|service|action</span> <span class="pre">list</span></code></p></td>
+<td><p>see the components and what they offer</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">echo|hz|pub</span></code></p></td>
+<td><p>read and write their topics</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">service</span> <span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">action</span> <span class="pre">send_goal</span></code></p></td>
+<td><p>ask them</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span> <span class="pre">get|set|dump</span></code></p></td>
+<td><p>their parameters</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">get|set</span></code></p></td>
+<td><p>drive the managed ones</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">record|play</span></code></p></td>
+<td><p>record them, and play to them</p></td>
+</tr>
+<tr class="row-odd"><td><p>RViz, <code class="docutils literal notranslate"><span class="pre">rqt_console</span></code>, <code class="docutils literal notranslate"><span class="pre">tf2_echo</span></code></p></td>
+<td><p>see their data, their messages, their frames</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="your-interfaces">
+<h2>Your interfaces<a class="headerlink" href="#your-interfaces" title="Link to this heading">#</a></h2>
+<p>Message types are those of ROS 2 interface packages. The common ones have a companion
+package with their CROM types: <code class="docutils literal notranslate"><span class="pre">crom_std_msgs</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_geometry_msgs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code>… A program finds the package and links its target:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_sensor_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_node</span><span class="w"> </span><span class="s">crom_cpp::crom_cpp</span><span class="w"> </span><span class="s">crom::sensor_msgs</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>For your own package, call <code class="docutils literal notranslate"><span class="pre">crom_interface_package</span></code> in its <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> next to the
+usual <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> generation: the CROM types are generated once, when the package is built,
+and both sides use the same definitions.</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_idl</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">crom_interface_package</span><span class="p">(</span><span class="o">${</span><span class="nv">PROJECT_NAME</span><span class="o">}</span><span class="w"> </span><span class="s">DEPENDS</span><span class="w"> </span><span class="s">std_msgs</span><span class="w"> </span><span class="s">geometry_msgs</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">DEPENDS</span></code> names the interface packages its types contain; <code class="docutils literal notranslate"><span class="pre">package.xml</span></code> depends on their
+companions (<code class="docutils literal notranslate"><span class="pre">crom_std_msgs</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_geometry_msgs</span></code>).</p>
+</section>
+<section id="hardware-that-speaks-only-dds">
+<h2>Hardware that speaks only DDS<a class="headerlink" href="#hardware-that-speaks-only-dds" title="Link to this heading">#</a></h2>
+<p>Some hardware comes with a ROS 2 driver over DDS that cannot be changed: the base of an
+iRobot Create 3 (and of a TurtleBot 4) is one. <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code> runs next to it, on the
+robot, and passes its topics to CROM and back:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_fastrtps_cpp<span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_dds_bridge<span class="w"> </span>crom_dds_bridge<span class="w"> </span><span class="se">\</span>
+</span><span data-line="2"><span class="w">    </span>--to-crom<span class="w"> </span>/odom<span class="w"> </span>/tf<span class="w"> </span>/tf_static<span class="w"> </span>--to-dds<span class="w"> </span>/cmd_vel
+</span></pre></div>
+</div>
+<p>The messages pass as they travel, with one copy and no code per type; from there on, the
+components of CROM read them from shared memory, and your computer sees them over Zenoh.
+Each DDS publisher becomes a writer of its own in CROM, with its history and durability, so
+<code class="docutils literal notranslate"><span class="pre">/tf</span></code> and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> lose nothing. A topic goes one way only, and only topics pass:
+the services and actions of the base do not. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">init</span> <span class="pre">--robot</span> <span class="pre">icreate3</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">turtlebot4</span></code>) puts it in the description of the robot (chapter 16).</p>
+</section>
+<section id="crom-in-a-ros-2-program">
+<h2>CROM in a ROS 2 program<a class="headerlink" href="#crom-in-a-ros-2-program" title="Link to this heading">#</a></h2>
+<p>A ROS 2 node keeps being one, and takes from CROM what ROS 2 does not give it. The types
+of CROM live in <code class="docutils literal notranslate"><span class="pre">crom::</span></code> and in <code class="docutils literal notranslate"><span class="pre">crom/</span></code> (<code class="docutils literal notranslate"><span class="pre">crom::geometry_msgs::msg::TwistStamped</span></code>,
+<code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&quot;crom/geometry_msgs/msg/twist_stamped.hpp&quot;</span></code>), so they sit next to those of
+<code class="docutils literal notranslate"><span class="pre">rosidl</span></code> in the same program, and each has its conversion in <code class="docutils literal notranslate"><span class="pre">crom/ros/...</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/ros/geometry_msgs/msg/twist_stamped.hpp"</span><span class="w">  </span><span class="c1">// both types, and the conversion</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">theirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="n">ours</span><span class="p">);</span>
+</span><span data-line="4"><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="n">ours</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">theirs</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node — subscription to
+<code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, publisher on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code>, parameter <code class="docutils literal notranslate"><span class="pre">max_accel</span></code> — with three CROM
+activities:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<tbody>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">control</span></code>, 500 Hz</p></td>
+<td><p>real time where permitted, a 1 ms deadline: drives the motor toward the order
+within <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>, and brakes when the order is older than 0.2 s</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ros</span></code>, 100 Hz</p></td>
+<td><p>spins the executor of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>: its callbacks run in this activity</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code>, 10 Hz</p></td>
+<td><p>publishes what the motor does, through <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>No component is made: the activities belong to the process, which CROM sees as
+<code class="docutils literal notranslate"><span class="pre">/ros2_with_crom</span></code>, with its life cycle. ROS 2 sees the <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>.</p>
+<p>The subscription writes the latest order into a <code class="docutils literal notranslate"><span class="pre">crom::Shared</span></code>, and the control loop
+reads it without waiting:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="w">    </span><span class="c1">// What a teleop or a planner asks, stamped when it arrives: its age is ours to judge.</span>
+</span><span data-line="2"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span>
+</span><span data-line="3"><span class="w">      </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">asked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">asked</span><span class="p">);</span>
+</span><span data-line="5"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">().</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">now</span><span class="p">().</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="6"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="7"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="w">    </span><span class="c1">// The motor: its speed, only the control loop touches it while it runs.</span>
+</span><span data-line="10"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">braking</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span><span class="w">  </span><span class="c1">// read by report, in another thread</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">brakes</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span data-line="13"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="w"> </span><span class="n">too_old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="n">ms</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span>
+</span><span data-line="17"><span class="w">      </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
+</span><span data-line="18"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="19"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">,</span><span class="w"> </span><span class="n">state_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="20"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="21"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span><span data-line="22"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="o">::</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">too_old</span><span class="p">;</span>
+</span><span data-line="23"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">fresh</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">braking</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="24"><span class="w">          </span><span class="o">++</span><span class="n">brakes</span><span class="p">;</span>
+</span><span data-line="25"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="26"><span class="w">        </span><span class="n">braking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="n">fresh</span><span class="p">;</span>
+</span><span data-line="27"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="28"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">most</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_accel</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">period</span><span class="p">;</span>
+</span><span data-line="29"><span class="w">        </span><span class="n">speed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">clamp</span><span class="p">(</span><span class="n">wanted</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">most</span><span class="p">,</span><span class="w"> </span><span class="n">most</span><span class="p">);</span>
+</span><span data-line="30"><span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">now_state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state_writer</span><span class="p">.</span><span class="n">write</span><span class="p">();</span>
+</span><span data-line="31"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="32"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">;</span>
+</span><span data-line="33"><span class="w">        </span><span class="n">state_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="34"><span class="w">      </span><span class="p">});</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/TwistStamped<span class="w"> </span><span class="s2">"{twist: {linear: {x: 0.5}}}"</span>
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/motor/velocity<span class="w"> </span>--field<span class="w"> </span>twist.linear.x
+</span><span data-line="4"><span class="gp">$ </span>crom<span class="w"> </span>ps<span class="w">                                         </span><span class="c1"># /ros2_with_crom:control at 500 Hz</span>
+</span><span data-line="5"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/ros2_with_crom<span class="w"> </span>deactivate<span class="w">   </span><span class="c1"># the loops stop, the motor braked</span>
+</span></pre></div>
+</div>
+<p><strong>What you learned:</strong> what to set to share a graph; namespaces and parameters from the
+command line; the ROS 2 tools on CROM components; your own interfaces; CROM activities
+inside an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, and <code class="docutils literal notranslate"><span class="pre">crom::to_ros</span></code> / <code class="docutils literal notranslate"><span class="pre">crom::from_ros</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code>
+for hardware that speaks only DDS.</p>
+<div class="crom-dark-nav docutils container">
+<p><a class="reference internal" href="ch13_real_time.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch15_easynav.html"><span class="doc">Next →</span></a></p>
+</div>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

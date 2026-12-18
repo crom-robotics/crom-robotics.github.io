@@ -122,8 +122,8 @@ Where next
       :link: ../book/index
       :link-type: doc
 
-      Learn CROM step by step: cycles, contracts, sequences, life cycles, parameters,
-      services, actions, time, real time and the tools.
+      Step by step, from the ROS 2 node you already have: a loop at a fixed rate,
+      deadlines, real time, the tools, the life cycle, and then the CROM component.
 
    .. grid-item-card:: :octicon:`shield-check` Critical systems and CROM
       :link: ../critical/index

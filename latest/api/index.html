@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>API - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Rust API" href="rust.html" /><link rel="prev" title="Deploying to a robot: crom deploy" href="../book/ch16_deploying.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>API - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Rust API" href="rust.html" /><link rel="prev" title="Deploying to a robot: crom deploy" href="../book/deploying.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/api/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=589588bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -69,22 +69,21 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API</a><ul>
@@ -92,6 +91,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
 </ul>
@@ -242,6 +242,15 @@ which is also where a new language starts.</p>
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
+<svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"></path></svg> TypeScript</div>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom_ts</span></code>: components for Node, with the static types of their messages.</p>
+</div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="typescript.html"><span class="doc">TypeScript API</span></a></div>
+</div>
+<div class="sd-col sd-d-flex-row docutils">
+<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
+<div class="sd-card-body docutils">
+<div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-plug" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8H2.5a1 1 0 0 0-1 1v5.25a.75.75 0 0 1-1.5 0V9a2.5 2.5 0 0 1 2.5-2.5H4V5.133a1.75 1.75 0 0 1 1.533-1.737l2.831-.353.76-.913c.332-.4.825-.63 1.344-.63h.782c.966 0 1.75.784 1.75 1.75V4h2.25a.75.75 0 0 1 0 1.5H13v4h2.25a.75.75 0 0 1 0 1.5H13v.75a1.75 1.75 0 0 1-1.75 1.75h-.782c-.519 0-1.012-.23-1.344-.63l-.761-.912-2.83-.354A1.75 1.75 0 0 1 4 9.867Zm6.276-4.91-.95 1.14a.753.753 0 0 1-.483.265l-3.124.39a.25.25 0 0 0-.219.248v4.734c0 .126.094.233.219.249l3.124.39a.752.752 0 0 1 .483.264l.95 1.14a.25.25 0 0 0 .192.09h.782a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25h-.782a.25.25 0 0 0-.192.09Z"></path></svg> C — a new language</div>
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom.h</span></code>: what every binding is built on.</p>
 </div>
@@ -268,7 +277,7 @@ which is also where a new language starts.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="../book/ch16_deploying.html">
+    <a href="../book/deploying.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
         <span>Previous</span><div class="title">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></div></div>
@@ -313,5 +322,6 @@ which is also where a new language starts.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script src="../_static/version_switcher.js?v=00abdd5a"></script>
-      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
 </html>

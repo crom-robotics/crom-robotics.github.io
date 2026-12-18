@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6. Several activities in one program - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="7. Real time" href="ch07_real_time.html" /><link rel="prev" title="5. The border between the callbacks and the loop" href="ch05_border.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch06_activities.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch06_activities.html"/>
+  <meta property="og:title" content="6. Several activities in one program"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#publishing-the-state-without-touching-the-loop">Publishing the state without touching the loop</a></li>
+<li><a class="reference internal" href="#the-complete-program">The complete program</a></li>
+<li><a class="reference internal" href="#large-state-between-activities">Large state between activities</a></li>
+<li><a class="reference internal" href="#and-the-multi-threaded-executor">And the multi-threaded executor?</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch06_activities.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">6. Several activities in one program</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="several-activities-in-one-program">
+<h1>6. Several activities in one program<a class="headerlink" href="#several-activities-in-one-program" title="Link to this heading">#</a></h1>
+<p>Since chapter 3 your program has two activities: <code class="docutils literal notranslate"><span class="pre">control</span></code>, the loop, and <code class="docutils literal notranslate"><span class="pre">ros</span></code>, which
+spins the executor of ROS 2. A real program usually has more, each at its rate. This
+chapter puts the pieces together: publishing the state without touching the loop, the
+complete program, large state between activities, and what happens with the multi-threaded
+executor.</p>
+<section id="publishing-the-state-without-touching-the-loop">
+<h2>Publishing the state without touching the loop<a class="headerlink" href="#publishing-the-state-without-touching-the-loop" title="Link to this heading">#</a></h2>
+<p>The loop computes the speed of the motor. Publishing it on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> is work for
+another activity, a slower one, which reads the state from a <code class="docutils literal notranslate"><span class="pre">Shared</span></code>:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Shared</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">  </span><span class="s">"state"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="p">{},</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span>
+</span><span data-line="3"><span class="k">auto</span><span class="w"> </span><span class="n">state_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">writer</span><span class="p">();</span>
+</span><span data-line="4"><span class="k">auto</span><span class="w"> </span><span class="n">state_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">reader</span><span class="p">();</span>
+</span><span data-line="5"><span class="k">auto</span><span class="w"> </span><span class="n">velocity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_publisher</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/motor/velocity"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="c1">// In the step of control:  state_writer.write().twist.linear.x = speed;  state_writer.publish();</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">report</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">));</span>
+</span><span data-line="10"><span class="n">report</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">state_reader</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="11"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">now_state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state_reader</span><span class="p">.</span><span class="n">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">velocity</span><span class="o">-&gt;</span><span class="n">publish</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="o">*</span><span class="n">now_state</span><span class="p">));</span>
+</span><span data-line="13"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="14"><span class="p">});</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">({</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">report</span><span class="p">});</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">state</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'state'</span><span class="p">,</span> <span class="n">Order</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">state_writer</span><span class="p">,</span> <span class="n">state_reader</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">writer</span><span class="p">(),</span> <span class="n">state</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>
+</span><span data-line="3"><span class="n">velocity</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">create_publisher</span><span class="p">(</span><span class="n">TwistStamped</span><span class="p">,</span> <span class="s1">'/motor/velocity'</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="c1"># In the step of control:  state_writer.publish(now_state)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="k">def</span><span class="w"> </span><span class="nf">report_step</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="8">    <span class="n">now_state</span> <span class="o">=</span> <span class="n">state_reader</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+</span><span data-line="9">    <span class="k">if</span> <span class="n">now_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="10">        <span class="n">told</span> <span class="o">=</span> <span class="n">TwistStamped</span><span class="p">()</span>
+</span><span data-line="11">        <span class="n">told</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">now_state</span><span class="o">.</span><span class="n">twist</span><span class="o">.</span><span class="n">linear</span><span class="o">.</span><span class="n">x</span>
+</span><span data-line="12">        <span class="n">velocity</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="n">told</span><span class="p">)</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="n">report</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'report'</span><span class="p">,</span> <span class="n">report_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">state_reader</span><span class="p">])</span>
+</span><span data-line="15"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">])</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> runs the three until one ends (the others end with it) or until Ctrl-C. Each one
+in its thread, none of them yours. The loop does not publish through ROS 2 itself:
+publishing allocates memory and may take long, and in chapter 7 the loop is going to run
+in real time.</p>
+</section>
+<section id="the-complete-program">
+<h2>The complete program<a class="headerlink" href="#the-complete-program" title="Link to this heading">#</a></h2>
+<p>It is <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>: a ROS 2 node with its subscription to
+<code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, its publisher on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> and its parameter <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>, and
+three activities of CROM:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 15.0%" />
+<col style="width: 25.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Activity</p></th>
+<th class="head"><p>Rate</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">control</span></code></p></td>
+<td><p>500 Hz, 1 ms deadline</p></td>
+<td><p>takes the motor toward the order within <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>; brakes when the order is
+older than 0.2 s</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ros</span></code></p></td>
+<td><p>100 Hz</p></td>
+<td><p>spins the executor of ROS 2: its callbacks run here</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></td>
+<td><p>10 Hz</p></td>
+<td><p>publishes what the motor does, through ROS 2</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-2">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/ros2_with_crom.cpp">cpp/ros2_with_crom.cpp</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;atomic&gt;</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
+</span><span data-line="6"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span data-line="7"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;memory&gt;</span>
+</span><span data-line="8"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string&gt;</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/crom.hpp"</span>
+</span><span data-line="11"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"crom/ros/geometry_msgs/msg/twist_stamped.hpp"</span><span class="w">  </span><span class="c1">// the type of CROM, and to_ros / from_ros</span>
+</span><span data-line="12"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"geometry_msgs/msg/twist_stamped.hpp"</span><span class="w">           </span><span class="c1">// the type of ROS 2</span>
+</span><span data-line="13"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"rclcpp/rclcpp.hpp"</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">std</span><span class="o">::</span><span class="nn">chrono_literals</span><span class="p">;</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="n">argv</span><span class="p">)</span>
+</span><span data-line="18"><span class="p">{</span>
+</span><span data-line="19"><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="20"><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">argc</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="21"><span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="22"><span class="w">      </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">stoull</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span data-line="23"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">exception</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="24"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="25"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="26"><span class="w">  </span><span class="c1">// CROM takes Ctrl-C: it stops every activity in order.</span>
+</span><span data-line="27"><span class="w">  </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">init</span><span class="p">(</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">InitOptions</span><span class="p">(),</span><span class="w"> </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">SignalHandlerOptions</span><span class="o">::</span><span class="n">None</span><span class="p">);</span>
+</span><span data-line="28"><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="29"><span class="w">    </span><span class="c1">// The ROS 2 node, as any.</span>
+</span><span data-line="30"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">rclcpp</span><span class="o">::</span><span class="n">Node</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"motor_bridge"</span><span class="p">);</span>
+</span><span data-line="31"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">max_accel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">declare_parameter</span><span class="p">(</span><span class="s">"max_accel"</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">);</span><span class="w">  </span><span class="c1">// m/s²</span>
+</span><span data-line="32"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">velocity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_publisher</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/motor/velocity"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="w">    </span><span class="c1">// Where the two meet: the latest order and the latest state of the motor, with their</span>
+</span><span data-line="35"><span class="w">    </span><span class="c1">// memory taken now.</span>
+</span><span data-line="36"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Shared</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="w"> </span><span class="n">order</span><span class="p">(</span>
+</span><span data-line="37"><span class="w">      </span><span class="s">"order"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="p">{},</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span>
+</span><span data-line="38"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Shared</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">(</span>
+</span><span data-line="39"><span class="w">      </span><span class="s">"state"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="p">{},</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span>
+</span><span data-line="40"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">order_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">writer</span><span class="p">();</span>
+</span><span data-line="41"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">order_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="n">reader</span><span class="p">();</span>
+</span><span data-line="42"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">state_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">writer</span><span class="p">();</span>
+</span><span data-line="43"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">state_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">reader</span><span class="p">();</span>
+</span><span data-line="44">
+</span><span data-line="45"><span class="w">    </span><span class="c1">// What a teleop or a planner asks, stamped when it arrives: its age is ours to judge.</span>
+</span><span data-line="46"><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="o">-&gt;</span><span class="n">create_subscription</span><span class="o">&lt;</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="o">&gt;</span><span class="p">(</span>
+</span><span data-line="47"><span class="w">      </span><span class="s">"/cmd_vel"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">asked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="48"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">from_ros</span><span class="p">(</span><span class="n">asked</span><span class="p">);</span>
+</span><span data-line="49"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">write</span><span class="p">().</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">now</span><span class="p">().</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="50"><span class="w">        </span><span class="n">order_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="51"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="52">
+</span><span data-line="53"><span class="w">    </span><span class="c1">// The motor: its speed, only the control loop touches it while it runs.</span>
+</span><span data-line="54"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="55"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">braking</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span><span class="w">  </span><span class="c1">// read by report, in another thread</span>
+</span><span data-line="56"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">brakes</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span data-line="57"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Duration</span><span class="w"> </span><span class="n">too_old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="n">ms</span><span class="p">;</span>
+</span><span data-line="58"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span>
+</span><span data-line="59">
+</span><span data-line="60"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span>
+</span><span data-line="61"><span class="w">      </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
+</span><span data-line="62"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="63"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">,</span><span class="w"> </span><span class="n">state_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="64"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
+</span><span data-line="65"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
+</span><span data-line="66"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="o">::</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">too_old</span><span class="p">;</span>
+</span><span data-line="67"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">fresh</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">braking</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">speed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="68"><span class="w">          </span><span class="o">++</span><span class="n">brakes</span><span class="p">;</span>
+</span><span data-line="69"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="70"><span class="w">        </span><span class="n">braking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="n">fresh</span><span class="p">;</span>
+</span><span data-line="71"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="72"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">most</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_accel</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">period</span><span class="p">;</span>
+</span><span data-line="73"><span class="w">        </span><span class="n">speed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">clamp</span><span class="p">(</span><span class="n">wanted</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">most</span><span class="p">,</span><span class="w"> </span><span class="n">most</span><span class="p">);</span>
+</span><span data-line="74"><span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">now_state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state_writer</span><span class="p">.</span><span class="n">write</span><span class="p">();</span>
+</span><span data-line="75"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="n">to_msg</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">builtin_interfaces</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Time</span><span class="o">&gt;</span><span class="p">();</span>
+</span><span data-line="76"><span class="w">        </span><span class="n">now_state</span><span class="p">.</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">speed</span><span class="p">;</span>
+</span><span data-line="77"><span class="w">        </span><span class="n">state_writer</span><span class="p">.</span><span class="n">publish</span><span class="p">();</span>
+</span><span data-line="78"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="79">
+</span><span data-line="80"><span class="w">    </span><span class="c1">// ROS 2 itself, scheduled by CROM: its callbacks run in this activity's steps.</span>
+</span><span data-line="81"><span class="w">    </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">executors</span><span class="o">::</span><span class="n">SingleThreadedExecutor</span><span class="w"> </span><span class="n">executor</span><span class="p">;</span>
+</span><span data-line="82"><span class="w">    </span><span class="n">executor</span><span class="p">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
+</span><span data-line="83"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
+</span><span data-line="84"><span class="w">    </span><span class="n">ros</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);});</span>
+</span><span data-line="85">
+</span><span data-line="86"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">report</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">10.0</span><span class="p">));</span>
+</span><span data-line="87"><span class="w">    </span><span class="n">report</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
+</span><span data-line="88"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">state_reader</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="89"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">now_state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state_reader</span><span class="p">.</span><span class="n">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="90"><span class="w">          </span><span class="n">velocity</span><span class="o">-&gt;</span><span class="n">publish</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">to_ros</span><span class="p">(</span><span class="o">*</span><span class="n">now_state</span><span class="p">));</span>
+</span><span data-line="91"><span class="w">          </span><span class="kt">char</span><span class="w"> </span><span class="n">line</span><span class="p">[</span><span class="mi">96</span><span class="p">];</span>
+</span><span data-line="92"><span class="w">          </span><span class="n">std</span><span class="o">::</span><span class="n">snprintf</span><span class="p">(</span>
+</span><span data-line="93"><span class="w">            </span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">line</span><span class="p">),</span><span class="w"> </span><span class="s">"Report %llu: speed %.2f m/s%s"</span><span class="p">,</span>
+</span><span data-line="94"><span class="w">            </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">()),</span><span class="w"> </span><span class="n">now_state</span><span class="o">-&gt;</span><span class="n">twist</span><span class="p">.</span><span class="n">linear</span><span class="p">.</span><span class="n">x</span><span class="p">,</span>
+</span><span data-line="95"><span class="w">            </span><span class="n">braking</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">" (no fresh order: braking)"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span data-line="96"><span class="w">          </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">flush</span><span class="p">;</span>
+</span><span data-line="97"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="98"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">reports</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">number</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">reports</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="99"><span class="w">          </span><span class="n">cycle</span><span class="p">.</span><span class="n">stop</span><span class="p">();</span>
+</span><span data-line="100"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="101"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="102">
+</span><span data-line="103"><span class="w">    </span><span class="c1">// The life cycle of the process (`crom lifecycle set /ros2_with_crom ...`): out of work, braked.</span>
+</span><span data-line="104"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports_of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="105"><span class="w">      </span><span class="p">{</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">report</span><span class="p">},</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Active</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="106"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="107"><span class="w">          </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="108"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="109"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+</span><span data-line="110"><span class="w">      </span><span class="p">});</span>
+</span><span data-line="111"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Stopped: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">reports_of</span><span class="p">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">steps</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" control steps, "</span><span class="w"> </span><span class="o">+</span>
+</span><span data-line="112"><span class="w">      </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">reports_of</span><span class="p">.</span><span class="n">activities</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">deadline_misses</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" late, "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">to_string</span><span class="p">(</span><span class="n">brakes</span><span class="p">.</span><span class="n">load</span><span class="p">())</span><span class="w"> </span><span class="o">+</span>
+</span><span data-line="113"><span class="w">      </span><span class="s">" brakes</span><span class="se">\n</span><span class="s">"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">flush</span><span class="p">;</span>
+</span><span data-line="114"><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">exception</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="115"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cerr</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"ros2_with_crom: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">error</span><span class="p">.</span><span class="n">what</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</span><span data-line="116"><span class="w">    </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">shutdown</span><span class="p">();</span>
+</span><span data-line="117"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="118"><span class="w">  </span><span class="p">}</span>
+</span><span data-line="119"><span class="w">  </span><span class="n">rclcpp</span><span class="o">::</span><span class="n">shutdown</span><span class="p">();</span>
+</span><span data-line="120"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="121"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">20</span><span class="w"> </span>/cmd_vel<span class="w"> </span>geometry_msgs/msg/TwistStamped<span class="w"> </span><span class="s2">"{twist: {linear: {x: 0.5}}}"</span>
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/motor/velocity<span class="w"> </span>--field<span class="w"> </span>twist.linear.x
+</span><span data-line="4"><span class="gp">$ </span>ros2<span class="w"> </span>node<span class="w"> </span>list
+</span><span data-line="5"><span class="go">/motor_bridge</span>
+</span><span data-line="6"><span class="gp">$ </span>crom<span class="w"> </span>ps
+</span></pre></div>
+</div>
+<p>The motor climbs to 0.5 m/s, at most at <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>, and brakes to 0 when you stop the
+publisher. <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code> shows your node, and only your node. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the
+program and its three activities. Ctrl-C stops them in order and says how many control
+steps missed their deadline.</p>
+</section>
+<section id="large-state-between-activities">
+<h2>Large state between activities<a class="headerlink" href="#large-state-between-activities" title="Link to this heading">#</a></h2>
+<p>If <code class="docutils literal notranslate"><span class="pre">control</span></code> and another activity need the same map, do not copy it: use
+<code class="docutils literal notranslate"><span class="pre">crom::Guarded</span></code> (chapter 5) and say which activities use it:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">Guarded</span><span class="o">&lt;</span><span class="n">Costmap</span><span class="o">&gt;</span><span class="w"> </span><span class="n">costmap</span><span class="p">(</span><span class="s">"costmap"</span><span class="p">,</span><span class="w"> </span><span class="n">Costmap</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">control</span><span class="p">});</span>
+</span></pre></div>
+</div>
+<p>Only those activities can touch it while they run. From anywhere else it is an error, not
+a race. A <code class="docutils literal notranslate"><span class="pre">with</span></code> inside another one is an error too: two guarded states never lock each
+other. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows, for each activity, how long it waited for it and how long it
+held it. <code class="docutils literal notranslate"><span class="pre">costmap_guard</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program, in Rust, C++ and
+Ada.</p>
+</section>
+<section id="and-the-multi-threaded-executor">
+<h2>And the multi-threaded executor?<a class="headerlink" href="#and-the-multi-threaded-executor" title="Link to this heading">#</a></h2>
+<p>You can keep using it inside an activity if your callbacks need it. But think first
+whether what you wanted was real parallelism, or only that control did not wait for the
+callbacks. The second you already have: each activity is a thread with its schedule, and
+what they share goes through <code class="docutils literal notranslate"><span class="pre">Shared</span></code>, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> or <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>, with no locks of
+yours.</p>
+<p><strong>What you learned:</strong> several activities at different rates in one program, publishing the
+state from an activity of its own, <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> as a complete program, <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>
+for large state, and why you normally do not need the multi-threaded executor.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch05_border.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">5. The border between the callbacks and the loop</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch07_real_time.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">7. Real time</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

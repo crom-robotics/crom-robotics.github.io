@@ -33,6 +33,12 @@ which is also where a new language starts.
 
       ``crom_ada``: packages and generated message types.
 
+   .. grid-item-card:: :octicon:`code` TypeScript
+      :link: typescript
+      :link-type: doc
+
+      ``crom_ts``: components for Node, with the static types of their messages.
+
    .. grid-item-card:: :octicon:`plug` C — a new language
       :link: c
       :link-type: doc
@@ -52,5 +58,6 @@ which is also where a new language starts.
    cpp
    python
    ada
+   typescript
    c
    cli

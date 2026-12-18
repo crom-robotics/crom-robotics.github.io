@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>14. A system checked before it starts - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Deploying to a robot: crom deploy" href="deploying.html" /><link rel="prev" title="13. Parameters, services, actions and TF without callbacks" href="ch13_without_callbacks.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch14_system.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch14_system.html"/>
+  <meta property="og:title" content="14. A system checked before it starts"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-a-program-declares">What a program declares</a></li>
+<li><a class="reference internal" href="#the-system-file">The system file</a></li>
+<li><a class="reference internal" href="#crom-check"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></a></li>
+<li><a class="reference internal" href="#modes-what-the-system-does-when-a-part-fails">Modes: what the system does when a part fails</a></li>
+<li><a class="reference internal" href="#what-falls-is-put-back-to-work">What falls is put back to work</a></li>
+<li><a class="reference internal" href="#deploying">Deploying</a></li>
+<li><a class="reference internal" href="#a-whole-system-easynav">A whole system: EasyNav</a></li>
+<li><a class="reference internal" href="#where-to-go-from-here">Where to go from here</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch14_system.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">14. A system checked before it starts</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="a-system-checked-before-it-starts">
+<h1>14. A system checked before it starts<a class="headerlink" href="#a-system-checked-before-it-starts" title="Link to this heading">#</a></h1>
+<p>Today you find out that a system fits together when you launch it: a topic with the wrong
+type, a node that nobody feeds, two that publish on the same topic by mistake, a chain
+that takes longer than it may. With CROM components, each program can say what it
+declares, and that can be checked <strong>before anything runs</strong>.</p>
+<section id="what-a-program-declares">
+<h2>What a program declares<a class="headerlink" href="#what-a-program-declares" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nv">CROM_DESCRIBE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>my_robot<span class="w"> </span>motor<span class="w">        </span><span class="c1"># or: ros2 run my_robot motor --crom-describe</span>
+</span></pre></div>
+</div>
+<p>A program of CROM, instead of starting, says which components it has, what it reads and
+writes and with which types, at what rate and with what deadline, what freshness it
+demands, which parameters it needs and what computing budgets its loops have.</p>
+</section>
+<section id="the-system-file">
+<h2>The system file<a class="headerlink" href="#the-system-file" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, in the root of the workspace, says which processes make the system
+and on which machines. They can be programs of CROM or any ROS 2 node:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">external</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/image_raw</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># written by somebody outside (a driver)</span>
+</span><span data-line="2"><span class="nt">multi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/diagnostics</span><span class="p p-Indicator">]</span><span class="w">                </span><span class="c1"># several writers, on purpose</span>
+</span><span data-line="3"><span class="nt">chains</span><span class="p">:</span>
+</span><span data-line="4"><span class="w">  </span><span class="nt">scan_to_cmd</span><span class="p">:</span>
+</span><span data-line="5"><span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/scan</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/controller</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/cmd_vel</span><span class="p p-Indicator">]</span>
+</span><span data-line="6"><span class="w">    </span><span class="nt">max_latency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30ms</span>
+</span><span data-line="7"><span class="nt">machines</span><span class="p">:</span>
+</span><span data-line="8"><span class="w">  </span><span class="nt">robot</span><span class="p">:</span>
+</span><span data-line="9"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
+</span><span data-line="10"><span class="w">      </span><span class="nt">camera</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run usb_cam usb_cam_node_exe</span>
+</span><span data-line="12"><span class="w">        </span><span class="nt">describe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">no</span><span class="w">                 </span><span class="c1"># it only runs on the robot: it is not asked</span>
+</span><span data-line="13"><span class="w">      </span><span class="nt">motor</span><span class="p">:</span>
+</span><span data-line="14"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run my_robot motor</span>
+</span></pre></div>
+</div>
+</section>
+<section id="crom-check">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code><a class="headerlink" href="#crom-check" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check
+</span><span data-line="2"><span class="go">crom check: 4 components in 5 processes (not described: camera)</span>
+</span><span data-line="3"><span class="go">  ! /listener reads /chater (example_interfaces/msg/String): nobody writes it, and it is not external</span>
+</span><span data-line="4"><span class="go">  ~ /relay reads /chatter with max_age 600ms: /talker writes it every 500ms, up to 1s old when it runs late</span>
+</span><span data-line="5"><span class="go">    chain chatter_to_relay (/chatter → /relay → /relay): at most 1s (limit 1500ms)</span>
+</span><span data-line="6"><span class="go">1 error, 1 warning</span>
+</span></pre></div>
+</div>
+<p>It asks each process what it declares (all at once, each one isolated and off the
+network) and says whether they fit. Errors (<code class="docutils literal notranslate"><span class="pre">!</span></code>) make it fail; warnings (<code class="docutils literal notranslate"><span class="pre">~</span></code>) are
+said:</p>
+<ul class="simple">
+<li><p>Everything that is read has somebody who writes it, and everything that is called has
+somebody who serves it, or it is said to come from outside (<code class="docutils literal notranslate"><span class="pre">external:</span></code>).</p></li>
+<li><p>One type, with one definition, per name.</p></li>
+<li><p>One writer per topic, except those of <code class="docutils literal notranslate"><span class="pre">multi:</span></code>.</p></li>
+<li><p>Freshness that can be kept: a <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of whoever writes is an
+error.</p></li>
+<li><p>Chains: the path of a piece of data with the most it may take. Its bound is the period
+plus the deadline of each component on the path; one without cycles, or in Python,
+cannot be bounded.</p></li>
+<li><p>The real-time loops of each machine fit in its processors, with their budgets
+(chapter 4).</p></li>
+</ul>
+<p>A process that is not of CROM, or that fails to describe itself, is a warning: it is
+never hidden. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> checks the running system as it is.</p>
+</section>
+<section id="modes-what-the-system-does-when-a-part-fails">
+<h2>Modes: what the system does when a part fails<a class="headerlink" href="#modes-what-the-system-does-when-a-part-fails" title="Link to this heading">#</a></h2>
+<p>A robot without its camera can go on slowly with the laser; without the laser, it has to
+stop. That is declared in the system file, not programmed in every component:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">modes</span><span class="p">:</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">nominal</span><span class="p">:</span>
+</span><span data-line="3"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/lidar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/camera</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/pilot</span><span class="p p-Indicator">]</span>
+</span><span data-line="4"><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+</span><span data-line="5"><span class="w">      </span><span class="nt">/pilot</span><span class="p">:</span>
+</span><span data-line="6"><span class="w">        </span><span class="nt">max_speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
+</span><span data-line="7"><span class="w">  </span><span class="nt">degraded</span><span class="p">:</span>
+</span><span data-line="8"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/lidar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/pilot</span><span class="p p-Indicator">]</span>
+</span><span data-line="9"><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+</span><span data-line="10"><span class="w">      </span><span class="nt">/pilot</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">        </span><span class="nt">max_speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.3</span>
+</span><span data-line="12"><span class="w">  </span><span class="nt">safe_stop</span><span class="p">:</span>
+</span><span data-line="13"><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/stopper</span><span class="p p-Indicator">]</span>
+</span><span data-line="14"><span class="w">  </span><span class="nt">within</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500ms</span>
+</span><span data-line="15"><span class="w">  </span><span class="nt">when</span><span class="p">:</span>
+</span><span data-line="16"><span class="w">    </span><span class="nt">lost /camera</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">degraded</span>
+</span><span data-line="17"><span class="w">    </span><span class="nt">stale /scan 300ms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">safe_stop</span>
+</span></pre></div>
+</div>
+<p>Each mode says which components are active and with which parameters, and the rules go to
+a safer mode when a component is lost or a topic stops arriving. The daemon makes each
+change whole and in order, within a time limit; if it fails, it goes down to the safe
+mode, saying why. The components need nothing for this: they are taken through their life
+cycle and given parameters, as any ROS 2 life cycle manager would do. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
+verifies before starting that every mode has what its components need.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w">               </span><span class="c1"># which mode it is in, and why</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span><span class="nb">set</span><span class="w"> </span>degraded
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>mode<span class="w"> </span>log<span class="w">           </span><span class="c1"># every change, with its cause</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">rover</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a robot with these modes, in three languages, and
+<code class="docutils literal notranslate"><span class="pre">modes.system.yaml</span></code> its system file.</p>
+</section>
+<section id="what-falls-is-put-back-to-work">
+<h2>What falls is put back to work<a class="headerlink" href="#what-falls-is-put-back-to-work" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">restart:</span></code> in the system file gives each component how many restarts it may have in a
+window of time. The daemon takes it through its life cycle again; if the process died,
+systemd starts it again. Past the limit the component is given up as lost, and the rules
+of the modes take over.</p>
+</section>
+<section id="deploying">
+<h2>Deploying<a class="headerlink" href="#deploying" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> builds (on your laptop, for the robot), sends and starts the system the
+file describes, and runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first. With <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code> it seals what was
+checked: on the robot only what was verified runs. Simple is the default; rigour, when it
+is declared. <a class="reference internal" href="deploying.html"><span class="doc">Deploying to a robot: crom deploy</span></a> has all of it.</p>
+</section>
+<section id="a-whole-system-easynav">
+<h2>A whole system: EasyNav<a class="headerlink" href="#a-whole-system-easynav" title="Link to this heading">#</a></h2>
+<p><a class="reference external" href="https://github.com/crom-robotics/EasyNavigation/tree/crom">EasyNav</a> is a complete
+navigation stack: costmaps, AMCL localization, A* planning and MPC control. On CROM it
+keeps the same algorithms, plugins and parameters, and its seven components run in three
+loops (a real-time one, a normal one and a slow one), each plugin at its own rate, as one
+group with one life cycle. The controller declares freshness contracts on the pose and on
+the obstacles: without a recent one its cycles are held, and the robot brakes.</p>
+<p>Meanwhile RViz, the ROS 2 command line, Gazebo and its own terminal interface keep working
+with it as they always did, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the schedule it really keeps. It is the
+best example of what this book has been saying: there is nothing to choose. ROS 2 is the
+language the robot speaks, and CROM is the part of your system that takes care of time.</p>
+</section>
+<section id="where-to-go-from-here">
+<h2>Where to go from here<a class="headerlink" href="#where-to-go-from-here" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>: every program of this book and many more, in Rust, C++, Python
+and Ada.</p></li>
+<li><p><a class="reference internal" href="../api/index.html"><span class="doc">The API</span></a> of each language, and the command line.</p></li>
+<li><p><a class="reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a> and <a class="reference internal" href="../ros2/index.html"><span class="doc">CROM and ROS 2</span></a>, for what CROM gives to critical
+systems and how it lives with ROS 2.</p></li>
+</ul>
+<p><strong>What you learned:</strong> what a program declares, the system file, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> and what it
+verifies, the modes of the system, restarts, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>, and a whole navigation stack
+running this way.</p>
+<div class="crom-by-crom docutils container">
+<img alt="By Crom!" src="../_images/by_crom.webp" />
+</div>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch13_without_callbacks.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">13. Parameters, services, actions and TF without callbacks</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="deploying.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

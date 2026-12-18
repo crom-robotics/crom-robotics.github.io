@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/crom.css?v=589588bb" />
+    <link rel="stylesheet" type="text/css" href="_static/crom.css?v=8f1e19a7" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -129,7 +129,7 @@ the component said it accepts.</p>
 <p class="sd-card-text">Priorities derived from deadlines, memory locked, cycles counted when late or
 skipped, and every step traced in shared memory at no cost.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="book/ch13_real_time.html"><span class="doc">13. Real time</span></a></div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="book/ch07_real_time.html"><span class="doc">7. Real time</span></a></div>
 </div>
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
@@ -156,8 +156,8 @@ namespaces, recordings and TF. Your nodes and CROM components share one graph.</
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"></path></svg> The Book of CROM</div>
-<p class="sd-card-text">From the first talker to a navigation stack: a step-by-step guide with runnable
-examples in Rust, C++, Python and Ada.</p>
+<p class="sd-card-text">From the ROS 2 node you already have to a system checked before it starts: a
+step-by-step guide with runnable examples in C++, Python, Rust and Ada.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="book/index.html"><span class="doc">The Book of CROM</span></a></div>
 </div>
@@ -169,7 +169,7 @@ examples in Rust, C++, Python and Ada.</p>
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> read the system from shared
 memory: rates, ages, lateness and who holds what, without disturbing it.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="book/ch12_watching.html"><span class="doc">12. Watching a system</span></a></div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="book/ch08_watching.html"><span class="doc">8. Seeing what really happens</span></a></div>
 </div>
 </div>
 </div>
@@ -177,11 +177,11 @@ memory: rates, ages, lateness and who holds what, without disturbing it.</p>
 <h2>A navigation stack on CROM<a class="headerlink" href="#a-navigation-stack-on-crom" title="Link to this heading">#</a></h2>
 <p><a class="reference external" href="https://github.com/crom-robotics/EasyNavigation/tree/crom">EasyNav</a>, a complete
 navigation system (costmaps, AMCL localization, A* planning and MPC control), runs on
-CROM as seven components in two sequences — a real-time one and a normal one — with each
-plugin at its own rate. It drives a simulated Kobuki through a house while <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
+CROM as seven components in three loops — a real-time one, a normal one and a slow one —
+with each plugin at its own rate. It drives a simulated Kobuki through a house while <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
 shows the schedule it really keeps, and RViz, the ROS 2 tools and its terminal UI see it
-as they always did. It is the proof that CROM is meant for real robots, and the last
-chapter of <a class="reference internal" href="book/ch15_easynav.html"><span class="doc">the Book</span></a>.</p>
+as they always did. It is the proof that CROM is meant for real robots, and it closes the last
+chapter of <a class="reference internal" href="book/ch14_system.html"><span class="doc">the Book</span></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>CROM is in its first steps: interfaces will still change, and it is not ready for
@@ -225,5 +225,6 @@ production yet. It targets ROS 2 Rolling on Linux.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
       <script src="_static/shibuya.js?v=50760d75"></script>
       <script src="_static/version_switcher.js?v=00abdd5a"></script>
-      <script src="_static/repo_cards.js?v=3e1960f9"></script></body>
+      <script src="_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="_static/otter.js?v=1bc7a806"></script></body>
 </html>

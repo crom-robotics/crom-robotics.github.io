@@ -6,46 +6,63 @@ The Book of CROM
    .. image:: /images/crom_book.webp
       :alt: The Book of CROM
 
-This book teaches CROM by building with it. Each chapter adds one idea to the ones before,
-with programs you run on your machine and tools that show what they do. By the end you will
-have written components that talk to each other and to ROS 2, keep their pace, refuse stale
-data, start and stop as one, serve and ask, know where things are and what time it is — and
-you will have seen a whole navigation stack do the same.
+This book is for people who write ROS 2 nodes every day. You know how to write a node,
+create publishers and subscriptions, launch a system and look at it with ``ros2 topic echo``
+and RViz. What you may be missing is a way to say, with numbers, **when** your code runs:
+that the control loop runs every 2 ms and not "more or less every 2 ms", that it never acts
+on a stale order, that somebody finds out when it is late, and that the same experiment
+gives the same result twice.
 
-Every listing comes from :repo:`crom_examples`, in each language it is written in: pick
-yours in the tabs, and the others follow. The examples are built and tested every day
-against CROM, so what you read is what runs.
+CROM is an extension of ROS 2 that gives you that. It does not ask you to throw anything
+away: your node is still your node, with its topics, its parameters and its tools, and it
+gains what it needs to be predictable. In the first part you use CROM **inside** the nodes
+you already have. Only in the second part will you meet the CROM component, and by then you
+will know what it is for.
 
-Who this book is for
-====================
+How the book is written
+=======================
 
-For anybody who writes robot software. Knowing ROS 2 helps — CROM is part of its world, and
-the book says where things are the same and where they differ — but it is not needed. You
-can follow it in Rust, C++, Python or Ada; the ideas are the same in all of them.
+Each chapter adds one idea to the ones before, on the same small program: a node that
+drives a motor from ``/cmd_vel``. The first part shows the code in C++ (``rclcpp``) and in
+Python (``rclpy``): pick yours in the tabs, and the other pages follow. The second part
+shows every program also in Rust and Ada, the other languages CROM is written for.
+
+The complete programs come from :repo:`crom_examples`, which is built and tested every day
+against CROM. When a chapter says "this is ``ros2_with_crom`` in ``crom_examples``", you can
+run it as it is with ``ros2 run``.
 
 How to read it
 ==============
 
-In order, the first time: chapters build on each other. Keep a terminal for ``crom ps``
-open while you read — seeing your components from outside is half of the lesson.
+In order, the first time: every chapter builds on the ones before. Keep a terminal with
+``crom ps`` open while you read. Seeing your program from outside is half of the lesson.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Chapters
+   :caption: Part one: CROM inside your ROS 2 node
 
-   ch01_getting_ready
-   ch02_topics
-   ch03_cycles
-   ch04_sequences
-   ch05_activities
-   ch06_life_cycle
-   ch07_parameters
-   ch08_services
-   ch09_actions
-   ch10_transforms
-   ch11_time
-   ch12_watching
-   ch13_real_time
-   ch14_ros2
-   ch15_easynav
-   ch16_deploying
+   ch01_why
+   ch02_getting_ready
+   ch03_first_loop
+   ch04_deadlines
+   ch05_border
+   ch06_activities
+   ch07_real_time
+   ch08_watching
+   ch09_life_cycle
+   ch10_time
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Part two: the CROM component
+
+   ch11_component
+   ch12_sequences
+   ch13_without_callbacks
+   ch14_system
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Appendix
+
+   deploying

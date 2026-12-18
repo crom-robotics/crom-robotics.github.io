@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>2. Getting ready - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="3. A loop at a fixed rate inside your node" href="ch03_first_loop.html" /><link rel="prev" title="1. What deterministic means, and what a node does not give you" href="ch01_why.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/book/ch02_getting_ready.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/book/ch02_getting_ready.html"/>
+  <meta property="og:title" content="2. Getting ready"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-you-need">What you need</a></li>
+<li><a class="reference internal" href="#build-crom-and-its-examples">Build CROM and its examples</a></li>
+<li><a class="reference internal" href="#one-graph">One graph</a></li>
+<li><a class="reference internal" href="#a-first-look">A first look</a></li>
+<li><a class="reference internal" href="#what-your-package-adds">What your package adds</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/book/ch02_getting_ready.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">The Book of CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">2. Getting ready</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="getting-ready">
+<h1>2. Getting ready<a class="headerlink" href="#getting-ready" title="Link to this heading">#</a></h1>
+<section id="what-you-need">
+<h2>What you need<a class="headerlink" href="#what-you-need" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Linux, with ROS 2 Rolling, <code class="docutils literal notranslate"><span class="pre">rosdep</span></code> and <code class="docutils literal notranslate"><span class="pre">colcon</span></code>.</p></li>
+<li><p>A workspace like the ones you already use.</p></li>
+</ul>
+</section>
+<section id="build-crom-and-its-examples">
+<h2>Build CROM and its examples<a class="headerlink" href="#build-crom-and-its-examples" title="Link to this heading">#</a></h2>
+<p>CROM is built like any other package of your workspace:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/crom_ws/src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/crom_ws
+</span><span data-line="2"><span class="gp">$ </span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/crom-robotics/CROM.git<span class="w"> </span>src/CROM
+</span><span data-line="3"><span class="gp">$ </span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/crom-robotics/crom_examples.git<span class="w"> </span>src/crom_examples
+</span><span data-line="4"><span class="gp">$ </span>rosdep<span class="w"> </span>install<span class="w"> </span>--from-paths<span class="w"> </span>src<span class="w"> </span>--ignore-src<span class="w"> </span>-y
+</span><span data-line="5"><span class="gp">$ </span>colcon<span class="w"> </span>build<span class="w"> </span>--symlink-install
+</span><span data-line="6"><span class="gp">$ </span><span class="nb">source</span><span class="w"> </span>install/setup.bash
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">rosdep</span></code> brings what is missing: the Rust toolchain for the core of CROM, <code class="docutils literal notranslate"><span class="pre">rmw_zenoh_cpp</span></code>
+and the ROS 2 demo nodes the examples talk to. Source <code class="docutils literal notranslate"><span class="pre">install/setup.bash</span></code> in every
+terminal you use.</p>
+</section>
+<section id="one-graph">
+<h2>One graph<a class="headerlink" href="#one-graph" title="Link to this heading">#</a></h2>
+<p>Your nodes and everything CROM adds share one graph through <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>. In every terminal
+where a node or a <code class="docutils literal notranslate"><span class="pre">ros2</span></code> command runs:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">RMW_IMPLEMENTATION</span><span class="o">=</span>rmw_zenoh_cpp
+</span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>daemon<span class="w"> </span>stop<span class="w">          </span><span class="c1"># once, if a ros2 daemon was running with another RMW</span>
+</span></pre></div>
+</div>
+<p>And start the Zenoh router, as with any system on <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>rmw_zenoh_cpp<span class="w"> </span>rmw_zenohd
+</span></pre></div>
+</div>
+<p>Use the same <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> everywhere (0 if you say nothing). There is nothing else to
+do. The daemon of CROM, <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, is started by the first program that needs it, and it
+connects to the router as soon as it finds it.</p>
+</section>
+<section id="a-first-look">
+<h2>A first look<a class="headerlink" href="#a-first-look" title="Link to this heading">#</a></h2>
+<p>Start two nodes, one of <code class="docutils literal notranslate"><span class="pre">demo_nodes_cpp</span></code> and one of the examples of CROM:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>demo_nodes_cpp<span class="w"> </span>talker
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>listener
+</span></pre></div>
+</div>
+<p>The listener hears the talker, as always. Now look at the system:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>node<span class="w"> </span>list<span class="w">            </span><span class="c1"># the two nodes</span>
+</span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>ps<span class="w">                   </span><span class="c1"># each program and each node: where it runs, what it reads and writes</span>
+</span><span data-line="3"><span class="gp">$ </span>crom<span class="w"> </span>top<span class="w">                  </span><span class="c1"># the topics, live: writers, readers, rate, age</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> read the shared memory of the machine. They do not subscribe to
+anything, so looking does not change what you look at. You will use them in every chapter.</p>
+</section>
+<section id="what-your-package-adds">
+<h2>What your package adds<a class="headerlink" href="#what-your-package-adds" title="Link to this heading">#</a></h2>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<p>A package of yours that uses CROM from C++ depends on <code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code> and, for the
+message types, on the CROM package of each interface package
+(<code class="docutils literal notranslate"><span class="pre">crom_geometry_msgs</span></code> for <code class="docutils literal notranslate"><span class="pre">geometry_msgs</span></code>, and so on):</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">&lt;depend&gt;</span>rclcpp<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="2"><span class="nt">&lt;depend&gt;</span>geometry_msgs<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="3"><span class="nt">&lt;depend&gt;</span>crom_cpp<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="4"><span class="nt">&lt;depend&gt;</span>crom_geometry_msgs<span class="nt">&lt;/depend&gt;</span>
+</span></pre></div>
+</div>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">rclcpp</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">find_package</span><span class="p">(</span><span class="s">geometry_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="3"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_cpp</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="4"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_geometry_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="nb">add_executable</span><span class="p">(</span><span class="s">motor</span><span class="w"> </span><span class="s">src/motor.cpp</span><span class="p">)</span>
+</span><span data-line="7"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">motor</span>
+</span><span data-line="8"><span class="w">  </span><span class="s">rclcpp::rclcpp</span><span class="w"> </span><span class="o">${</span><span class="nv">geometry_msgs_TARGETS</span><span class="o">}</span>
+</span><span data-line="9"><span class="w">  </span><span class="s">crom_cpp::crom_cpp</span><span class="w"> </span><span class="s">crom::geometry_msgs</span><span class="p">)</span>
+</span><span data-line="10"><span class="nb">install</span><span class="p">(</span><span class="s">TARGETS</span><span class="w"> </span><span class="s">motor</span><span class="w"> </span><span class="s">DESTINATION</span><span class="w"> </span><span class="s">lib/</span><span class="o">${</span><span class="nv">PROJECT_NAME</span><span class="o">}</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code> is headers only (C++17). The message types of CROM live in a namespace of
+their own, <code class="docutils literal notranslate"><span class="pre">crom::geometry_msgs::msg::Twist</span></code>, in <code class="docutils literal notranslate"><span class="pre">crom/geometry_msgs/msg/twist.hpp</span></code>,
+so they sit next to those of <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> in the same program without clashing.</p>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<p>A package of yours that uses CROM from Python depends on <code class="docutils literal notranslate"><span class="pre">crom_py</span></code>:</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">&lt;exec_depend&gt;</span>rclpy<span class="nt">&lt;/exec_depend&gt;</span>
+</span><span data-line="2"><span class="nt">&lt;exec_depend&gt;</span>geometry_msgs<span class="nt">&lt;/exec_depend&gt;</span>
+</span><span data-line="3"><span class="nt">&lt;exec_depend&gt;</span>crom_py<span class="nt">&lt;/exec_depend&gt;</span>
+</span></pre></div>
+</div>
+<p>The module is <code class="docutils literal notranslate"><span class="pre">crom</span></code>. A message type is asked by its ROS 2 name,
+<code class="docutils literal notranslate"><span class="pre">crom.message('geometry_msgs/msg/Twist')</span></code>, and it is a class of its own, made from
+the definition of the interface package, next to the one <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> uses.</p>
+</div>
+</div>
+<p>For your own interface packages one line in their <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> is enough, next to the
+usual <code class="docutils literal notranslate"><span class="pre">rosidl</span></code> generation:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_idl</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">crom_interface_package</span><span class="p">(</span><span class="s">my_interfaces</span><span class="w"> </span><span class="s">DEPENDS</span><span class="w"> </span><span class="s">std_msgs</span><span class="w"> </span><span class="s">geometry_msgs</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>The types of CROM are generated once, when the package is built, from the same <code class="docutils literal notranslate"><span class="pre">.msg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.srv</span></code> and <code class="docutils literal notranslate"><span class="pre">.action</span></code> files: both sides use the same definitions.</p>
+<p><strong>What you learned:</strong> how to build CROM, one graph for everything (<code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>, the same
+domain), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, and which dependencies a package of yours adds.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ch01_why.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">1. What deterministic means, and what a node does not give you</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ch03_first_loop.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">3. A loop at a fixed rate inside your node</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

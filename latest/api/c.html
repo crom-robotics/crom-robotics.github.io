@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>C interface - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="The crom command" href="cli.html" /><link rel="prev" title="Ada API" href="ada.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>C interface - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="The crom command" href="cli.html" /><link rel="prev" title="TypeScript API" href="typescript.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/api/c.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=589588bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -69,22 +69,21 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -92,6 +91,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
 </ul>
@@ -227,7 +227,10 @@ brings the message types. If you write application code, use a language API inst
 <h2>Rules that hold for every function<a class="headerlink" href="#rules-that-hold-for-every-function" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>It returns a <code class="docutils literal notranslate"><span class="pre">crom_status_t</span></code>. On failure, <code class="docutils literal notranslate"><span class="pre">crom_last_error()</span></code> describes it (per thread),
-and the output arguments are left untouched.</p></li>
+and the output arguments are left untouched. The calls that wait (<code class="docutils literal notranslate"><span class="pre">crom_client_ask</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom_action_client_ask</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mode_request_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_asked_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_bridge_next</span></code>) also take
+<code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">**</span> <span class="pre">error</span></code> last (may be <code class="docutils literal notranslate"><span class="pre">NULL</span></code>): the same text, to free with <code class="docutils literal notranslate"><span class="pre">crom_string_free()</span></code>,
+for a caller that waits in one thread and reads the failure in another (Node does).</p></li>
 <li><p>A null pointer where one is required, or text that is not UTF-8, is <code class="docutils literal notranslate"><span class="pre">CROM_ERR_ARGUMENT</span></code>:
 never a crash. Messages for people are the exception: their text is shown, not refused.</p></li>
 <li><p>A handle is used by one thread at a time; different handles may be used from different threads.</p></li>
@@ -278,41 +281,47 @@ never a crash. Messages for people are the exception: their text is shown, not r
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_remote_ports</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_remote_remap</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_remote_reset</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_remote_free</span></code></p></td>
 <td><p>rewire other components while they run, from outside (what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code> does): rules go in as <code class="docutils literal notranslate"><span class="pre">crom_remote_rule_t</span></code> pairs, answers come back as structures owned by one <code class="docutils literal notranslate"><span class="pre">crom_remote_t</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_writers</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_capacity</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_readers</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_modes_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_modes_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_modes_status</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_modes_history</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_modes_answer_free</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_modes_set</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mode_request_outcome</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mode_request_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">CROM_ERR_MODE</span></code></p></td>
+<td><p>the modes of the system from a program (<a class="reference internal" href="#deploy.md#modes-of-the-system-modes"><span class="xref myst">deploy</span></a>): status and history come back as structures owned by one <code class="docutils literal notranslate"><span class="pre">crom_modes_answer_t</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_modes_set</span></code> (with a <code class="docutils literal notranslate"><span class="pre">reason</span></code>, or NULL) and <code class="docutils literal notranslate"><span class="pre">crom_mode_request_outcome</span></code> never wait, also inside a step; a failure says <code class="docutils literal notranslate"><span class="pre">how</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_MODE_HOW_FAILED</span></code>, <code class="docutils literal notranslate"><span class="pre">_WITHDRAWN</span></code>, <code class="docutils literal notranslate"><span class="pre">_IN_PROGRESS</span></code>, <code class="docutils literal notranslate"><span class="pre">_SUPERSEDED</span></code>); <code class="docutils literal notranslate"><span class="pre">tick.mode_changed</span></code> in the first step after another mode was reached, <code class="docutils literal notranslate"><span class="pre">crom_component_mode_epoch</span></code> outside a cycle</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_writers</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_in_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_topic</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_capacity</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_out_readers</span></code></p></td>
 <td><p>state</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set</span></code></p></td>
 <td><p>publish a copy of some bytes</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set_with</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_out_set_with</span></code></p></td>
 <td><p>publish what a callback writes straight into shared memory</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_type_description</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_describe_type</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_string_free</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_type_description</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_describe_type</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_string_free</span></code></p></td>
 <td><p>the description of a message type, as JSON</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_set_max_age</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_in_set_max_age</span></code></p></td>
 <td><p>the freshness contract of an input</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create</span></code> (of a component), <code class="docutils literal notranslate"><span class="pre">crom_cycle_begin</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_end</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_report</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_destroy</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create</span></code> (of a component), <code class="docutils literal notranslate"><span class="pre">crom_cycle_begin</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_end</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_report</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_destroy</span></code></p></td>
 <td><p>cycles at a fixed rate on a picture of the inputs</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create_named</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_create_for</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_create_named</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_tf_create_for</span></code></p></td>
 <td><p>other cycles of a component besides its main ones, with a name: a fast loop next to a slow one, each in its thread; they follow the life cycle the main ones drive</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_transition_done</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_state</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_transition_done</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_state</span></code></p></td>
 <td><p>the life cycle: accept or refuse a transition, and the state</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_transition_fail</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_transition_fail</span></code></p></td>
 <td><p>from code for a transition that failed instead of refusing (an exception), before it returns <code class="docutils literal notranslate"><span class="pre">false</span></code>: the transition is refused and the run that drives it ends with this error</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_schedule_t.on_miss</span></code>, <code class="docutils literal notranslate"><span class="pre">.miss_after</span></code>, <code class="docutils literal notranslate"><span class="pre">.miss_within</span></code>, <code class="docutils literal notranslate"><span class="pre">.on_stale</span></code>, <code class="docutils literal notranslate"><span class="pre">.stale_after</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_schedule_t.on_miss</span></code>, <code class="docutils literal notranslate"><span class="pre">.miss_after</span></code>, <code class="docutils literal notranslate"><span class="pre">.miss_within</span></code>, <code class="docutils literal notranslate"><span class="pre">.on_stale</span></code>, <code class="docutils literal notranslate"><span class="pre">.stale_after</span></code></p></td>
 <td><p>what the cycles do when they miss their deadline too often, or an input keeps being stale: a <code class="docutils literal notranslate"><span class="pre">crom_miss_t</span></code> (warn, deactivate, fault with <code class="docutils literal notranslate"><span class="pre">CROM_TRANSITION_ERROR</span></code>, stop with <code class="docutils literal notranslate"><span class="pre">CROM_STOP_DEADLINE_MISSED</span></code> or <code class="docutils literal notranslate"><span class="pre">CROM_STOP_STALE</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_schedule_t.stuck_after_ns</span></code>, <code class="docutils literal notranslate"><span class="pre">.on_stuck</span></code></p></td>
+<td><p>a step still running after <code class="docutils literal notranslate"><span class="pre">stuck_after_ns</span></code> (0: ten times the deadline, at least one second) is said, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it stuck; <code class="docutils literal notranslate"><span class="pre">CROM_STUCK_EXIT</span></code> ends the process with code 70 instead (it needs <code class="docutils literal notranslate"><span class="pre">stuck_after_ns</span></code>), <code class="docutils literal notranslate"><span class="pre">CROM_STUCK_WARN</span></code> only says it</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cycle_begin_within</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_cycle_lead</span></code></p></td>
 <td><p>a cycle as one stage of another: several components in a fixed order, on the clock of their domain; a stage with a longer period goes at that rate of its own (<code class="docutils literal notranslate"><span class="pre">CROM_TICK_REST</span></code> in the cycles that are not its own), and one with a managed schedule is handed its transitions</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_activity_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_activity_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_loop_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_loop_add</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_loop_run</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_loop_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_run</span></code></p></td>
-<td><p>activities and loops (D-87): the core runs the work of a component in threads it makes and calls the program back for each step (<code class="docutils literal notranslate"><span class="pre">crom_step_fn</span></code>) and transition (<code class="docutils literal notranslate"><span class="pre">crom_transition_fn</span></code>); a <code class="docutils literal notranslate"><span class="pre">crom_stage_t</span></code> says whose it is and gives its ports as a list of <code class="docutils literal notranslate"><span class="pre">crom_port_t</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_PORT_IN</span></code>, <code class="docutils literal notranslate"><span class="pre">_OUT</span></code>, <code class="docutils literal notranslate"><span class="pre">_SHARED_READER</span></code>, <code class="docutils literal notranslate"><span class="pre">_SHARED_WRITER</span></code>, <code class="docutils literal notranslate"><span class="pre">_MAILBOX_RECEIVER</span></code>, <code class="docutils literal notranslate"><span class="pre">_MAILBOX_SENDER</span></code>), which become its own while it runs (<code class="docutils literal notranslate"><span class="pre">CROM_ERR_ACTIVITY</span></code> from anywhere else); <code class="docutils literal notranslate"><span class="pre">crom_run</span></code> runs them all until one ends (<code class="docutils literal notranslate"><span class="pre">CROM_STOP_TOGETHER</span></code> for the others) while the calling thread drives the life cycle; a step that returns anything but <code class="docutils literal notranslate"><span class="pre">CROM_OK</span></code> ends the run with that error</p></td>
+<td><p>activities and loops (<a class="reference internal" href="#features.md#more-than-one-component-in-a-process"><span class="xref myst">features</span></a>): the core runs the work of a component in threads it makes and calls the program back for each step (<code class="docutils literal notranslate"><span class="pre">crom_step_fn</span></code>) and transition (<code class="docutils literal notranslate"><span class="pre">crom_transition_fn</span></code>); a <code class="docutils literal notranslate"><span class="pre">crom_stage_t</span></code> says whose it is and gives its ports as a list of <code class="docutils literal notranslate"><span class="pre">crom_port_t</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_PORT_IN</span></code>, <code class="docutils literal notranslate"><span class="pre">_OUT</span></code>, <code class="docutils literal notranslate"><span class="pre">_SHARED_READER</span></code>, <code class="docutils literal notranslate"><span class="pre">_SHARED_WRITER</span></code>, <code class="docutils literal notranslate"><span class="pre">_MAILBOX_RECEIVER</span></code>, <code class="docutils literal notranslate"><span class="pre">_MAILBOX_SENDER</span></code>), which become its own while it runs (<code class="docutils literal notranslate"><span class="pre">CROM_ERR_ACTIVITY</span></code> from anywhere else); <code class="docutils literal notranslate"><span class="pre">crom_run</span></code> runs them all until one ends (<code class="docutils literal notranslate"><span class="pre">CROM_STOP_TOGETHER</span></code> for the others) while the calling thread drives the life cycle; a step that returns anything but <code class="docutils literal notranslate"><span class="pre">CROM_OK</span></code> ends the run with that error</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_step_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_step_trace</span></code></p></td>
 <td><p>inside a step the core called: the last cycle of the run, and a stretch of it in the trace</p></td>
@@ -322,6 +331,12 @@ never a crash. Messages for people are the exception: their text is shown, not r
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_mailbox_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mailbox_sender</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mailbox_receiver</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mailbox_send</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mailbox_take</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mailbox_*_destroy</span></code></p></td>
 <td><p>notices between activities, in bytes: any sender (one may be used from several threads), one receiver that takes them in order, each once; sending never waits (<code class="docutils literal notranslate"><span class="pre">sent</span></code> false when full)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_observe_component</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_observed_free</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_topic_watch_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_topic_watch_look</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_topic_watch_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_manager_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_manager_transition</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_manager_set_parameters</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_asked_outcome</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_asked_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_asked_destroy</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_manager_destroy</span></code></p></td>
+<td><p>other components seen and asked (D-123): a component as its pages say it (<code class="docutils literal notranslate"><span class="pre">crom_component_view_t</span></code> with its <code class="docutils literal notranslate"><span class="pre">crom_cycle_view_t</span></code>, owned by the answer), a topic without subscribing (<code class="docutils literal notranslate"><span class="pre">crom_topic_view_t</span></code>: writers, rate since the look before, age, size), a transition or parameters asked without waiting (<code class="docutils literal notranslate"><span class="pre">CROM_ASKED_PENDING</span></code>, <code class="docutils literal notranslate"><span class="pre">_DONE</span></code>, <code class="docutils literal notranslate"><span class="pre">_NOT_DONE</span></code> with <code class="docutils literal notranslate"><span class="pre">how</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_guarded_create</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_guarded_share</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_guarded_with</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_guarded_stats</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_guarded_destroy</span></code></p></td>
+<td><p>large state shared by activities in place: the lock with priority inheritance, who uses it (<code class="docutils literal notranslate"><span class="pre">share</span></code>, before they run; again only while none of them runs) and its measures (<code class="docutils literal notranslate"><span class="pre">crom_guarded_stats_t</span></code>); the state is the caller’s, reached inside <code class="docutils literal notranslate"><span class="pre">body</span></code> of <code class="docutils literal notranslate"><span class="pre">crom_guarded_with</span></code>, which <code class="docutils literal notranslate"><span class="pre">CROM_ERR_ACTIVITY</span></code> refuses (without calling it) from an activity not declared, from elsewhere while they run, and inside another one</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_serve</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_take</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_reply</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_server_destroy</span></code></p></td>
 <td><p>the server of a service: the requests that arrived, and their answers</p></td>
@@ -354,7 +369,7 @@ never a crash. Messages for people are the exception: their text is shown, not r
 <td><p>the time of the domain: the system’s, or what a simulator or a recording say</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom_ns_add</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ns_sub</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ns_scale</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ns_from_seconds</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ns_to_msg</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ns_from_msg</span></code></p></td>
-<td><p>the rules of time every language uses (D-92): saturated arithmetic, seconds and factors rounded to the nanosecond (NaN refused), and the seconds and non-negative nanoseconds of <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code></p></td>
+<td><p>the rules of time every language uses: saturated arithmetic, seconds and factors rounded to the nanosecond (NaN refused), and the seconds and non-negative nanoseconds of <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_log</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_log_n</span></code> (a text with its length), <code class="docutils literal notranslate"><span class="pre">crom_log_set_level</span></code></p></td>
 <td><p>messages for people: console and <code class="docutils literal notranslate"><span class="pre">/rosout</span></code>. One rule for every language: a NUL shows as a space and what is not UTF-8 as U+FFFD; logging never fails because of what it says</p></td>
@@ -403,10 +418,10 @@ never a crash. Messages for people are the exception: their text is shown, not r
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="ada.html">
+    <a href="typescript.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Ada API</div></div>
+        <span>Previous</span><div class="title">TypeScript API</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="cli.html">
@@ -448,5 +463,6 @@ never a crash. Messages for people are the exception: their text is shown, not r
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script src="../_static/version_switcher.js?v=00abdd5a"></script>
-      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
 </html>

@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=589588bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -69,22 +69,21 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_getting_ready.html">1. Getting ready</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch02_topics.html">2. Topics: a value you set and get</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch03_cycles.html">3. Cycles: hand your loop to CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch04_sequences.html">4. Sequences: components in a fixed order</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch05_activities.html">5. Activities: threads CROM makes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch06_life_cycle.html">6. Life cycles: start, stop, and stop together</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch07_parameters.html">7. Parameters with a type and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch08_services.html">8. Services: answering in the step</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch09_actions.html">9. Actions: goals that take time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch10_transforms.html">10. Where things are: transforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch11_time.html">11. Time: one clock for the whole system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch12_watching.html">12. Watching a system</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch13_real_time.html">13. Real time</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch14_ros2.html">14. Living with ROS 2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch15_easynav.html">15. A real system: EasyNav on CROM</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch16_deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -92,6 +91,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
 </ul>
@@ -114,6 +114,8 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#commands-of-your-own-and-json-for-programs">Commands of your own, and JSON for programs</a></li>
+<li><a class="reference internal" href="#times-sizes-and-yes-no">Times, sizes and yes/no</a></li>
 <li><a class="reference internal" href="#two-kinds-of-information">Two kinds of information</a></li>
 <li><a class="reference internal" href="#crom-ps"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></a></li>
 <li><a class="reference internal" href="#crom-top"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code></a></li>
@@ -122,6 +124,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#crom-remap"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code></a></li>
 <li><a class="reference internal" href="#crom-seal"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code></a></li>
 <li><a class="reference internal" href="#crom-check"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></a></li>
+<li><a class="reference internal" href="#crom-schedule"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span></code></a></li>
+<li><a class="reference internal" href="#crom-mode"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span></code></a></li>
+<li><a class="reference internal" href="#crom-sbom"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">sbom</span></code></a></li>
+<li><a class="reference internal" href="#crom-restart"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span></code></a></li>
+<li><a class="reference internal" href="#crom-fault"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span></code></a></li>
+<li><a class="reference internal" href="#crom-blackbox"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span></code></a></li>
 <li><a class="reference internal" href="#crom-topic-echo-and-crom-topic-hz"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code></a></li>
 <li><a class="reference internal" href="#crom-service-list-crom-action-list"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code></a></li>
 <li><a class="reference internal" href="#crom-param"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code></a></li>
@@ -129,7 +137,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#crom-clock"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code></a></li>
 <li><a class="reference internal" href="#crom-daemon"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span></code></a></li>
 <li><a class="reference internal" href="#crom-security"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code></a></li>
-<li><a class="reference internal" href="#crom-generate-cpp-crom-generate-ada"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code></a></li>
+<li><a class="reference internal" href="#crom-shell-crom-run-crom-env"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">env</span></code></a></li>
+<li><a class="reference internal" href="#crom-generate-cpp-crom-generate-ada-crom-generate-ts"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ts</span></code></a></li>
 <li><a class="reference internal" href="#crom-trace"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code></a></li>
 <li><a class="reference internal" href="#crom-lifecycle"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code></a></li>
 </ul>
@@ -228,7 +237,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="6"><span class="n">crom</span> <span class="n">remap</span> <span class="p">[</span><span class="o">&lt;</span><span class="n">component</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">port</span><span class="o">&gt;:=&lt;</span><span class="n">topic</span><span class="o">&gt;...</span><span class="p">]</span>  <span class="n">point</span> <span class="n">ports</span> <span class="n">elsewhere</span> <span class="k">while</span> <span class="n">they</span> <span class="n">run</span>
 </span><span data-line="7"><span class="n">crom</span> <span class="n">deploy</span> <span class="n">init</span><span class="o">|</span><span class="n">check</span><span class="o">|</span><span class="n">status</span><span class="o">|</span><span class="n">rollback</span><span class="o">|</span><span class="n">stop</span><span class="o">|</span><span class="n">start</span><span class="o">|</span><span class="n">enable</span><span class="o">|</span><span class="n">disable</span><span class="o">|</span><span class="n">remove</span><span class="o">|</span><span class="n">logs</span>   <span class="n">install</span> <span class="n">a</span> <span class="n">system</span> <span class="n">on</span> <span class="n">a</span> <span class="n">robot</span> <span class="p">(</span><span class="n">see</span> <span class="n">deploy</span><span class="o">.</span><span class="n">md</span><span class="p">)</span>
 </span><span data-line="8"><span class="n">crom</span> <span class="n">doctor</span>                            <span class="n">can</span> <span class="n">the</span> <span class="n">robot</span> <span class="n">take</span> <span class="n">it</span><span class="p">,</span> <span class="ow">and</span> <span class="n">what</span> <span class="n">to</span> <span class="n">change</span>
-</span><span data-line="9"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span>     <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
+</span><span data-line="9"><span class="n">crom</span> <span class="n">trace</span> <span class="n">stats</span><span class="o">|</span><span class="n">gantt</span><span class="o">|</span><span class="n">hist</span><span class="o">|</span><span class="n">record</span> <span class="p">[</span><span class="o">--</span><span class="n">machine</span> <span class="n">M</span><span class="p">]</span>   <span class="n">what</span> <span class="n">the</span> <span class="n">components</span> <span class="n">executed</span><span class="p">,</span> <span class="ow">and</span> <span class="n">when</span>
 </span><span data-line="10"><span class="n">crom</span> <span class="n">lifecycle</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span>            <span class="n">the</span> <span class="n">life</span> <span class="n">cycle</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
 </span><span data-line="11"><span class="n">crom</span> <span class="n">param</span> <span class="nb">list</span><span class="o">|</span><span class="n">get</span><span class="o">|</span><span class="nb">set</span><span class="o">|</span><span class="n">describe</span>       <span class="n">the</span> <span class="n">parameters</span> <span class="n">of</span> <span class="n">the</span> <span class="n">components</span>
 </span><span data-line="12"><span class="n">crom</span> <span class="n">node</span> <span class="nb">list</span>
@@ -253,11 +262,58 @@ setup of the workspace loads it; in fish, <code class="docutils literal notransl
 installed in <code class="docutils literal notranslate"><span class="pre">share/fish/vendor_completions.d</span></code>). It reads what is on disk and in shared
 memory; only the parameters of a node are asked for, with a limit of 300 ms, so the shell
 never waits.</p>
+<section id="commands-of-your-own-and-json-for-programs">
+<h2>Commands of your own, and JSON for programs<a class="headerlink" href="#commands-of-your-own-and-json-for-programs" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">foo</span> <span class="pre">args...</span></code>, when <code class="docutils literal notranslate"><span class="pre">foo</span></code> is not a command of <code class="docutils literal notranslate"><span class="pre">crom</span></code>, runs <code class="docutils literal notranslate"><span class="pre">crom-foo</span> <span class="pre">args...</span></code>: a program
+of that name on the <code class="docutils literal notranslate"><span class="pre">PATH</span></code>, or installed in <code class="docutils literal notranslate"><span class="pre">lib/&lt;package&gt;/</span></code> by a package (colcon or pixi). A
+command of <code class="docutils literal notranslate"><span class="pre">crom</span></code> is never taken by one (<code class="docutils literal notranslate"><span class="pre">crom-ps</span></code> does not change <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>); if two are
+found, the first on the <code class="docutils literal notranslate"><span class="pre">PATH</span></code> runs and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">help</span></code> says which. The extension is given the
+context <code class="docutils literal notranslate"><span class="pre">crom</span></code> works in: <code class="docutils literal notranslate"><span class="pre">CROM_DOMAIN</span></code>, <code class="docutils literal notranslate"><span class="pre">CROM_DOMAIN_DIR</span></code> (the directory of the domain), the
+router and the security as <code class="docutils literal notranslate"><span class="pre">crom</span></code> takes them, and <code class="docutils literal notranslate"><span class="pre">CROM_CLI</span></code> (the path of <code class="docutils literal notranslate"><span class="pre">crom</span></code>, to call
+it back); its exit is the exit of <code class="docutils literal notranslate"><span class="pre">crom</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">help</span></code> lists the extensions, each with the
+first line of what <code class="docutils literal notranslate"><span class="pre">crom-foo</span> <span class="pre">--help</span></code> says, and the completion of the shell knows them.
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> installs <code class="docutils literal notranslate"><span class="pre">crom-hello</span></code>, a few lines of Python.</p>
+<p>The commands that look at the system say what they say as JSON with <code class="docutils literal notranslate"><span class="pre">--json</span></code>: one object per
+answer, with <code class="docutils literal notranslate"><span class="pre">&quot;version&quot;</span></code> (the version of its format, 1). The text and the JSON of a command
+come from the same answer, so they always say the same things. The commands that take it are
+<code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code> (with <code class="docutils literal notranslate"><span class="pre">&quot;machines&quot;</span></code>, as its text has them), <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">clock</span></code>, <code class="docutils literal notranslate"><span class="pre">mode</span></code>, <code class="docutils literal notranslate"><span class="pre">mode</span> <span class="pre">log</span></code>,
+<code class="docutils literal notranslate"><span class="pre">blackbox</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">stats</span></code> (<code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;,</span> <span class="pre">&quot;spans&quot;:</span> <span class="pre">[...]}</span></code>) and:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">topic</span> <span class="pre">info</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">lifecycle</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">lifecycle</span> <span class="pre">get</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">param</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">param</span> <span class="pre">get</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">blackbox</span> <span class="pre">incidents</span></code>, <code class="docutils literal notranslate"><span class="pre">blackbox</span> <span class="pre">show</span></code>.</p></li>
+</ul>
+<p>Any other command refuses <code class="docutils literal notranslate"><span class="pre">--json</span></code> as it refuses any flag it does not take.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">help</span></code> lists every command. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">&lt;command&gt;</span> <span class="pre">--help</span></code> shows only that command and the ones
+under it (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">--help</span></code>). Both are made from the same table the command line is read
+with, and so is the completion of the shell, so they cannot disagree.</p>
+</section>
+<section id="times-sizes-and-yes-no">
+<span id="times-sizes-and-yesno"></span><h2>Times, sizes and yes/no<a class="headerlink" href="#times-sizes-and-yes-no" title="Link to this heading">#</a></h2>
+<p>The command line, the system file, descriptions and the <code class="docutils literal notranslate"><span class="pre">CROM_*</span></code> variables all read them the
+same way. Letter case does not matter.</p>
+<ul class="simple">
+<li><p><strong>Times:</strong> a number and <code class="docutils literal notranslate"><span class="pre">ns</span></code>, <code class="docutils literal notranslate"><span class="pre">us</span></code>, <code class="docutils literal notranslate"><span class="pre">ms</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code>, <code class="docutils literal notranslate"><span class="pre">m</span></code> or <code class="docutils literal notranslate"><span class="pre">min</span></code>, or <code class="docutils literal notranslate"><span class="pre">h</span></code> (<code class="docutils literal notranslate"><span class="pre">500ms</span></code>, <code class="docutils literal notranslate"><span class="pre">0.5s</span></code>, <code class="docutils literal notranslate"><span class="pre">5min</span></code>).
+On the command line and in variables, a number alone is seconds (<code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">2</span></code>). In files
+the unit must be written.</p></li>
+<li><p><strong>Sizes:</strong> a number and <code class="docutils literal notranslate"><span class="pre">B</span></code>, <code class="docutils literal notranslate"><span class="pre">K</span></code>, <code class="docutils literal notranslate"><span class="pre">M</span></code>, <code class="docutils literal notranslate"><span class="pre">G</span></code> or <code class="docutils literal notranslate"><span class="pre">T</span></code>, or <code class="docutils literal notranslate"><span class="pre">KiB</span></code>, <code class="docutils literal notranslate"><span class="pre">MiB</span></code>, <code class="docutils literal notranslate"><span class="pre">GiB</span></code>, <code class="docutils literal notranslate"><span class="pre">TiB</span></code>. These are
+always powers of 1024 (<code class="docutils literal notranslate"><span class="pre">512K</span></code>, <code class="docutils literal notranslate"><span class="pre">16M</span></code>, <code class="docutils literal notranslate"><span class="pre">1.5GiB</span></code>). A number alone is bytes. <code class="docutils literal notranslate"><span class="pre">KB</span></code> and <code class="docutils literal notranslate"><span class="pre">MB</span></code> are
+refused because they are ambiguous.</p></li>
+<li><p><strong>Yes/no:</strong> <code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code>/<code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">yes</span></code>/<code class="docutils literal notranslate"><span class="pre">no</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span></code>/<code class="docutils literal notranslate"><span class="pre">0</span></code>.</p></li>
+</ul>
+<p>A value that cannot be read is refused, and the message names the range it must be in.</p>
+</section>
 <section id="two-kinds-of-information">
 <h2>Two kinds of information<a class="headerlink" href="#two-kinds-of-information" title="Link to this heading">#</a></h2>
 <p><strong>This machine, in detail.</strong> <code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code> read the shared memory and the
 records of the domain. They do not subscribe, do not take a reader place and do not copy
 data: looking at a topic does not change it, and the answer is immediate.</p>
+<p><strong>Other machines, in detail, when asked.</strong> <code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">graph</span></code> (table and
+<code class="docutils literal notranslate"><span class="pre">--dot</span></code>) also ask the daemon of each other machine of the domain what it has, at that
+moment: its components with their cycles, its topics with their rates and readers, and who
+reads whom there. They are shown as this machine’s are, marked with their machine
+(<code class="docutils literal notranslate"><span class="pre">crom&#64;robot</span></code>; <code class="docutils literal notranslate"><span class="pre">robot:/node</span></code> in the graph). Nothing travels unless a command asks.</p>
 <p><strong>Outside the machine, with less detail.</strong> While <code class="docutils literal notranslate"><span class="pre">cromd</span></code> runs, it keeps track of the ROS 2
 nodes and of the CROM components of other machines, with their topics and services. They
 are listed with their names and types, but without figures. A component of another CROM
@@ -305,22 +361,25 @@ what happened so far.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stalled</span></code></p></td>
 <td><p>no cycle finished for much longer than the period: a step that does not return</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">(stuck</span> <span class="pre">in</span> <span class="pre">its</span> <span class="pre">step</span> <span class="pre">for</span> <span class="pre">3s)</span></code></p></td>
+<td><p>after the state: a step has been running for longer than it may take (ten times the deadline, at least one second, or <code class="docutils literal notranslate"><span class="pre">on_stuck</span></code>); it goes away when the step ends</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">steps</span></code>, <code class="docutils literal notranslate"><span class="pre">held</span></code></p></td>
 <td><p>cycles that ran their step, and cycles that were held</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">late</span></code></p></td>
 <td><p>cycles that finished after their deadline</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code></p></td>
 <td><p>scheduled cycles that never started because the previous ones took too long</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">step</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">step</span></code></p></td>
 <td><p>how long the last step took, and the longest one</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code></p></td>
-<td><p>at the end: the cycles are a stage of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, which runs in a thread of CROM next to the other loops and activities of a run (D-87)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code></p></td>
+<td><p>at the end: the cycles are a stage of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, which runs in a thread of CROM next to the other loops and activities of a run</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code></p></td>
 <td><p>at the end: the cycles of a run of activities and loops that make its transitions, with no step of any of them in progress</p></td>
 </tr>
 </tbody>
@@ -472,8 +531,204 @@ Errors (<code class="docutils literal notranslate"><span class="pre">!</span></c
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">a.yaml</span> <span class="pre">b.yaml</span></code> adds descriptions written before (or checks them alone);
-<code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code> gives each process more time (15 s by default); <code class="docutils literal notranslate"><span class="pre">--live</span></code> checks the running
+Of a signed topic (<code class="docutils literal notranslate"><span class="pre">integrity:</span></code>, or <code class="docutils literal notranslate"><span class="pre">Options::integrity()</span></code> in code) it says who would not
+sign: a ROS 2 node that writes it, or a writer whose code does not ask for it when the system
+does not declare it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code> marks the signed ports and says what each reader
+refused, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> says it as a problem.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code> gives each process more time (15 s by default); <code class="docutils literal notranslate"><span class="pre">--live</span></code> checks the running
 domain instead; <code class="docutils literal notranslate"><span class="pre">--seal</span> <span class="pre">F</span></code> writes what fits together into F, for <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code>. What it checks: <a class="reference internal" href="#features.md#checked-before-it-runs"><span class="xref myst">features</span></a>.</p>
+<p><strong>Whether it fits in time.</strong> For the real-time activities of each machine it says whether
+each one always ends before its deadline. It does that one processor at a time, with the
+priorities CROM gives from the deadlines, and the cost of each step:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">budgets:</span></code> in the system file, measured on the robot (<code class="docutils literal notranslate"><span class="pre">file</span></code>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Schedule::budget</span></code> in its code (<code class="docutils literal notranslate"><span class="pre">budget</span></code>);</p></li>
+<li><p>with <code class="docutils literal notranslate"><span class="pre">--live</span></code>, the longest step seen so far (<code class="docutils literal notranslate"><span class="pre">measured</span></code>: not a guarantee).</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">    processor 0 of this_computer: 2 real-time activities, utilization 0.10
+</span><span data-line="2">      /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
+</span><span data-line="3">      /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
+</span><span data-line="4">  ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
+</span><span data-line="5">  ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">R</span></code> is the response time: the step and everything of more or equal priority that can run
+before it on that processor. It fits if <code class="docutils literal notranslate"><span class="pre">R</span></code> is at most the deadline <code class="docutils literal notranslate"><span class="pre">D</span></code>; if not, it is an
+error with the numbers.</p>
+<p>Activities not tied to a processor (<code class="docutils literal notranslate"><span class="pre">cpu()</span></code>) get the utilization and a warning: Linux
+places them, and only tied ones can be proved. A loop counts as one task with all its
+stages. An activity woken by data comes as often as its data is written.</p>
+<p>It also says:</p>
+<ul class="simple">
+<li><p>a processor the machine does not have (<code class="docutils literal notranslate"><span class="pre">cores:</span></code> in the file, or this computer’s);</p></li>
+<li><p>equal priorities on one processor;</p></li>
+<li><p>a process whose <code class="docutils literal notranslate"><span class="pre">realtime:</span></code> is above its activities.</p></li>
+</ul>
+<p>Chains count the response time instead of the deadline where it is known, and
+<code class="docutils literal notranslate"><span class="pre">network:</span></code> where they go from one machine to another.</p>
+<p><strong>Parameters and memory.</strong> The parameters are those of a ROS 2 node. What the command line
+of each process gives them (<code class="docutils literal notranslate"><span class="pre">-p</span></code>, <code class="docutils literal notranslate"><span class="pre">--params-file</span></code>) is checked against what its components
+declare:</p>
+<ul class="simple">
+<li><p>a value of another type or out of range is an error, with where it was given;</p></li>
+<li><p>a parameter declared without a value of its own (required) that nobody gives is an
+error;</p></li>
+<li><p>a name nobody declares, which a ROS 2 node ignores, is a warning with the name meant;</p></li>
+<li><p>so is a node of a parameter file that is not in the process.</p></li>
+</ul>
+<p>The memory is that of the store, in <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code>, which counts in the memory of the process
+that writes each slot. Each output says what it takes now and at most (an elastic one, at
+its largest message), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> adds it up:</p>
+<ul class="simple">
+<li><p>per process, against its <code class="docutils literal notranslate"><span class="pre">memory:</span></code>, since systemd would end it;</p></li>
+<li><p>per machine, against its <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> (<code class="docutils literal notranslate"><span class="pre">shm:</span></code> in the file, or this computer’s): over 80 %
+is a warning, over 100 % an error;</p></li>
+<li><p>an output of a real-time activity whose type has no largest size and no capacity
+declared is an error before it starts.</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">    memory of robot: 412 MiB of 1.9 GiB of /dev/shm (21%); largest: /points 256 MiB, /map 48 MiB
+</span><span data-line="2">  ! /controller needs parameter robot_radius: give it with -p robot_radius:=&lt;value&gt; or in its parameter file
+</span><span data-line="3">  ~ max_sped is given to /controller (in params/nav.yaml), which does not declare it (max_speed?)
+</span></pre></div>
+</div>
+</section>
+<section id="crom-schedule">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span></code><a class="headerlink" href="#crom-schedule" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom schedule set ordered.system.yaml
+</span><span data-line="2">crom check: 3 components in 3 processes
+</span><span data-line="3">    order sense_to_drive: every 100ms, /camera 20ms → /smoother 20ms → /pilot 20ms
+</span><span data-line="4">    chain raw_to_smooth (/raw → /smoother → /smooth): at most 40ms (limit 50ms)
+</span><span data-line="5">fine: 0 errors, 0 warnings
+</span><span data-line="6">/camera  order sense_to_drive #1, +0 ms
+</span><span data-line="7">/smoother  order sense_to_drive #2, +20 ms
+</span><span data-line="8">/pilot  order sense_to_drive #3, +40 ms
+</span><span data-line="9">(each process takes it when it starts)
+</span></pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">schedule:</span></code> of a system file (<a class="reference internal" href="#deploy.md#the-order-of-a-machine-schedule"><span class="xref myst">deploy</span></a>) put
+into the domain of this computer: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first, and nothing is written unless it
+fits. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span></code> shows the table, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">schedule</span> <span class="pre">clear</span></code> takes it away. Each process
+reads it when it starts (one that runs keeps what it read). <code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">M</span></code> picks the
+machine of a file with several; <code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code> gives each process more time to describe
+itself. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows each activity’s place in its role (<code class="docutils literal notranslate"><span class="pre">[order</span> <span class="pre">sense_to_drive</span> <span class="pre">#2,</span> <span class="pre">+20</span> <span class="pre">ms]</span></code>, <code class="docutils literal notranslate"><span class="pre">[on</span> <span class="pre">/goals]</span></code>, and <code class="docutils literal notranslate"><span class="pre">relayed</span></code> when the one before runs in the same process).</p>
+</section>
+<section id="crom-mode">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span></code><a class="headerlink" href="#crom-mode" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom mode load modes.system.yaml
+</span><span data-line="2">crom check: 4 components in 4 processes
+</span><span data-line="3">fine: 0 errors, 0 warnings
+</span><span data-line="4">  1. nominal (initial): /lidar, /camera, /pilot
+</span><span data-line="5">      /pilot max_speed=1.0
+</span><span data-line="6">  2. degraded: /lidar, /pilot
+</span><span data-line="7">      /pilot max_speed=0.3
+</span><span data-line="8">  3. safe_stop (safe): /stopper
+</span><span data-line="9">  when lost /camera -&gt; degraded
+</span><span data-line="10">  when stale /scan 300ms -&gt; safe_stop
+</span><span data-line="11">cromd takes them now and goes to nominal
+</span><span data-line="12">$ crom mode set degraded
+</span><span data-line="13">degraded: reached
+</span><span data-line="14">$ crom mode log
+</span><span data-line="15">2026-12-16 06:21:55 UTC  (none) -&gt; nominal  start  reached in 48 ms
+</span><span data-line="16">2026-12-16 06:21:59 UTC  nominal -&gt; degraded  crom mode set (ana@laptop)  reached in 19 ms
+</span><span data-line="17">2026-12-16 06:22:00 UTC  degraded -&gt; safe_stop  rule stale /scan 300ms: nothing new for 301 ms  reached in 46 ms
+</span></pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">modes:</span></code> of a system file (<a class="reference internal" href="#deploy.md#modes-of-the-system-modes"><span class="xref myst">deploy</span></a>), kept by the
+daemon of this computer. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">load</span> <span class="pre">[&lt;file&gt;]</span></code> runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first and gives them
+to the domain only if they fit; the daemon goes to the initial mode at once. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span></code>
+says the mode it is in, why, and every mode; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says it in its first line. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">set</span> <span class="pre">&lt;mode&gt;</span> <span class="pre">[--because</span> <span class="pre">WHY]</span></code> asks for a change and waits to say how it went: reached,
+or not reached and why (a failure goes to the fallback of the mode, or to the safe mode, and
+says which component did not follow and where each one stayed); <code class="docutils literal notranslate"><span class="pre">--because</span></code> goes into the
+cause, the log and the history; it exits with an error when the mode asked for is not the one
+reached. Up is only by request; rules only go down. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">log</span></code> shows the last 20
+changes (<code class="docutils literal notranslate"><span class="pre">--all</span></code>, <code class="docutils literal notranslate"><span class="pre">-f</span></code> to follow): when, from and to, why, how it ended and how long it
+took. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">clear</span></code> takes the modes away; the components are left as they are. The
+mode is on <code class="docutils literal notranslate"><span class="pre">/crom/mode</span></code> too: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">echo</span> <span class="pre">/crom/mode</span></code>.</p>
+</section>
+<section id="crom-sbom">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">sbom</span></code><a class="headerlink" href="#crom-sbom" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom sbom                                  # CROM itself: its crates
+</span><span data-line="2">$ crom sbom crom.system.yaml --machine robot -o robot.spdx.json
+</span><span data-line="3">robot.spdx.json: 579 packages (SPDX 2.3)
+</span></pre></div>
+</div>
+<p>What CROM is made of (its crates, from its <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code>) and, of a system, what the
+environment of one of its machines is made of (every package of <code class="docutils literal notranslate"><span class="pre">pixi.lock</span></code> for its
+platform): name, version, where it comes from, the SHA-256 of what is downloaded and its
+license, as an SPDX 2.3 document in JSON, which the tools that look for vulnerabilities read.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> leaves one in each release. With <code class="docutils literal notranslate"><span class="pre">SOURCE_DATE_EPOCH</span></code>, the same document every
+time.</p>
+</section>
+<section id="crom-restart">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span></code><a class="headerlink" href="#crom-restart" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom restart load modes.system.yaml
+</span><span data-line="2">crom check: 4 components in 4 processes
+</span><span data-line="3">fine: 0 errors, 0 warnings
+</span><span data-line="4">/camera: up to 1 restart(s) in 60 s, 3 s to come back: not looked after yet (no cromd)
+</span><span data-line="5">$ crom restart
+</span><span data-line="6">/camera: up to 1 restart(s) in 60 s, 3 s to come back: 1 restart(s) in the window
+</span><span data-line="7">$ crom ps
+</span><span data-line="8">restart: /camera lost (its process did not come back in 3 s)
+</span><span data-line="9">...
+</span></pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">restart:</span></code> of a system file (<a class="reference internal" href="#deploy.md#what-falls-is-put-back-restart"><span class="xref myst">deploy</span></a>), looked
+after by the daemon of this computer. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span> <span class="pre">load</span> <span class="pre">[&lt;file&gt;]</span></code> runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first;
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span></code> says, for each component, its limits and its restarts in the window, or that
+it is lost and why; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says it in a line of its own; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span> <span class="pre">clear</span></code> takes the
+list away (what falls stays down). Each restart and each loss go to the log of the daemon
+and to the black box.</p>
+</section>
+<section id="crom-fault">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span></code><a class="headerlink" href="#crom-fault" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom fault /scan stop 2s
+</span><span data-line="2">fault: /scan stop, 2.0 s left: made by the components that accept faults (CROM_FAULTS=1, or a seal with faults: allowed)
+</span><span data-line="3">$ crom fault /pilot slow 20ms --for 10s
+</span><span data-line="4">$ crom fault /scan drop 30% --seed 7
+</span><span data-line="5">$ crom fault list
+</span><span data-line="6">/pilot  slow 20ms (seed 1), 9.4 s left
+</span><span data-line="7">/scan  drop 30% (seed 7), until cleared
+</span><span data-line="8">$ crom fault clear
+</span></pre></div>
+</div>
+<p>Faults made on purpose, to see that the system reacts as it was declared to:
+freshness and <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>, deadlines and <code class="docutils literal notranslate"><span class="pre">on_miss</span></code>, a stuck step, the modes, a lost process.
+On a topic, at its writer: <code class="docutils literal notranslate"><span class="pre">drop</span> <span class="pre">&lt;n&gt;%</span></code> or <code class="docutils literal notranslate"><span class="pre">drop</span> <span class="pre">every</span> <span class="pre">&lt;n&gt;</span></code> (messages lost), <code class="docutils literal notranslate"><span class="pre">stop</span> <span class="pre">&lt;time&gt;</span></code>
+(not published for that long), <code class="docutils literal notranslate"><span class="pre">corrupt</span></code> (the bytes after the header changed), <code class="docutils literal notranslate"><span class="pre">stamp</span> <span class="pre">&lt;+-time&gt;</span></code> (its stamps moved: a wrong clock). At its readers: <code class="docutils literal notranslate"><span class="pre">delay</span> <span class="pre">&lt;time&gt;</span></code> (each message
+seen that much later). On a component: <code class="docutils literal notranslate"><span class="pre">slow</span> <span class="pre">&lt;time&gt;</span></code> (each step takes that much more),
+<code class="docutils literal notranslate"><span class="pre">stall</span></code> (the next step never ends), <code class="docutils literal notranslate"><span class="pre">refuse</span> <span class="pre">&lt;transition&gt;</span></code> (refused when asked from
+outside), <code class="docutils literal notranslate"><span class="pre">kill</span></code> (its process dies with SIGKILL, once: a process started after it is not
+killed again). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span> <span class="pre">clock</span> <span class="pre">reset</span></code>: the time of the domain starts again, when
+no source holds the clock. <code class="docutils literal notranslate"><span class="pre">--for</span></code> makes a fault last that long; a share chooses its
+messages by their number and the seed (<code class="docutils literal notranslate"><span class="pre">--seed</span></code>, 1 by default): the same seed, the same
+messages, and with lockstep the same run. A fault of the same kind on the same target takes
+the place of the one before.</p>
+<p>Only the components that accept faults apply them: <code class="docutils literal notranslate"><span class="pre">CROM_FAULTS=1</span></code> in their environment,
+or a sealed system that says <code class="docutils literal notranslate"><span class="pre">faults:</span> <span class="pre">allowed</span></code> (then whatever the environment says; a seal
+without it refuses every fault). The others never open the faults and pay nothing. Each
+fault applied is said by the component the first time and every ten seconds after, and a
+step that suffers one shows it in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> (<code class="docutils literal notranslate"><span class="pre">fault:slow</span></code>).</p>
+</section>
+<section id="crom-blackbox">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span></code><a class="headerlink" href="#crom-blackbox" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom blackbox on
+</span><span data-line="2">the black box is on for the processes that start from now on; kept in /home/me/.local/state/crom/blackbox/0
+</span><span data-line="3">$ crom blackbox --since 1m
+</span><span data-line="4">2026-12-16 10:31:02.114  [WARN] [/pilot] late: 3 cycle(s) over their deadline of 10ms (the worst took 14ms; said at most every 10 s)
+</span><span data-line="5">2026-12-16 10:31:02.120  [ERROR] [/pilot] reaction: deadline: 3 of the last 10 cycles over 10ms: deactivated
+</span><span data-line="6">2026-12-16 10:31:02.131  [ERROR] [cromd] mode: nominal -&gt; safe_stop (rule lost /pilot): reached in 4 ms
+</span><span data-line="7">$ crom blackbox incidents
+</span><span data-line="8">20261216-103102.120-reaction.crombox  412 events  [ERROR] /pilot: deadline: 3 of the last 10 cycles over 10ms: deactivated
+</span><span data-line="9">$ crom blackbox show 20261216-1031
+</span><span data-line="10">$ crom blackbox mark "it hit the door"
+</span></pre></div>
+</div>
+<p>What the black box of the domain kept: the events of the last 30 s (<code class="docutils literal notranslate"><span class="pre">--since</span></code>, in
+s, m or h; <code class="docutils literal notranslate"><span class="pre">-f</span></code> follows what comes), the incidents and what one holds (by its name, the
+start of it, or its file), and a mark that keeps an incident around it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">on</span></code>
+turns it on for the processes that start from then on (<code class="docutils literal notranslate"><span class="pre">--size</span></code>, <code class="docutils literal notranslate"><span class="pre">--dir</span></code>); <code class="docutils literal notranslate"><span class="pre">off</span></code> turns it
+off (not for a system sealed with it). <code class="docutils literal notranslate"><span class="pre">--json</span></code> gives the events and the incidents to
+programs. On a robot it is declared in the system file (<a class="reference internal" href="#deploy.md#a-black-box-blackbox"><span class="xref myst">deploy</span></a>).</p>
 </section>
 <section id="crom-topic-echo-and-crom-topic-hz">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">echo</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">hz</span></code><a class="headerlink" href="#crom-topic-echo-and-crom-topic-hz" title="Link to this heading">#</a></h2>
@@ -571,6 +826,25 @@ of their headers are moved to this machine’s:</p>
 robot), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes it follow <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, standing still until a node
 publishes it; both last as long as the daemon. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back to following
 <code class="docutils literal notranslate"><span class="pre">/clock</span></code> while a node publishes it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span> <span class="pre">[&lt;world&gt;]</span></code> (<code class="docutils literal notranslate"><span class="pre">cromd</span> <span class="pre">--clock</span> <span class="pre">gazebo:&lt;world&gt;</span></code>) makes the daemon drive a
+world of Gazebo (<code class="docutils literal notranslate"><span class="pre">default</span></code> unless named) in lockstep with the cycles: the cycles due at an
+instant run, one at a time; what they wrote leaves; the world runs to the next instant a
+cycle is due and stops there; what it published up to there (its sensors, which come at
+regular instants) comes in; and only then time advances. Simulated time never gets ahead of
+the cycles: a step that takes long, or a slow machine, takes longer on the wall and changes
+nothing in the world. It needs the control service of the world bridged to ROS 2:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ros2</span> <span class="n">run</span> <span class="n">ros_gz_bridge</span> <span class="n">parameter_bridge</span> <span class="o">/</span><span class="n">world</span><span class="o">/</span><span class="n">default</span><span class="o">/</span><span class="n">control</span><span class="nd">@ros_gz_interfaces</span><span class="o">/</span><span class="n">srv</span><span class="o">/</span><span class="n">ControlWorld</span>
+</span></pre></div>
+</div>
+<p>The playgrounds of EasyNav bridge it already (<code class="docutils literal notranslate"><span class="pre">world_name:=</span></code> names the world). The example
+<code class="docutils literal notranslate"><span class="pre">lockstep</span></code> of <a class="reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a> shows the
+difference with an empty world.</p>
+<p>While the world cannot be driven (it is not there, or does not answer in 10 s, or a cycle
+does not) the daemon says so, follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> meanwhile and tries again every 5 s; it
+never leaves the world stopped. Pinned or unpinned while it runs, time goes on from where
+it is: the components see no reset. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> says what it does: <code class="docutils literal notranslate"><span class="pre">Daemon:</span> <span class="pre">drives</span> <span class="pre">gazebo</span> <span class="pre">world</span> <span class="pre">'default'</span> <span class="pre">in</span> <span class="pre">lockstep:</span> <span class="pre">1800</span> <span class="pre">rounds,</span> <span class="pre">0</span> <span class="pre">waited</span> <span class="pre">in</span> <span class="pre">vain</span> <span class="pre">for</span> <span class="pre">what</span> <span class="pre">left,</span> <span class="pre">0</span> <span class="pre">for</span> <span class="pre">what</span> <span class="pre">came</span></code>. It is
+not bit by bit: the bridge between the two is asynchronous. A program with a loop of its own
+does not take part.</p>
 <p><code class="docutils literal notranslate"><span class="pre">info</span></code> reads the whole file and says what it holds; for a recording that was cut short,
 what could be read.</p>
 </section>
@@ -625,18 +899,48 @@ and whether it started before a change (<code class="docutils literal notranslat
 turns it off and keeps the certificates. <code class="docutils literal notranslate"><span class="pre">cromd</span></code> takes <code class="docutils literal notranslate"><span class="pre">ZENOH_SESSION_CONFIG_URI</span></code> first,
 when it is set, as ROS 2 nodes do; <code class="docutils literal notranslate"><span class="pre">CROM_SECURITY_DIR</span></code> moves the files somewhere else.</p>
 </section>
-<section id="crom-generate-cpp-crom-generate-ada">
-<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code><a class="headerlink" href="#crom-generate-cpp-crom-generate-ada" title="Link to this heading">#</a></h2>
+<section id="crom-shell-crom-run-crom-env">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">env</span></code><a class="headerlink" href="#crom-shell-crom-run-crom-env" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom shell icreate3
+</span><span data-line="2">crom shell: icreate3 (domain 0, router tls/192.168.1.56:7447, security on); exit to leave
+</span><span data-line="3">(crom@icreate3) $ ros2 node list
+</span><span data-line="4">/controller_node
+</span><span data-line="5">/dds_bridge
+</span><span data-line="6">...
+</span><span data-line="7">(crom@icreate3) $ rviz2
+</span></pre></div>
+</div>
+<p>A shell of this computer that sees a robot deployed to from here: <code class="docutils literal notranslate"><span class="pre">rviz2</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">list</span></code> and every ROS 2 program just work in it, with nothing to type. It sets the domain of
+that machine (<code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code>), <code class="docutils literal notranslate"><span class="pre">RMW_IMPLEMENTATION=rmw_zenoh_cpp</span></code>, its router as a Zenoh
+client (<code class="docutils literal notranslate"><span class="pre">ZENOH_CONFIG_OVERRIDE</span></code>, <code class="docutils literal notranslate"><span class="pre">tls/</span></code> when the network is secured), and, with security,
+the certificate of this computer (<code class="docutils literal notranslate"><span class="pre">ZENOH_SESSION_CONFIG_URI</span></code>) and the <code class="docutils literal notranslate"><span class="pre">RUST_LOG</span></code> of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code>. The prompt says where it points; <code class="docutils literal notranslate"><span class="pre">exit</span></code> gives the terminal back as it was. In
+bash the prompt is changed; other shells get the variables only.</p>
+<p>The machines are those <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> wrote down (<code class="docutils literal notranslate"><span class="pre">~/.config/crom/routers</span></code>), and the
+completion of the shell knows them. Without a machine it reaches the router of this
+computer if one listens, else the last robot deployed to in the domain of the terminal: the
+same rule as <code class="docutils literal notranslate"><span class="pre">cromd</span></code>. A machine unknown here is said with the ones there are; a secured one
+without a certificate here, with what to do (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">enable</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">run</span> <span class="pre">icreate3</span> <span class="pre">--</span> <span class="pre">rviz2</span> <span class="pre">-d</span> <span class="pre">nav.rviz</span></code> runs one command that way and ends with its exit
+code. <code class="docutils literal notranslate"><span class="pre">eval</span> <span class="pre">&quot;$(crom</span> <span class="pre">env</span> <span class="pre">icreate3)&quot;</span></code> sets the same variables in the terminal itself (for
+scripts). A <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">shell</span></code> inside another is refused: exit the first.</p>
+</section>
+<section id="crom-generate-cpp-crom-generate-ada-crom-generate-ts">
+<h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ts</span></code><a class="headerlink" href="#crom-generate-cpp-crom-generate-ada-crom-generate-ts" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>generate<span class="w"> </span>cpp<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>sensor_msgs/msg/LaserScan<span class="w"> </span>geometry_msgs/msg/Twist
 </span><span data-line="2">crom<span class="w"> </span>generate<span class="w"> </span>ada<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>sensor_msgs/msg/LaserScan
 </span><span data-line="3">crom<span class="w"> </span>generate<span class="w"> </span>ada<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>--all
+</span><span data-line="4">crom<span class="w"> </span>generate<span class="w"> </span>ts<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>example_interfaces/srv/AddTwoInts<span class="w"> </span>geometry_msgs/msg/Twist
+</span><span data-line="5">crom<span class="w"> </span>generate<span class="w"> </span>ts<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>--answers
 </span></pre></div>
 </div>
 <p>Writes the message code of the given types, and of every type they contain, from the
 installed ROS 2 definitions: C++ headers or Ada packages. <code class="docutils literal notranslate"><span class="pre">--all</span></code> does it for every
 installed type. It prints what it wrote (for Ada, the package of each type), and files that
-did not change are left untouched. The build of a package normally runs it for you: see
-the <a class="reference internal" href="#api-cpp.md"><span class="xref myst">C++</span></a> and <a class="reference internal" href="#api-ada.md"><span class="xref myst">Ada</span></a> pages.</p>
+did not change are left untouched. For TypeScript it writes only the static types, in one
+file, <code class="docutils literal notranslate"><span class="pre">crom-types.d.ts</span></code>, and takes whole services and actions too; with <code class="docutils literal notranslate"><span class="pre">--answers</span></code>, the
+types of what the commands say with <code class="docutils literal notranslate"><span class="pre">--json</span></code> (<code class="docutils literal notranslate"><span class="pre">answers.ts</span></code>, kept in <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>). The build of a package
+normally runs it for you: see the <a class="reference internal" href="#api-cpp.md"><span class="xref myst">C++</span></a>, <a class="reference internal" href="#api-ada.md"><span class="xref myst">Ada</span></a> and
+<a class="reference internal" href="#api-typescript.md"><span class="xref myst">TypeScript</span></a> pages.</p>
 </section>
 <section id="crom-trace">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code><a class="headerlink" href="#crom-trace" title="Link to this heading">#</a></h2>
@@ -646,6 +950,10 @@ the <a class="reference internal" href="#api-cpp.md"><span class="xref myst">C++
 </span><span data-line="4">crom<span class="w"> </span>trace<span class="w"> </span>record<span class="w"> </span>--out<span class="w"> </span>F<span class="w"> </span><span class="o">[</span>--seconds<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--format<span class="w"> </span>yaets<span class="p">|</span>perfetto<span class="o">]</span>
 </span></pre></div>
 </div>
+<p>Each of them takes <code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">M</span></code>: the trace of another machine of the domain (its name as
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it), read there by its daemon during the seconds asked and brought here, so
+that EasyNav on a robot is traced, and opened in Perfetto, from the laptop. Only while it is
+asked: nothing travels otherwise.</p>
 <p>What the components executed and when. A component that hands its loop to CROM leaves a
 trace of every step in a ring of shared memory, without system calls, and of the stretches
 it marks inside its steps. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> reads those rings without the components noticing.</p>
@@ -684,13 +992,17 @@ when its cycles end.</p>
 <section id="crom-lifecycle">
 <h2><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code><a class="headerlink" href="#crom-lifecycle" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>lifecycle<span class="w"> </span>list
-</span><span data-line="2">crom<span class="w"> </span>lifecycle<span class="w"> </span>get<span class="w"> </span>&lt;component&gt;
-</span><span data-line="3">crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>&lt;component&gt;<span class="w"> </span>configure<span class="p">|</span>activate<span class="p">|</span>deactivate<span class="p">|</span>cleanup<span class="p">|</span>shutdown<span class="w"> </span><span class="o">[</span>--timeout<span class="w"> </span>S<span class="o">]</span>
+</span><span data-line="2">crom<span class="w"> </span>lifecycle<span class="w"> </span>get<span class="w"> </span><span class="o">[</span>&lt;machine&gt;:<span class="o">]</span>&lt;component&gt;
+</span><span data-line="3">crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>&lt;component&gt;<span class="w"> </span>configure<span class="p">|</span>activate<span class="p">|</span>deactivate<span class="p">|</span>cleanup<span class="p">|</span>shutdown<span class="w"> </span><span class="o">[</span>--timeout<span class="w"> </span>T<span class="o">]</span>
 </span></pre></div>
 </div>
-<p>The life cycle of the local components that hand their loop to CROM: the states and
-transitions of a ROS 2 managed node. (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> works too, on the components
-written to be driven: see the tutorial.)</p>
+<p>The life cycle of the components that hand their loop to CROM: the states and transitions
+of a ROS 2 managed node. (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> works too, on the components written to be
+driven: see the tutorial.)</p>
+<p><code class="docutils literal notranslate"><span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">get</span></code> show the components of this machine and those of every machine whose
+daemon answers, each with where it runs (<code class="docutils literal notranslate"><span class="pre">local</span></code> or <code class="docutils literal notranslate"><span class="pre">crom&#64;&lt;host&gt;</span></code>). If two machines have a
+component with the same name, <code class="docutils literal notranslate"><span class="pre">get</span></code> asks which one: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">get</span> <span class="pre">robot:/controller</span></code>.
+<code class="docutils literal notranslate"><span class="pre">set</span></code> acts on the components of this machine.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -727,7 +1039,11 @@ written to be driven: see the tutorial.)</p>
 two cycles (at least twenty times per second), and waits for the answer for <code class="docutils literal notranslate"><span class="pre">--timeout</span></code>
 seconds (5 by default). It prints the change (<code class="docutils literal notranslate"><span class="pre">/heater:</span> <span class="pre">inactive</span> <span class="pre">-&gt;</span> <span class="pre">active</span></code>), or fails with
 the reason: the transition does not start from the state the component is in, the component
-refused it, or it did not answer. The step of a component only runs while it is active.</p>
+refused it, or it did not answer. Out of time, it is never left behind: if the component
+had not taken the request it is withdrawn (“withdrawn, it will not be done”), and if it
+had, <code class="docutils literal notranslate"><span class="pre">set</span></code> says the component is still doing it (its end shows in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">get</span></code>). A
+request is never put over one still being done. The step of a component only runs while it
+is active.</p>
 </section>
 </section>
 
@@ -782,5 +1098,6 @@ refused it, or it did not answer. The step of a component only runs while it is 
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script src="../_static/version_switcher.js?v=00abdd5a"></script>
-      <script src="../_static/repo_cards.js?v=3e1960f9"></script></body>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
 </html>
