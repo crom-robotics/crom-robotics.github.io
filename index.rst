@@ -56,7 +56,7 @@ that cannot harm each other**.
       the component said it accepts.
 
    .. grid-item-card:: :octicon:`zap` Real time, measured
-      :link: book/ch13_real_time
+      :link: book/ch07_real_time
       :link-type: doc
 
       Priorities derived from deadlines, memory locked, cycles counted when late or
@@ -80,11 +80,11 @@ that cannot harm each other**.
       :link: book/index
       :link-type: doc
 
-      From the first talker to a navigation stack: a step-by-step guide with runnable
-      examples in Rust, C++, Python and Ada.
+      From the ROS 2 node you already have to a system checked before it starts: a
+      step-by-step guide with runnable examples in C++, Python, Rust and Ada.
 
    .. grid-item-card:: :octicon:`telescope` See what really happens
-      :link: book/ch12_watching
+      :link: book/ch08_watching
       :link-type: doc
 
       ``crom ps``, ``crom top``, ``crom why`` and ``crom trace`` read the system from shared
@@ -95,11 +95,11 @@ A navigation stack on CROM
 
 `EasyNav <https://github.com/crom-robotics/EasyNavigation/tree/crom>`_, a complete
 navigation system (costmaps, AMCL localization, A* planning and MPC control), runs on
-CROM as seven components in two sequences — a real-time one and a normal one — with each
-plugin at its own rate. It drives a simulated Kobuki through a house while ``crom ps``
+CROM as seven components in three loops — a real-time one, a normal one and a slow one —
+with each plugin at its own rate. It drives a simulated Kobuki through a house while ``crom ps``
 shows the schedule it really keeps, and RViz, the ROS 2 tools and its terminal UI see it
-as they always did. It is the proof that CROM is meant for real robots, and the last
-chapter of :doc:`the Book <book/ch15_easynav>`.
+as they always did. It is the proof that CROM is meant for real robots, and it closes the last
+chapter of :doc:`the Book <book/ch14_system>`.
 
 .. note::
 

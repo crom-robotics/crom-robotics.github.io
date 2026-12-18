@@ -1,3 +1,5 @@
+:nosearch:
+
 10. Where things are: transforms
 ################################
 
@@ -23,13 +25,15 @@ Asking where a frame is
 The component keeps **its own picture of the frames**, taken in when each cycle begins and
 still during the step: no daemon and no other process take part in a lookup. And **a lookup
 never waits**: the transform is there, or the step is told why not, and asks again in its
-next cycle.
+next cycle. ``at`` asks for an instant, ``latest`` for the latest there is, and
+``at_through`` goes through a frame that does not move: "where is now what I saw then".
 
 "Right now" is always a little ahead of the last transform that was told. Asked a little
 ahead — up to 50 ms, or one and a half times the usual interval between transforms when
 they come more slowly — the answer goes on at the speed the frames had, and **says that it
 is a guess** (``extrapolated``). A control loop asking for "now" gets an answer it can use,
-and knows what it is.
+and knows what it is. The 50 ms can be changed, or turned off
+(``set_future_extrapolation``). Transforms are kept for ten seconds.
 
 .. code-block:: console
 
@@ -43,3 +47,7 @@ their messages, as a ROS 2 subscriber does.
 
 **What you learned:** broadcasting and static transforms; a picture of the frames per cycle;
 lookups that never wait and say when they extrapolate; TF shared with ROS 2.
+
+.. container:: crom-dark-nav
+
+   :doc:`← Before <ch09_actions>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch11_time>`

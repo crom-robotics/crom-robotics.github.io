@@ -1,3 +1,5 @@
+:nosearch:
+
 3. Cycles: hand your loop to CROM
 #################################
 
@@ -18,18 +20,21 @@ What CROM does for each cycle
 
 ``run`` takes a **schedule** (2 Hz here) and the **step**. Then, for every cycle:
 
-#. It waits for the instant of the cycle. Cycles are fixed instants: a late one does not
-   move the ones after it, and those that could not run at all are counted as *skipped*.
+#. It waits for the instant of the cycle. The first cycle starts at once and the next ones
+   at fixed instants: a late one does not move the ones after it, and those that could not
+   run at all are counted as *skipped*.
 #. It takes a **picture** of the inputs. During the step, ``chatter`` does not change: two
    reads always agree.
 #. It checks the **contracts** of the inputs. ``chatter`` accepts data at most 2.5 s old;
-   if its value is older, the step does not run — the cycle is **held**.
+   if its value is older, or there is none yet, the step does not run — the cycle is
+   **held**.
 #. It runs the step and measures it: how long it took, whether it ended before its
    deadline (by default, the period).
 
 ``ctx`` (``cycle`` in other languages) says which cycle this is and what time it is for the
-whole cycle. When the run ends — Ctrl-C, a ``stop()`` from the step — ``run`` returns a
-report: steps, held cycles, deadline misses, skipped cycles, longest step.
+whole cycle. When the run ends — Ctrl-C (the cycle in progress finishes first), a ``stop()``
+from the step — ``run`` returns a report: steps, held cycles, deadline misses, skipped
+cycles, longest step.
 
 Watch it
 ========
@@ -41,9 +46,16 @@ Watch it
    $ crom ps
 
 ``crom ps`` shows the cycle of ``/relay``: its rate, steps, held, late and skipped cycles and
-its step times. Now stop the talker: after 2.5 s the relay stops relaying, and ``held``
-grows. ``crom why /chatter`` explains it: the contract of ``/relay`` on ``/chatter`` does
-not hold. Start the talker again and the relay says how many cycles it held.
+its step times:
+
+.. code-block:: console
+
+   /relay  local  495201  alive  1  1  0  running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
+
+Now stop the talker: after 2.5 s the relay stops relaying, its line says ``held`` instead
+of ``running``, and the count of held cycles grows. ``crom why /chatter`` says where the
+data stopped: nobody is writing the topic, and one reader waits. Start the talker again
+and the relay says how many cycles it held.
 
 A step that takes too long
 ==========================
@@ -65,3 +77,7 @@ activities, loops and ``crom::run``, and when to use each.
 
 **What you learned:** ``run`` with a schedule and a step; the picture of the inputs;
 freshness contracts and held cycles; deadlines, late and skipped cycles; spans.
+
+.. container:: crom-dark-nav
+
+   :doc:`← Before <ch02_topics>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch04_sequences>`

@@ -1,3 +1,5 @@
+:nosearch:
+
 2. Topics: a value you set and get
 ##################################
 
@@ -68,8 +70,10 @@ Reading, in every way
      - ``get_fresh(max_age)``
    * - the new value of each writer
      - ``drain()``
+   * - how old the last value is
+     - ``age()``
    * - the value in place, without copying it (large messages)
-     - ``view()``
+     - ``view()`` (Rust and C++)
    * - where the value comes from
      - ``info()``: sequence number, source stamp, writer
 
@@ -84,8 +88,9 @@ down, and cannot.
 Sizes
 =====
 
-A topic takes its memory when its writer connects. By default it is **elastic**: it starts
-small and grows when a message does not fit, with nothing lost. For real time, or when the
+A topic takes its memory when its writer connects. By default it is **elastic**: a type
+with a largest message (a ``Twist``) takes exactly that room, and any other starts small
+(4 KiB) and grows when a message does not fit, with nothing lost. For real time, or when the
 size is known, declare it: ``capacity`` is the largest message, and ``fixed`` takes that
 memory once, at the start, and never again — a message that does not fit is refused with
 an error that says both sizes, and nothing is published.
@@ -121,10 +126,15 @@ In three terminals, a talker, a listener, and the tools:
    $ crom topic hz /chatter     # how often
    $ crom topic info /chatter   # its writers, readers and memory
 
-- Kill the talker and run ``crom why /chatter``: it says the topic has no writer, and since
-  when.
+- Stop the talker and run ``crom why /chatter``: it says that nobody is writing the topic,
+  and how many readers wait. Kill it with ``kill -9`` instead, and it says that the writer
+  is gone and how old its last value is, until ``cromd`` cleans up.
 - Run ``ros2 run crom_examples camera_cpp`` and look at ``/image`` with ``crom topic hz``
   and ``crom topic info``.
 
 **What you learned:** a topic holds a value; ``set`` and ``get``; ``drain`` for several
 writers; the same types as ROS 2.
+
+.. container:: crom-dark-nav
+
+   :doc:`← Before <ch01_getting_ready>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch03_cycles>`

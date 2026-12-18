@@ -69,9 +69,10 @@ myst_heading_anchors = 3
 html_theme = 'shibuya'
 html_title = 'CROM'
 html_favicon = 'images/crom_icon.png'
-html_static_path = ['_static', 'images/crom_icon.png', 'images/crom_icon_dark.png']
+html_static_path = ['_static', 'images/crom_icon.png', 'images/crom_icon_dark.png',
+                    'images/crom_dark_book.webp']
 html_css_files = ['crom.css']
-html_js_files = ['version_switcher.js', 'repo_cards.js']
+html_js_files = ['version_switcher.js', 'repo_cards.js', 'otter.js']
 html_baseurl = 'https://crom-robotics.github.io/'
 html_theme_options = {
     'accent_color': 'orange',

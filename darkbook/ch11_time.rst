@@ -1,3 +1,5 @@
+:nosearch:
+
 11. Time: one clock for the whole system
 ########################################
 
@@ -16,7 +18,8 @@ What depends on that time
 - **freshness is judged by that time**: pausing a simulator makes no data stale;
 - **deadlines are still measured on the wall**: computing takes what it takes;
 - when time is reset (a simulator that starts again, a recording played from its start)
-  everybody is told: cycles start afresh and transforms of the old time are forgotten.
+  everybody is told: cycles start afresh and transforms of the old time are forgotten. A
+  step can ask (``cycle.time_reset()``), to forget what it keeps with stamps of the old time.
 
 Instants and spans
 ==================
@@ -24,7 +27,7 @@ Instants and spans
 An instant of that clock is a ``Time``; what is between two is a ``Duration``, with a sign —
 the same pair in every language (``crom::Time`` and ``crom::Duration`` in C++ and Rust,
 ``crom.Time`` and ``crom.Duration`` in Python, ``Crom.Time`` and ``Crom.Time_Span`` in Ada,
-as in ``Ada.Real_Time``). No bare count of nanoseconds that might be a stamp, an age or a
+as in ``Ada.Real_Time``). ``cycle.now()`` gives a ``Time``, the same for the whole step. No bare count of nanoseconds that might be a stamp, an age or a
 period:
 
 .. code-block:: cpp
@@ -44,7 +47,8 @@ A simulator
 Whoever gives the time is its source, with nothing to configure. While a ROS 2 node
 publishes ``/clock`` — Gazebo, ``ros2 bag play --clock`` — the daemon makes the clock of the
 domain follow it, for CROM components and ROS 2 nodes alike. It does not matter what starts
-first: when the source changes, time is reset, and each process says so once.
+first: when the source changes, time is reset, and each process says so once. The clock has
+one source at a time, and when its source goes it is the system's again.
 
 .. code-block:: console
 
@@ -59,6 +63,15 @@ For a robot that must never take another time, ``crom clock pin system`` keeps t
 clock whoever publishes ``/clock``; ``crom clock pin sim`` makes the domain wait for
 ``/clock``. A pin lasts as long as the daemon; ``crom clock unpin`` goes back.
 
+Following ``/clock``, the simulator runs freely: a component that cannot keep up skips
+cycles. With ``crom clock pin gazebo <world>`` the daemon **drives** a world of Gazebo
+instead, in lockstep with the cycles: the cycles due at an instant run, the world runs to the
+next instant a cycle is due, and waits there. Simulated time never gets ahead of the cycles,
+however slow the machine. It needs the control service of the world bridged to ROS 2
+(``/world/<world>/control``); the ``lockstep`` example shows the difference with an empty
+world. This one is not bit by bit, as the replay below is: the bridge with Gazebo is
+asynchronous.
+
 Machines with clocks of their own
 =================================
 
@@ -68,7 +81,8 @@ deals with both, with nothing to set.
 
 **Another CROM machine** of the domain: if the system keeps both clocks synchronized (NTP,
 chrony), they agree already. Otherwise one machine is the reference (the one whose daemon
-is started with ``--time-reference``, otherwise one the system keeps synchronized, otherwise
+is started with ``--time-reference``, or that has ``time_reference: true`` in
+``crom.system.yaml``, otherwise one the system keeps synchronized, otherwise
 the first by name) and the others follow it: their daemon asks it what time it is once a
 second, as NTP does, and makes the clock of its domain go a little faster or slower until
 they agree, never jumping, never going back.
@@ -77,7 +91,7 @@ they agree, never jumping, never going back.
 look 1.5 s old, and TF could not place them. Every message says when it was sent by that
 clock and arrives at a time of this one; the daemon measures how far that clock is, and
 moves the stamps of its headers (every ``std_msgs/Header``, the transforms of ``/tf`` too)
-to this machine's. One offset for each clock, the same for every topic of that machine and
+to this machine's, when that clock is off by more than 20 ms. One offset for each clock, the same for every topic of that machine and
 held still, so that a scan and its transform are as far apart here as they were there.
 
 .. code-block:: console
@@ -113,8 +127,9 @@ talker said, with the pace it said it.
    $ crom bag play run.mcap
 
 The recorder reads shared memory: it needs no daemon, and on a topic that keeps its last
-messages it misses none. ``crom bag record -a`` records every topic, also those that appear
-later. The files are **MCAP**, the format of ``ros2 bag``: each side plays what the other
+messages it misses none. ``crom bag record -a`` records every topic that is not hidden, also those that appear
+later, and what ROS 2 nodes publish while ``cromd`` runs. ``crom bag play`` takes ``--rate``,
+``--loop`` and ``--topics``. The files are **MCAP**, the format of ``ros2 bag``: each side plays what the other
 recorded.
 
 A recording as the time of the system
@@ -122,7 +137,7 @@ A recording as the time of the system
 
 With ``--clock`` the recording is also **the time of the whole domain** while it plays.
 Record the planet and the moon of the last chapter, stop the broadcaster, and ask where the
-moon is "now":
+moon is "now" (stop the recorder with Ctrl-C before playing):
 
 .. code-block:: console
 
@@ -131,14 +146,15 @@ moon is "now":
    $ crom bag play moon.mcap --clock
 
 The listener finds the moon where the recording says; without ``--clock`` it would say that
-the transforms it gets are of a time long gone.
+the transforms it gets are of a time long gone. The time is also told on ``/clock``, for
+ROS 2 nodes with ``use_sim_time``. ``--clock`` is refused if the clock already has a source.
 
 The same run, bit by bit
 ------------------------
 
 With ``--lockstep`` the recording does not just set the time: **it waits for the
 components**. At each instant the cycles that are due run one at a time, always in the same
-order, and only then does time go on. Nothing depends on how fast the machine is:
+order (that of the names of their components), and only then does time go on. Nothing depends on how fast the machine is:
 
 .. code-block:: console
 
@@ -146,8 +162,15 @@ order, and only then does time go on. Nothing depends on how fast the machine is
 
 plays the recording as fast as the listener can follow, the listener still runs every one of
 its cycles, and played again it prints the same, digit by digit. A failure seen once in a
-recording is seen again every time.
+recording is seen again every time. If a component does not end its step in ten seconds,
+the replay stops and says which. The components that hand their loop to CROM take part; a
+program with a loop of its own still goes by itself.
 
 **What you learned:** the clock of the domain; simulators and recordings as the source of
 time with nothing to set; one time for the machines of a robot, and the stamps of ROS 2
-nodes with clocks of their own; ``crom bag``; ``--clock`` and ``--lockstep``.
+nodes with clocks of their own; a Gazebo world driven in lockstep; ``crom bag``; ``--clock``
+and ``--lockstep``.
+
+.. container:: crom-dark-nav
+
+   :doc:`← Before <ch10_transforms>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch12_watching>`

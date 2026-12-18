@@ -141,3 +141,88 @@ table.docutils td, table.docutils th {
     margin: 0 auto 1rem auto;
   }
 }
+
+/* What the otter keeps to itself. */
+.crom-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 4, 5, 0);
+  transition: background 1.2s ease-in;
+}
+
+.crom-veil img {
+  width: min(60vw, 420px);
+  opacity: 0;
+  transform: scale(0.6) rotate(-8deg);
+  filter: drop-shadow(0 0 0 rgba(255, 40, 20, 0));
+  transition: opacity 1s ease-in 0.3s, transform 1.4s ease-out 0.3s, filter 1.4s ease-in 0.3s;
+}
+
+.crom-veil-on {
+  background: rgba(8, 4, 5, 0.96);
+}
+
+.crom-veil-on img {
+  opacity: 1;
+  transform: none;
+  filter: drop-shadow(0 0 40px rgba(255, 40, 20, 0.55));
+}
+
+/* The other Book. */
+.crom-dark-book img {
+  float: right;
+  width: 260px;
+  margin: 0 0 1rem 1.5rem;
+  filter: drop-shadow(0 0 22px rgba(255, 40, 20, 0.35));
+}
+
+@media (max-width: 768px) {
+  .crom-dark-book img {
+    float: none;
+    display: block;
+    width: 170px;
+    margin: 0 auto 1rem auto;
+  }
+}
+
+.crom-dark-nav {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sy-c-border, #ddd);
+  text-align: center;
+}
+
+/* The seal at the end of the Book. */
+.crom-by-crom {
+  margin-top: 3rem;
+  text-align: center;
+}
+
+.crom-by-crom img {
+  width: 170px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.crom-by-crom img.crom-called {
+  animation: crom-called 0.5s ease-out;
+}
+
+@keyframes crom-called {
+  0% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.08) rotate(-2deg); filter: drop-shadow(0 0 18px rgba(80, 160, 255, 0.9)); }
+  100% { transform: scale(1); filter: none; }
+}
+
+.crom-dark-entry > a,
+.crom-dark-entry li.current > a {
+  color: #b3261e;
+}
+
+.globaltoc li.crom-dark-entry {
+  position: relative;
+}

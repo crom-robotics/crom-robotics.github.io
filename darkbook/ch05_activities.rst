@@ -1,3 +1,5 @@
+:nosearch:
+
 5. Activities: threads CROM makes
 #################################
 
@@ -57,8 +59,8 @@ If the order between two steps matters, put them in a loop; if they only need to
 their own pace and exchange data, make them activities and let them talk through a
 ``Shared`` or a ``Mailbox``.
 
-**``run`` of a component or ``crom::run``?** ``component.run`` (and ``Sequence::run``)
-runs in your thread and returns when that cycle ends; it is the simplest thing, and
+**The run of a component, or crom::run?** ``component.run`` (and ``Sequence::run``)
+runs in your thread and returns when the run ends; it is the simplest thing, and
 enough for a component that does one thing. ``crom::run`` (``crom.run`` in Python,
 ``crom::run_all`` in Rust when there are loops, ``Crom.Activities.Run`` in Ada) starts
 every activity and loop in a thread of its own, keeps your thread for the life cycle,
@@ -91,6 +93,13 @@ And the **schedule**, the same for all of them, says:
        (``watchdog``)
    * - ``on_stale(action, after)``
      - what to do when inputs break their freshness contract and cycles are *held*
+   * - ``budget(d)``
+     - how long a step takes at most: ``crom check`` uses it to prove that the real-time
+       cycles of a machine fit in its processors, and a step that takes longer is counted
+   * - ``on_stuck(after, action)``
+     - what to do with a step that does not end: say it (by default, after ten times the
+       deadline and at least one second), or end the process for its supervisor to start
+       it again
    * - ``realtime(...)``, ``cpu(n)``
      - real-time scheduling, memory locked in RAM, tied to a processor (chapter 13)
    * - ``start_in(state)``
@@ -157,6 +166,12 @@ error, never an allocation in a real-time step. They contain no ``unsafe`` code:
 fault in their (model-checked) protocols could only give wrong bytes, never undefined
 behaviour.
 
+State too large to copy in every cycle, like a costmap that one activity changes in parts
+and another looks at, is a **Guarded** state: it is reached only inside ``with``, by the
+activities and loops it was given to, and its lock inherits priority, so a real-time step
+never waits behind a slower thread for longer than that thread holds it. ``costmap_guard``
+in ``crom_examples`` is a complete program (Rust, C++ and Ada).
+
 Loops: sequences in threads CROM makes
 ======================================
 
@@ -198,5 +213,9 @@ transition never sees half a step. That is what lets a component change its conf
 without a lock: nothing reads it while it changes.
 
 **What you learned:** activities and loops instead of threads; ports owned by their
-activity; ``Shared`` for state and ``Mailbox`` for notices, without locks or waits; no step
-runs during a transition.
+activity; ``Shared`` for state and ``Mailbox`` for notices, without locks or waits;
+``Guarded`` for large state shared in place; no step runs during a transition.
+
+.. container:: crom-dark-nav
+
+   :doc:`← Before <ch04_sequences>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch06_life_cycle>`

@@ -14,7 +14,8 @@
 
 """``.. example:: <name>``: the code of an example of crom_examples, one tab per language.
 
-Only the languages the example exists in, in the order Rust, C++, Python, Ada, from their
+Only the languages the example exists in, in the order Rust, C++, Python, Ada, TypeScript,
+from their
 first line of code: the license and the comment that describes the example (which the
 page around it explains) are left out. ``:languages: rust cpp`` keeps some of them.
 """
@@ -31,9 +32,11 @@ LANGUAGES = [
     ('cpp', 'C++', 'cpp/{}.cpp', 'cpp'),
     ('python', 'Python', 'py/{}.py', 'python'),
     ('ada', 'Ada', 'ada/{}.adb', 'ada'),
+    ('ts', 'TypeScript', 'ts/{}.ts', 'typescript'),
 ]
 ROOT = pathlib.Path(__file__).resolve().parent.parent / '_external' / 'crom_examples'
-COMMENTS = {'rust': ('//',), 'cpp': ('//',), 'python': ('#',), 'ada': ('--',)}
+# In TypeScript, the line that says how to run the file (#!) is left out too.
+COMMENTS = {'rust': ('//',), 'cpp': ('//',), 'python': ('#',), 'ada': ('--',), 'ts': ('//', '#!')}
 
 
 def first_line_of_code(file, key):
