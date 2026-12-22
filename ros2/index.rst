@@ -61,8 +61,8 @@ What the program gains, without becoming anything else:
 In the graph of ROS 2 nothing changes: the program still has only its own nodes. CROM sees
 the program as one more component, called as the executable; ROS 2 does not see that one.
 
-``ros2_with_crom`` in :repo:`crom_examples` is a complete program in C++: an ``rclcpp``
-node that takes ``/cmd_vel``, and an activity that drives a simulated motor at 500 Hz and
+``ros2_with_crom`` in :repo:`crom_examples` is a complete program in C++ and in Python
+(``ros2_with_crom_py``, with ``rclpy``): a node that takes ``/cmd_vel``, and an activity that drives a simulated motor at 500 Hz and
 brakes by itself when the last order is older than 0.2 s.
 
 .. code-block:: console
@@ -211,6 +211,24 @@ A CROM component offers what a ROS 2 node offers, and the tools of ROS 2 work on
    * - Simulated time
      - While a simulator (or ``ros2 bag play --clock``) publishes ``/clock``, it is the time of
        every CROM component, with nothing to set.
+   * - QoS
+     - As in ``rmw_zenoh``: reliability, durability and depth apply, and no two profiles are
+       incompatible. Deadline, lifespan and liveliness are announced and not applied, as
+       in ``rmw_zenoh`` itself; CROM has its own for them, checked: ``max_age`` where a value
+       is read, ``valid_for`` where it is written (announced to ROS 2 as the lifespan), and
+       the lifeline of every writer. ``cromd`` says it once when a ROS 2 endpoint asks for
+       them.
+   * - Type descriptions
+     - ``cromd`` answers ``get_type_description`` for every component, so the tools of ROS 2
+       that ask for the definition of a type get it.
+
+Every word of ROS 2 and its name in CROM, where it changes, is in
+:doc:`From ROS 2 to CROM: the words <vocabulary>`.
+
+.. toctree::
+   :hidden:
+
+   vocabulary
 
 Three things to know when you come from a ROS 2 subscription:
 
@@ -234,7 +252,7 @@ What CROM adds to a ROS 2 system
 - **Data with a contract**: a consistent picture of the inputs per cycle, and inputs that
   say how old their value may be.
 - **Shared-memory transport between local components**, with large messages read in place
-  (Rust and C++), and a writer that never waits for its readers.
+  (Rust, C++ and Python), and a writer that never waits for its readers.
 - **Tools that show the real schedule**: ``crom ps``, ``crom top``, ``crom graph``,
   ``crom why`` and ``crom trace`` read rates, ages, lateness and traces from shared memory,
   without subscribing to anything. They list the ROS 2 nodes of the graph too.

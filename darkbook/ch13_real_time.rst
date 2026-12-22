@@ -27,6 +27,7 @@ started:
    1000 Hz for 5 s...
    Real time, priority 80
    5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
+   0 allocated in real-time steps
 
 The step is the same and takes the same time. What changed is how long it waited for the
 processor: 1.3 ms at worst without real time, more than a whole period, and 0.3 ms with it.
@@ -208,8 +209,10 @@ about it:
      - ``Shared`` and ``Mailbox`` never make anybody wait, and their memory is taken when
        they are made (chapter 5). A ``Guarded`` state has a lock that inherits priority:
        whoever holds it is raised to the priority of the step that waits, so the step
-       waits for that section and for nothing else. ``crom check`` warns when a real-time
-       activity shares one with an activity that is not
+       waits for that section and for nothing else. How long that section is at most is
+       declared (``max_hold`` or ``sections:``), counted in the proof below, and watched.
+       ``crom check`` warns when a real-time activity shares one with an activity that is
+       not
    * - wait for a transition
      - No step runs while a transition of the life cycle is made, and a step that would
        start meanwhile is held, not blocked (chapter 5)
@@ -224,6 +227,29 @@ code, and the same rules are yours to keep there: no file, no network, no lock o
 and memory reserved before the cycles start. Messages with strings and sequences are read
 into what the value before held, so in Rust and C++ they stop allocating once what is kept
 is large enough.
+
+No allocation in real time
+==========================
+
+One of those rules CROM can watch in your code too: that a real-time step allocates no
+memory. Where the process asks for it, every allocation made inside a real-time step is
+counted by its cycle (``allocations`` in the report, ``allocated in steps`` in ``crom ps``)
+and said at most every ten seconds. In Rust it is one line, the allocator of CROM around
+that of the system:
+
+.. code-block:: rust
+
+   #[global_allocator]
+   static ALLOCATOR: crom::rt::Watching = crom::rt::Watching;
+
+In C, C++ and Ada it is ``libcrom_watch``, which sees every ``malloc`` (so every ``new``
+and every container that grows): ``crom_watch_allocations(my_program)`` in CMake, or
+``LD_PRELOAD=libcrom_watch.so`` for a program already built. It costs a load and an add
+per allocation, no lock. ``on_alloc`` in the schedule makes it more than a warning:
+``Miss::Stop`` ends the run with ``Stop::Allocated``, which is what a test that must not
+allocate wants; ``Fault`` and ``Deactivate`` act as for a deadline. The ``metronome``
+above watches its steps in Rust: ``0 allocated in real-time steps``. Python and
+TypeScript are never real time, so there is nothing to watch there.
 
 A step that does not end
 ========================
@@ -291,6 +317,14 @@ real time on processor 0, with ``deadline(20ms)`` and ``budget(5ms)``.)
 
 ``R`` is the cost of the step **plus everything that can run before it** on that processor:
 each cycle of more or equal priority, as many times as it can come while the step waits.
+Three more terms enter where they are not zero, and the line shows them (``C 5ms (budget),
+T 100ms, D 20ms, B 300us, J 50us: R ...``): the **blocking** ``B``, the longest section of
+a guarded state that a cycle of lower priority can hold while this one waits
+(``max_hold`` or ``sections:``); the **jitter** ``J``, how late a cycle of that machine can
+be woken (``timing: jitter``, measured on the robot), and for an activity that runs on a
+topic, the deadline of its writer; and the **cost of a switch** (``timing: switch``), paid
+twice by every cycle each time it is taken off the processor and given it back. Without
+``timing:`` in the file, ``crom check`` says the times leave jitter and switches out.
 Cycles of equal priority do not take the processor from each other, so the one that came
 first ends first; in the worst case the other came first. That is the case above: both
 have the same deadline, so the same priority, and each may have to wait for the other:
@@ -364,7 +398,12 @@ the same as saying it will fail:
 - **Not tied to a processor.** Linux places a cycle without ``cpu()`` where it can, so
   there is no single processor to do the sum for. Those get the utilization of the machine
   and a warning. Only tied cycles can be proved.
-- **Measured.** A line that says ``(measured)`` is a fact about the past.
+- **A guarded state without its most held.** A real-time cycle that shares a guarded state
+  whose ``max_hold`` (or ``sections:``) is not declared waits for a time nobody said: not
+  guaranteed, and the cycles below it are not known either.
+- **Measured.** A line that says ``(measured)`` is a fact about the past. With ``--live``,
+  a real-time cycle seen starting later than the jitter declared for its machine is a
+  warning: the response times are optimistic.
 
 A system with no budgets and no ``cpu()`` still runs, with the right priorities. It is only
 not proved. Add them to the cycles that matter.

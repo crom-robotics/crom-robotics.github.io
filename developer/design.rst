@@ -12,7 +12,7 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
         │                    C interface (crom-sys: libcrom_c, crom.h)
         ├───────────────────────────────────┘
      crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
-     crom-core (names, domain, records, graph)
+     crom-core (names, domain, records, graph)  crom-formats (MCAP, traces, black box)
                                    ▲
      cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
      crom-cli (the crom command: reads shared memory, asks cromd)
@@ -33,8 +33,11 @@ The repository
      - What it is
    * - ``crom``
      - The Rust workspace: the crates below, the ``cromd`` daemon and the ``crom`` command.
-       Also ``verify`` (model checking of the store) and ``gentest`` (the generated message
-       code, compiled and checked against ROS 2), kept outside the released workspace.
+       Also ``verify`` (model checking of the store), ``gentest`` (the generated message
+       code, compiled and checked against ROS 2) and ``fuzz`` (the fuzzing of the parsers),
+       kept outside the released workspace, and ``watch``, ``libcrom_watch``: the
+       interposer of ``malloc`` that lets the core see the allocations of real-time steps in
+       C, C++ and Ada.
    * - ``crom_cpp``
      - The C++ API: headers on the C interface.
    * - ``crom_py``
@@ -57,6 +60,13 @@ The repository
        and ``crom_bench_wcet``, the worst case of each primitive.
    * - ``crom_guide_test``
      - Builds and runs the first package of the guide as it is written there (tests only).
+   * - ``safety``
+     - The safety evidence as data: hazards, unsafe control actions, failure modes,
+       requirements with their code and tests, assumptions of use, the confidence in the
+       tools, and the justified exceptions of coverage. ``docs/safety-analysis.md`` is
+       generated from it, and a test checks that nothing is left uncontrolled.
+   * - ``templates``
+     - A template for a command of your own, ``crom-<name>``, in Python.
    * - ``docs``
      - The user documentation: this site includes it in its API pages.
    * - ``tools``
@@ -88,6 +98,9 @@ The crates
      - The Rust API: components, inputs and outputs, cycles, sequences, activities and
        loops, the life cycle and groups, parameters, services, actions, TF, logging, what a
        program declares.
+   * - ``crom-formats``
+     - The formats of CROM as a library: recordings in MCAP, execution traces, the black
+       box.
    * - ``crom-sys``
      - The C interface every other language is built on.
    * - ``crom-zenoh``
@@ -119,10 +132,13 @@ Cycles
 ======
 
 A cycle runs a step at fixed instants of the clock of the domain. Before each step it takes
-the picture of the declared inputs and checks their freshness contracts; after it, it
-accounts for the step (time, deadline, budget, lateness) and writes the status page that
+the picture of the declared inputs and checks their freshness contracts, the integrity of
+each message and how long its writer said it is good for; after it, it accounts for the
+step (time, deadline, budget, lateness, holds of guarded states past their declared most
+and, in real time, allocations) and writes the status page that
 ``crom ps`` reads and the trace ring that ``crom trace`` reads. The reactions to missed
-deadlines and stale inputs are decided there too. A thread per process watches the steps
+deadlines and stale inputs are decided there too. Between cycles it reads the beat of the
+daemon, without a system call. A thread per process watches the steps
 in progress, to say when one does not end.
 
 A sequence drives several cycles from one: each stage begins right before its own step. The
@@ -171,7 +187,9 @@ contracts and parameters it made, and ends. No step runs.
 
 ``crom check`` is built on that. It asks every process of the system file, all at once and
 off the network, and checks that they fit: writers, types, freshness, chains, the response
-time of the real-time activities of each processor, parameters, memory and modes. ``crom
+time of the real-time activities of each processor (with the blocking of guarded states,
+the jitter of activations and the cost of switches: ``sections:`` and ``timing:`` in the
+file), parameters, memory and modes. ``crom
 check --seal`` writes what it checked, and a sealed domain refuses everything else.
 ``crom deploy`` runs the check, packs the pixi environment of the workspace for the robot,
 and installs the system there as units of systemd.

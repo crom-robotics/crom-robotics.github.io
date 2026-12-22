@@ -231,8 +231,19 @@ the loop, less has to be done inside ``with``.
 
 Sharing a ``Guarded`` between a real-time activity (chapter 7) and one that is not works,
 thanks to the priority the lock inherits, but the real-time one then waits for as long as
-the other holds it: ``crom check`` (chapter 14) warns about it. ``costmap_guard`` in
-``crom_examples`` is a complete program, in Rust, C++ and Ada.
+the other holds it. So say how long that is, before they run:
+
+.. code-block:: cpp
+
+   costmap.max_hold(1ms);   // painting a row never takes longer
+
+``crom check`` (chapter 14) counts it as the time the real-time loop may be blocked, and a
+``with`` that holds it longer is counted (``stats().hold_overruns``) and said by the cycle
+of that step: the proof is watched while it runs. Without it, ``crom check`` says the
+real-time activity is not guaranteed. The integrator can also say it in the system file
+(``sections:``, measured on the robot), which wins. ``costmap_guard`` in ``crom_examples``
+is a complete program, in Rust, C++ and Ada (``max_hold`` in Rust and C++,
+``Set_Max_Hold`` in Ada).
 
 And the multi-threaded executor?
 ================================

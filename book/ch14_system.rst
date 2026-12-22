@@ -104,6 +104,11 @@ comes when it is declared.
      - Paths of data with the most they may take (below)
    * - ``budgets``
      - How long each step takes at most, measured on the robot (below)
+   * - ``sections``, ``timing``
+     - The most each guarded state is held, and the jitter of activations and the cost of
+       a switch of each machine, for the proof of time (below)
+   * - ``valid_for``
+     - How long the messages of a topic are good for after they are published (chapter 11)
    * - ``schedule``
      - The order and the activation of activities (chapter 12)
    * - ``modes``, ``restart``
@@ -113,7 +118,7 @@ comes when it is declared.
    * - ``closed``
      - Only what was checked runs (below)
    * - ``integrity``, ``security``
-     - Signed messages, and a secured network (below)
+     - Checked messages, and a secured network (below)
 
 A larger one, with a driver that is a ROS 2 node:
 
@@ -186,9 +191,11 @@ What it checks, from what the programs declare:
      - What the topics take, against the memory of each process and of each machine
    * - Guarded states
      - One shared by a real-time activity and one that is not, or by real-time ones with
-       deadlines ten times apart, is a warning (chapter 6)
+       deadlines ten times apart, is a warning (chapter 6). The most it is held counts in
+       the response time below; without it, the activities that wait for it are not
+       guaranteed
    * - The rest of the file
-     - The order (``schedule:``), the modes, the restarts and the signed topics are
+     - The order (``schedule:``), the modes, the restarts and the checked topics are
        checked too: they name what exists, and they fit
 
 A process that is not a program of CROM, that fails or that says nothing in 15 s is a
@@ -236,6 +243,31 @@ from the deadlines (chapter 7), so ``crom check`` knows them. For each processor
 to the cost of each activity, what the others can take from it, and that is ``R``. The
 activity fits if ``R ≤ D``.
 
+What CROM itself adds is counted too, each where it is declared, and the line of an
+activity shows it when it is not zero:
+
+- ``B``, **blocking**: the longest a guarded state (chapter 6) can be held by an activity of
+  lower priority that shares it, once per state and once per activity below. It comes from
+  ``max_hold`` in the code or from ``sections:`` in the file, which wins; and a hold longer
+  than declared is counted and said while it runs.
+- ``J``, **jitter**: how late a real-time thread may be woken on that machine
+  (``timing: jitter``, measured there), and, for an activity woken by data, the deadline
+  of its writer.
+- The cost of a **switch** (``timing: switch``): each step pays one to it and one away.
+
+.. code-block:: yaml
+
+   sections:          # the most each guarded state is held, measured on the robot
+     costmap: 300us
+   timing:            # for every machine; a machine can give its own
+     jitter: 50us
+     switch: 5us
+
+Without ``timing:``, a note says that the response times leave jitter and switches out.
+With ``--live``, a real-time cycle seen starting later than the jitter declared for its
+machine is a warning: the response times are optimistic, and the jitter needs measuring
+again.
+
 .. code-block:: console
 
        processor 0 of this_computer: 2 real-time activities, utilization 0.10
@@ -259,6 +291,8 @@ What the proof needs, and what it says when it does not have it:
 
 - **A budget.** Without one there is no ``C``: the activity is listed as "not
   guaranteed", a warning.
+- **The most each guarded state it waits for is held** (``max_hold`` or ``sections:``),
+  for the same reason.
 - **A processor.** Only activities tied to a processor (``cpu()`` in the schedule) can
   be proved. The others get the utilization and a warning, because Linux places them.
 - **Real time.** The proof is about activities with real-time scheduling. Python is
@@ -318,9 +352,9 @@ does not come up:
      ~ max_sped is given to /controller (in params/nav.yaml), which does not declare it (max_speed?)
 
 - **Parameters** (chapter 13). A value of another type or out of range is an error, with
-  where it was given. So is a required parameter nobody gives. A name nobody declares,
-  which a node would ignore without a word, is a warning with the name that was probably
-  meant.
+  where it was given. So is a required parameter nobody gives. A name nobody declares
+  is a warning, with the name that was probably meant: CROM catches the typo before the
+  robot starts.
 - **Memory** (chapter 11). Each output says what it takes now and at most, and ``crom
   check`` adds it up: per process against its ``memory:``, and per machine against its
   ``/dev/shm`` (over 80 % is a warning, over 100 % an error). An output of a real-time
@@ -397,7 +431,7 @@ every parameter is declared and its value fits, every input with a freshness con
 a component active in a mode has a writer active in that mode, and the rules name what
 exists and only go down.
 
-``rover`` in ``crom_examples`` is a robot with these modes, in three languages, and
+``rover`` in ``crom_examples`` is a robot with these modes, in the five languages, and
 ``modes.system.yaml`` its system file:
 
 .. code-block:: console
@@ -504,8 +538,9 @@ the robot that is delivered, not for the afternoon in which you are still changi
 things: without it, a new node joins the system as it always did.
 
 Two more declarations go in the same direction. ``integrity: [/cmd_vel]`` makes every
-writer of a topic sign its messages with a check of what they are and say, and every
-reader refuse what does not match, as if it had not come. And ``security: on`` gives each
+writer of a topic add to its messages a check of what they are and say, and every
+reader refuse what does not match, as if it had not come (it does not prove who sent them:
+that is what ``security`` and access control are for). And ``security: on`` gives each
 machine a certificate when it is deployed, so that the router and the nodes speak with
 mutual TLS and a node without a certificate does not get in.
 
@@ -538,7 +573,7 @@ Where to go from here
 =====================
 
 - :repo:`crom_examples`: every program of this book and many more, in Rust, C++, Python
-  and Ada, and many of them in TypeScript.
+  and Ada, and nearly all of them in TypeScript.
 - :doc:`The API <../api/index>` of each language, and the command line.
 - :doc:`../critical/index` and :doc:`../ros2/index`, for what CROM gives to critical
   systems and how it lives with ROS 2.

@@ -63,7 +63,8 @@ language = 'en'
 
 # The API pages include the documents of CROM, written for GitHub: their links to each
 # other point to files of the repository, not to pages of this site.
-suppress_warnings = ['myst.xref_missing', 'myst.header']
+# Pygments does not lex some regular expressions of TypeScript (/^\d+$/): it shows them plainly.
+suppress_warnings = ['myst.xref_missing', 'myst.header', 'misc.highlighting_failure']
 myst_heading_anchors = 3
 
 html_theme = 'shibuya'

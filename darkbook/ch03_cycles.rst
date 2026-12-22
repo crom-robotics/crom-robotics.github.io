@@ -53,7 +53,7 @@ its step times:
 
 .. code-block:: console
 
-   /relay  local  495201  alive  1  1  0  running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
+   /relay  local  495201  alive  1  1  -  0  running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
 
 The relay writes those figures in shared memory as it goes, and ``crom ps`` reads them
 there: the relay is never asked anything, and does not notice.
@@ -66,8 +66,8 @@ and the relay says how many cycles it held.
 Fixed instants: late, skipped and held
 ======================================
 
-The schedule (``hz(n)`` or ``every(period)``) fixes the instants of the cycles when the run
-starts: at 2 Hz they are 0 ms, 500 ms, 1000 ms, 1500 ms and so on. They do not depend on
+The schedule (``hz(n)`` or ``every(period)``; a rate that cannot be is an error when the
+run starts) fixes the instants of the cycles when the run starts: at 2 Hz they are 0 ms, 500 ms, 1000 ms, 1500 ms and so on. They do not depend on
 how long any step takes. That is what "without drift" means: a step that takes 510 ms
 makes one cycle late, but the cycle of 1000 ms still starts at 1000 ms. A loop written as
 "work, then sleep 500 ms" would be 10 ms later every time, for ever.
@@ -113,7 +113,7 @@ counts both:
 
    $ ros2 run crom_examples relay 700
    $ crom ps
-   /relay  local  872240  alive  1  1  -  running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
+   /relay  local  872240  alive  1  1  -  0  running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
 
 The picture of the inputs
 =========================
@@ -216,10 +216,10 @@ recent scan, and uses the camera only when it has a recent image:
 
 .. code-block:: cpp
 
-   auto scan = pilot.connect<String>("/scan");
+   auto scan = pilot.connect_in<String>("/scan");
    // No step without a recent scan: driving blind is not an option.
    scan.set_max_age(300ms);
-   auto image = pilot.connect<String>("/image");
+   auto image = pilot.connect_in<String>("/image");
    // ...
    pilot.run(
      schedule, crom::Inputs(scan, image), [&](crom::Cycle & cycle) {
@@ -259,9 +259,7 @@ before the next one starts. A schedule can ask for more:
 
       .. code-block:: rust
 
-         let mut schedule = Schedule::hz(50.0)
-             .expect("a valid rate")
-             .deadline(Duration::from_millis(10));
+         let schedule = Schedule::hz(50.0).deadline(Duration::from_millis(10));
 
    .. tab-item:: C++
       :sync: cpp
@@ -327,6 +325,7 @@ cycle 20 on, one step in two takes 15 ms, as on an overloaded machine:
    $ ros2 run crom_examples watchdog          # stops when it misses its deadline too often
    $ ros2 run crom_examples watchdog warn     # only warns, and runs its 60 cycles
    $ ros2 run crom_examples watchdog stuck    # its step 10 never ends
+   $ ros2 run crom_examples watchdog daemon   # stops 2 s after the daemon of the domain is gone
 
 **A step that does not end** is worse than a slow one, and it misses no deadline: the
 deadline is looked at when the step ends. So a thread of CROM watches the steps. A step
@@ -353,8 +352,7 @@ step itself needs at most:
 
       .. code-block:: rust
 
-         let mut schedule = Schedule::hz(10.0)
-             .expect("a valid rate")
+         let schedule = Schedule::hz(10.0)
              .deadline(Duration::from_millis(20))
              .budget(Duration::from_millis(5));
 
@@ -370,7 +368,7 @@ step itself needs at most:
 
       .. code-block:: python
 
-         schedule = {'hz': 10.0, 'deadline': 0.02, 'budget': 0.005}
+         report = component.run(step, hz=10.0, deadline=0.02, budget=0.005)
 
 A step that takes longer than its budget is counted (``budget_overruns``) and said. A
 budget is more than zero and at most the deadline.
@@ -500,8 +498,17 @@ pretended work:
          with cycle.span('work'):
              time.sleep(work)
 
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         // A stretch with a name: `crom trace` shows it under `/relay:work`.
+         if (work > 0) cycle.span('work', () => busy(work));
+
 In Rust and C++ the span lasts until its value goes away; in Python, as long as the
-``with``. ``crom trace stats`` lists the step as ``/relay``, the span as ``/relay:work``
+``with``; in TypeScript, the function given to ``span`` (until the promise it returns
+settles, if it returns one). ``crom trace stats`` lists the step as ``/relay``, the span as ``/relay:work``
 and the held cycles as ``/relay:held``, each with its own times. The trace is kept in a
 ring of shared memory, at the cost of a few words per step and no system call, so it is
 on in a real-time step too. Chapter 12 is about ``crom trace``.

@@ -24,8 +24,9 @@ How the book is written
 
 Each chapter adds one idea to the ones before, on the same small program: a node that
 drives a motor from ``/cmd_vel``. The first part shows the code in C++ (``rclcpp``) and in
-Python (``rclpy``): pick yours in the tabs, and the other pages follow. The second part
-shows every program also in Rust, Ada and TypeScript, where it exists in them.
+Python (``rclpy``): pick yours in the tabs, and the other pages follow. What uses only CROM
+is shown in Rust, Ada and TypeScript too, already in the first part; the second part shows
+every program in all five languages, where it exists in them.
 
 The complete programs come from :repo:`crom_examples`, which is built and tested every day
 against CROM. When a chapter says "this is ``ros2_with_crom`` in ``crom_examples``", you can

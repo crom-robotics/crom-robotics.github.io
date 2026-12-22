@@ -107,7 +107,7 @@ the transitions:
                  if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
                      braked.store(0f64.to_bits(), Ordering::Relaxed);   // out of work, the motor braked
                  }
-                 Ok(())   // an error: refuse it
+                 Ok(())   // Err(crom::refuse("why")) refuses it; any other Err is a failure
              },
              vec![control, teleop, report],
          )?;
@@ -167,7 +167,11 @@ decides, and there are three outcomes:
      - That it was refused, and the state it stays in
    * - throws: a **failure**
      - The transition is not made **and the run ends**: the exception leaves ``run``
-     - That it was refused
+     - That it failed: ``/ros2_with_crom failed to configure: its code failed and its run
+       ends``
+
+In Rust the same three are ``Ok(())`` (made), ``Err(crom::refuse("why"))`` (a refusal) and
+any other ``Err``, or a panic (a failure).
 
 A refusal is a normal answer: "not now" (a heater that refuses to clean up while it is
 still hot). A failure is a defect: the code that had to open the device broke. The run
@@ -324,16 +328,24 @@ activity ends and ``run`` returns. The report of each activity says why it ended
    * - ``Stop::Finalized``
      - The program was shut down (``shutdown``)
    * - ``Stop::Shutdown``
-     - Ctrl-C (SIGINT or SIGTERM), or ``crom::request_shutdown()``
+     - Ctrl-C (SIGINT or SIGTERM), or ``crom::shutdown()``
    * - ``Stop::Step``
      - Its step asked for it with ``cycle.stop()``
+   * - ``Stop::MaxCycles``
+     - The number of cycles its schedule gave was done
    * - ``Stop::DeadlineMissed``
      - The reaction ``Miss::Stop`` of chapter 4
+   * - ``Stop::Stale``
+     - ``Miss::Stop`` in ``on_stale``: an input stayed stale (chapter 11)
+   * - ``Stop::DaemonLost``
+     - ``Miss::Stop`` in ``on_daemon_lost``: the daemon of the machine was gone (chapter 4)
+   * - ``Stop::Allocated``
+     - ``Miss::Stop`` in ``on_alloc``: a real-time step allocated (chapter 7)
    * - ``Stop::Together``
      - Another activity of the run ended, and this one ended with it
 
-In Python they are ``crom.Stop.FINALIZED``, ``SHUTDOWN``, ``STEP``, ``DEADLINE_MISSED`` and
-``TOGETHER``. Ctrl-C is not a transition: it ends the run in order, whatever state the
+In Python they are ``crom.Stop.FINALIZED``, ``SHUTDOWN``, ``STEP``, ``MAX_CYCLES``,
+``DEADLINE_MISSED``, ``STALE``, ``DAEMON_LOST``, ``ALLOCATED`` and ``TOGETHER``. Ctrl-C is not a transition: it ends the run in order, whatever state the
 program is in.
 
 **What you learned:** the states and transitions of managed nodes, and what it means that

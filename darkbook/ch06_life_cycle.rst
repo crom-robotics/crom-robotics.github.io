@@ -84,8 +84,8 @@ says the state it starts in (``start_in``; ``start`` in Python and TypeScript). 
 
    $ ros2 run crom_examples heater
    $ crom lifecycle list
-   COMPONENT  PID      STATE
-   /heater    1051120  unconfigured
+   COMPONENT  WHERE  PID      STATE
+   /heater    local  1051120  unconfigured
    $ crom lifecycle set /heater configure
    /heater: unconfigured -> inactive
    $ crom lifecycle set /heater activate
@@ -95,6 +95,9 @@ says the state it starts in (``start_in``; ``start`` in Python and TypeScript). 
    $ crom lifecycle set /heater cleanup      # refused while it is still hot
    crom: /heater refused to cleanup: it stays inactive
    $ crom lifecycle set /heater shutdown
+
+Code for a transition that fails, instead of refusing, gets another answer:
+``/heater failed to cleanup: its code failed and its run ends``.
 
 While it is active it prints a temperature twice per second. Deactivated, the temperature
 stops moving: the step is not running. ``crom ps`` shows the state of every component next
@@ -187,11 +190,13 @@ its own way:
      - Refusing
      - Failing
    * - Rust
-     - ``run_managed``, which gives the step and the transitions as events
-     - returning an error
-     - a panic
+     - ``run_managed``, which gives the step and the transitions as events (and makes the
+       component managed by itself)
+     - returning ``Err(crom::refuse("why"))``
+     - any other ``Err``, or a panic: refused, and the run ends with that error
    * - C++
-     - a fourth argument of ``run``
+     - the last argument of ``run`` (``run(schedule, step, on_transition)``, inputs
+       optional)
      - returning ``false``
      - an exception, which leaves ``run`` as it was thrown
    * - Python
@@ -338,8 +343,10 @@ When the system reacts: ``Deactivate`` and ``Fault``
 ====================================================
 
 The life cycle is also what CROM uses to take a component out of work by itself. The
-schedule of chapter 5 can react when cycles keep missing their deadline (``on_miss``) or
-when an input keeps being stale (``on_stale``). Two of the reactions are transitions:
+schedule can react when cycles keep missing their deadline (``on_miss``), when an input
+keeps being stale (``on_stale``), when the daemon of the domain is gone (``on_daemon_lost``)
+or when a real-time step allocates memory (``on_alloc``, chapter 13). Two of the reactions
+are transitions:
 
 .. list-table::
    :header-rows: 1

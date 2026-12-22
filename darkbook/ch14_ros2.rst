@@ -71,7 +71,7 @@ To share a graph, three things must agree:
 .. code-block:: console
 
    $ crom daemon
-   cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while
+   cromd of domain 0: pid 3184875, started on demand: it leaves once the domain has had no component, and the crom tools have not looked through it, for a while
      reaches the router (tcp/localhost:7447), security off
 
 When a ROS 2 node does not see a component, this is the first thing to look at. ``crom why
@@ -222,7 +222,21 @@ on. A program finds the package and links its target:
 .. code-block:: cmake
 
    find_package(crom_sensor_msgs REQUIRED)
-   target_link_libraries(my_node crom_cpp::crom_cpp crom::sensor_msgs)
+   target_link_libraries(my_node crom::crom crom::sensor_msgs)
+
+In Rust the companion package is also a crate, ``crom_sensor_msgs``, with the names of
+ROS 2 when it is renamed in ``Cargo.toml``:
+
+.. code-block:: toml
+
+   [dependencies]
+   crom = "0.0.1"
+   sensor_msgs = { package = "crom_sensor_msgs", version = "0.0.1" }
+
+and the code says ``use sensor_msgs::msg::LaserScan;``. The package also depends on
+``crom_sensor_msgs`` in its ``package.xml``, and its ``CMakeLists.txt`` finds it
+(``find_package(crom_sensor_msgs REQUIRED)``) before ``crom_cargo_args()``, which points
+cargo at the crates it uses.
 
 Why once per package, and not in each program that uses a type: every program of a system
 then uses the same generated code for the same definition, and a type is built one time
@@ -299,7 +313,8 @@ needed and called as the program. CROM sees it as any component, with its life c
 lines in ``crom ps`` and its trace. ROS 2 does not see it at all: it offers no services and
 no topics, because the program already has its own nodes.
 
-``ros2_with_crom`` in ``crom_examples`` (C++) is an ``rclcpp`` node, ``motor_bridge``, with
+``ros2_with_crom`` in ``crom_examples`` (C++, and ``ros2_with_crom.py`` with ``rclpy``) is
+an ``rclcpp`` node, ``motor_bridge``, with
 a subscription to ``/cmd_vel``, a publisher on ``/motor/velocity`` and a parameter
 ``max_accel``. In the same program, three CROM activities:
 

@@ -18,11 +18,11 @@ examples.
 .. code-block:: console
 
    $ crom ps
-   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE
-   /motor          local  495188  alive  0   0    0    running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    0    running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
-   /motor:report   local  495188  alive  0   0    0    running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
-   /motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)
+   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
+   /motor          local  495188  alive  0   0    -    0      running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
+   /motor:control  local  495188  alive  0   0    -    0      running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
+   /motor:report   local  495188  alive  0   0    -    0      running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
+   /motor:ros      local  495188  alive  0   0    -    0      running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)
 
 You read the columns in chapter 3. This is everything the text under ``CYCLE`` can say:
 
@@ -56,6 +56,9 @@ You read the columns in chapter 3. This is everything the text under ``CYCLE`` c
      - How long the last step took, and the longest one so far
    * - ``guarded: ...``
      - Waits for a ``Guarded`` state, the longest wait and the longest hold (chapter 6)
+   * - ``allocated in steps: N``
+     - Allocations made inside real-time steps, only where the program watches them
+       (chapter 7). A real-time step must make none
    * - ``[drives the life cycle]``, at the end
      - The line of the thread that called ``run`` (chapter 3)
 
@@ -65,8 +68,9 @@ How to read the example: ``control`` has real time at priority 80 and keeps its 
 ``crom ps`` tells you *that* it happened. The trace, below, tells you *when* and *in which
 part of the step*.
 
-``crom ps --json`` gives the same to a program, with the times in seconds and the late
-starts besides.
+``crom ps --json`` gives the same to a program, with the times in seconds, the late starts,
+the ``role`` of each line and ``allocations`` (``null`` where the program does not watch
+them) besides.
 
 ``crom trace``: what ran, and when
 ==================================

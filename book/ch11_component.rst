@@ -59,10 +59,11 @@ The motor, as a component
 
          using namespace std::chrono_literals;
 
-         int main()
+         int main(int argc, char ** argv)
          {
+           crom::init(argc, argv);
            crom::Component motor("motor");
-           auto order = motor.connect<crom::geometry_msgs::msg::TwistStamped>("/cmd_vel");
+           auto order = motor.connect_in<crom::geometry_msgs::msg::TwistStamped>("/cmd_vel");
            auto velocity = motor.connect_out<crom::geometry_msgs::msg::TwistStamped>("/motor/velocity");
            auto max_accel = motor.param("max_accel", 2.0);
 
@@ -95,7 +96,7 @@ The motor, as a component
              Order = crom.message('geometry_msgs/msg/TwistStamped')
              Stamp = crom.message('builtin_interfaces/msg/Time')
              motor = crom.Component('motor')
-             order = motor.connect(Order, '/cmd_vel')
+             order = motor.connect_in(Order, '/cmd_vel')
              velocity = motor.connect_out(Order, '/motor/velocity')
              max_accel = motor.param('max_accel', 2.0)
              speed = 0.0
@@ -115,6 +116,7 @@ The motor, as a component
 
 
          if __name__ == '__main__':
+             crom.init()
              main()
 
 Compare it with ``ros2_with_crom``: there is no executor, no ``Shared`` at the border and
@@ -132,7 +134,7 @@ with ``ros2 topic echo``, as before:
 Inputs and outputs
 ==================
 
-``connect`` opens a topic for reading (an **input**) and ``connect_out`` for writing (an
+``connect_in`` opens a topic for reading (an **input**) and ``connect_out`` for writing (an
 **output**). A topic does not need to exist to connect to it, and it can have any number
 of writers and readers, components and ROS 2 nodes alike.
 
@@ -247,7 +249,17 @@ The other options of a connection (``crom::Options``, ``crom.Options``) are few:
      - The memory of the topic and how many readers it admits (64). See "How much memory
        a topic takes", below
    * - ``integrity``
-     - Its messages are signed by the writer and checked by the reader (chapter 14)
+     - Its messages carry a check the writer adds and the reader verifies (chapter 14)
+   * - ``valid_for``
+     - For an output: how long each message is good for after it is published. Past that,
+       every reader of CROM takes it as none: ``get`` gives nothing, ``get_fresh`` too, and
+       a cycle whose input has a freshness contract is held. It is the writer saying "this
+       order is worth 300 ms" (``crom::Options{}.with_valid_for(300ms)``,
+       ``crom.Options(valid_for=0.3)``, ``valid_for:`` in the system file), so a reader
+       that forgot its own ``max_age`` still does not act on it. ROS 2 nodes see it as the
+       lifespan of the topic. The ``deadman`` example uses it
+   * - ``wait_free_readers``
+     - How many readers reading at once the writer never waits for (a few if not given)
 
 What ``run`` gives
 ==================
@@ -303,7 +315,7 @@ can **declare** it:
 
       .. code-block:: cpp
 
-         auto scan = component.connect<crom::sensor_msgs::msg::LaserScan>("/scan");
+         auto scan = component.connect_in<crom::sensor_msgs::msg::LaserScan>("/scan");
          auto cmd = component.connect_out<crom::geometry_msgs::msg::Twist>("/cmd_vel");
          scan.set_max_age(150ms);
 
@@ -318,7 +330,7 @@ can **declare** it:
 
       .. code-block:: python
 
-         scan = component.connect('sensor_msgs/msg/LaserScan', '/scan')
+         scan = component.connect_in('sensor_msgs/msg/LaserScan', '/scan')
          cmd = component.connect_out('geometry_msgs/msg/Twist', '/cmd_vel')
          scan.max_age = 0.15
 

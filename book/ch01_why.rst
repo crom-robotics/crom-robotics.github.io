@@ -1,5 +1,5 @@
-1. What deterministic means, and what a node does not give you
-###############################################################
+1. What deterministic means, and what CROM brings to your node
+##############################################################
 
 A word with many meanings
 =========================
@@ -132,13 +132,13 @@ A node that drives a motor from ``/cmd_vel``:
              def on_timer(self):
                  drive(self.last.linear.x)
 
-It works, and in a demo it looks perfect. Each of the four meanings asks for a little
-more:
+It works, and for many nodes it is all you need. A control loop asks a little more of each
+of the four meanings:
 
 - **Fresh data.** If the teleop dies, the node keeps the last order and the motor keeps
   going. Avoiding that takes a time stamp, a comparison and a decision.
 - **Rate.** If another callback of the same executor takes 30 ms, the 2 ms timer waits
-  30 ms, and nothing says so.
+  30 ms, and you only know if you measure it.
 - **Coherent data.** If you move the subscription to another thread so that it does not
   disturb, the last order needs a lock, and the control loop may end up waiting for that
   lock.
@@ -150,5 +150,5 @@ real, brakes by itself when the order is old, says so when it is late and can be
 outside, **without ceasing to be a ROS 2 node** and without writing a single thread.
 
 **What you learned:** what "deterministic" means here (rate, deadline, coherent and fresh
-data, repeatable), which questions ROS 2 leaves to each application, and where CROM
-answers each of them in this part.
+data, repeatable), which of those questions each ROS 2 application answers on its own
+today, and where CROM brings an answer to each of them in this part.
