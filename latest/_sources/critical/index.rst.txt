@@ -9,8 +9,8 @@ the same input give the same output tomorrow?*
 
 ROS 2 is where robot software lives today, and CROM is built to keep it there. What CROM
 adds is a way of running your code in which those questions have answers. The answers are
-given by the middleware and checked by it. They are not left to the discipline of each
-programmer.
+given by the middleware and checked by it, so each programmer does not have to write
+them.
 
 This page goes through each guarantee: what it is, how CROM provides it, what happens when
 it is broken, and how you see it with the tools. The :doc:`Book <../book/index>` teaches
@@ -45,7 +45,7 @@ There are two ways to use CROM, and they give different things:
        recent enough
      - A picture of the inputs per cycle, freshness contracts kept by CROM, shared memory
    * - Repeatable runs
-     - No: the callbacks run when the executor gets to them
+     - The loops repeat; the data from callbacks follows the timing of the executor
      - Yes: an order between components, and replays in lockstep
 
 So the guarantees about **time** are there from the first activity you add to a node you
@@ -123,8 +123,12 @@ Budgets, and a proof before anything runs
   deadline is a requirement from outside ("the order must be out within 1 ms"). The budget
   is a property of your code on that machine ("my step needs 300 µs").
 - **How.** With the budgets, ``crom check`` works out, for each processor, the worst
-  response time of every real-time activity: its own budget plus what the activities of
-  higher or equal priority can take from it. It fits if that time is at most the deadline.
+  response time of every real-time activity: its own budget, plus what the activities of
+  higher or equal priority can take from it, plus the longest section of a guarded state
+  that an activity of lower priority can hold (its blocking, B), the jitter of its
+  activation on that machine (J, ``timing: jitter`` in the system file) and the cost of a
+  switch to it and back (``timing: switch``). It fits if that time is at most the deadline.
+  Without ``timing:``, ``crom check`` says the times leave jitter and switches out.
 
   .. code-block:: text
 
@@ -144,7 +148,8 @@ Budgets, and a proof before anything runs
   because the proof stops holding before the margin is gone.
 - **How you see it.** ``crom check`` before the system starts, and ``crom check --live``
   on the running system, where it uses the longest step seen so far (a measure, not a
-  guarantee).
+  guarantee); a real-time cycle seen starting later than the jitter declared for its machine
+  is a warning there: the response times are optimistic.
 
 Only activities tied to a processor (``.cpu(n)``) can be proved. For the others Linux
 decides where they run, and ``crom check`` gives the utilization and a warning.
@@ -204,7 +209,10 @@ carries the latest value of something (one writer, nobody waits). ``Mailbox`` ca
 notices, in order, each once, and sending never waits. ``Guarded`` holds state too large to
 copy; its lock inherits priority, so a real-time step waits only for the section of the
 other activity, never for whatever else runs. ``crom ps`` shows how long each activity
-waited for it.
+waited for it. The most it is held is declared, in the code (``max_hold``) or in the system
+file (``sections:``, which wins): ``crom check`` counts it as the blocking of the activities
+of higher priority, and a longer hold is counted (``hold_overruns``) and said. Without it,
+an activity that waits for it is not guaranteed.
 
 A data path that does not allocate
 ----------------------------------
@@ -214,9 +222,13 @@ A data path that does not allocate
   call. Waiting for the next cycle is the only call a cycle makes.
 - **How it is kept.** Two tests run thousands of cycles. One counts every allocation and
   the other every system call of the thread, and they fail on the first one.
-- **What it does not cover.** Your step. No ``new``, no string that grows and no printing
-  in a real-time loop are still your business. Python and Ada still allocate when they
-  read messages with strings or sequences.
+- **Your step, watched.** Not allocating in your own real-time step is your business, and
+  CROM watches it where asked: with its allocator in Rust (one line,
+  ``crom::rt::Watching``) or with ``libcrom_watch`` in C, C++ and Ada
+  (``crom_watch_allocations(<target>)`` in CMake, or ``LD_PRELOAD``), every allocation
+  inside a real-time step is counted (``allocations`` in the report, ``crom ps``) and said,
+  and ``on_alloc`` can fault the component or stop the run (``Stop::Allocated``) instead.
+  Python and Ada still allocate when they read messages with strings or sequences.
 
 On a laptop with a ``PREEMPT_RT`` kernel, the cycles of a loop at 1 kHz started at most
 about half a millisecond late in a minute, idle or loaded. That is the latency
@@ -247,7 +259,7 @@ Freshness contracts
 
 .. code-block:: cpp
 
-   auto scan = component.connect<crom::sensor_msgs::msg::LaserScan>("/scan");
+   auto scan = component.connect_in<crom::sensor_msgs::msg::LaserScan>("/scan");
    auto cmd = component.connect_out<crom::geometry_msgs::msg::Twist>("/cmd_vel");
    scan.set_max_age(150ms);
 
@@ -277,8 +289,7 @@ The latest value, or every message
 
 A topic holds its **latest value**, with no queue. A reader that is slower than its writer
 sees the newest value, not a backlog. That is what state needs: a scan, an odometry, a
-velocity command. Acting on the oldest of ten queued commands is rarely what a controller
-wants.
+velocity command. For a controller, CROM gives the newest command, not a backlog.
 
 For events and requests, where every message counts, an output keeps its last messages
 (``history``) and a reader drains them, in order. The writer still never waits: when the
@@ -304,7 +315,7 @@ Types and bytes that are checked
 - **Types.** Messages carry the type identity of ROS 2. A writer of another type on the
   same topic is an error for its readers, not silent garbage, and ``crom check`` says it
   before anything runs.
-- **Signed messages.** Freshness says whether a value is recent. It does not say whether
+- **Checked messages.** Freshness says whether a value is recent. It does not say whether
   its bytes are the ones that were written. With integrity declared for a topic, each
   message carries a CRC-32C of its topic, number, stamp, length and bytes, and a reader
   refuses what does not match: a byte changed by a faulty process, a message damaged on
@@ -337,8 +348,8 @@ A bound for a chain
 A chain is a path of data (``/scan`` → the controller → ``/cmd_vel``) with the longest it
 may take, declared in the system file. ``crom check`` bounds it with the period and the
 deadline of each component on the path, or with the response time where it knows it, and
-fails when the bound is over the limit. A component without cycles, or in Python, cannot
-be bounded, and it says so.
+fails when the bound is over the limit. A component without cycles, or in Python or
+TypeScript, cannot be bounded, and it says so.
 
 One clock for the whole system
 ------------------------------
@@ -382,10 +393,14 @@ Isolation and failures
 - **A reader never blocks a writer.** A slow or stopped reader does not make anybody wait.
 - **A crash stays where it happened.** When a component dies, even with ``kill -9``, the
   daemon removes it from the graph, frees what it held and deletes its records within a
-  fraction of a second. The other writers and readers of its topics are not disturbed. A
+  fraction of a second (under 100 ms with the daemon, under 500 ms without it, measured
+  in tests). The other writers and readers of its topics are not disturbed. A
   reader keeps the last value and can tell that it has no writer any more.
 - **The daemon is not in the data path.** Components of a machine keep exchanging data if
-  ``cromd`` stops. Only the link with ROS 2 and the cleaning up wait for it.
+  ``cromd`` stops. The link with ROS 2, the cleaning up, the modes and the restarts wait
+  for it. Every cycle reads its beat in shared memory, without a system call: a daemon
+  silent for 3 s is said, and ``on_daemon_lost`` can take any reaction instead (stopping
+  the run with ``DaemonLost``, for example). A change of mode asked meanwhile fails at once.
 - **Private by default.** The shared memory of a system belongs to the user who runs it:
   no other user of the machine can read, write or prepare it. Components open no network
   connections. Only the daemon does, so there is one place where what leaves and enters
@@ -476,8 +491,9 @@ transitions:
   progress, in every thread. Then the members go down in reverse order. No code for a
   transition ever runs during a step of its group. And the group goes down whoever
   refuses: stopping a robot cannot depend on one component agreeing.
-- **A fault is not a refusal.** Code for a transition that throws (or panics) does not
-  just refuse it: the transition is undone and the run ends with that error, instead of
+- **A fault is not a refusal.** A refusal is said explicitly: ``false``, or
+  ``Err(crom::refuse("why"))`` in Rust. Code for a transition that fails (an exception in
+  C++ or Python, any other ``Err`` or a panic in Rust) does not just refuse it: the transition is undone and the run ends with that error, instead of
   waiting for ever in a state nobody can leave.
 
 In EasyNav on CROM, the controller is the last to go up and the first to go down: the
@@ -630,9 +646,11 @@ How CROM itself is built
   every other language. No panic and no exception crosses it; every argument is checked.
   Everything is implemented once, in the core: the languages only adapt it.
 - **Unsafe code kept small, in known places, and only going down.** The ``crom`` crate,
-  the daemon and the command forbid it. The shared-memory store allows it in three
-  modules: the system calls, the mapped memory (seen only through checked accessors) and
-  its layout. The C interface converts every pointer it receives once, at its entry, into
+  the daemon, the command and the crates of names, interfaces and formats forbid it.
+  ``unsafe`` is confined to three crates: the shared-memory store (four modules: the
+  system calls, the mapped memory, seen only through checked accessors, its layout, and
+  the allocator that watches real-time steps), the C interface and the binding of Zenoh.
+  The C interface converts every pointer it receives once, at its entry, into
   safe types. Every crate has a budget of ``unsafe`` that CI enforces: it may only go
   down, and every exception is written down with its reason. What runs without the
   operating system is checked with Miri.
@@ -641,25 +659,59 @@ How CROM itself is built
 - **Tested for the bad cases.** The store and the ring of the mailbox are model checked
   (against a reference, and every interleaving with ``loom``). The code of every language
   is tested against messages serialised by ROS 2 and against corrupted ones. The C++ tests
-  run under AddressSanitizer and UBSan.
+  run under AddressSanitizer and UBSan. The parsers of CDR, ``.msg`` files and YAML are
+  fuzzed, and Miri runs every week. Every branch and condition of the safety core is tested
+  or excused one by one, measured in CI. The core is also built for ARM and tested there
+  under emulation.
 - **Five languages, one model.** Rust, C++, Python, Ada and TypeScript. Ada, a language
   with a long history in critical software, is a first-class citizen. Python and
   TypeScript are for what is not real time: tools, supervision, interfaces.
 
+Evidence for certification
+==========================
+
+CROM is designed to be certifiable and does not claim a certificate: the safety case of a
+system is made by whoever builds it, for its own hazards and under its own standard (ISO
+13849, ISO 10218, ISO 13482 or another). What CROM contributes to it is written down and
+checked, with IEC 61508-3 as the reference and SIL 2 as the target of the evidence:
+
+- **A hazard analysis of its safety core** (the shared-memory store, the cycle and its
+  ports, the modes, the supervised restart and the C interface): the hazards, the unsafe
+  control actions that lead to them (STPA), the failure modes of each module (FMEA), the
+  requirements that control them, and the assumptions the system around CROM must make
+  true. Each requirement points to the code that implements it and to the tests that
+  verify it, and a test of CROM checks the whole chain on every run: a failure mode without
+  a requirement, a requirement without code or without a test, is a failed build. The
+  document is generated from that data: :doc:`safety-analysis`.
+- **A safety manual**: what CROM guarantees, what it detects and how soon, what it does not
+  detect, and how to configure a system for safety: :doc:`safety-manual`.
+- **Confidence in the tools**: what ``crom generate``, ``crom check`` and ``crom deploy``
+  can get wrong and how it would be found. Every rule of ``crom check`` has a test that makes
+  it fire.
+- **Coverage of the safety core**: every branch and condition tested, or excused with its
+  reason.
+- **A threat model** for what crosses the network: :doc:`threat-model`.
+
+.. toctree::
+   :hidden:
+
+   safety-manual
+   safety-analysis
+   threat-model
+
 What is not there yet
 =====================
 
-CROM is young, and honest about it. It is not certified, and it does not claim to be
-certifiable today. Not there yet:
+CROM is young, and honest about it. Not there yet:
 
-- evidence for certification (traceability, hazard analysis, a safety manual) and
-  qualification of the tools;
 - redundancy (voting, a hot standby);
 - temporal partitioning: budgets are checked and overruns are said, but a step is not
   stopped when it uses more processor than it declared;
 - certifiable operating systems. CROM runs on Linux;
 - a black box that also keeps the data of the topics;
 - restricting what each component of the same user may read;
-- the measure of real time on a robot, not only on a laptop.
+- the measure of real time on a robot, not only on a laptop;
+- access control per topic between machines;
+- separate authorities for TLS and for the releases.
 
 Follow the progress on :repo:`GitHub <CROM>`.

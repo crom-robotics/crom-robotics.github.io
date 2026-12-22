@@ -131,7 +131,9 @@ A client
 
 ``ask`` waits for the server, sends the goal, hands every piece of news to what you give
 it, and returns the result with how it ended (succeeded, canceled or aborted). It takes
-how long to wait in all, sixty seconds here. If nobody serves, the goal is not taken, or
+how long to wait in all: sixty seconds unless another time is given, a value of the core
+(``crom::ACTION_TIMEOUT``; in Rust ``ask(&goal, news)``, and ``ask_within(&goal, time,
+news)`` for another). If nobody serves, the goal is not taken, or
 it does not end in time, it is an error (``Unanswered``) that says which; out of time, the
 server is also asked to stop.
 

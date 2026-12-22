@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Developers</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="design.html">Design</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -212,7 +224,7 @@ data-aria-dark="Switch to auto color mode">
 Issues and pull requests are welcome.</p>
 <section id="building-and-testing">
 <h2>Building and testing<a class="headerlink" href="#building-and-testing" title="Link to this heading">#</a></h2>
-<p>In a ROS 2 Rolling workspace (see <a class="reference internal" href="../getting_started/index.html"><span class="doc">Get started</span></a>):</p>
+<p>In a ROS 2 Rolling, Lyrical or Jazzy workspace (see <a class="reference internal" href="../getting_started/index.html"><span class="doc">Get started</span></a>):</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>colcon<span class="w"> </span>build<span class="w"> </span>--symlink-install
 </span><span data-line="2"><span class="gp">$ </span>colcon<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--parallel-workers<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>colcon<span class="w"> </span>test-result<span class="w"> </span>--verbose
 </span></pre></div>
@@ -300,6 +312,22 @@ its reason written in that file.</p></td>
 <td><p>Counts the places where something is done outside the one mechanism that has it.
 What is left is listed in <code class="docutils literal notranslate"><span class="pre">one_way.txt</span></code> and may only go down.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">public_api.sh</span></code></p></td>
+<td><p>Counts the uses of the inside of the core by the command and the daemon, which
+should go through the public API of <code class="docutils literal notranslate"><span class="pre">crom</span></code>; what is left is in <code class="docutils literal notranslate"><span class="pre">public_api.txt</span></code>
+and may only go down.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">coverage_core.sh</span></code></p></td>
+<td><p>Measures the coverage of branches and conditions of the safety core, against the
+exceptions written in <code class="docutils literal notranslate"><span class="pre">safety/coverage_exceptions.yaml</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gen_cdr_fixtures.py</span></code></p></td>
+<td><p>Writes the messages serialised by ROS 2 itself that every binding is tested
+against, for the distribution in use.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cargo.sh</span></code></p></td>
+<td><p>Runs cargo in a clean environment, with a memory limit.</p></td>
+</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">miri.sh</span></code></p></td>
 <td><p>Runs under Miri the tests that do not need the operating system.</p></td>
 </tr>
@@ -325,9 +353,17 @@ down its wire protocol.</p></td>
 <h2>What the CI checks<a class="headerlink" href="#what-the-ci-checks" title="Link to this heading">#</a></h2>
 <p>Every push runs, in the <code class="docutils literal notranslate"><span class="pre">ros:rolling</span></code> image and as an unprivileged user:</p>
 <ul class="simple">
-<li><p>the colcon build and the tests of every package, Ada included;</p></li>
+<li><p>the colcon build and the tests of every package, Ada included, also in the <code class="docutils literal notranslate"><span class="pre">ros:lyrical</span></code>
+and <code class="docutils literal notranslate"><span class="pre">ros:jazzy</span></code> images;</p></li>
 <li><p>format and lint of the Rust code (<code class="docutils literal notranslate"><span class="pre">rustfmt</span></code>, <code class="docutils literal notranslate"><span class="pre">clippy</span></code> with warnings as errors);</p></li>
-<li><p>the <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> budget and the one-way count;</p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> budget, the one-way count and the count of the command’s uses of the
+public API, which may only go down;</p></li>
+<li><p>the licences, advisories and sources of every dependency (<code class="docutils literal notranslate"><span class="pre">cargo-deny</span></code>);</p></li>
+<li><p>the memory budgets: under 1 MiB per component, under 10 MiB for the daemon;</p></li>
+<li><p>the safety trace: the safety analysis is generated again from <code class="docutils literal notranslate"><span class="pre">safety/*.yaml</span></code> and fails
+if a failure mode is left without a requirement, or a requirement without code or test;</p></li>
+<li><p>the coverage of branches and conditions of the safety core;</p></li>
+<li><p>a cross build for ARM, with the tests of the core under emulation;</p></li>
 <li><p>the Rust tests, the benchmark and the tests against real ROS 2 nodes;</p></li>
 <li><p>a reproducible build: CROM built twice and compared, and its SBOM;</p></li>
 <li><p>the core with the oldest supported Rust (1.75), offline, with the vendored crate;</p></li>
@@ -335,6 +371,8 @@ down its wire protocol.</p></td>
 every interleaving with <code class="docutils literal notranslate"><span class="pre">loom</span></code>), and the generated message code;</p></li>
 <li><p>coverage.</p></li>
 </ul>
+<p>Miri and the fuzzing of the parsers (CDR, <code class="docutils literal notranslate"><span class="pre">.msg</span></code> files, YAML) run every week, and by
+hand.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> has its own CI, on every push and daily against CROM <code class="docutils literal notranslate"><span class="pre">main</span></code>: every
 example, in every language it is written in, against each other and against ROS 2.</p>
 </section>
@@ -356,10 +394,17 @@ each block with its <code class="docutils literal notranslate"><span class="pre"
 use it. What is demanding appears when it is declared.</p></li>
 <li><p><strong>Short comments that say why</strong>, not what.</p></li>
 <li><p>No new third-party dependency without a discussion first.</p></li>
+<li><p><strong>The safety evidence in step</strong>: a change to the safety core keeps <code class="docutils literal notranslate"><span class="pre">safety/*.yaml</span></code> up to
+date, and <code class="docutils literal notranslate"><span class="pre">CROM_SAFETY_WRITE=1</span> <span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">-p</span> <span class="pre">crom</span> <span class="pre">--test</span> <span class="pre">safety_trace</span></code> writes
+<code class="docutils literal notranslate"><span class="pre">docs/safety-analysis.md</span></code> again; every new branch of the core is tested or excused in
+<code class="docutils literal notranslate"><span class="pre">safety/coverage_exceptions.yaml</span></code>.</p></li>
 </ul>
-<p>A change to the C interface raises its version (<code class="docutils literal notranslate"><span class="pre">CROM_ABI_VERSION</span></code> in <code class="docutils literal notranslate"><span class="pre">crom.h</span></code>): a test
-keeps the layout of every structure under each version and fails when one changes without
-it.</p>
+<p>The C interface is 1.x: a minor version only adds functions, and fields at the end of the
+structs that start with their size; nothing is removed and no signature changes (see
+<a class="reference internal" href="new_language.html"><span class="doc">A new language</span></a>). <code class="docutils literal notranslate"><span class="pre">crom-sys/abi/layout.txt</span></code> keeps the layout of every struct under
+<code class="docutils literal notranslate"><span class="pre">CROM_ABI_MAJOR</span></code>.``CROM_ABI_MINOR``, and the layout tests (of the library, Python, Ada and
+TypeScript) fail on any other change, or on a change without a new version.
+<code class="docutils literal notranslate"><span class="pre">docs/formats.md</span></code> has the line of each version.</p>
 </section>
 <section id="the-documentation">
 <h2>The documentation<a class="headerlink" href="#the-documentation" title="Link to this heading">#</a></h2>

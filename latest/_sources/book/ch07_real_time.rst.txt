@@ -59,7 +59,7 @@ Asking for it
 
       .. code-block:: rust
 
-         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let every = Schedule::every(Duration::from_millis(2));
          let mut control = me.activity(
              "control", every.deadline(Duration::from_millis(1)).realtime(Realtime::IfPermitted))?;
 
@@ -239,7 +239,8 @@ the step *starts* on time. Whether it *ends* on time is up to what it does:
        nobody bounds
      - ``Shared`` and ``Mailbox`` take their memory when they are made. In steady
        state, reading and publishing in them, sending and marking the trace allocate
-       nothing
+       nothing. Where the program asks for it, every allocation of your own step is
+       counted and said, and ``on_alloc`` can stop the run (below)
    * - Touch memory that is not in RAM
      - A page that has to come from disk takes milliseconds
      - The memory of the process is kept in RAM
@@ -252,14 +253,42 @@ Two details on the trace marks: one with a literal name (``cycle.span("filter")`
 copies nothing. A name made at run time goes in a ``crom::SpanName`` made once outside the
 loop; given as a ``std::string`` it would be copied in every cycle.
 
-What CROM cannot do is look inside your step. No ``new``, no ``std::string`` that grows,
-no ``std::cout`` and no calls to ``rclcpp`` in the real-time loop: that part is yours.
-That is why, in ``ros2_with_crom``, publishing on ``/motor/velocity`` is done by the
-``report`` activity and not by ``control``. If something slips in, the figures show it
-before it hurts: a longest step (``max``) far from the usual one in ``crom ps``, budget
-overruns, and the histogram of ``crom trace hist`` with a long tail.
+No ``new``, no ``std::string`` that grows, no ``std::cout`` and no calls to ``rclcpp`` in
+the real-time loop: that part is yours. That is why, in ``ros2_with_crom``, publishing on
+``/motor/velocity`` is done by the ``report`` activity and not by ``control``.
 
-The executor of ROS 2 is not real time
+Allocations in a real-time step, watched
+========================================
+
+An allocation is the easiest of those to let slip in: a string that grows, a vector that
+is copied, a message built in the step. CROM can watch it for you. Link your program with
+``libcrom_watch``, one line in CMake:
+
+.. code-block:: cmake
+
+   crom_watch_allocations(motor)
+
+(in Rust, one line in the program: ``#[global_allocator] static ALLOCATOR:
+crom::rt::Watching = crom::rt::Watching;``; for a program already built,
+``LD_PRELOAD=libcrom_watch.so``). From then on, every ``malloc`` made inside a real-time
+step, and so every ``new`` and every container that grows, is counted by its cycle: the
+report has it (``allocations``), ``crom ps`` shows it (``allocated in steps: 3``), and it
+is said on the console at most every ten seconds. Outside real-time steps nothing is
+counted, and the cost is one load and one add per allocation.
+
+What happens when it fails is up to you, as with deadlines: by default it is said and
+counted; ``.on_alloc(crom::Miss::Stop)`` ends the run (``crom::Stop::Allocated``), which is
+what a test of the loop wants, and ``Fault`` or ``Deactivate`` react as for a missed
+deadline. Use it while developing and in the tests of the loop, and keep it in the robot:
+it costs nothing worth measuring. The Rust ``metronome`` watches its steps and says
+``0 allocated in real-time steps``.
+
+CROM does not see inside your step anything else that takes time: a lock of your own, a
+file, a call into a driver. The figures show those before they hurt: a longest step
+(``max``) far from the usual one in ``crom ps``, budget overruns, and the histogram of
+``crom trace hist`` with a long tail.
+
+ROS 2 callbacks and the real-time loop
 ======================================
 
 The ``ros`` activity of chapter 3 has a schedule and is seen in ``crom ps``, but its
@@ -271,4 +300,5 @@ the communication, the loop keeps its time.
 **What you learned:** what real time is (a bound on lateness, not speed) and what it does
 not give; ``.realtime(...)`` in the schedule and what CROM does with the thread; the
 priority that follows from the deadline, and why; ``.cpu(n)``; what the system must allow;
-``metronome`` and the places to check it; and what a real-time step must not do.
+``metronome`` and the places to check it; what a real-time step must not do; and how CROM
+watches the allocations of your step (``crom_watch_allocations``, ``on_alloc``).

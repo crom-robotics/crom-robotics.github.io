@@ -4,38 +4,41 @@
 ##################################
 
 A **service** is a request with its answer. In CROM there are no callbacks for them either:
-a server **looks at the requests that arrived in its step and answers them**, so *when* a
-request is served is decided by the schedule of the server, not by its clients.
+a server **looks at the requests that arrived and answers them** when it decides to: in a
+loop of its own that sleeps until it is asked, or in the step of a component, where the
+schedule of the server, not its clients, says when a request is served.
 
 A server
 ========
 
-The ROS 2 demo service, ``example_interfaces/srv/AddTwoInts``, served a hundred times per
-second:
+The ROS 2 demo service, ``example_interfaces/srv/AddTwoInts``:
 
 .. example:: add_two_ints_server
 
-``serve`` takes what answers one request, and answers every request that arrived since the
-last cycle, once and in order. That one line is the whole server.
+``wait`` sleeps until a request arrives (or the time given passes, so the loop can look at
+``ok()``), and ``serve`` takes what answers one request and answers every request that has
+arrived, once and in order. No rate to choose: the answer goes out as soon as the request
+is there.
 
-**What answering in the step gives.** With a callback, a request is served when it
-arrives: in the middle of whatever the node was doing, as many times per second as its
-clients ask. Here the requests wait, and the step takes them when its turn comes. Three
-things follow:
+**Answering in the step.** A component with cycles answers in its step instead: ``serve``
+there answers what arrived since the step before (``wait`` is refused in a step: a step
+never waits). With a callback, a request is served when it arrives, in the middle of
+whatever the node was doing, as many times per second as its clients ask. In a step, the
+requests wait, and the step takes them when its turn comes. Three things follow:
 
 - The server has a **pace**. A hundred clients asking at once do not make it run more
   often: they make one step answer a hundred requests. How much of the processor the
   service takes is said by the schedule of the component, with its deadline and its
-  budget, like any other work (chapter 5).
+  budget, like any other work (chapter 3).
 - The answer is computed **with the rest of the step**, on the same picture of the
   inputs. A service that reads the state of the component needs no lock: nothing else of
   the component runs meanwhile.
 - A client waits **about one period** of the server at most, plus the answer itself: a
-  server that keeps its pace at 100 Hz answers within some 10 ms. That is the price, and
-  it is known beforehand.
+  server at 100 Hz answers within some 10 ms. That is the price, and it is known
+  beforehand.
 
 **What is guaranteed.** Every request is served once, in order, also when several arrive
-between two cycles. Every client gets its own answers and only those. A server does not do
+between two looks. Every client gets its own answers and only those. A server does not do
 what was asked before it started. An answer is not lost because the server that gave it
 has left.
 
@@ -50,7 +53,9 @@ A client
 
 ``ask`` is one call: it waits for the server if it is not there yet, sends the request and
 returns the answer, or says what was missing. Nothing to spin, no futures. It takes how long
-to wait in all (ten seconds here; five if nothing is said).
+to wait in all (ten seconds here); five if nothing is said, a value of the core
+(``crom::SERVICE_TIMEOUT``) that every language takes. In Rust, which has no default
+arguments, that is ``ask(&request)``, and ``ask_within(&request, time)`` gives another.
 
 .. code-block:: console
 

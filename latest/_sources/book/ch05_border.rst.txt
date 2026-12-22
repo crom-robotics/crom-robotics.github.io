@@ -43,7 +43,9 @@ Shared: the latest value of something
 
       .. code-block:: rust
 
-         let state = Shared::with_capacity("state", ExampleString::new("0.00"), 64)?;
+         use example_interfaces::msg;
+         // A text has no largest size: the room is given.
+         let state = Shared::with_capacity("state", msg::String { data: "0.00".into() }, 64)?;
          let state_writer = state.writer()?;   // only one
          let state_reader = state.reader()?;   // up to 16
 
@@ -52,7 +54,8 @@ Shared: the latest value of something
 
       .. code-block:: ada
 
-         --  Strings is Crom.Topics for one message type.
+         --  The topics of a type come generated, ready to use:
+         --  package Strings renames Example_Interfaces.String_Msg.Topics;
          Strings.Create (State, "state", Capacity => 64);
          Strings.Writer (State, State_Writer);   --  only one
          Strings.Reader (State, State_Reader);   --  up to 16
@@ -65,10 +68,12 @@ gives:
   the latest one published. There is no lock between them: the ``Shared`` keeps enough
   buffers for the writer to always find a free one, so a writer never waits for a reader
   and a reader never waits for the writer, however slow the other is.
-- **The memory is taken when it is made** and never grows: what fits in the prototype, or
-  in the capacity given (here, 256 bytes for the message as it is encoded). A value that
-  does not fit is an error (``TooLarge``) and changes nothing: the readers keep seeing the
-  value before. Nothing is allocated in the loop.
+- **The memory is taken when it is made** and never grows: room for the largest message of
+  its type. A type without a largest message (one with a string or a sequence without a
+  bound) needs the room to be given, and making it without one is an error that says so:
+  here 256 bytes, because ``header.frame_id`` is a string. The prototype only has to fit.
+  A value that does not fit is an error (``TooLarge``) and changes nothing: the readers
+  keep seeing the value before. Nothing is allocated in the loop.
 - **Inside a step, the reader sees one value** for the whole step: the one there was when
   the cycle began, even if the writer publishes another one meanwhile. Two reads in the
   same step never contradict each other.
@@ -282,11 +287,12 @@ mailbox:
 
       .. code-block:: rust
 
-         let orders = Mailbox::new("orders", 8, ExampleString::new("0.00"))?;
+         // 8 notices of at most 64 bytes: a text has no largest size of its own.
+         let orders = Mailbox::with_size("orders", 8, msg::String { data: "0.00".into() }, 64)?;
          let mut sender = orders.sender();        // anybody may send
          let mut receiver = orders.receiver()?;   // only one receives
 
-         sender.send(&ExampleString::new("0.50"))?;   // Ok(false) when full: it never waits
+         sender.send(&msg::String { data: "0.50".into() })?;   // Ok(false) when full: it never waits
          receiver.drain(|order| { /* in order, each notice once */ })?;
 
    .. tab-item:: Ada

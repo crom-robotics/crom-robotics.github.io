@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -301,19 +313,23 @@ in <code class="docutils literal notranslate"><span class="pre">crom</span> <spa
 <section id="what-is-there-crom-ps">
 <h2>What is there: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code><a class="headerlink" href="#what-is-there-crom-ps" title="Link to this heading">#</a></h2>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
-</span><span data-line="2"><span class="go">COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  CYCLE</span>
-</span><span data-line="3"><span class="go">/listener    local         495188  alive  1   0    -    -</span>
-</span><span data-line="4"><span class="go">/relay       local         495201  alive  1   1    -    running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)</span>
-</span><span data-line="5"><span class="go">/talker      local         495216  alive  0   1    -    -</span>
-</span><span data-line="6"><span class="go">/driver      crom@robot-b  -       alive  1   1    0    -</span>
-</span><span data-line="7"><span class="go">/rviz        ros2          -       alive  3   1    7    -</span>
+</span><span data-line="2"><span class="go">COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  RETRY  CYCLE</span>
+</span><span data-line="3"><span class="go">/listener    local         495188  alive  1   0    -    0      -</span>
+</span><span data-line="4"><span class="go">/relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)</span>
+</span><span data-line="5"><span class="go">/talker      local         495216  alive  0   1    -    0      -</span>
+</span><span data-line="6"><span class="go">/driver      crom@robot-b  -       alive  1   1    0    0      -</span>
+</span><span data-line="7"><span class="go">/rviz        ros2          -       alive  3   1    7    0      -</span>
 </span></pre></div>
 </div>
 <p>One line per component or node. <code class="docutils literal notranslate"><span class="pre">WHERE</span></code> says where it runs: <code class="docutils literal notranslate"><span class="pre">local</span></code>, another machine
 (<code class="docutils literal notranslate"><span class="pre">crom&#64;robot-b</span></code>) or a ROS 2 node (<code class="docutils literal notranslate"><span class="pre">ros2</span></code>). <code class="docutils literal notranslate"><span class="pre">STATE</span></code> is <code class="docutils literal notranslate"><span class="pre">alive</span></code>, or <code class="docutils literal notranslate"><span class="pre">dead</span></code> for a
 component whose process is gone and has not been cleaned up yet (the daemon does it within
 a fraction of a second). <code class="docutils literal notranslate"><span class="pre">IN</span></code> and <code class="docutils literal notranslate"><span class="pre">OUT</span></code> count topics, and <code class="docutils literal notranslate"><span class="pre">SRV</span></code> the services of nodes
-outside.</p>
+outside. <code class="docutils literal notranslate"><span class="pre">RETRY</span></code> counts the reads that had to look again because a new message was
+published while they took one. A reader of a <code class="docutils literal notranslate"><span class="pre">fixed</span></code> topic, or of one a real-time cycle
+uses, looks at most twice and is then given the message by its writer: it never waits.
+Any other reader looks again as often as it needs, so a large count means its writer
+publishes faster than it reads.</p>
 <p><code class="docutils literal notranslate"><span class="pre">CYCLE</span></code> is the interesting column. It is there for a local component that hands its loop
 to CROM (chapter 3); <code class="docutils literal notranslate"><span class="pre">/talker</span></code> and <code class="docutils literal notranslate"><span class="pre">/listener</span></code> above have loops of their own, so there is
 nothing to say about them. It starts with the state of the cycles:</p>
@@ -384,6 +400,11 @@ second, or what <code class="docutils literal notranslate"><span class="pre">on_
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">step</span> <span class="pre">24</span> <span class="pre">us</span> <span class="pre">(max</span> <span class="pre">34</span> <span class="pre">us)</span></code></p></td>
 <td><p>how long the last step took, and the longest one</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">allocated</span> <span class="pre">in</span> <span class="pre">steps:</span> <span class="pre">0</span></code></p></td>
+<td><p>allocations made inside real-time steps, only where the process watches them
+(<code class="docutils literal notranslate"><span class="pre">crom::rt::Watching</span></code>, <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>, chapter 13); a real-time step must make
+none</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -395,7 +416,8 @@ the step started late: something else had the processor (chapter 13). <code clas
 <p>A line can end with a mark in brackets: <code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code> for a stage of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code> for the cycles that make the transitions of a run of activities
 and loops (chapter 5). For an activity that shares a <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> state, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> also
-shows how often it waited for it, and the longest wait and hold. When the system has modes,
+shows how often it waited for it, and the longest wait and hold; a hold longer than the
+most declared for it (<code class="docutils literal notranslate"><span class="pre">max_hold</span></code>) is counted and said. When the system has modes,
 restarts or a seal (chapter 16), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says each in a first line of its own.</p>
 <p>The lists are what a ROS 2 user expects:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>node<span class="w"> </span>list
@@ -592,7 +614,17 @@ period plus its deadline is a warning)</p></td>
 </tr>
 <tr class="row-even"><td><p>Time</p></td>
 <td><p>a real-time cycle can miss its deadline, or a processor is asked for more than it
-has (chapter 13)</p></td>
+has (chapter 13). The response times count the blocking of guarded states
+(<code class="docutils literal notranslate"><span class="pre">max_hold</span></code> or <code class="docutils literal notranslate"><span class="pre">sections:</span></code>; without either, a warning: “not guaranteed”), the
+jitter of activation and the cost of a switch (<code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">jitter</span></code> and <code class="docutils literal notranslate"><span class="pre">switch</span></code> in
+the file; without them, a note that they are left out)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Messages that expire</p></td>
+<td><p>an output with <code class="docutils literal notranslate"><span class="pre">valid_for</span></code> shorter than the period of its writer: its messages
+expire before the next one comes</p></td>
+</tr>
+<tr class="row-even"><td><p>Integrity</p></td>
+<td><p>a reader asks for checked messages from a writer that does not add the check</p></td>
 </tr>
 <tr class="row-odd"><td><p>Parameters</p></td>
 <td><p>a value given has another type or is out of range, or a required one is not given
@@ -608,7 +640,8 @@ has (chapter 13)</p></td>
 checks the running domain as it is, instead of asking the programs. It does not judge
 freshness (the ages asked for are only in the descriptions), and where a real-time cycle has
 no budget it uses the longest step seen so far, which is a measure and not a guarantee
-(chapter 13).</p>
+(chapter 13). A real-time cycle seen starting later than the jitter declared for its
+machine is a warning there: the response times are optimistic.</p>
 </section>
 <section id="what-ran-and-when-crom-trace">
 <h2>What ran, and when: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code><a class="headerlink" href="#what-ran-and-when-crom-trace" title="Link to this heading">#</a></h2>

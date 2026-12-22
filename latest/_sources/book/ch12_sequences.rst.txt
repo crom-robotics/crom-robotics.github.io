@@ -300,6 +300,7 @@ languages. Each stage declares a deadline of 20 ms:
    $ crom schedule set $F
    crom check: 3 components in 3 processes
        order sense_to_drive: every 100ms, /camera 20ms → /smoother 20ms → /pilot 20ms
+       chain raw_to_smooth (/raw → /smoother → /smooth): at most 40ms (limit 50ms)
    fine: 0 errors, 0 warnings
    /camera  order sense_to_drive #1, +0 ms
    /smoother  order sense_to_drive #2, +20 ms

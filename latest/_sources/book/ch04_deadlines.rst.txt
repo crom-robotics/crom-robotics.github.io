@@ -1,9 +1,9 @@
 4. Deadlines: knowing when you are late, and what to do
 #######################################################
 
-A fixed rate says when each step starts. A deadline says when it must have finished.
-Today, if a callback takes twice what was expected, nothing visible happens: the next one
-is simply late. With CROM the deadline is declared and watched.
+A fixed rate says when each step starts. A deadline says when it must have finished, and
+adds what the rate does not say: whether a step that took twice what was expected is a
+problem. With CROM the deadline is declared and watched.
 
 Declaring the deadline
 ======================
@@ -30,7 +30,7 @@ Declaring the deadline
 
       .. code-block:: rust
 
-         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let every = Schedule::every(Duration::from_millis(2));
          let mut control = me.activity("control", every.deadline(Duration::from_millis(1)))?;
 
    .. tab-item:: Ada
@@ -42,10 +42,17 @@ Declaring the deadline
            ("control", (Period => 0.002, Deadline => 0.001, others => <>),
             To_Control, Controlling'Access);
 
-The Rust and Ada tabs of this chapter are for a program of those languages that takes
-its schedule from CROM in the same way (chapter 6 has one, complete). In TypeScript a
-schedule has only its rate: the deadline is the period, and there are no reactions, budgets
-or marks.
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         const control = run({ hz: 500, name: 'control', deadline: 0.001 }, controlStep);
+
+The Rust, Ada and TypeScript tabs of this chapter are for a program of those languages that
+takes its schedule from CROM in the same way (chapter 6 has one, complete). Times are in
+seconds in TypeScript, as in Python; a schedule that cannot be (a rate of zero, a deadline
+longer than a day) is an error when the run starts, which says what is wrong.
 
 Without a deadline of its own, the deadline is the period: each step must have finished
 before the next one starts. Here we ask for more: that it finishes within 1 ms.
@@ -98,6 +105,14 @@ repeats. The schedule says what to do when it happens several times in the last 
          (Period => 0.002, Deadline => 0.001,
           On_Miss => Crom.Stop, Miss_After => 3, Miss_Within => 5, others => <>)
 
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001,
+               onMiss: ['stop', 3, 5] }, controlStep);   // 3 misses in the last 5 cycles: stop
+
 .. list-table::
    :header-rows: 1
    :widths: 30 70
@@ -117,6 +132,16 @@ repeats. The schedule says what to do when it happens several times in the last 
 The reaction is said as an error on the console, and ``crom ps`` shows its cause next to
 the state, for instance ``running (deactivated: deadline: 3 of the last 5 cycles over
 1ms)``. The life cycle is the subject of chapter 9.
+
+The same reactions answer other faults the cycles see, each with its own count:
+
+- ``on_stale``: an input that keeps breaking its freshness contract (chapter 11).
+- ``on_daemon_lost``: the daemon of the machine, ``cromd``, gone for longer than declared
+  (3 s if nothing is said; it is said once, and once more when it is back). Components keep
+  exchanging data without it, but the link with ROS 2, the modes and the restarts go with
+  it. ``.on_daemon_lost(crom::Miss::Stop, 2s)`` in C++ ends the run
+  (``crom::Stop::DaemonLost``) for a program that systemd should start again.
+- ``on_alloc``: a real-time step that allocates memory (chapter 7).
 
 The ``watchdog`` example of ``crom_examples`` shows the four reactions. It is written as a
 component (chapter 11), but its schedule is the one you are reading about:
@@ -161,6 +186,13 @@ step itself needs at most:
       .. code-block:: ada
 
          (Period => 0.002, Deadline => 0.001, Budget => 0.0003, others => <>)
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001, budget: 0.0003 }, controlStep);
 
 A step that takes longer than its budget is counted (``budget_overruns``) and said.
 
@@ -291,6 +323,13 @@ starts it again:
 
          (Period => 0.002, Deadline => 0.001, Stuck_After => 2.0, On_Stuck => Crom.Stuck_Exit, others => <>)
 
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001, onStuck: [2, 'exit'] }, controlStep);
+
 The process ends with code 70. The units ``crom deploy`` creates start it again
 (:doc:`deploying`).
 
@@ -308,7 +347,7 @@ takes the time, mark it:
 
       .. code-block:: cpp
 
-         control.step(crom::Ports(), [&](crom::Cycle & cycle) {
+         control.step([&](crom::Cycle & cycle) {
            {
              auto s = cycle.span("filter");
              filter();
@@ -344,6 +383,19 @@ takes the time, mark it:
          command();
 
       Each mark lasts until its value is dropped.
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         function controlStep(cycle: Cycle): void {
+           cycle.span('filter', () => filter());
+           cycle.span('command', () => command());
+         }
+
+      The mark lasts as long as the function given to ``span``; if it returns a promise,
+      until the promise settles.
 
 ``crom trace`` (chapter 8) shows the steps and their marks.
 

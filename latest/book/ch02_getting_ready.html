@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>2. Getting ready - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="3. A loop at a fixed rate inside your node" href="ch03_first_loop.html" /><link rel="prev" title="1. What deterministic means, and what a node does not give you" href="ch01_why.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>2. Getting ready - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="3. A loop at a fixed rate inside your node" href="ch03_first_loop.html" /><link rel="prev" title="1. What deterministic means, and what CROM brings to your node" href="ch01_why.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/book/ch02_getting_ready.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -294,7 +306,7 @@ message types, on the CROM package of each interface package
 </span><span data-line="6"><span class="nb">add_executable</span><span class="p">(</span><span class="s">motor</span><span class="w"> </span><span class="s">src/motor.cpp</span><span class="p">)</span>
 </span><span data-line="7"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">motor</span>
 </span><span data-line="8"><span class="w">  </span><span class="s">rclcpp::rclcpp</span><span class="w"> </span><span class="o">${</span><span class="nv">geometry_msgs_TARGETS</span><span class="o">}</span>
-</span><span data-line="9"><span class="w">  </span><span class="s">crom_cpp::crom_cpp</span><span class="w"> </span><span class="s">crom::geometry_msgs</span><span class="p">)</span>
+</span><span data-line="9"><span class="w">  </span><span class="s">crom::crom</span><span class="w"> </span><span class="s">crom::geometry_msgs</span><span class="p">)</span>
 </span><span data-line="10"><span class="nb">install</span><span class="p">(</span><span class="s">TARGETS</span><span class="w"> </span><span class="s">motor</span><span class="w"> </span><span class="s">DESTINATION</span><span class="w"> </span><span class="s">lib/</span><span class="o">${</span><span class="nv">PROJECT_NAME</span><span class="o">}</span><span class="p">)</span>
 </span></pre></div>
 </div>
@@ -317,6 +329,31 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <code class="docutils literal notranslate"><span class="pre">crom.message('geometry_msgs/msg/Twist')</span></code>, and it is a class of its own, next to
 the one <code class="docutils literal notranslate"><span class="pre">rclpy</span></code> uses. There is no generation step: the class is built from the
 installed definition of the interface package the first time it is asked for.</p>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
+Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<p>A package of yours with Rust programs is built by colcon through CMake, with cargo
+against the crates that CROM installs (no network). The message types of an interface
+package are the crate <code class="docutils literal notranslate"><span class="pre">crom_&lt;package&gt;</span></code>, installed by its CROM package; renamed in
+<code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code>, the code uses them with the names of ROS 2:</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">&lt;build_depend&gt;</span>cargo<span class="nt">&lt;/build_depend&gt;</span>
+</span><span data-line="2"><span class="nt">&lt;depend&gt;</span>crom<span class="nt">&lt;/depend&gt;</span>
+</span><span data-line="3"><span class="nt">&lt;depend&gt;</span>crom_geometry_msgs<span class="nt">&lt;/depend&gt;</span>
+</span></pre></div>
+</div>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[dependencies]</span>
+</span><span data-line="2"><span class="n">crom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.1"</span>
+</span><span data-line="3"><span class="n">geometry_msgs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"crom_geometry_msgs"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.0.1"</span><span class="w"> </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span><span class="w">  </span><span class="c"># brings cargo and crom_cargo_args()</span>
+</span><span data-line="2"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_geometry_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span data-line="3"><span class="nb">crom_cargo_args</span><span class="p">(</span><span class="s">CARGO_ARGS</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>and <code class="docutils literal notranslate"><span class="pre">use</span> <span class="pre">geometry_msgs::msg::Twist;</span></code> in the code. The complete <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code>,
+which runs cargo and installs the programs, is in the <a class="reference internal" href="../api/rust.html"><span class="doc">Rust API</span></a>.</p>
 </div>
 </div>
 <p>For your own interface packages one line in their <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> is enough, next to the
@@ -344,7 +381,7 @@ package of yours adds.</p>
     <a href="ch01_why.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">1. What deterministic means, and what a node does not give you</div></div>
+        <span>Previous</span><div class="title">1. What deterministic means, and what CROM brings to your node</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="ch03_first_loop.html">

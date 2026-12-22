@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -217,7 +229,7 @@ CROM loop inside. Then the <a class="reference internal" href="../book/index.htm
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Linux.</p></li>
-<li><p>ROS 2 Rolling, with <code class="docutils literal notranslate"><span class="pre">rosdep</span></code> and <code class="docutils literal notranslate"><span class="pre">colcon</span></code>.</p></li>
+<li><p>ROS 2 Rolling, Lyrical or Jazzy, with <code class="docutils literal notranslate"><span class="pre">rosdep</span></code> and <code class="docutils literal notranslate"><span class="pre">colcon</span></code>.</p></li>
 <li><p>An Ada compiler (<code class="docutils literal notranslate"><span class="pre">gnat</span></code> and <code class="docutils literal notranslate"><span class="pre">gprbuild</span></code>) only if you want the Ada examples.</p></li>
 <li><p>Node (<code class="docutils literal notranslate"><span class="pre">nodejs</span></code>) only if you want the TypeScript examples.</p></li>
 </ul>
@@ -260,7 +272,8 @@ touches the network. These two are written in Rust. <code class="docutils litera
 (and so are the listeners): any of them talks to any other.</p>
 <p>The first component also started <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, the CROM daemon. Nothing is launched for it:
 it connects the components with the ROS 2 graph and cleans up after the ones that die, and
-it leaves by itself when the domain has had no components for a while.</p>
+it leaves by itself once the domain has had no component, and the tools of <code class="docutils literal notranslate"><span class="pre">crom</span></code> have
+not looked through it, for a while.</p>
 <p>A topic holds <strong>its latest value</strong>, not a queue: a listener that looks less often than the
 talker writes sees the newest message, not a backlog. That is what state needs (a scan, a
 velocity command). For events where every message counts, an output keeps its last ones
@@ -338,9 +351,9 @@ heard on <code class="docutils literal notranslate"><span class="pre">/relay</sp
 <p>While both run, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows what the cycles of the relay are doing, without asking
 the relay anything:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
-</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
-</span><span data-line="3"><span class="go">/relay     local  872106  alive  1   1    -    running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)</span>
-</span><span data-line="4"><span class="go">/talker    local  872108  alive  0   1    -    -</span>
+</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE</span>
+</span><span data-line="3"><span class="go">/relay     local  872106  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)</span>
+</span><span data-line="4"><span class="go">/talker    local  872108  alive  0   1    -    0      -</span>
 </span></pre></div>
 </div>
 <p>Now stop the talker with Ctrl-C and wait a few seconds. The last value gets older than
@@ -353,7 +366,7 @@ never start:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>relay<span class="w"> </span><span class="m">700</span>
 </span></pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">/relay     local  872240  alive  1   1    -    running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">/relay     local  872240  alive  1   1    -    0      running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
 </span></pre></div>
 </div>
 <p>Every step is traced too, without writing anything for it:</p>
@@ -361,7 +374,8 @@ never start:</p>
 </span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>gantt<span class="w"> </span>--seconds<span class="w"> </span><span class="m">2</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">relay_cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">relay_py</span></code> and <code class="docutils literal notranslate"><span class="pre">relay_ada</span></code> are the same program in the other languages.</p>
+<p><code class="docutils literal notranslate"><span class="pre">relay_cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">relay_py</span></code>, <code class="docutils literal notranslate"><span class="pre">relay_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">relay_ts</span></code> are the same program in the other
+languages.</p>
 </section>
 <section id="inside-a-ros-2-node">
 <h2>Inside a ROS 2 node<a class="headerlink" href="#inside-a-ros-2-node" title="Link to this heading">#</a></h2>

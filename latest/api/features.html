@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Features - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Memory of a topic" href="memory.html" /><link rel="prev" title="The crom command" href="cli.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/api/features.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/api/features.html"/>
+  <meta property="og:title" content="Features"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="memory.html">Memory of a topic</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#components-and-topics">Components and topics</a></li>
+<li><a class="reference internal" href="#shared-memory">Shared memory</a></li>
+<li><a class="reference internal" href="#several-writers-several-readers">Several writers, several readers</a></li>
+<li><a class="reference internal" href="#isolation-and-failures">Isolation and failures</a></li>
+<li><a class="reference internal" href="#private-by-default">Private by default</a></li>
+<li><a class="reference internal" href="#the-daemon-takes-care-of-itself">The daemon takes care of itself</a></li>
+<li><a class="reference internal" href="#part-of-the-ros-2-graph">Part of the ROS 2 graph</a></li>
+<li><a class="reference internal" href="#changing-connections-at-run-time">Changing connections at run time</a></li>
+<li><a class="reference internal" href="#cycles-with-a-contract">Cycles with a contract</a><ul>
+<li><a class="reference internal" href="#when-a-cycle-misses-its-deadline">When a cycle misses its deadline</a></li>
+<li><a class="reference internal" href="#when-the-daemon-is-gone">When the daemon is gone</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#events-that-are-not-lost">Events that are not lost</a></li>
+<li><a class="reference internal" href="#services-without-callbacks">Services without callbacks</a></li>
+<li><a class="reference internal" href="#actions-without-callbacks">Actions without callbacks</a></li>
+<li><a class="reference internal" href="#transforms-between-frames">Transforms between frames</a></li>
+<li><a class="reference internal" href="#one-clock-for-the-whole-system">One clock for the whole system</a></li>
+<li><a class="reference internal" href="#recording-and-playing-back">Recording and playing back</a></li>
+<li><a class="reference internal" href="#parameters-with-a-type-and-limits">Parameters with a type and limits</a></li>
+<li><a class="reference internal" href="#messages-for-people">Messages for people</a></li>
+<li><a class="reference internal" href="#a-data-path-without-allocations-or-system-calls">A data path without allocations or system calls</a></li>
+<li><a class="reference internal" href="#a-life-cycle-for-every-component">A life cycle for every component</a></li>
+<li><a class="reference internal" href="#modes-what-the-whole-system-does-when-a-part-fails">Modes: what the whole system does when a part fails</a></li>
+<li><a class="reference internal" href="#what-falls-is-put-back-to-work">What falls is put back to work</a></li>
+<li><a class="reference internal" href="#faults-on-purpose">Faults on purpose</a></li>
+<li><a class="reference internal" href="#a-black-box">A black box</a></li>
+<li><a class="reference internal" href="#checked-messages">Checked messages</a></li>
+<li><a class="reference internal" href="#messages-that-expire">Messages that expire</a></li>
+<li><a class="reference internal" href="#more-than-one-component-in-a-process">More than one component in a process</a></li>
+<li><a class="reference internal" href="#knowing-what-is-going-on">Knowing what is going on</a></li>
+<li><a class="reference internal" href="#a-program-says-what-it-declares">A program says what it declares</a></li>
+<li><a class="reference internal" href="#checked-before-it-runs">Checked before it runs</a></li>
+<li><a class="reference internal" href="#a-sealed-system-only-what-was-verified-runs">A sealed system: only what was verified runs</a></li>
+<li><a class="reference internal" href="#built-the-same-everywhere-and-signed">Built the same everywhere, and signed</a></li>
+<li><a class="reference internal" href="#languages-and-platforms">Languages and platforms</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/api/features.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Features</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="features">
+<h1>Features<a class="headerlink" href="#features" title="Link to this heading">#</a></h1>
+<p>What CROM does today and how it behaves. Things that are planned but not done are marked as such.</p>
+<section id="components-and-topics">
+<h2>Components and topics<a class="headerlink" href="#components-and-topics" title="Link to this heading">#</a></h2>
+<p>A <strong>component</strong> is a participant with a name. It connects to <strong>topics</strong> for reading or for
+writing, by name and message type. Names follow the ROS rules and resolve the same way
+(relative names against the namespace, <code class="docutils literal notranslate"><span class="pre">~</span></code> against the node name).</p>
+<p>A topic holds <strong>the latest value</strong>: <code class="docutils literal notranslate"><span class="pre">set</span></code> writes it and <code class="docutils literal notranslate"><span class="pre">get</span></code> reads it. There is no queue
+between them. If a writer publishes twice before a reader looks, the reader sees the second
+value; this is what state-like data (a scan, an odometry, a velocity command) needs.
+For data where every message matters (events, requests), an output keeps its last messages
+too (<code class="docutils literal notranslate"><span class="pre">history</span></code>) and a reader drains them: see <a class="reference internal" href="#events-that-are-not-lost">Events that are not lost</a>.
+This is unlike a ROS 2 subscription, which queues 10 messages by default: in CROM a reader
+that is slower than its writer sees the newest value, not a backlog. The <code class="docutils literal notranslate"><span class="pre">depth</span></code> of the
+options is only what the topic announces to ROS 2 nodes, for their own queues.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>A reader asks</p></th>
+<th class="head"><p>With</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>the latest value</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>whether there is a newer one</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>to sleep until there is</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>the value only if it is recent enough</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>the value in place, without copying it</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>where it comes from</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">info()</span></code>: sequence number, source timestamp, writer</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="shared-memory">
+<h2>Shared memory<a class="headerlink" href="#shared-memory" title="Link to this heading">#</a></h2>
+<p>Between components on the same machine the data never leaves shared memory.</p>
+<ul class="simple">
+<li><p><strong>No copies for large data.</strong> A writer can encode straight into shared memory, and a
+reader can look at an image or a point cloud in place.</p></li>
+<li><p><strong>No daemon in the data path.</strong> Components keep exchanging data if <code class="docutils literal notranslate"><span class="pre">cromd</span></code> is not running.</p></li>
+<li><p><strong>Waiting does not poll.</strong> A reader that waits sleeps in the kernel and is woken by the
+publication.</p></li>
+<li><p><strong>Memory that fits the messages.</strong> A topic takes what its type needs: a bounded type
+its largest message, any other a small start that grows when a message does not fit.
+Declared <code class="docutils literal notranslate"><span class="pre">fixed</span></code>, it is reserved whole and never grows, for real time: a larger message
+is refused with an error that says both sizes, and nothing is published.</p></li>
+</ul>
+</section>
+<section id="several-writers-several-readers">
+<h2>Several writers, several readers<a class="headerlink" href="#several-writers-several-readers" title="Link to this heading">#</a></h2>
+<p>A topic can have any number of writers and readers, CROM components and ROS 2 nodes alike.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">get()</span></code> returns the value published last, whoever wrote it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code> gives the new value of <strong>each</strong> writer, oldest first: what a topic fed by
+several sources with different data needs. Each value says which writer it comes from.</p></li>
+<li><p>Each writer admits a maximum number of readers (64 by default; <code class="docutils literal notranslate"><span class="pre">max_readers</span></code> in the
+options of the output). One reader too many is told so, with what to change, and the
+others are not disturbed. The transforms of a broadcaster admit as many.</p></li>
+</ul>
+</section>
+<section id="isolation-and-failures">
+<h2>Isolation and failures<a class="headerlink" href="#isolation-and-failures" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Each writer owns its memory</strong>; readers map it read-only. A component cannot corrupt the
+data of another one.</p></li>
+<li><p><strong>A reader never blocks a writer</strong>, and a slow or stopped reader does not make it wait.</p></li>
+<li><p><strong>When a component dies</strong> (even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>), <code class="docutils literal notranslate"><span class="pre">cromd</span></code> removes it from the ROS 2 graph,
+frees what it held and deletes its records, within a fraction of a second. The other
+writers and readers of its topics are not disturbed.</p></li>
+<li><p><strong>A reader keeps the last value</strong> of a writer that is gone, and can tell that it has no
+writer. A reader that arrives later does not get values left by a writer that is gone.</p></li>
+<li><p><strong>A writer of another type on the same topic</strong> is an error for the readers while it is
+there, not silent garbage.</p></li>
+<li><p><strong>A shared memory that is full</strong> is an error when a topic is made, that says how much was
+needed and how much is left, never a process killed when it writes: every topic takes its
+memory when it is made. <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> is half of the memory by default; in a container, give
+it room (<code class="docutils literal notranslate"><span class="pre">--shm-size</span></code>): a navigation stack takes more than 512 MiB.</p></li>
+</ul>
+</section>
+<section id="private-by-default">
+<h2>Private by default<a class="headerlink" href="#private-by-default" title="Link to this heading">#</a></h2>
+<p>The shared memory of a domain belongs to the user who runs it: no other user of the machine
+can read a topic, write one, or prepare the directory in advance to receive the data. There
+is nothing to configure, and it costs nothing per message: access is decided once, by the
+operating system, when a component connects.</p>
+<p>Within the user, what one component writes no other process can write. The memory of a
+topic is sealed by its writer as soon as it is made (Linux 5.1 or newer): the kernel lets
+nobody else open it for writing, write it, or change its size (which, with plain shared
+files, would kill whoever reads it). A reader checks that what it opens is sealed memory, and
+of the process that says it wrote it. A process that wanted to write it anyway would have to
+debug the writer, which <code class="docutils literal notranslate"><span class="pre">kernel.yama.ptrace_scope</span></code> 1 (Ubuntu’s default) allows only to whoever
+started it; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> says both. This memory is the memory of the processes, not of
+<code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code>: in a container, <code class="docutils literal notranslate"><span class="pre">--shm-size</span></code> no longer limits the topics.</p>
+<p>Components do not open network connections. Only <code class="docutils literal notranslate"><span class="pre">cromd</span></code> does, so there is a single place
+where what leaves and enters the machine is decided.</p>
+<p>The network can be secured in one step, and is not by default: a secured router does not let
+in a node without a certificate, and nobody sees it. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">enable</span></code> makes a
+certificate authority of the user and a certificate for the machine, and writes the Zenoh
+configurations of the router and of the nodes, those of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> with mutual TLS. <code class="docutils literal notranslate"><span class="pre">cromd</span></code>
+takes it by itself; the router and the ROS 2 nodes need one variable each, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code> says which and what is still missing. When <code class="docutils literal notranslate"><span class="pre">cromd</span></code> does not reach the router,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> say so, and why it may be. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">disable</span></code> turns it off
+and keeps the certificates.</p>
+<p>What must never cross the network is said where it is written: an output or an input
+declared local stays on this machine, whatever the nodes outside do. And a machine can say
+the only names that leave it and the only ones that enter (<code class="docutils literal notranslate"><span class="pre">network:</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">cromd</span> <span class="pre">--export/--import</span></code>). By default everything crosses, as in ROS 2;
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> says in its log what it keeps, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> says it for a topic, and who outside
+is waiting for it.</p>
+<p>Between machines, <code class="docutils literal notranslate"><span class="pre">access:</span></code> in the system file says what each one may publish, read, call,
+serve, rewire and set in modes (<a class="reference internal" href="#deploy.md#who-may-do-what-access"><span class="xref myst">deployment</span></a>). Not there
+yet: restricting what each component of the same user may read (each process under a user
+of its own).</p>
+</section>
+<section id="the-daemon-takes-care-of-itself">
+<h2>The daemon takes care of itself<a class="headerlink" href="#the-daemon-takes-care-of-itself" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cromd</span></code> is started by the first component of a domain and leaves when the domain has been
+empty for a while. There is never more than one per domain. Components keep exchanging data
+if it is not running: only the ROS 2 side and the cleaning up after crashes need it.
+<code class="docutils literal notranslate"><span class="pre">CROM_AUTOSTART=0</span></code> leaves it to you, as a deployed system does.</p>
+</section>
+<section id="part-of-the-ros-2-graph">
+<h2>Part of the ROS 2 graph<a class="headerlink" href="#part-of-the-ros-2-graph" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cromd</span></code> connects a CROM system with ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>.</p>
+<ul class="simple">
+<li><p>Every component appears as a <strong>node</strong>, with its publishers and subscriptions: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">list|info|echo|hz</span></code> work on them.</p></li>
+<li><p>Data flows <strong>both ways</strong>, and only when needed: a topic is sent to the network only while
+somebody outside subscribes to it. What a component whose cycles are tied to a processor
+writes is sent from that same processor, which is awake and has the message in its cache:
+nothing to declare.</p></li>
+<li><p>Messages are the standard ROS 2 ones (<code class="docutils literal notranslate"><span class="pre">.msg</span></code> definitions), with the same type identity.
+Every component answers <code class="docutils literal notranslate"><span class="pre">&lt;node&gt;/get_type_description</span></code>, as a ROS 2 node does: the
+description of the types it uses, and their <code class="docutils literal notranslate"><span class="pre">.msg</span></code> text (<code class="docutils literal notranslate"><span class="pre">cromd</span></code> answers for all the
+components of its machine, at no cost to them).</p></li>
+<li><p><strong>Services</strong> work both ways too: a ROS 2 client calls a service that a component serves
+(<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">service</span> <span class="pre">list|call</span></code> work on it), and a component calls a service of a ROS 2 node.</p></li>
+<li><p>Two CROM systems on different machines see each other the same way: a client on one
+machine asks a server on another.</p></li>
+<li><p><strong>QoS</strong> as with <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>: reliability, durability and history depth are announced and
+applied, and no two QoS are incompatible. Deadline, lifespan and liveliness are announced
+and not applied, in ROS 2 over Zenoh as here; what a CROM output is good for (see
+<a class="reference internal" href="#messages-that-expire">Messages that expire</a>) is announced as its lifespan, and <code class="docutils literal notranslate"><span class="pre">cromd</span></code>
+says once, for each ROS 2 node that asks for them on a topic of its machine, what CROM
+has instead (<code class="docutils literal notranslate"><span class="pre">max_age</span></code>, <code class="docutils literal notranslate"><span class="pre">valid_for</span></code>, the watcher of each writer).</p></li>
+<li><p><strong>Namespaces and names</strong> come from the command line as in ROS 2: <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span> <span class="pre">__ns:=/robot1</span></code> moves a component (and every relative name it uses) to a namespace, and
+<code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__node:=name</span></code> renames it; <code class="docutils literal notranslate"><span class="pre">&lt;node&gt;:__ns:=...</span></code> is for one node of a process.</p></li>
+<li><p><strong>Remapping</strong> too: <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span> <span class="pre">chatter:=/robot/chatter</span></code> points every topic, service or
+action the component calls <code class="docutils literal notranslate"><span class="pre">chatter</span></code> somewhere else, before it connects; <code class="docutils literal notranslate"><span class="pre">&lt;node&gt;:from:=to</span></code>
+for one node of a process. Relative, absolute and <code class="docutils literal notranslate"><span class="pre">~</span></code> names are resolved as ROS 2 resolves
+them, and the first rule that matches wins. A rule that cannot be read stops the program
+with what is wrong in it: it is never ignored.</p></li>
+<li><p><strong>Other flags of ROS 2</strong> are accepted, so the same launch lines work: <code class="docutils literal notranslate"><span class="pre">--log-level</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--log-config-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--log-file-name</span></code>, <code class="docutils literal notranslate"><span class="pre">-e</span></code>/<code class="docutils literal notranslate"><span class="pre">--enclave</span></code> and their values are read and
+not used (the level of the messages is <code class="docutils literal notranslate"><span class="pre">CROM_LOG_LEVEL</span></code>; the security of CROM is <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code>).</p></li>
+<li><p><strong>Parameters</strong> are those of a ROS 2 node: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span> <span class="pre">list|get|set|describe|dump</span></code>.</p></li>
+<li><p><strong>Actions</strong> work both ways: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">action</span> <span class="pre">send_goal</span></code> drives a server written with CROM,
+and a CROM client asks a ROS 2 action server.</p></li>
+<li><p><strong>Recordings</strong> are those of <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> (MCAP): each side plays what the other recorded.</p></li>
+<li><p><strong>TF</strong>: the transforms a component tells are seen by <code class="docutils literal notranslate"><span class="pre">tf2_echo</span></code>, RViz and every ROS 2
+node, and a component asks for transforms that ROS 2 nodes tell.</p></li>
+</ul>
+</section>
+<section id="changing-connections-at-run-time">
+<h2>Changing connections at run time<a class="headerlink" href="#changing-connections-at-run-time" title="Link to this heading">#</a></h2>
+<p>An input or an output can be pointed to another topic of the same type while the component
+runs: <code class="docutils literal notranslate"><span class="pre">remap()</span></code>. An input can also switch only once the new topic has data
+(<code class="docutils literal notranslate"><span class="pre">remap_when_ready</span></code>), so it is never left without a value. The ROS 2 graph follows.</p>
+<p>And from outside, without touching its code: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code> (or <code class="docutils literal notranslate"><span class="pre">crom::remote</span></code>, in every
+language, for a program such as a GUI that rewires a system while it runs).</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom remap /fusion
+</span><span data-line="2">/fusion (pid 4242)
+</span><span data-line="3">  in  /scan                                    sensor_msgs/msg/LaserScan
+</span><span data-line="4">  out /fused                                   sensor_msgs/msg/LaserScan
+</span><span data-line="5">  client /get_map                              nav_msgs/srv/GetMap
+</span><span data-line="6">  action_server /navigate                      nav2_msgs/action/NavigateToPose
+</span><span data-line="7">$ crom remap /fusion /scan:=/scan_back --when-ready 2
+</span><span data-line="8">/fusion: in  /scan → /scan_back (was /scan)
+</span><span data-line="9">$ crom remap /fusion --reset
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p>A port is named by the name it was declared with, wherever it points now.</p></li>
+<li><p>A <strong>service</strong> or an <strong>action</strong> is one port, served or asked, and moves as one: its
+hidden topics (requests and replies; goals, results, news and status) all at once, so
+it is never half here and half there. What the library serves on behalf of a component
+(its parameters, its life cycle) is not a port. A server that moves no longer answers
+the requests it took and did not answer; a client that moves no longer gets what the
+old server still owed it, and a goal it followed ends saying so
+(<code class="docutils literal notranslate"><span class="pre">Error::Unanswered</span></code>, “the client was pointed elsewhere before the goal ended”).</p></li>
+<li><p>Each port does what it is asked the next time it is read or written: between two cycles
+in a component that runs them, never in the middle of a step. Nothing is needed in the
+component for it.</p></li>
+<li><p>Several rules at once are all or nothing: if one cannot be done (another type, a port it
+does not have, a port not used in time), those that were done are undone, and the reason
+is said for each.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--when-ready</span> <span class="pre">S</span></code>: an input switches only once its new topic has data, within S seconds.</p></li>
+<li><p>A remapping lasts while the process does; when started again, it follows its command
+line or <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>. A ROS 2 node cannot be rewired while it runs: it is said.</p></li>
+<li><p><strong>On every machine of the domain</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code> lists the components of all of them
+(<code class="docutils literal notranslate"><span class="pre">/listener</span> <span class="pre">on</span> <span class="pre">robot-b</span></code>), and rewires one of another machine the same way. The program
+asks its <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, which asks the one of that machine, which does it there: all or
+nothing as at home. A component is looked for on this machine first; <code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">robot-b</span></code>
+(or <code class="docutils literal notranslate"><span class="pre">robot-b:/listener</span></code>, also in the API) names one of another machine, and a name on
+several other machines has to be named so. With security on, <code class="docutils literal notranslate"><span class="pre">rewire:</span></code> in <code class="docutils literal notranslate"><span class="pre">access:</span></code> says
+which components a restricted machine may rewire.</p></li>
+</ul>
+</section>
+<section id="cycles-with-a-contract">
+<h2>Cycles with a contract<a class="headerlink" href="#cycles-with-a-contract" title="Link to this heading">#</a></h2>
+<p>A component can hand its loop to CROM (<code class="docutils literal notranslate"><span class="pre">run</span></code>, in every language). The step then
+runs at a fixed rate, without drift, on a picture of its inputs taken when the cycle
+begins: two reads in one step never disagree. An input can declare how old its value may
+be, and the step does not run while that does not hold, so it never works on stale data.
+The same bounds how far apart in time the inputs of one step are: with <code class="docutils literal notranslate"><span class="pre">max_age</span></code> d on each,
+they were all published within d of each other. Aligning sensors more finely, to a common
+instant, is what <code class="docutils literal notranslate"><span class="pre">message_filters</span></code> of ROS 2 does: use it alongside.
+Late and skipped cycles are counted, and SIGINT or SIGTERM end the loop in order. See the
+API page of each language.</p>
+<section id="when-a-cycle-misses-its-deadline">
+<h3>When a cycle misses its deadline<a class="headerlink" href="#when-a-cycle-misses-its-deadline" title="Link to this heading">#</a></h3>
+<p>With nothing declared, a cycle that misses its deadline is said on the console, at once
+and then at most every ten seconds, and the component goes on. A schedule can ask for
+more, after a number of misses in the last cycles (a single slow cycle need not be a
+fault), or after a number of cycles in a row held by a stale input:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>reaction</p></th>
+<th class="head"><p>what happens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>warn</p></td>
+<td><p>said, at most every ten seconds (the default for deadlines)</p></td>
+</tr>
+<tr class="row-odd"><td><p>deactivate</p></td>
+<td><p>the component goes to inactive: no step runs until something activates it</p></td>
+</tr>
+<tr class="row-even"><td><p>fault</p></td>
+<td><p>the error processing of ROS 2: its code for the <code class="docutils literal notranslate"><span class="pre">error</span></code> transition runs; accepted, the component is unconfigured, refused, finalized</p></td>
+</tr>
+<tr class="row-odd"><td><p>stop</p></td>
+<td><p>the run ends, and says why (<code class="docutils literal notranslate"><span class="pre">DeadlineMissed</span></code>, <code class="docutils literal notranslate"><span class="pre">Stale</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The reaction is said as an error on the console, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows its cause next to the
+state, for instance <code class="docutils literal notranslate"><span class="pre">running</span> <span class="pre">(deactivated:</span> <span class="pre">deadline:</span> <span class="pre">3</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">last</span> <span class="pre">5</span> <span class="pre">cycles</span> <span class="pre">over</span> <span class="pre">10ms)</span></code>.
+A managed node of ROS 2 sees the fault as the transitions 60 or 61 of <code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code>.
+Deadlines only count on the clock of the system: a simulator or a recording that drives
+the time says nothing of how late a cycle is. The <code class="docutils literal notranslate"><span class="pre">watchdog</span></code> example shows it in every
+language.</p>
+</section>
+<section id="when-the-daemon-is-gone">
+<h3>When the daemon is gone<a class="headerlink" href="#when-the-daemon-is-gone" title="Link to this heading">#</a></h3>
+<p>The modes, the restarts, the network, and what cleans up after a process that died, are
+kept by the daemon of the machine (<code class="docutils literal notranslate"><span class="pre">cromd</span></code>); the data between its components are not, and
+go on without it. A cycle knows the daemon is there by its beat in shared memory, read
+between cycles without a system call: once it saw it, a daemon silent for 3 s is said, once,
+and said again when it is back. <code class="docutils literal notranslate"><span class="pre">on_daemon_lost</span></code> takes the reactions above instead (stop:
+<code class="docutils literal notranslate"><span class="pre">DaemonLost</span></code>). A change of mode asked meanwhile fails at once, saying that there is no
+daemon to take it, instead of waiting for an answer that never comes. Deployed, systemd
+starts the daemon again when it dies, and when it stops answering
+(<a class="reference internal" href="#deploy.md#the-description-cromsystemyaml"><span class="xref myst">deploy</span></a>). The <code class="docutils literal notranslate"><span class="pre">watchdog</span> <span class="pre">daemon</span></code> example stops
+when its daemon is killed.</p>
+</section>
+</section>
+<section id="events-that-are-not-lost">
+<h2>Events that are not lost<a class="headerlink" href="#events-that-are-not-lost" title="Link to this heading">#</a></h2>
+<p>A topic holds its latest value, and that is all a topic of state needs. For events,
+requests and messages for people, an output can keep its last messages
+(<code class="docutils literal notranslate"><span class="pre">Options::history</span></code>): a reader that drains the topic then gets every one of them, in order,
+and <code class="docutils literal notranslate"><span class="pre">cromd</span></code> forwards every one of them to ROS 2. The writer never waits for a reader: when
+the history is full the oldest messages go, and a reader can tell by the sequence numbers.
+<code class="docutils literal notranslate"><span class="pre">get</span></code> still gives the latest value. It is another reading: what <code class="docutils literal notranslate"><span class="pre">get</span></code> read, a drain still
+brings, once, inside a cycle too.</p>
+</section>
+<section id="services-without-callbacks">
+<h2>Services without callbacks<a class="headerlink" href="#services-without-callbacks" title="Link to this heading">#</a></h2>
+<p>A component serves a service by looking, in its step, at the requests that arrived and
+answering them; a client sends a request and takes the answer when it is there. When each
+request is served is decided by the schedule of the server, not by its clients. Every
+request is served once, in order, and every client gets its own answers. A server does not
+do what was asked before it started, and an answer is not lost because the server that
+gave it has left. In Rust, C++, Python and C.</p>
+<p>They are meant to be easy to write. A server is one line in its step (<code class="docutils literal notranslate"><span class="pre">serve</span></code>, with what
+answers a request). A client is one call (<code class="docutils literal notranslate"><span class="pre">ask</span></code>): it waits for the server if it is not
+there yet, sends the request and returns the answer, or says what was missing. Nothing to
+spin, no futures, and no way to deadlock by asking from the wrong place.</p>
+<p><strong>A step never waits for somebody else.</strong> That holds for an input too: a step looks at
+whether there is something new, it does not wait for it. A component that runs cycles has a pace to keep,
+and a server that is slow to answer must not take it away. So inside a step the calls
+that wait (<code class="docutils literal notranslate"><span class="pre">ask</span></code>, and waiting for a goal to end) are refused, by CROM and not by
+convention, with an error that says what to use: the step asks in one cycle (<code class="docutils literal notranslate"><span class="pre">call</span></code>) and
+looks at the answer in the ones that follow (<code class="docutils literal notranslate"><span class="pre">answer()</span></code>), like it reads any input. <code class="docutils literal notranslate"><span class="pre">ask</span></code>
+is for what has no cycle: a tool, a script, the start of a program.</p>
+<p>Between components of one machine the requests and the answers travel in shared memory,
+without <code class="docutils literal notranslate"><span class="pre">cromd</span></code>. With <code class="docutils literal notranslate"><span class="pre">cromd</span></code>, the same service is one more service of ROS 2: nodes
+outside call it, and a client whose service nobody serves on its machine is answered by
+whoever serves it outside (a ROS 2 node, or a component on another machine). A server on
+the same machine is always preferred. What a ROS 2 client asks while a server is being
+replaced by another waits for the new one instead of being lost.</p>
+</section>
+<section id="actions-without-callbacks">
+<h2>Actions without callbacks<a class="headerlink" href="#actions-without-callbacks" title="Link to this heading">#</a></h2>
+<p>A goal that takes time, with news while it is pursued and a result at the end. The server
+looks in its step at the goals that were asked for, accepts or rejects each, says how the
+ones it pursues are going, and how they end; it learns in the same step that one was
+asked to stop. Several goals are pursued side by side by one loop, at the pace the
+schedule of the component sets, without a thread per goal. A client sends a goal and looks
+later at what happened to it. An action is what it is in ROS 2 (three services and two
+topics, with the same messages), so the two worlds ask each other. In Rust, C++, Python
+and C.</p>
+<p>The usual server pursues one goal at a time, and for it there is nothing to keep track
+of: its step asks for the goal to work on (<code class="docutils literal notranslate"><span class="pre">goal()</span></code>), and says how it is going
+(<code class="docutils literal notranslate"><span class="pre">feedback</span></code>) or how it ended (<code class="docutils literal notranslate"><span class="pre">succeed</span></code>, <code class="docutils literal notranslate"><span class="pre">abort</span></code>, <code class="docutils literal notranslate"><span class="pre">canceled</span></code>). A newer goal replaces the
+one in progress, waits its turn or is rejected, as the server chooses. The usual client
+is one call, <code class="docutils literal notranslate"><span class="pre">ask</span></code>, with what to do with each piece of news.</p>
+</section>
+<section id="transforms-between-frames">
+<h2>Transforms between frames<a class="headerlink" href="#transforms-between-frames" title="Link to this heading">#</a></h2>
+<p>The TF of ROS 2, on its topics (<code class="docutils literal notranslate"><span class="pre">/tf</span></code>, <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code>), with lookups interpolated between
+transforms as <code class="docutils literal notranslate"><span class="pre">tf2</span></code> does. A component that asks keeps its own picture of the frames, taken
+in when each cycle begins and still during the step; no daemon and no other process takes
+part. A lookup never waits: the transform is there, or the step is told why not. And
+because a control loop asks “now”, which is always a little ahead of the last transform
+told, a lookup a little ahead (50 ms, or one and a half times the usual interval between
+transforms when they come more slowly; it can be changed, or turned off) is answered by
+going on at the speed the frames had, and says that it is a guess. A frame that another
+writer starts telling (one localizer after another) has jumped, not moved: no speed is taken
+across the two, and the latest is held until the new writer has a stretch of its own
+(writers of CROM; what comes from ROS 2 arrives through the daemon as one writer). In Rust,
+C++, Python and C.</p>
+<p>A reader that wants what was published before it arrived gets it from ROS 2 nodes too:
+the daemon asks the publishers outside that keep their messages, as a ROS 2 subscriber
+does, so a <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> told once by <code class="docutils literal notranslate"><span class="pre">robot_state_publisher</span></code> reaches a component that
+starts later.</p>
+</section>
+<section id="one-clock-for-the-whole-system">
+<h2>One clock for the whole system<a class="headerlink" href="#one-clock-for-the-whole-system" title="Link to this heading">#</a></h2>
+<p>The time of the application is the clock of the domain, a page of shared memory that
+every component reads. Usually it is the clock of the system. When a simulator or a
+recording is the source of time, it is so for every component at once, with nothing to
+set in each of them (no <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> per node, no subscription to <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, no thread):</p>
+<ul class="simple">
+<li><p>what is published is stamped with that time, and “now” (<code class="docutils literal notranslate"><span class="pre">cycle.now</span></code>) is that time;</p></li>
+<li><p><strong>cycles are instants of that time</strong>: a component at 100 Hz runs a hundred times per
+second of simulation, slower if the simulation is slow, and not at all while it is
+paused;</p></li>
+<li><p><strong>freshness is judged by that time</strong>: pausing a simulator makes no data stale;</p></li>
+<li><p><strong>deadlines are still measured on the wall</strong>: computing takes what it takes;</p></li>
+<li><p>when time is reset (a simulator that starts again, a recording played from its start)
+everybody is told: cycles start afresh and transforms of the old time are forgotten.</p></li>
+</ul>
+<p>Whoever gives the time is its source, with nothing to configure. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>
+makes a recording the source of time; and while a ROS 2 node publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code> (a
+simulator, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>) the daemon makes the clock follow it, as a ROS 2 node
+with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> does, for CROM components and ROS 2 nodes alike. It does not matter
+what starts first: when the source changes, time is reset and every component says so.
+The clock has one source at a time, and when its source goes it is the system’s again.
+For a robot that must never take another time (or a run that must wait for <code class="docutils literal notranslate"><span class="pre">/clock</span></code>),
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system|sim</span></code> fixes it for as long as the daemon lives. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> shows
+who says what time it is. With <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">gazebo</span></code>, the daemon drives a world of Gazebo
+in lockstep with the cycles instead of following it: simulated time never gets ahead of
+them, however slow the machine (<a class="reference internal" href="cli.html#crom-clock"><span class="std std-ref">CLI</span></a>).</p>
+<p><strong>One time for every machine of the domain.</strong> Machines whose clocks the system keeps
+synchronized (NTP, chrony, PTP) agree already. The others take the time of one of them, the
+reference: the one whose daemon says so (<code class="docutils literal notranslate"><span class="pre">cromd</span> <span class="pre">--time-reference</span></code>, or <code class="docutils literal notranslate"><span class="pre">time_reference:</span> <span class="pre">true</span></code>
+in <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>), otherwise one that is synchronized, otherwise the machine with the
+first name. Its daemon is asked what time it is once a second, as NTP does it (four
+instants, the answers that travelled least believed, the drift measured over half a
+minute), and the clock of the domain follows it by going a little faster or slower, at most
+0.5 %: it never jumps and never goes back. A machine more than a second away (one that
+started in 1970) is set at once, and its components are told time was reset. Nobody needs
+to be root, and the clock of the system is not touched. A simulator (<code class="docutils literal notranslate"><span class="pre">/clock</span></code>) or a
+recording still gives the time when there is one.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom clock                       # on a machine that follows another
+</span><span data-line="2">Source: common
+</span><span data-line="3">Now:    1796765032.344290242
+</span><span data-line="4">Pace:   1.000005237 times the clock on the wall
+</span><span data-line="5">Resets: 1
+</span><span data-line="6">Daemon: auto: the system's, until a node publishes /clock
+</span><span data-line="7">Common: follows challenger: 0.0 ms apart, ±0.3 ms, drift 0 ppm
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">±</span></code> is how far the truth may be: half the shortest travel of a question and its answer,
+well under a millisecond on a wired network, a few milliseconds over wifi. It is no PTP:
+to fuse sensors of different machines to the microsecond, PTP is still the way.</p>
+<p><strong>A ROS 2 node with a clock of its own.</strong> A ROS 2 node stamps what it publishes with the
+clock of its machine, which CROM does not rule: a robot base whose clock is 1.5 s behind
+gives scans that look 1.5 s old, and transforms TF cannot place. Every sample says when it
+was sent by that clock, and arrives at a time of this one; the least difference over the
+last seconds is how far that clock is (and the shortest delay of the network, as NTP
+measures it). With it, the daemon:</p>
+<ul class="simple">
+<li><p>stamps what comes from outside with the time of this machine, so that ages, <code class="docutils literal notranslate"><span class="pre">max_age</span></code>
+and freshness mean what they say;</p></li>
+<li><p>moves the stamps of its headers (every <code class="docutils literal notranslate"><span class="pre">std_msgs/Header</span></code> of the message, those of a
+<code class="docutils literal notranslate"><span class="pre">TFMessage</span></code> too) to the clock of this machine, when that clock is off by more than 20 ms
+and the headers go by it. A stamp at zero (“the latest” for TF) is left as it is, and so
+are headers that go by another clock (simulated time, a recording).</p></li>
+</ul>
+<p><strong>One offset for each clock, held.</strong> The scans and the transforms of a base come from
+different publishers, with different delays: measured apart, they would be moved by
+amounts a few milliseconds apart, and a scan would no longer meet its transform. So the
+publishers whose clocks measure the same (within 10 ms) are one clock, with one offset for
+all of them; and that offset is held, changed only when the clock drifts or is set (by
+more than 2 ms), and then for all of them at once. What was 3 ms after something else, of
+any topic of that machine, is 3 ms after it here, to the nanosecond. When that machine’s
+clock is set, its topics see it one after the other: nothing changes until all of them
+do, and then they change together; a publisher that stays apart for 3 s is of another
+clock.</p>
+<p>Nothing is set: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> lists how far each clock outside is, and the daemon says when
+it starts or stops moving stamps:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom clock
+</span><span data-line="2">Source: system
+</span><span data-line="3">Now:    1796764155.238813832
+</span><span data-line="4">Daemon: auto: the system's, until a node publishes /clock
+</span><span data-line="5">Clocks outside:
+</span><span data-line="6">  a clock 1500 ms behind, the stamps of its headers are moved: /scan, /tf
+</span></pre></div>
+</div>
+<p>The first messages of a publisher, until it is known which clock its headers go by (three
+of them), arrive as they were sent.</p>
+<p><strong>In lockstep, the same run gives the same results, bit by bit.</strong> A source of time can
+advance step by step, waiting for the components: the cycles due at an instant run one at
+a time, in the order of the names of their components, and time goes on only when all of
+them have ended. What a component computes then depends on what it is given and on
+nothing else: not on the load of the machine, nor on which process woke up first.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--lockstep</span></code> plays a recording that way, as fast as the components can
+follow or as slowly as they need, and every replay is the same replay. A component that
+does not answer is named, and time does not go on without it. (Who takes part: the
+components that hand their loop to CROM, on their own or several in a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>, which
+takes one turn for all of them. A program with a loop of its own still goes by itself.)</p>
+</section>
+<section id="recording-and-playing-back">
+<h2>Recording and playing back<a class="headerlink" href="#recording-and-playing-back" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">record</span></code> writes what the topics carry to a file, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">play</span></code> publishes it
+again with the pace it had; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">bag</span> <span class="pre">info</span></code> says what a file holds. The recorder reads the
+shared memory of the machine, with a thread per topic that sleeps until something is
+published: nothing goes through the network, and no daemon takes part. It finds the
+topics that appear while it records, and takes what their writers still keep from just
+before it found them. Every message of a topic that keeps its last messages is recorded;
+of one that only holds its latest value, the recorder says how many were gone before it
+could read them, instead of leaving it to be guessed. A recording that was cut short (the
+recorder was killed) is still read up to where it reaches.</p>
+<p>The files are MCAP with the profile of ROS 2, what <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> writes by default: ROS 2
+plays and inspects what CROM records, and CROM plays what ROS 2 records. And <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">record</span></code> records a CROM system like any other. Not there yet: recordings compressed by
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code> (it says how to convert them).</p>
+</section>
+<section id="parameters-with-a-type-and-limits">
+<h2>Parameters with a type and limits<a class="headerlink" href="#parameters-with-a-type-and-limits" title="Link to this heading">#</a></h2>
+<p>A component declares its parameters with a default value, which fixes the type, and with
+what they admit: a range for a number, or no change at all once it runs. A value can be
+given when the component starts (<code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-p</span> <span class="pre">name:=value</span></code>, or a parameter file of ROS 2
+with <code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">--params-file</span> <span class="pre">file.yaml</span></code>) and changed while it runs,
+with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code> or with the tools of ROS 2. Values are written as in YAML, infinity
+too (<code class="docutils literal notranslate"><span class="pre">.inf</span></code>, <code class="docutils literal notranslate"><span class="pre">-.inf</span></code>); NaN is never the value of a parameter. A value that breaks what was declared is
+refused before it reaches the component, at the start or later, and whoever asked is told
+why: the component has no code to check values, and never sees one it did not ask for. A
+change is applied between two cycles; inside a step a parameter is one value. In Rust,
+C++, Python and C.</p>
+</section>
+<section id="messages-for-people">
+<h2>Messages for people<a class="headerlink" href="#messages-for-people" title="Link to this heading">#</a></h2>
+<p>A component says things with a level (debug, info, warn, error, fatal). They go to the
+console in the format of ROS 2 and to <code class="docutils literal notranslate"><span class="pre">/rosout</span></code>, where the tools of ROS 2 show them, none
+of them lost. Logging never fails the component.</p>
+</section>
+<section id="a-data-path-without-allocations-or-system-calls">
+<h2>A data path without allocations or system calls<a class="headerlink" href="#a-data-path-without-allocations-or-system-calls" title="Link to this heading">#</a></h2>
+<p>In steady state, reading and writing a topic, taking the picture of a cycle, publishing
+the status of the component and tracing its steps reserve no memory and make no system
+call: two tests run thousands of cycles, one counting every allocation and the other every
+system call of the thread (through seccomp), and fail on the first one. Waiting for the
+next cycle is the only call a cycle makes, and a late cycle that is said on the console
+writes that line. Messages with strings and sequences are read into what the value before
+held, so in Rust and C++ they stop allocating once what is kept is large enough (Python and
+Ada still allocate when they read them). The moment a writer of a topic appears or leaves
+is not part of the steady state, and does.</p>
+<p>How long each primitive takes at worst is measured by <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span></code> (package
+<code class="docutils literal notranslate"><span class="pre">crom_bench</span></code>): a component at 1 kHz that times, in every cycle, setting and getting a short
+string and an image, and how late the cycle started. On a laptop (Intel Core Ultra 9 285H,
+a generic kernel, real time with priority 80, 5 s, nothing else running), in microseconds:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>p50</p></th>
+<th class="head"><p>p99</p></th>
+<th class="head"><p>p99.99</p></th>
+<th class="head"><p>max</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>set, 64-byte string</p></td>
+<td><p>0.1</p></td>
+<td><p>1.1</p></td>
+<td><p>6.5</p></td>
+<td><p>18.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>get, 64-byte string</p></td>
+<td><p>0.2</p></td>
+<td><p>0.8</p></td>
+<td><p>4.6</p></td>
+<td><p>17.5</p></td>
+</tr>
+<tr class="row-even"><td><p>set, 320x240 rgb8 image</p></td>
+<td><p>3.0</p></td>
+<td><p>9.1</p></td>
+<td><p>39.7</p></td>
+<td><p>67.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>get, 320x240 rgb8 image</p></td>
+<td><p>3.1</p></td>
+<td><p>8.9</p></td>
+<td><p>31.3</p></td>
+<td><p>56.1</p></td>
+</tr>
+<tr class="row-even"><td><p>late start of a cycle</p></td>
+<td><p>6.1</p></td>
+<td><p>22.0</p></td>
+<td><p>240.8</p></td>
+<td><p>240.8</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The same laptop with the <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel of Ubuntu 26.04 (<code class="docutils literal notranslate"><span class="pre">linux-realtime</span></code> 7.0),
+60 s at 1 kHz with priority 80, idle and with <code class="docutils literal notranslate"><span class="pre">stress-ng</span></code> on 15 of its 16 cores, next to
+<code class="docutils literal notranslate"><span class="pre">cyclictest</span></code> (the latency of the machine itself, without CROM):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>idle p99.99</p></th>
+<th class="head"><p>idle max</p></th>
+<th class="head"><p>load p99.99</p></th>
+<th class="head"><p>load max</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>set, 64-byte string</p></td>
+<td><p>7.7</p></td>
+<td><p>34.9</p></td>
+<td><p>1.2</p></td>
+<td><p>86.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>get, 64-byte string</p></td>
+<td><p>12.5</p></td>
+<td><p>21.1</p></td>
+<td><p>1.0</p></td>
+<td><p>38.6</p></td>
+</tr>
+<tr class="row-even"><td><p>set, 320x240 rgb8 image</p></td>
+<td><p>33.4</p></td>
+<td><p>64.4</p></td>
+<td><p>10.2</p></td>
+<td><p>60.6</p></td>
+</tr>
+<tr class="row-odd"><td><p>get, 320x240 rgb8 image</p></td>
+<td><p>21.4</p></td>
+<td><p>52.5</p></td>
+<td><p>6.8</p></td>
+<td><p>124.5</p></td>
+</tr>
+<tr class="row-even"><td><p>late start of a cycle</p></td>
+<td><p>470.1</p></td>
+<td><p>523.2</p></td>
+<td><p>332.8</p></td>
+<td><p>553.5</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cyclictest</span></code>, the machine alone</p></td>
+<td><p></p></td>
+<td><p>481</p></td>
+<td><p></p></td>
+<td><p>597</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The late start of a cycle is the latency of the machine: CROM adds nothing measurable to
+it. Idle is worse than loaded because idle cores sleep deep and wake late; a robot that
+needs less limits the sleep states of its processor (<code class="docutils literal notranslate"><span class="pre">intel_idle.max_cstate=1</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">/dev/cpu_dma_latency</span></code>) and keeps the cores of its loops for them (<code class="docutils literal notranslate"><span class="pre">isolcpus</span></code>). What counts
+in the end is the figure on the robot itself, with its own load: <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span> <span class="pre">rt</span> <span class="pre">60</span></code>
+there.</p>
+<p>A measure can be kept and checked. <code class="docutils literal notranslate"><span class="pre">--save</span> <span class="pre">DIR</span></code> writes it as a CSV file: the processor,
+the kernel, whether it ran in real time, and a row per primitive in nanoseconds (with
+<code class="docutils literal notranslate"><span class="pre">--note</span></code> to say what load it had). <code class="docutils literal notranslate"><span class="pre">--limits</span> <span class="pre">FILE</span></code> compares it with the most each
+primitive may take, a row each (<code class="docutils literal notranslate"><span class="pre">&quot;set,</span> <span class="pre">64-byte</span> <span class="pre">string&quot;,20,50</span></code>: its 99th percentile and its
+worst in microseconds, either may be empty), and ends with 2 saying what went past them.
+A robot keeps its own limits next to its system. The measures above are kept in
+<code class="docutils literal notranslate"><span class="pre">crom_bench/data/wcet</span></code>, and the CI checks every change against <code class="docutils literal notranslate"><span class="pre">crom_bench/limits/ci.csv</span></code>:
+limits for a shared machine and a debug build, which catch a wait or a system call in the
+path of the data, not microseconds.</p>
+<p>Whether the writers of a topic are alive (<code class="docutils literal notranslate"><span class="pre">has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">writers</span></code>) is known without asking
+the system either. Each process that writes has a word in shared memory that says it died,
+marked by whoever finds out first: the daemon, told by the kernel the moment it happens,
+or a reader that looks. With the daemon running, nobody else needs to look. Without it,
+the cycles look while they wait for the next one, only if there is time; a step asks
+without a system call, and a program outside cycles looks at most ten times a second.</p>
+</section>
+<section id="a-life-cycle-for-every-component">
+<h2>A life cycle for every component<a class="headerlink" href="#a-life-cycle-for-every-component" title="Link to this heading">#</a></h2>
+<p>Every component that hands its loop to CROM has the life cycle of a ROS 2 managed node
+(unconfigured, inactive, active, finalized), without being a different kind of component
+for it. One that says nothing is active from its first cycle. Its step only runs while it
+is active, and that is enforced by CROM, not left to the component. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> shows
+the states and asks for transitions from outside; a component can have code of its own for
+each transition, and refuse it, in every language.</p>
+<p>A component written to be driven (one with code for its transitions, or one that does not
+start active) is also a managed node for ROS 2: it offers the services and the topic of
+<code class="docutils literal notranslate"><span class="pre">lifecycle_msgs</span></code>, so <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">nodes|get|list|set</span></code> and the lifecycle managers of
+ROS 2 work on it. They are answered between cycles, never inside a step.</p>
+<p>The life cycle is exactly the one of ROS 2: there are no states of a component’s own, which
+the tools of ROS 2 would not understand. What they are usually wanted for is done with what
+there is:</p>
+<ul class="simple">
+<li><p><strong>Paused</strong> is inactive: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/pilot</span> <span class="pre">deactivate</span></code> (or <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>, or
+a mode that leaves it out) and its step stops and its outputs stop publishing; <code class="docutils literal notranslate"><span class="pre">activate</span></code>
+resumes it. What it does on pausing, such as braking, goes in its code for <code class="docutils literal notranslate"><span class="pre">deactivate</span></code>.</p></li>
+<li><p><strong>Calibrating</strong>, <strong>docking</strong> and the like are what the component does while it is active:
+its own state, kept in its code. If others must know it, it publishes it on a topic of its
+own (<code class="docutils literal notranslate"><span class="pre">/imu/status</span></code>); while it publishes no data, its readers’ <code class="docutils literal notranslate"><span class="pre">max_age</span></code> and a rule of the
+modes (<code class="docutils literal notranslate"><span class="pre">{stale:</span> <span class="pre">/imu,</span> <span class="pre">for:</span> <span class="pre">300ms,</span> <span class="pre">go:</span> <span class="pre">degraded}</span></code>) react on their own; a parameter or a
+service of its own asks it to start again.</p></li>
+<li><p><strong>Degraded</strong> and <strong>safe stop</strong> are modes of the whole system (see below).</p></li>
+</ul>
+</section>
+<section id="modes-what-the-whole-system-does-when-a-part-fails">
+<h2>Modes: what the whole system does when a part fails<a class="headerlink" href="#modes-what-the-whole-system-does-when-a-part-fails" title="Link to this heading">#</a></h2>
+<p>A robot without its camera can go on slowly with its lidar; without its lidar, it must
+stop. With CROM that is declared in the system file, not programmed in each component: a
+few modes (<code class="docutils literal notranslate"><span class="pre">nominal</span></code>, <code class="docutils literal notranslate"><span class="pre">degraded</span></code>, <code class="docutils literal notranslate"><span class="pre">safe_stop</span></code>), each saying which components are active
+and which parameters they take, and rules that go to a safer mode when a component is lost
+or a topic goes stale. The daemon makes each change whole and in order (what leaves stops
+first, what enters starts writer before reader) within a time limit; a change that fails
+goes to its fallback (a safer mode that still does something useful) or to the safe mode,
+saying why, and right after a change the rules wait for the system to settle. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> proves before anything runs that every
+mode has what its components need; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">set</span></code> asks for a change, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">log</span></code>
+says every change with its cause, and <code class="docutils literal notranslate"><span class="pre">/crom/mode</span></code> tells the components and ROS 2. The
+components need nothing: they are taken through their life cycle and given parameters as
+the mode says (<a class="reference internal" href="#deploy.md#modes-of-the-system-modes"><span class="xref myst">deploy</span></a>). A program can manage them too, in any language: see the modes, ask for one from inside its step without waiting, saying why, and follow how it went, including whether a transition that ran out of time will never be made or is still being made (<code class="docutils literal notranslate"><span class="pre">component.modes()</span></code>). Its steps are told when the system reached another mode (<code class="docutils literal notranslate"><span class="pre">mode_changed</span></code>), to drop what they computed for the mode before (a plan, a window of measures), and data that went stale during the change does not count against the new mode.</p>
+</section>
+<section id="what-falls-is-put-back-to-work">
+<h2>What falls is put back to work<a class="headerlink" href="#what-falls-is-put-back-to-work" title="Link to this heading">#</a></h2>
+<p>A component that falls (a reaction took it out of work, or its process died) can be put
+back, a bounded number of times: <code class="docutils literal notranslate"><span class="pre">restart:</span></code> in the system file gives each component how
+many restarts it may have in a window, and how long its process has to come back. The
+daemon takes what fell through its life cycle again; systemd starts a dead process again,
+limited by the same numbers (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> writes them in its unit). Past its restarts, or
+when its process does not come back, the component is lost: said as an incident, and the
+rules of the modes take over. What somebody took out of work on purpose is left alone. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">restart</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> say how many restarts each had in its window, and which are lost
+(<a class="reference internal" href="#deploy.md#what-falls-is-put-back-restart"><span class="xref myst">deploy</span></a>).</p>
+</section>
+<section id="faults-on-purpose">
+<h2>Faults on purpose<a class="headerlink" href="#faults-on-purpose" title="Link to this heading">#</a></h2>
+<p>The reactions above are only proven if the faults happen. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span></code> makes them happen,
+when wanted and the same way each time: a topic that loses a share of its messages (chosen
+by a seed), stops, arrives late, corrupted or with a wrong stamp; a component whose steps
+take longer, one that never ends, a transition refused, a process killed; the time that
+starts again. Only the components that accept faults apply them (<code class="docutils literal notranslate"><span class="pre">CROM_FAULTS=1</span></code>, or a
+seal that says <code class="docutils literal notranslate"><span class="pre">faults:</span> <span class="pre">allowed</span></code>): on a robot that did not declare it, there is no way to
+inject one (<a class="reference internal" href="cli.html#crom-fault"><span class="std std-ref">CLI</span></a>).</p>
+</section>
+<section id="a-black-box">
+<h2>A black box<a class="headerlink" href="#a-black-box" title="Link to this heading">#</a></h2>
+<p>When a robot did something it should not have, the question is what happened in the
+seconds before. With <code class="docutils literal notranslate"><span class="pre">blackbox:</span></code> in the system file (or <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">on</span></code>), CROM keeps it:
+what its components and its daemon said about themselves (transitions, reactions, late
+cycles, stuck steps, faults, modes, deaths of processes, warnings of loggers), with the
+instant on the machine, the wall and the clock of the domain. Components only write to
+shared memory, without system calls or waiting, at the cost of publishing a short string;
+the daemon puts it on disk, at once when it is grave, and keeps a copy around each incident.
+It is off unless declared (<a class="reference internal" href="#deploy.md#a-black-box-blackbox"><span class="xref myst">deploy</span></a>, <a class="reference internal" href="cli.html#crom-blackbox"><span class="std std-ref">CLI</span></a>).</p>
+</section>
+<section id="checked-messages">
+<h2>Checked messages<a class="headerlink" href="#checked-messages" title="Link to this heading">#</a></h2>
+<p>Freshness says whether a value is recent, and its number whether one was lost; neither says
+whether its bytes are the ones that were written. With integrity, each message of a topic
+carries a CRC-32C of its topic, number, stamp, length and bytes, made by its writer, and a
+reader refuses what does not match: a byte changed in memory by a faulty process, a message
+of another topic, one damaged on the network, one whose writer adds no check, one whose number
+goes back. What is refused is as if it had not come: counted, said (at most every ten
+seconds, never inside a step), kept in the black box; if it goes on, the freshness contract
+and the modes react as they do to a topic that stops. It is declared per topic, in the code
+(<code class="docutils literal notranslate"><span class="pre">Options::integrity()</span></code>) or in the system file (<code class="docutils literal notranslate"><span class="pre">integrity:</span> <span class="pre">[/cmd_vel]</span></code>), and off unless
+declared: the CRC costs about a microsecond on a small message and 0.1 ms on an image of
+230 KB, written and read. Between machines the gateway checks what it sends and what it
+receives, and checks again what it brings; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says which writer would add no
+check (a ROS 2 node cannot), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code> what each reader refused
+(<a class="reference internal" href="#deploy.md#checked-messages-integrity"><span class="xref myst">deploy</span></a>).</p>
+</section>
+<section id="messages-that-expire">
+<h2>Messages that expire<a class="headerlink" href="#messages-that-expire" title="Link to this heading">#</a></h2>
+<p>A topic holds its latest value, also after its writer stopped: what freshness (<code class="docutils literal notranslate"><span class="pre">max_age</span></code>)
+is for, on the side of the reader. But a speed command must not be acted on by a reader that
+forgot to declare it. An output can say how long each of its messages is good for after it
+is published, in the code (<code class="docutils literal notranslate"><span class="pre">Options::valid_for</span></code>) or in the system file
+(<code class="docutils literal notranslate"><span class="pre">valid_for:</span> <span class="pre">{/cmd_vel:</span> <span class="pre">300ms}</span></code>); with both, the shorter holds. Older, every reader of CROM
+on this machine takes it as none, whatever it declared: <code class="docutils literal notranslate"><span class="pre">get</span></code> gives nothing, and a cycle that
+reads it is held, as with a stale input, and counts for the reactions. Its writer may stop
+publishing, block, or die: the message expires all the same. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it is an
+error when a message expires before its writer writes the next one. Readers outside this
+machine, and ROS 2 nodes, do not apply it (ROS 2 sees it as the lifespan of the topic; a
+message already expired is not sent outside): a ROS 2 driver keeps its own timeout. The <code class="docutils literal notranslate"><span class="pre">deadman</span></code>
+example is a teleop whose operator lets go, and a driver that stops.</p>
+</section>
+<section id="more-than-one-component-in-a-process">
+<h2>More than one component in a process<a class="headerlink" href="#more-than-one-component-in-a-process" title="Link to this heading">#</a></h2>
+<p>Several components can share a process and run one after the other, in an order the
+program gives, in every cycle (<code class="docutils literal notranslate"><span class="pre">Sequence</span></code>, in Rust, C++ and Python). A component takes the
+picture of its inputs right before its own step, so data crosses the whole sequence in one
+cycle, and the order of execution never depends on which thread wakes up first. Each
+component keeps its own contracts, counters and traces. A component of a sequence can go at
+a rate of its own (thirty times per second in a sequence at fifty), kept without drift and
+shown as such, and can have code for the transitions of its life cycle.</p>
+<p>Several components of a process can share one life cycle: one of them is taken through it
+and runs the code for its transitions, and the others follow. A system made of components
+is then configured, activated and shut down as one. Each member can have its own code for the
+transitions: going up the leader goes first and the others in their order, all or none;
+going down, in reverse order, once no step of the group is in progress, and whoever refuses
+the group goes down. In every language.</p>
+<p>A component can have a fast loop and a slow one: other cycles besides its main ones, each
+with a name, its rate, its thread and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> (<code class="docutils literal notranslate"><span class="pre">/controller:fast</span></code>). They
+follow the one life cycle of the component.</p>
+<p>Activities share what they decide without locks: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for the latest value of
+something, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices. State too large to copy in every cycle, that one activity
+changes in parts and another looks at (a costmap, a particle filter), is <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>: reached
+only inside <code class="docutils literal notranslate"><span class="pre">with</span></code>, which holds it, by the activities declared when it is made, never one
+inside another (so two of them never lock each other). Its lock inherits priority: an
+activity that waits for it raises the holder to its own priority until it lets go, so a
+real-time step waits for the section of the other, never for whatever else runs. Free, it
+costs one atomic operation and no system call. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows, for each activity, how often
+it waited, the longest wait and hold; a cycle late for waiting says for what and who held it
+(<code class="docutils literal notranslate"><span class="pre">it</span> <span class="pre">waited</span> <span class="pre">1.8ms</span> <span class="pre">for</span> <span class="pre">'costmap',</span> <span class="pre">held</span> <span class="pre">by</span> <span class="pre">map</span></code>). In Rust, C++, Ada and C; not in Python, whose
+own lock already serializes everything.</p>
+<p>A component can ask for real-time scheduling of its cycles (Rust, C++, Ada and C). The
+priority is derived from its deadline, the shorter the higher, and is the same rule in
+every process; the memory of the process is kept in RAM, and the cycles can be tied to a
+processor. Where the system does not allow it, the error says what to change. A real-time
+step must not allocate: with the allocator of CROM (Rust, one line) or <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>
+(C, C++ and Ada), every allocation inside one is counted, said and shown by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, and
+the schedule may make it fault or stop the run (<code class="docutils literal notranslate"><span class="pre">on_alloc</span></code>).</p>
+<p>Every step is traced without asking, in a ring of shared memory that costs the component
+a few words per step and no system call; a step can mark stretches of its own with a name.
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, and records it
+in the format of YAETS or for Perfetto.</p>
+<p>What the cycles of every component are doing (rate, steps, held, late and skipped cycles,
+step times, or a step that does not return) is visible from outside while they run, with
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>. A program sees the same, in any language: another component’s life cycle and
+cycles, a topic’s writers, rate and age without subscribing to it, and it asks another
+component for a transition or parameters without waiting, following how it went
+(<code class="docutils literal notranslate"><span class="pre">component.observe</span></code>, <code class="docutils literal notranslate"><span class="pre">topic_watch</span></code>, <code class="docutils literal notranslate"><span class="pre">manager</span></code>): what a supervisor or an adaptation manager
+needs, without starting <code class="docutils literal notranslate"><span class="pre">crom</span></code> from code.</p>
+</section>
+<section id="knowing-what-is-going-on">
+<h2>Knowing what is going on<a class="headerlink" href="#knowing-what-is-going-on" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command shows the system without taking part in it: rates, ages, sizes, memory,
+real connections, and how far behind each reader is. It also lists what exists outside the
+machine (ROS 2 nodes, other CROM systems, their topics, services and actions), with less
+detail. See <a class="reference internal" href="cli.html"><span class="std std-doc">the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</span></a>.</p>
+</section>
+<section id="a-program-says-what-it-declares">
+<h2>A program says what it declares<a class="headerlink" href="#a-program-says-what-it-declares" title="Link to this heading">#</a></h2>
+<p>Any CROM program, in any language, describes itself without running: with
+<code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE=1</span></code> (or <code class="docutils literal notranslate"><span class="pre">--crom-describe</span></code> on its command line) it writes, as YAML, the
+components it makes, their cycles (rate, deadline, real time, the state they start in), the
+topics they read and write with their types, hashes and freshness contracts, their services,
+actions and parameters, and ends. <code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE=file.yaml</span></code> writes it to a file instead,
+apart from whatever the program prints; a directory ending in <code class="docutils literal notranslate"><span class="pre">/</span></code>, one file per process
+(<code class="docutils literal notranslate"><span class="pre">&lt;pid&gt;.yaml</span></code>), for a command that starts several.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ CROM_DESCRIBE=1 ros2 run crom_examples relay
+</span><span data-line="2"># What this program declares (crom --crom-describe).
+</span><span data-line="3">crom__describe:
+</span><span data-line="4">  version: 1
+</span><span data-line="5">  crom: 0.0.1
+</span><span data-line="6">/relay:
+</span><span data-line="7">  crom:
+</span><span data-line="8">    cycle:
+</span><span data-line="9">      rate: 2.0
+</span><span data-line="10">      deadline: 500ms
+</span><span data-line="11">    inputs:
+</span><span data-line="12">      /chatter:
+</span><span data-line="13">        type: example_interfaces/msg/String
+</span><span data-line="14">        hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+</span><span data-line="15">        max_age: 2500ms
+</span><span data-line="16">    outputs:
+</span><span data-line="17">      /relay:
+</span><span data-line="18">        type: example_interfaces/msg/String
+</span><span data-line="19">        hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+</span></pre></div>
+</div>
+<p>(<code class="docutils literal notranslate"><span class="pre">program:</span></code> under <code class="docutils literal notranslate"><span class="pre">crom__describe</span></code> names the executable, <code class="docutils literal notranslate"><span class="pre">python3.12</span></code> for Python.)</p>
+<p>An activity, or a stage of a loop, says under its cycle what is its own and where it
+runs: <code class="docutils literal notranslate"><span class="pre">owns:</span> <span class="pre">[&quot;output</span> <span class="pre">/wheels/command&quot;,</span> <span class="pre">&quot;shared</span> <span class="pre">reader</span> <span class="pre">speed&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">loop:</span> <span class="pre">&quot;rt&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> judges the freshness of an input by the cycle that owns the output it reads, not by
+the fastest of its component.</p>
+<p>The program runs as far as its cycles, in a domain of its own: nothing of the real domain is
+touched and no daemon starts. No step runs. Once every cycle it made has started and nothing
+was declared for half a second, it writes and ends at once (its exit code does not run). A
+program without cycles, with a loop of its own or waiting for something, is described when
+nothing was declared for three seconds; its loop runs meanwhile, in that domain of its own.
+Parameters are written as a ROS 2 parameter file has them, under <code class="docutils literal notranslate"><span class="pre">ros__parameters</span></code>, with
+their limits under <code class="docutils literal notranslate"><span class="pre">crom</span></code>. What ROS 2 gives every node by itself (the services of
+parameters and of the life cycle, <code class="docutils literal notranslate"><span class="pre">/rosout</span></code>) is not part of it.</p>
+</section>
+<section id="checked-before-it-runs">
+<h2>Checked before it runs<a class="headerlink" href="#checked-before-it-runs" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks every process of <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code> what it declares, all at once and
+each in a domain of its own, and says whether they fit together:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom check
+</span><span data-line="2">crom check: 4 components in 5 processes (not described: camera)
+</span><span data-line="3">  ! /chatter has 2 writers (/talker, /talker2): add it to multi: if that is meant
+</span><span data-line="4">  ! /controller reads /odom with max_age 50ms: /base writes it every 100ms, so it is often older
+</span><span data-line="5">  ~ process lidar: ended with code 1 before saying what it declares: cannot open /dev/ttyUSB0
+</span><span data-line="6">    chain scan_to_cmd (/scan → /controller → /cmd_vel): at most 15ms (limit 30ms)
+</span><span data-line="7">2 errors, 1 warning
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p>Everything read has a writer, and everything called a server, or is said to come from
+outside (<code class="docutils literal notranslate"><span class="pre">external:</span></code>).</p></li>
+<li><p>One type, and one definition (hash), per name.</p></li>
+<li><p>One writer per topic, unless the topic is in <code class="docutils literal notranslate"><span class="pre">multi:</span></code> (<code class="docutils literal notranslate"><span class="pre">/tf</span></code> and <code class="docutils literal notranslate"><span class="pre">/tf_static</span></code> always
+are), and one server per service and action.</p></li>
+<li><p>Freshness that can be met: a <code class="docutils literal notranslate"><span class="pre">max_age</span></code> below the period of its writer is an error; below
+its period plus its deadline (the value of a writer that runs late), a warning.</p></li>
+<li><p>Loops of components without cycles, where each value may set off the next without end.</p></li>
+<li><p>Chains: a path of data with the longest it may take. Its bound is the period plus the
+deadline of each component on it; a component without cycles, or in Python or TypeScript,
+cannot be bounded.</p></li>
+<li><p>Guarded states: one shared by a real-time activity and one that is not (the real-time one
+waits as long as the other holds it), or by real-time ones with deadlines ten times apart,
+is a warning. The most each is held (<code class="docutils literal notranslate"><span class="pre">max_hold</span></code>, or <code class="docutils literal notranslate"><span class="pre">sections:</span></code> in the file) is the
+blocking of the response times; without it, the activities that wait for it are not
+guaranteed.</p></li>
+</ul>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">external</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/image_raw</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># written outside the system (a ROS 2 driver)</span>
+</span><span data-line="2"><span class="nt">multi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/diagnostics</span><span class="p p-Indicator">]</span><span class="w">                </span><span class="c1"># several writers, on purpose</span>
+</span><span data-line="3"><span class="nt">chains</span><span class="p">:</span>
+</span><span data-line="4"><span class="w">  </span><span class="nt">scan_to_cmd</span><span class="p">:</span>
+</span><span data-line="5"><span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/scan</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/controller</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">/cmd_vel</span><span class="p p-Indicator">]</span>
+</span><span data-line="6"><span class="w">    </span><span class="nt">max_latency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30ms</span>
+</span><span data-line="7"><span class="nt">machines</span><span class="p">:</span>
+</span><span data-line="8"><span class="w">  </span><span class="nt">robot</span><span class="p">:</span>
+</span><span data-line="9"><span class="w">    </span><span class="nt">processes</span><span class="p">:</span>
+</span><span data-line="10"><span class="w">      </span><span class="nt">camera</span><span class="p">:</span>
+</span><span data-line="11"><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 run usb_cam usb_cam_node_exe</span>
+</span><span data-line="12"><span class="w">        </span><span class="nt">describe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">no</span><span class="w">                 </span><span class="c1"># only runs on the robot: not asked</span>
+</span></pre></div>
+</div>
+<p>A process that is not a CROM program, fails or says nothing in 15 s (<code class="docutils literal notranslate"><span class="pre">--timeout</span></code>) is a
+warning, never hidden; what it might write makes a missing writer a warning that names it.
+<code class="docutils literal notranslate"><span class="pre">describe:</span> <span class="pre">&lt;file&gt;</span></code> reads a description written before instead (for a cross-compiled
+program, or by hand). What runs to describe itself is kept off the network: ROS 2
+discovery off, no Zenoh router. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">a.yaml</span> <span class="pre">b.yaml</span></code> checks descriptions alone;
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> checks the running domain as it is (without ages, which are only in
+descriptions). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> runs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> first: what it finds is said, and stops the
+deploy only in a system that declares rigor (<code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">chains:</span></code>). Simple by default,
+strict when declared.</p>
+</section>
+<section id="a-sealed-system-only-what-was-verified-runs">
+<h2>A sealed system: only what was verified runs<a class="headerlink" href="#a-sealed-system-only-what-was-verified-runs" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--seal</span> <span class="pre">crom.sealed.yaml</span></code> writes what it checked, when it fits together: every
+component, the machine it runs on, its ports with their types and definitions, and what is
+outside, with a fingerprint (SHA-256). <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span> <span class="pre">crom.sealed.yaml</span></code> seals a domain with it
+(<code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code> in <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> does it on every machine, through
+<code class="docutils literal notranslate"><span class="pre">cromd</span> <span class="pre">--sealed</span></code>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom ps
+</span><span data-line="2">sealed 3f2a91c4 as robot: complete
+</span><span data-line="3">...
+</span><span data-line="4">$ ros2 run crom_examples listener --ros-args -r chatter:=/chater
+</span><span data-line="5">sealed system: /listener: input /chater (example_interfaces/msg/String) is not in the sealed
+</span><span data-line="6">system (fingerprint 3f2a91c4)
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p>A component, a port, a type or a definition that is not in the seal is refused when it is
+made, with why, in every language; a component of the seal may start again and connect
+its ports again.</p></li>
+<li><p>Nothing is rewired: its connections are the ones that were verified.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> says whether everything sealed for the machine runs (<code class="docutils literal notranslate"><span class="pre">complete</span></code>, or what is
+missing) and how many things were refused; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span></code> lists the last ones.</p></li>
+<li><p>The seal stays in the domain until it is lifted (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">seal</span> <span class="pre">--off</span></code>), also if <code class="docutils literal notranslate"><span class="pre">cromd</span></code>
+stops. One that cannot be read, or that was edited after it was sealed (its fingerprint no
+longer matches), refuses everything new: closed, never open by mistake.</p></li>
+<li><p>A deployed closed system is good only once everything sealed for the machine runs.</p></li>
+</ul>
+</section>
+<section id="built-the-same-everywhere-and-signed">
+<h2>Built the same everywhere, and signed<a class="headerlink" href="#built-the-same-everywhere-and-signed" title="Link to this heading">#</a></h2>
+<p>The same sources give the same binaries wherever they are built: the CI builds CROM twice,
+in two places, and compares them. What a system is made of is said as an SPDX document (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">sbom</span></code>, and in every release). A release is signed by the authority of the user and checked by
+the robot before it runs, and each time its daemon starts. And versions do not mix by
+accident: a domain runs one format of the store, what is kept on disk is read by every later
+version, and what crosses the network only adds (<a class="reference internal" href="#formats.md"><span class="xref myst">formats</span></a>,
+<a class="reference internal" href="#deploy.md#what-runs-is-what-was-built-signed-releases"><span class="xref myst">deploy</span></a>).</p>
+</section>
+<section id="languages-and-platforms">
+<h2>Languages and platforms<a class="headerlink" href="#languages-and-platforms" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Rust</strong>, <strong>C++</strong>, <strong>Python</strong>, <strong>Ada</strong> and <strong>TypeScript</strong> APIs, with the same model in all of
+them, and a <strong>C</strong> interface as the stable boundary underneath. A component in one language talks to
+components in the others.</p></li>
+<li><p><strong>Linux</strong>. macOS and Windows are planned, without real-time guarantees.</p></li>
+<li><p>ROS 2 <strong>Rolling</strong>, <strong>Lyrical</strong> and <strong>Jazzy</strong>, each built and tested in the CI. Not Humble: it
+has no type hashes, which the protocol of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> uses to tell types apart, and its
+support ends in May 2027.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="cli.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="memory.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Memory of a topic</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

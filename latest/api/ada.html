@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -115,6 +127,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#a-talker-and-a-listener">A talker and a listener</a></li>
+<li><a class="reference internal" href="#starting-stopping-and-errors">Starting, stopping and errors</a></li>
 <li><a class="reference internal" href="#building">Building</a></li>
 <li><a class="reference internal" href="#messages">Messages</a></li>
 <li><a class="reference internal" href="#components">Components</a></li>
@@ -129,7 +142,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#actions-crom-actions">Actions: <code class="docutils literal notranslate"><span class="pre">Crom.Actions</span></code></a></li>
 <li><a class="reference internal" href="#transforms-between-frames-crom-tf">Transforms between frames: <code class="docutils literal notranslate"><span class="pre">Crom.Tf</span></code></a></li>
 <li><a class="reference internal" href="#rewiring-from-outside-crom-remote">Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Remote</span></code></a></li>
+<li><a class="reference internal" href="#the-clock-of-the-domain-from-outside-crom-clock">The clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Clock</span></code></a></li>
 <li><a class="reference internal" href="#modes-of-the-system-crom-modes">Modes of the system: <code class="docutils literal notranslate"><span class="pre">Crom.Modes</span></code></a></li>
+<li><a class="reference internal" href="#topics-by-the-name-of-their-type-crom-generic-topics">Topics by the name of their type: <code class="docutils literal notranslate"><span class="pre">Crom.Generic_Topics</span></code></a></li>
+<li><a class="reference internal" href="#the-system-as-crom-sees-it-crom-manage-system-view">The system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> sees it: <code class="docutils literal notranslate"><span class="pre">Crom.Manage.System_View</span></code></a></li>
 <li><a class="reference internal" href="#other-components-seen-and-asked-crom-manage">Other components, seen and asked: <code class="docutils literal notranslate"><span class="pre">Crom.Manage</span></code></a></li>
 <li><a class="reference internal" href="#exceptions">Exceptions</a></li>
 <li><a class="reference internal" href="#tasks-and-lifetime">Tasks and lifetime</a></li>
@@ -230,67 +246,99 @@ is not. The rest of the workspace builds either way. The Pixi packages do not in
 <section id="a-talker-and-a-listener">
 <h2>A talker and a listener<a class="headerlink" href="#a-talker-and-a-listener" title="Link to this heading">#</a></h2>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span> <span class="kn">use</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
-</span><span data-line="2"><span class="kn">with</span> <span class="n">Crom.Topics</span><span class="p">;</span>
-</span><span data-line="3"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg</span><span class="p">;</span>
-</span><span data-line="4">
-</span><span data-line="5"><span class="kd">procedure</span> <span class="nf">Talker</span> <span class="kr">is</span>
-</span><span data-line="6">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">is new</span> <span class="nc">Crom.Topics</span>
-</span><span data-line="7">     <span class="p">(</span>Example_Interfaces.String_Msg.Message<span class="p">,</span> Example_Interfaces.String_Msg.Type_Name<span class="p">,</span>
-</span><span data-line="8">      Example_Interfaces.String_Msg.Encode<span class="p">,</span> Example_Interfaces.String_Msg.Decode<span class="p">);</span>
-</span><span data-line="9">
-</span><span data-line="10">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
-</span><span data-line="11">   <span class="n">Chatter</span>   <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Output</span><span class="p">;</span>
-</span><span data-line="12">   <span class="n">Rate</span>      <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Rate</span><span class="p">;</span>
-</span><span data-line="13">   <span class="n">Message</span>   <span class="p">:</span> <span class="n">Example_Interfaces</span><span class="p">.</span><span class="n">String_Msg</span><span class="p">.</span><span class="n">Message</span><span class="p">;</span>
-</span><span data-line="14">   <span class="kt">Count</span>     <span class="p">:</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="mi">1</span><span class="p">;</span>
-</span><span data-line="15"><span class="kr">begin</span>
-</span><span data-line="16">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"talker"</span><span class="p">);</span>
-</span><span data-line="17">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/chatter"</span><span class="p">);</span>
-</span><span data-line="18">   <span class="n">Crom</span><span class="p">.</span><span class="n">Start</span> <span class="p">(</span><span class="n">Rate</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">);</span>
-</span><span data-line="19">   <span class="kr">loop</span>
-</span><span data-line="20">      <span class="n">Message</span><span class="p">.</span><span class="n">data</span> <span class="p">:=</span> <span class="n">To_Unbounded_String</span> <span class="p">(</span><span class="s">"Hello World:"</span> <span class="o">&amp;</span> <span class="kt">Natural</span><span class="p">'</span><span class="na">Image</span> <span class="p">(</span><span class="kt">Count</span><span class="p">));</span>
-</span><span data-line="21">      <span class="n">Strings</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Message</span><span class="p">);</span>
-</span><span data-line="22">      <span class="kt">Count</span> <span class="p">:=</span> <span class="kt">Count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
-</span><span data-line="23">      <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
-</span><span data-line="24">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
-</span><span data-line="25"><span class="kr">end</span> <span class="nf">Talker</span><span class="p">;</span>
+</span><span data-line="2"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kd">procedure</span> <span class="nf">Talker</span> <span class="kr">is</span>
+</span><span data-line="5">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
+</span><span data-line="6">
+</span><span data-line="7">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
+</span><span data-line="8">   <span class="n">Chatter</span>   <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Output</span><span class="p">;</span>
+</span><span data-line="9">   <span class="n">Rate</span>      <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Rate</span><span class="p">;</span>
+</span><span data-line="10">   <span class="n">Message</span>   <span class="p">:</span> <span class="n">Example_Interfaces</span><span class="p">.</span><span class="n">String_Msg</span><span class="p">.</span><span class="n">Message</span><span class="p">;</span>
+</span><span data-line="11">   <span class="kt">Count</span>     <span class="p">:</span> <span class="kt">Natural</span> <span class="p">:=</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="12"><span class="kr">begin</span>
+</span><span data-line="13">   <span class="n">Crom</span><span class="p">.</span><span class="n">Init</span><span class="p">;</span>
+</span><span data-line="14">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"talker"</span><span class="p">);</span>
+</span><span data-line="15">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/chatter"</span><span class="p">);</span>
+</span><span data-line="16">   <span class="n">Crom</span><span class="p">.</span><span class="n">Start</span> <span class="p">(</span><span class="n">Rate</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="17">   <span class="kr">while</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Ok</span> <span class="kr">loop</span>
+</span><span data-line="18">      <span class="n">Message</span><span class="p">.</span><span class="n">data</span> <span class="p">:=</span> <span class="n">To_Unbounded_String</span> <span class="p">(</span><span class="s">"Hello World:"</span> <span class="o">&amp;</span> <span class="kt">Natural</span><span class="p">'</span><span class="na">Image</span> <span class="p">(</span><span class="kt">Count</span><span class="p">));</span>
+</span><span data-line="19">      <span class="n">Strings</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Message</span><span class="p">);</span>
+</span><span data-line="20">      <span class="kt">Count</span> <span class="p">:=</span> <span class="kt">Count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">;</span>
+</span><span data-line="21">      <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
+</span><span data-line="22">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="23"><span class="kr">end</span> <span class="nf">Talker</span><span class="p">;</span>
 </span></pre></div>
 </div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
 </span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Text_IO</span><span class="p">;</span>
-</span><span data-line="3"><span class="kn">with</span> <span class="n">Crom.Topics</span><span class="p">;</span>
-</span><span data-line="4"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg</span><span class="p">;</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="kd">procedure</span> <span class="nf">Listener</span> <span class="kr">is</span>
-</span><span data-line="7">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">is new</span> <span class="nc">Crom.Topics</span>
-</span><span data-line="8">     <span class="p">(</span>Example_Interfaces.String_Msg.Message<span class="p">,</span> Example_Interfaces.String_Msg.Type_Name<span class="p">,</span>
-</span><span data-line="9">      Example_Interfaces.String_Msg.Encode<span class="p">,</span> Example_Interfaces.String_Msg.Decode<span class="p">);</span>
-</span><span data-line="10">
-</span><span data-line="11">   <span class="kd">procedure</span> <span class="nf">Print</span> <span class="p">(</span><span class="nv">Message</span> <span class="p">: </span><span class="nv">Example_Interfaces</span><span class="p">.</span><span class="nv">String_Msg</span><span class="p">.</span><span class="nv">Message</span><span class="p">;</span> <span class="nv">Info</span> <span class="p">: </span><span class="nv">Crom</span><span class="p">.</span><span class="nv">Sample_Info</span><span class="p">)</span> <span class="kr">is</span>
-</span><span data-line="12">      <span class="kr">pragma</span> <span class="cp">Unreferenced</span> <span class="p">(</span><span class="n">Info</span><span class="p">);</span>
-</span><span data-line="13">   <span class="kr">begin</span>
-</span><span data-line="14">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="s">"I heard: ["</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Unbounded</span><span class="p">.</span><span class="n">To_String</span> <span class="p">(</span><span class="n">Message</span><span class="p">.</span><span class="n">data</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">"]"</span><span class="p">);</span>
-</span><span data-line="15">   <span class="kr">end</span> <span class="nf">Print</span><span class="p">;</span>
-</span><span data-line="16">
-</span><span data-line="17">   <span class="kd">procedure</span> <span class="nf">Drain</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Drain</span> <span class="p">(</span><span class="n">Print</span><span class="p">);</span>
-</span><span data-line="18">
-</span><span data-line="19">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
-</span><span data-line="20">   <span class="n">Chatter</span>   <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Input</span><span class="p">;</span>
-</span><span data-line="21">   <span class="n">Rate</span>      <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Rate</span><span class="p">;</span>
-</span><span data-line="22">   <span class="kt">Count</span>     <span class="p">:</span> <span class="kt">Natural</span><span class="p">;</span>
-</span><span data-line="23"><span class="kr">begin</span>
-</span><span data-line="24">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"listener"</span><span class="p">);</span>
-</span><span data-line="25">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/chatter"</span><span class="p">);</span>
-</span><span data-line="26">   <span class="n">Crom</span><span class="p">.</span><span class="n">Start</span> <span class="p">(</span><span class="n">Rate</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">);</span>
-</span><span data-line="27">   <span class="kr">loop</span>
-</span><span data-line="28">      <span class="n">Drain</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="kt">Count</span><span class="p">);</span>
-</span><span data-line="29">      <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
-</span><span data-line="30">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
-</span><span data-line="31"><span class="kr">end</span> <span class="nf">Listener</span><span class="p">;</span>
+</span><span data-line="3"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="kd">procedure</span> <span class="nf">Listener</span> <span class="kr">is</span>
+</span><span data-line="6">   <span class="kd">package</span> <span class="nc">Strings</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
+</span><span data-line="7">
+</span><span data-line="8">   <span class="kd">procedure</span> <span class="nf">Print</span> <span class="p">(</span><span class="nv">Message</span> <span class="p">: </span><span class="nv">Example_Interfaces</span><span class="p">.</span><span class="nv">String_Msg</span><span class="p">.</span><span class="nv">Message</span><span class="p">;</span> <span class="nv">Info</span> <span class="p">: </span><span class="nv">Crom</span><span class="p">.</span><span class="nv">Sample_Info</span><span class="p">)</span> <span class="kr">is</span>
+</span><span data-line="9">      <span class="kr">pragma</span> <span class="cp">Unreferenced</span> <span class="p">(</span><span class="n">Info</span><span class="p">);</span>
+</span><span data-line="10">   <span class="kr">begin</span>
+</span><span data-line="11">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="s">"I heard: ["</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Unbounded</span><span class="p">.</span><span class="n">To_String</span> <span class="p">(</span><span class="n">Message</span><span class="p">.</span><span class="n">data</span><span class="p">)</span> <span class="o">&amp;</span> <span class="s">"]"</span><span class="p">);</span>
+</span><span data-line="12">   <span class="kr">end</span> <span class="nf">Print</span><span class="p">;</span>
+</span><span data-line="13">
+</span><span data-line="14">   <span class="kd">procedure</span> <span class="nf">Drain</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Drain</span> <span class="p">(</span><span class="n">Print</span><span class="p">);</span>
+</span><span data-line="15">
+</span><span data-line="16">   <span class="n">Component</span> <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Component</span><span class="p">;</span>
+</span><span data-line="17">   <span class="n">Chatter</span>   <span class="p">:</span> <span class="n">Strings</span><span class="p">.</span><span class="n">Input</span><span class="p">;</span>
+</span><span data-line="18">   <span class="n">Rate</span>      <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Rate</span><span class="p">;</span>
+</span><span data-line="19">   <span class="kt">Count</span>     <span class="p">:</span> <span class="kt">Natural</span><span class="p">;</span>
+</span><span data-line="20"><span class="kr">begin</span>
+</span><span data-line="21">   <span class="n">Crom</span><span class="p">.</span><span class="n">Init</span><span class="p">;</span>
+</span><span data-line="22">   <span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"listener"</span><span class="p">);</span>
+</span><span data-line="23">   <span class="n">Strings</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/chatter"</span><span class="p">);</span>
+</span><span data-line="24">   <span class="n">Crom</span><span class="p">.</span><span class="n">Start</span> <span class="p">(</span><span class="n">Rate</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">);</span>
+</span><span data-line="25">   <span class="kr">while</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Ok</span> <span class="kr">loop</span>
+</span><span data-line="26">      <span class="n">Drain</span> <span class="p">(</span><span class="n">Chatter</span><span class="p">,</span> <span class="kt">Count</span><span class="p">);</span>
+</span><span data-line="27">      <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
+</span><span data-line="28">   <span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="29"><span class="kr">end</span> <span class="nf">Listener</span><span class="p">;</span>
 </span></pre></div>
 </div>
 <p>These are <code class="docutils literal notranslate"><span class="pre">talker_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">listener_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>. They talk to the ones in the
 other languages and to ROS 2 nodes.</p>
+</section>
+<section id="starting-stopping-and-errors">
+<h2>Starting, stopping and errors<a class="headerlink" href="#starting-stopping-and-errors" title="Link to this heading">#</a></h2>
+<p>A program starts and ends as in ROS 2: <code class="docutils literal notranslate"><span class="pre">Crom.Init</span></code> first, then work <code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">Crom.Ok</span> <span class="pre">loop</span></code>.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Crom.Init</span></code></strong> takes SIGINT (Ctrl-C) and SIGTERM (what systemd, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">stop</span></code> and
+<code class="docutils literal notranslate"><span class="pre">kill</span></code> send) for an orderly stop. It is optional, and may be called again: without it,
+the first <code class="docutils literal notranslate"><span class="pre">Crom.Ok</span></code> takes the signals. The components read their settings from the
+command line of the program (<code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span> <span class="pre">__node:=other</span></code>, <code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">name:=value</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Crom.Ok</span></code></strong> is True until something asks the program to stop.</p></li>
+<li><p><strong>What asks for a stop.</strong> The first SIGINT or SIGTERM: the loop sees <code class="docutils literal notranslate"><span class="pre">Ok</span></code> False at its
+next turn, and every wait of CROM (<code class="docutils literal notranslate"><span class="pre">Crom.Sleep</span></code>, a client waiting for its answer, a run
+between two cycles) wakes at once. A <strong>second</strong> signal ends the program at once: the way
+out of a program that does not look at <code class="docutils literal notranslate"><span class="pre">Ok</span></code>. And <code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span> <span class="pre">(&quot;reason&quot;)</span></code> from
+the program itself, from any task (<code class="docutils literal notranslate"><span class="pre">Shutdown</span></code> is already a <code class="docutils literal notranslate"><span class="pre">Crom.Transition</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Crom.Why</span></code></strong> says what stopped it: a <code class="docutils literal notranslate"><span class="pre">Crom.Stop_Why</span></code> with <code class="docutils literal notranslate"><span class="pre">Kind</span></code> (<code class="docutils literal notranslate"><span class="pre">Not_Stopped</span></code>,
+<code class="docutils literal notranslate"><span class="pre">By_Signal</span></code> or <code class="docutils literal notranslate"><span class="pre">By_Request</span></code>), <code class="docutils literal notranslate"><span class="pre">Signal</span></code> (2 or 15) and <code class="docutils literal notranslate"><span class="pre">Text</span></code>, ready to print:
+<code class="docutils literal notranslate"><span class="pre">SIGINT</span> <span class="pre">(Ctrl-C)</span></code>, <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code>, or the reason given. The first cause stays.</p></li>
+<li><p><strong>Runs.</strong> <code class="docutils literal notranslate"><span class="pre">Crom.Run</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Run</span></code> end in order with the same signals
+(<code class="docutils literal notranslate"><span class="pre">Report.Reason</span> <span class="pre">=</span> <span class="pre">Crom.By_Shutdown</span></code>) and leave <code class="docutils literal notranslate"><span class="pre">Ok</span></code> False. A step that calls <code class="docutils literal notranslate"><span class="pre">Crom.Stop</span></code>
+ends its run alone: that does not stop the program.</p></li>
+</ul>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Init</span><span class="p">;</span>
+</span><span data-line="2"><span class="kr">while</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Ok</span> <span class="kr">loop</span>
+</span><span data-line="3">   <span class="kr">if</span> <span class="n">Battery_Low</span> <span class="kr">then</span>
+</span><span data-line="4">      <span class="n">Crom</span><span class="p">.</span><span class="n">Request_Shutdown</span> <span class="p">(</span><span class="s">"battery low"</span><span class="p">);</span>
+</span><span data-line="5">   <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="6">   <span class="n">Crom</span><span class="p">.</span><span class="n">Sleep</span> <span class="p">(</span><span class="n">Rate</span><span class="p">);</span>
+</span><span data-line="7"><span class="kr">end</span> <span class="kr">loop</span><span class="p">;</span>
+</span><span data-line="8"><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span> <span class="p">(</span><span class="s">"stopped: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Strings</span><span class="p">.</span><span class="n">Unbounded</span><span class="p">.</span><span class="n">To_String</span> <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Why</span><span class="p">.</span><span class="n">Text</span><span class="p">));</span>
+</span></pre></div>
+</div>
+<p><strong>Errors</strong> are exceptions of the <code class="docutils literal notranslate"><span class="pre">Crom</span></code> package (<code class="docutils literal notranslate"><span class="pre">Crom.Type_Error</span></code>, <code class="docutils literal notranslate"><span class="pre">Crom.Argument_Error</span></code>…)
+with a message that explains it. One that nobody handles already ends an Ada program with
+its name and message and exit code 1; handle it (<code class="docutils literal notranslate"><span class="pre">exception</span> <span class="pre">when</span> <span class="pre">...</span></code>) where you want to
+do something about it.</p>
 </section>
 <section id="building">
 <h2>Building<a class="headerlink" href="#building" title="Link to this heading">#</a></h2>
@@ -309,9 +357,9 @@ other languages and to ROS 2 nodes.</p>
 </span><span data-line="3"><span class="nt">&lt;depend&gt;</span>geometry_msgs<span class="nt">&lt;/depend&gt;</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable(&lt;name&gt;</span> <span class="pre">&lt;main.adb&gt;</span> <span class="pre">[TYPES</span> <span class="pre">&lt;type&gt;...]</span> <span class="pre">[SOURCE_DIRS</span> <span class="pre">&lt;dir&gt;...])</span></code>
-builds the program whose main procedure is in <code class="docutils literal notranslate"><span class="pre">&lt;main.adb&gt;</span></code>, with the sources next to it and
-in <code class="docutils literal notranslate"><span class="pre">SOURCE_DIRS</span></code>, and with the packages of the message types.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable(&lt;name&gt;</span> <span class="pre">&lt;main.adb&gt;</span> <span class="pre">[TYPES</span> <span class="pre">&lt;type&gt;...]</span> <span class="pre">[SOURCE_DIRS</span> <span class="pre">&lt;dir&gt;...]</span> <span class="pre">[WATCH_ALLOCATIONS])</span></code> builds the program whose main procedure is in <code class="docutils literal notranslate"><span class="pre">&lt;main.adb&gt;</span></code>, with the
+sources next to it and in <code class="docutils literal notranslate"><span class="pre">SOURCE_DIRS</span></code>, and with the packages of the message types;
+<code class="docutils literal notranslate"><span class="pre">WATCH_ALLOCATIONS</span></code> links <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>, so that allocations in real-time steps are seen.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">gprbuild</span></code> by hand, in a shell where the workspace is sourced:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>generate<span class="w"> </span>ada<span class="w"> </span>--out<span class="w"> </span>generated<span class="w"> </span>sensor_msgs/msg/LaserScan
 </span></pre></div>
@@ -381,7 +429,7 @@ with <code class="docutils literal notranslate"><span class="pre">=</span></code
 that would clash, gets a suffix: <code class="docutils literal notranslate"><span class="pre">String_Msg</span></code> for a type, <code class="docutils literal notranslate"><span class="pre">_Field</span></code> for a field, <code class="docutils literal notranslate"><span class="pre">_Const</span></code>
 for a constant. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code> prints the package of every type it writes. Bounds
 (<code class="docutils literal notranslate"><span class="pre">&lt;=N</span></code>) are checked when a message is sent and when it is received. Floating-point fields
-carry infinities and not-a-number as they come. <code class="docutils literal notranslate"><span class="pre">wstring</span></code> fields are not supported yet.</p>
+carry infinities and not-a-number as they come. A <code class="docutils literal notranslate"><span class="pre">wstring</span></code> is an <code class="docutils literal notranslate"><span class="pre">Unbounded_String</span></code> of UTF-8 text, as a <code class="docutils literal notranslate"><span class="pre">string</span></code> is; on the wire it is UTF-16, as ROS 2 sends it, and its bound counts UTF-16 units.</p>
 <p>They are the same messages on the wire as in the other languages and in ROS 2.</p>
 </section>
 <section id="components">
@@ -390,19 +438,25 @@ carry infinities and not-a-number as they come. <code class="docutils literal no
 </span><span data-line="2"><span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"planner"</span><span class="p">,</span> <span class="s">"/robot1"</span><span class="p">);</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code> is instantiated once per message type. It gives <code class="docutils literal notranslate"><span class="pre">Input</span></code> and <code class="docutils literal notranslate"><span class="pre">Output</span></code>, and
-both are connected through a component:</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code> is the generic of a message type; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code> (and
+<code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>) gives it already instantiated for each type asked, as
+<code class="docutils literal notranslate"><span class="pre">&lt;Package&gt;.&lt;Type&gt;.Topics</span></code>. It gives <code class="docutils literal notranslate"><span class="pre">Input</span></code> and <code class="docutils literal notranslate"><span class="pre">Output</span></code>, and both are connected through a
+component:</p>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Scans</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Laser</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/scan"</span><span class="p">);</span>
 </span><span data-line="2"><span class="n">Scans</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Laser</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/scan"</span><span class="p">,</span> <span class="p">(</span><span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span> <span class="kr">others</span> <span class="p">=&gt;</span> <span class="p">&lt;&gt;));</span>
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Options</span></code>: <code class="docutils literal notranslate"><span class="pre">Capacity</span></code> (largest message: by default what its type allows, or a small
 start that grows), <code class="docutils literal notranslate"><span class="pre">Max_Readers</span></code> (64), <code class="docutils literal notranslate"><span class="pre">Fixed</span></code> (memory reserved whole and never grown, for
-real time), <code class="docutils literal notranslate"><span class="pre">Wait_Free_Readers</span></code>, and the QoS announced to ROS 2. With <code class="docutils literal notranslate"><span class="pre">Local</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> the topic stays on this machine: an output is
+real time), <code class="docutils literal notranslate"><span class="pre">Wait_Free_Readers</span></code>, and the QoS announced to ROS 2 (<code class="docutils literal notranslate"><span class="pre">Depth</span></code>, <code class="docutils literal notranslate"><span class="pre">Reliable</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Transient_Local</span></code>). With <code class="docutils literal notranslate"><span class="pre">Local</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> the topic stays on this machine: an output is
 not sent outside, an input is not fed from outside, even when a ROS 2 node publishes it.
-With <code class="docutils literal notranslate"><span class="pre">Integrity</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> an output signs what it writes and an input refuses what does not
-match (damaged, of another topic, not signed) as if it had not come; every writer of the
-topic must sign (<a class="reference internal" href="#features.md#signed-messages"><span class="xref myst">features</span></a>).</p>
+With <code class="docutils literal notranslate"><span class="pre">Integrity</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> an output adds a check to what it writes and an input refuses what does not
+match (damaged, of another topic, without a check) as if it had not come; every writer of the
+topic must add it (<a class="reference internal" href="features.html#checked-messages"><span class="std std-ref">features</span></a>). With <code class="docutils literal notranslate"><span class="pre">Valid_For</span> <span class="pre">=&gt;</span> <span class="pre">0.3</span></code> each
+message of an output is good for 0.3 s after it is published: older, every reader of CROM
+takes it as none, and <code class="docutils literal notranslate"><span class="pre">Get</span></code> says it is not available (<code class="docutils literal notranslate"><span class="pre">deadman</span></code> in the examples)
+(<a class="reference internal" href="features.html#messages-that-expire"><span class="std std-ref">features</span></a>).</p>
 </section>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
@@ -515,9 +569,20 @@ in the last 5 cycles (at most 64); <code class="docutils literal notranslate"><s
 and <code class="docutils literal notranslate"><span class="pre">Crom.Fault</span></code> runs the error processing of ROS 2 (the transition <code class="docutils literal notranslate"><span class="pre">Error</span></code>).
 <code class="docutils literal notranslate"><span class="pre">On_Stale</span></code> and <code class="docutils literal notranslate"><span class="pre">Stale_After</span></code> do the same after that many cycles in a row held by a stale
 input. A run stopped this way ends with <code class="docutils literal notranslate"><span class="pre">By_Deadline_Missed</span></code> or <code class="docutils literal notranslate"><span class="pre">By_Stale</span></code>.</p></li>
+<li><p><strong>The daemon gone.</strong> The modes, the restarts, the network and what cleans up after a process
+that died are kept by <code class="docutils literal notranslate"><span class="pre">cromd</span></code>; without it a cycle goes on, and says it once, when the
+daemon has been gone for 3 s (after it was seen: a program without a daemon from the
+start, while developing, says nothing), and once more when it is back. <code class="docutils literal notranslate"><span class="pre">On_Daemon_Lost</span> <span class="pre">=&gt;</span> <span class="pre">Crom.Stop,</span> <span class="pre">Daemon_Lost_After</span> <span class="pre">=&gt;</span> <span class="pre">2.0</span></code> reacts as the others, and
+stops with <code class="docutils literal notranslate"><span class="pre">By_Daemon_Lost</span></code> (<code class="docutils literal notranslate"><span class="pre">watchdog_ada</span> <span class="pre">daemon</span></code> in the examples).</p></li>
 <li><p><strong>A budget.</strong> <code class="docutils literal notranslate"><span class="pre">Budget</span> <span class="pre">=&gt;</span> <span class="pre">0.005</span></code> says the step takes at most that (at most the deadline):
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> uses it to prove the real-time cycles of a machine fit in its processors,
 and a step that takes longer is counted (<code class="docutils literal notranslate"><span class="pre">Report.Budget_Overruns</span></code>) and said.</p></li>
+<li><p><strong>No allocation in real time.</strong> Built with
+<code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable(&lt;name&gt;</span> <span class="pre">&lt;main.adb&gt;</span> <span class="pre">...</span> <span class="pre">WATCH_ALLOCATIONS)</span></code>, which links
+<code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code> ahead of the C library (or run with <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD=libcrom_watch.so</span></code>), every
+allocation made inside a real-time
+step is counted (<code class="docutils literal notranslate"><span class="pre">Report.Allocations</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>) and said at most every ten seconds;
+<code class="docutils literal notranslate"><span class="pre">On_Alloc</span> <span class="pre">=&gt;</span> <span class="pre">Crom.Stop</span></code> ends the run with <code class="docutils literal notranslate"><span class="pre">By_Allocated</span></code> instead.</p></li>
 <li><p><strong>A step that does not end.</strong> A step that is still running after ten times its deadline
 (at least one second) is said, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it stuck; when it ends after all, that
 is said too. <code class="docutils literal notranslate"><span class="pre">Stuck_After</span> <span class="pre">=&gt;</span> <span class="pre">2.0,</span> <span class="pre">On_Stuck</span> <span class="pre">=&gt;</span> <span class="pre">Crom.Stuck_Exit</span></code> sets the time and ends
@@ -540,8 +605,9 @@ the end of the scope where it is declared. <code class="docutils literal notrans
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Run_Alone</span></code> is the same for a step that reads no inputs. <code class="docutils literal notranslate"><span class="pre">Cycle.Number</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Cycle.Now</span></code> (a <code class="docutils literal notranslate"><span class="pre">Crom.Time</span></code>) and <code class="docutils literal notranslate"><span class="pre">Cycle.Late</span></code> tell the step about its cycle. As in
 <code class="docutils literal notranslate"><span class="pre">Ada.Real_Time</span></code>, a span between two instants is a <code class="docutils literal notranslate"><span class="pre">Crom.Time_Span</span></code>, with a sign; their arithmetic
-saturates, and <code class="docutils literal notranslate"><span class="pre">Split</span></code> / <code class="docutils literal notranslate"><span class="pre">To_Time</span></code> convert to and from <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code>. <code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span></code>
-ends every run of the program.</p>
+saturates, and <code class="docutils literal notranslate"><span class="pre">Split</span></code> / <code class="docutils literal notranslate"><span class="pre">To_Time</span></code> convert to and from <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span> <span class="pre">(&quot;reason&quot;)</span></code> ends every run of the program (see Starting, stopping and
+errors).</p>
 <p>An Ada component has the same life cycle as the others, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> drives it from
 outside. Its code for the transitions goes to <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Run</span></code> (<code class="docutils literal notranslate"><span class="pre">On_Transition</span></code>), to a
 component of a sequence (<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">...</span> <span class="pre">On_Transition</span></code>) or to the followers of a group
@@ -552,6 +618,9 @@ activities (<code class="docutils literal notranslate"><span class="pre">two_rat
 the component of the process, the <code class="docutils literal notranslate"><span class="pre">Run</span></code> that takes no <code class="docutils literal notranslate"><span class="pre">Node</span></code> runs them, and <code class="docutils literal notranslate"><span class="pre">Crom.Now</span></code> is the
 clock of the domain. That component is one per process, called as the program; CROM sees
 it, ROS 2 does not.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Time_Reset</span> <span class="pre">(Cycle)</span></code> is true in the first step after the time of the domain started
+again (another source, or a jump back: a simulator that restarts, a recording played from
+its start): what the step keeps with stamps of the time before is of another time.</p>
 </section>
 <section id="activities-and-sequences-tasks-crom-makes">
 <h2>Activities and sequences: tasks CROM makes<a class="headerlink" href="#activities-and-sequences-tasks-crom-makes" title="Link to this heading">#</a></h2>
@@ -584,10 +653,11 @@ is raised by <code class="docutils literal notranslate"><span class="pre">Run</s
 one per activity, then for each sequence its whole and one per component. The handlers, the
 ports and the activities and sequences must outlive the run. <code class="docutils literal notranslate"><span class="pre">Sequence.Run</span></code> runs one alone,
 in the calling task. <code class="docutils literal notranslate"><span class="pre">activities.adb</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
-<p>Between activities, without locks, in every instance of <code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code>: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code>
-with a capacity in bytes; one <code class="docutils literal notranslate"><span class="pre">Shared_Writer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Publish</span></code> never waits; up to 16
+<p>Between activities, without locks, in every instance of <code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code>: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code>,
+as large as the largest message of the type, or with a capacity in bytes for a type without
+one; one <code class="docutils literal notranslate"><span class="pre">Shared_Writer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Publish</span></code> never waits; up to 16
 <code class="docutils literal notranslate"><span class="pre">Shared_Reader</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Get</span></code> gives one value for the whole step) and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code> with
-how many messages of how many bytes; any <code class="docutils literal notranslate"><span class="pre">Mailbox_Sender</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Send</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code> when it is
+how many messages, and of how many bytes when the type has no largest message; any <code class="docutils literal notranslate"><span class="pre">Mailbox_Sender</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Send</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code> when it is
 full; one <code class="docutils literal notranslate"><span class="pre">Mailbox_Receiver</span></code>, drained with <code class="docutils literal notranslate"><span class="pre">Drain_Mailbox</span></code>). A message that does not fit is
 <code class="docutils literal notranslate"><span class="pre">Crom.Too_Large_Error</span></code>.</p>
 <p>State too large to copy in every cycle, that one activity changes in parts and another looks
@@ -604,7 +674,10 @@ at, is guarded:</p>
 state is given back. Only the activities and sequences given (created, before they run) use
 it while they run (<code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> from anywhere else); before and after, any task. A
 <code class="docutils literal notranslate"><span class="pre">Use_State</span></code> inside another one is <code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> too: guarded states never lock each
-other. Its lock inherits priority, and free it costs one atomic operation. <code class="docutils literal notranslate"><span class="pre">Statistics</span></code> gives
+other. Its lock inherits priority, and free it costs one atomic operation. <code class="docutils literal notranslate"><span class="pre">Set_Max_Hold</span></code>,
+before its users run, declares the most any <code class="docutils literal notranslate"><span class="pre">Use_State</span></code> holds it: the blocking <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
+counts for the activities of more priority; a longer hold is counted
+(<code class="docutils literal notranslate"><span class="pre">Hold_Overruns</span></code> in <code class="docutils literal notranslate"><span class="pre">Statistics</span></code>) and said by the cycle of the step. <code class="docutils literal notranslate"><span class="pre">Statistics</span></code> gives
 what it measured. The package may be instantiated anywhere. <code class="docutils literal notranslate"><span class="pre">costmap_guard.adb</span></code> is a complete
 program.</p>
 </section>
@@ -616,7 +689,8 @@ program.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">Log_Debug</span></code>, <code class="docutils literal notranslate"><span class="pre">Log_Info</span></code>, <code class="docutils literal notranslate"><span class="pre">Log_Warn</span></code>, <code class="docutils literal notranslate"><span class="pre">Log_Error</span></code> and <code class="docutils literal notranslate"><span class="pre">Log_Fatal</span></code> (or <code class="docutils literal notranslate"><span class="pre">Crom.Log</span></code>) print on
 the standard error of the program, in the format of ROS 2, and publish on <code class="docutils literal notranslate"><span class="pre">/rosout</span></code>.
-<code class="docutils literal notranslate"><span class="pre">Crom.Set_Log_Level</span></code> leaves out the less serious ones.</p>
+<code class="docutils literal notranslate"><span class="pre">Crom.Set_Log_Level</span></code> leaves out the less serious ones; below <code class="docutils literal notranslate"><span class="pre">Info</span></code> they are left out
+unless <code class="docutils literal notranslate"><span class="pre">CROM_LOG_LEVEL</span></code> (<code class="docutils literal notranslate"><span class="pre">debug</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">warn</span></code>, <code class="docutils literal notranslate"><span class="pre">error</span></code>, <code class="docutils literal notranslate"><span class="pre">fatal</span></code>) says otherwise.</p>
 <p>An output connected with <code class="docutils literal notranslate"><span class="pre">History</span> <span class="pre">=&gt;</span> <span class="pre">32</span></code> in its options keeps its last messages, and
 <code class="docutils literal notranslate"><span class="pre">Drain</span></code> on any input of the topic delivers every one of them, oldest first.</p>
 </section>
@@ -640,31 +714,30 @@ running. <code class="docutils literal notranslate"><span class="pre">group_ada<
 </section>
 <section id="services-crom-services">
 <span id="services-cromservices"></span><h2>Services: <code class="docutils literal notranslate"><span class="pre">Crom.Services</span></code><a class="headerlink" href="#services-crom-services" title="Link to this heading">#</a></h2>
-<p>A generic over the generated packages of the request and the response of a service:</p>
-<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Crom.Services</span><span class="p">;</span>
-</span><span data-line="2"><span class="kn">with</span> <span class="n">Example_Interfaces.AddTwoInts_Request</span><span class="p">;</span>
-</span><span data-line="3"><span class="kn">with</span> <span class="n">Example_Interfaces.AddTwoInts_Response</span><span class="p">;</span>
+<p>A generic over the generated packages of the request and the response of a service, given
+already instantiated as <code class="docutils literal notranslate"><span class="pre">&lt;Package&gt;.&lt;Service&gt;_Service</span></code> when both parts are asked:</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Example_Interfaces.AddTwoInts_Request</span><span class="p">;</span>
+</span><span data-line="2"><span class="kn">with</span> <span class="n">Example_Interfaces.AddTwoInts_Response</span><span class="p">;</span>
+</span><span data-line="3"><span class="kn">with</span> <span class="n">Example_Interfaces.AddTwoInts_Service</span><span class="p">;</span>
 </span><span data-line="4"><span class="p">...</span>
 </span><span data-line="5"><span class="kd">package</span> <span class="nc">Request</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.AddTwoInts_Request</span><span class="p">;</span>
 </span><span data-line="6"><span class="kd">package</span> <span class="nc">Response</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.AddTwoInts_Response</span><span class="p">;</span>
-</span><span data-line="7"><span class="kd">package</span> <span class="nc">Adders</span> <span class="kr">is new</span> <span class="nc">Crom.Services</span>
-</span><span data-line="8">  <span class="p">(</span>"example_interfaces<span class="o">/</span>srv<span class="o">/</span>AddTwoInts"<span class="p">,</span>
-</span><span data-line="9">   Request.Message<span class="p">,</span> Request.Encode<span class="p">,</span> Request.Decode<span class="p">,</span>
-</span><span data-line="10">   Response.Message<span class="p">,</span> Response.Encode<span class="p">,</span> Response.Decode<span class="p">);</span>
-</span><span data-line="11">
-</span><span data-line="12"><span class="c1">--  A server: its step answers every request that arrived.</span>
-</span><span data-line="13"><span class="kd">function</span> <span class="nf">Add</span> <span class="p">(</span><span class="nv">R</span> <span class="p">: </span><span class="nv">Request</span><span class="p">.</span><span class="nv">Message</span><span class="p">)</span> <span class="kr">return</span> <span class="n">Response</span><span class="p">.</span><span class="n">Message</span> <span class="kr">is</span> <span class="p">((</span><span class="n">sum</span> <span class="p">=&gt;</span> <span class="n">R</span><span class="p">.</span><span class="n">a</span> <span class="o">+</span> <span class="n">R</span><span class="p">.</span><span class="n">b</span><span class="p">));</span>
-</span><span data-line="14"><span class="kd">procedure</span> <span class="nf">Answer</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Adders</span><span class="p">.</span><span class="n">Answer_All</span> <span class="p">(</span><span class="n">Add</span><span class="p">);</span>
-</span><span data-line="15"><span class="n">Adders</span><span class="p">.</span><span class="n">Serve</span> <span class="p">(</span><span class="n">Service</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/add_two_ints"</span><span class="p">);</span>
-</span><span data-line="16"><span class="p">...</span>   <span class="c1">--  in the step:  Answer (Service);</span>
-</span><span data-line="17">
-</span><span data-line="18"><span class="c1">--  A client: in a step, Call and, in the cycles that follow, Answer; outside, one Ask.</span>
-</span><span data-line="19"><span class="n">Adders</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/add_two_ints"</span><span class="p">);</span>
-</span><span data-line="20"><span class="n">Reply</span> <span class="p">:=</span> <span class="n">Adders</span><span class="p">.</span><span class="n">Ask</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span> <span class="p">=&gt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">b</span> <span class="p">=&gt;</span> <span class="mi">3</span><span class="p">),</span> <span class="n">Timeout</span> <span class="p">=&gt;</span> <span class="mf">10.0</span><span class="p">);</span>
+</span><span data-line="7"><span class="kd">package</span> <span class="nc">Adders</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.AddTwoInts_Service</span><span class="p">;</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="c1">--  A server: its step answers every request that arrived.</span>
+</span><span data-line="10"><span class="kd">function</span> <span class="nf">Add</span> <span class="p">(</span><span class="nv">R</span> <span class="p">: </span><span class="nv">Request</span><span class="p">.</span><span class="nv">Message</span><span class="p">)</span> <span class="kr">return</span> <span class="n">Response</span><span class="p">.</span><span class="n">Message</span> <span class="kr">is</span> <span class="p">((</span><span class="n">sum</span> <span class="p">=&gt;</span> <span class="n">R</span><span class="p">.</span><span class="n">a</span> <span class="o">+</span> <span class="n">R</span><span class="p">.</span><span class="n">b</span><span class="p">));</span>
+</span><span data-line="11"><span class="kd">procedure</span> <span class="nf">Answer</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Adders</span><span class="p">.</span><span class="n">Answer_All</span> <span class="p">(</span><span class="n">Add</span><span class="p">);</span>
+</span><span data-line="12"><span class="n">Adders</span><span class="p">.</span><span class="n">Serve</span> <span class="p">(</span><span class="n">Service</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/add_two_ints"</span><span class="p">);</span>
+</span><span data-line="13"><span class="p">...</span>   <span class="c1">--  in the step:  Answer (Service);</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="c1">--  A client: in a step, Call and, in the cycles that follow, Answer; outside, one Ask.</span>
+</span><span data-line="16"><span class="n">Adders</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/add_two_ints"</span><span class="p">);</span>
+</span><span data-line="17"><span class="n">Reply</span> <span class="p">:=</span> <span class="n">Adders</span><span class="p">.</span><span class="n">Ask</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span> <span class="p">=&gt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">b</span> <span class="p">=&gt;</span> <span class="mi">3</span><span class="p">));</span>   <span class="c1">--  Crom.Service_Timeout (5 s) by default</span>
 </span></pre></div>
 </div>
 <p>There are no callbacks. <code class="docutils literal notranslate"><span class="pre">Take</span></code> and <code class="docutils literal notranslate"><span class="pre">Reply</span></code> answer one request at a time (the <code class="docutils literal notranslate"><span class="pre">Ticket</span></code> of a
-request goes with its answer); <code class="docutils literal notranslate"><span class="pre">Answer_All</span></code> answers all, in order. <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
+request goes with its answer); <code class="docutils literal notranslate"><span class="pre">Answer_All</span></code> answers all, in order; a server with no rate of its own waits for its requests
+with <code class="docutils literal notranslate"><span class="pre">Wait</span> <span class="pre">(Server,</span> <span class="pre">1.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">True</span></code> when one is there). <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
 server is there. <code class="docutils literal notranslate"><span class="pre">Ask</span></code> waits for a server and for the answer, at most <code class="docutils literal notranslate"><span class="pre">Timeout</span></code>
 (<code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code> after) and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Would_Block_Error</span></code>): a step uses
 <code class="docutils literal notranslate"><span class="pre">Call</span></code> and <code class="docutils literal notranslate"><span class="pre">Answer</span></code>. With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the parts of the service in <code class="docutils literal notranslate"><span class="pre">TYPES</span></code>
@@ -701,28 +774,25 @@ complete program.</p>
 </section>
 <section id="actions-crom-actions">
 <span id="actions-cromactions"></span><h2>Actions: <code class="docutils literal notranslate"><span class="pre">Crom.Actions</span></code><a class="headerlink" href="#actions-crom-actions" title="Link to this heading">#</a></h2>
-<p>A generic over the generated packages of the goal, the result and the news of an action:</p>
-<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">package</span> <span class="nc">Fibonacci</span> <span class="kr">is new</span> <span class="nc">Crom.Actions</span>
-</span><span data-line="2">  <span class="p">(</span>"example_interfaces<span class="o">/</span>action<span class="o">/</span>Fibonacci"<span class="p">,</span>
-</span><span data-line="3">   Goal.Message<span class="p">,</span> Goal.Encode<span class="p">,</span> Goal.Decode<span class="p">,</span>
-</span><span data-line="4">   Result.Message<span class="p">,</span> Result.Encode<span class="p">,</span> Result.Decode<span class="p">,</span>
-</span><span data-line="5">   Feedback.Message<span class="p">,</span> Feedback.Encode<span class="p">,</span> Feedback.Decode<span class="p">);</span>
-</span><span data-line="6">
-</span><span data-line="7"><span class="c1">--  A server pursues one goal at a time; its step takes the goals it wants and moves on.</span>
-</span><span data-line="8"><span class="kd">function</span> <span class="nf">Fits</span> <span class="p">(</span><span class="nv">G</span> <span class="p">: </span><span class="nv">Goal</span><span class="p">.</span><span class="nv">Message</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">Boolean</span> <span class="kr">is</span> <span class="p">(</span><span class="n">G</span><span class="p">.</span><span class="n">order</span> <span class="ow">in</span> <span class="mi">0</span> <span class="p">..</span> <span class="mi">45</span><span class="p">);</span>
-</span><span data-line="9"><span class="kd">procedure</span> <span class="nf">Take</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Decide_All</span> <span class="p">(</span><span class="n">Fits</span><span class="p">);</span>
-</span><span data-line="10"><span class="p">...</span>   <span class="c1">--  in the step:</span>
-</span><span data-line="11"><span class="n">Take</span> <span class="p">(</span><span class="n">Server</span><span class="p">);</span>
-</span><span data-line="12"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Current</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">Available</span><span class="p">,</span> <span class="n">Started</span><span class="p">);</span>
-</span><span data-line="13"><span class="kr">if</span> <span class="n">Available</span> <span class="kr">then</span>
-</span><span data-line="14">   <span class="p">...</span>  <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Send_Feedback</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">News</span><span class="p">);</span>
-</span><span data-line="15">   <span class="p">...</span>  <span class="kr">or</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Finish</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Succeeded</span><span class="p">,</span> <span class="n">R</span><span class="p">);</span>
-</span><span data-line="16"><span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
-</span><span data-line="17">
-</span><span data-line="18"><span class="c1">--  A client sends a goal and looks at its news and at how it ended.</span>
-</span><span data-line="19"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Send</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="p">(</span><span class="n">order</span> <span class="p">=&gt;</span> <span class="mi">10</span><span class="p">));</span>
-</span><span data-line="20"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Next_Feedback</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">News</span><span class="p">,</span> <span class="n">Available</span><span class="p">,</span> <span class="n">Latest</span> <span class="p">=&gt;</span> <span class="kc">False</span><span class="p">);</span>
-</span><span data-line="21"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Outcome</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">Status</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>
+<p>A generic over the generated packages of the goal, the result and the news of an action,
+given already instantiated as <code class="docutils literal notranslate"><span class="pre">&lt;Package&gt;.&lt;Action&gt;_Action</span></code> when its three parts are asked:</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">package</span> <span class="nc">Fibonacci</span> <span class="kr">renames</span> <span class="nc">Example_Interfaces.Fibonacci_Action</span><span class="p">;</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="c1">--  A server pursues one goal at a time; its step takes the goals it wants and moves on.</span>
+</span><span data-line="4"><span class="kd">function</span> <span class="nf">Fits</span> <span class="p">(</span><span class="nv">G</span> <span class="p">: </span><span class="nv">Goal</span><span class="p">.</span><span class="nv">Message</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">Boolean</span> <span class="kr">is</span> <span class="p">(</span><span class="n">G</span><span class="p">.</span><span class="n">order</span> <span class="ow">in</span> <span class="mi">0</span> <span class="p">..</span> <span class="mi">45</span><span class="p">);</span>
+</span><span data-line="5"><span class="kd">procedure</span> <span class="nf">Take</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Decide_All</span> <span class="p">(</span><span class="n">Fits</span><span class="p">);</span>
+</span><span data-line="6"><span class="p">...</span>   <span class="c1">--  in the step:</span>
+</span><span data-line="7"><span class="n">Take</span> <span class="p">(</span><span class="n">Server</span><span class="p">);</span>
+</span><span data-line="8"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Current</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">Available</span><span class="p">,</span> <span class="n">Started</span><span class="p">);</span>
+</span><span data-line="9"><span class="kr">if</span> <span class="n">Available</span> <span class="kr">then</span>
+</span><span data-line="10">   <span class="p">...</span>  <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Send_Feedback</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">News</span><span class="p">);</span>
+</span><span data-line="11">   <span class="p">...</span>  <span class="kr">or</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Finish</span> <span class="p">(</span><span class="n">Server</span><span class="p">,</span> <span class="n">Fibonacci</span><span class="p">.</span><span class="n">Succeeded</span><span class="p">,</span> <span class="n">R</span><span class="p">);</span>
+</span><span data-line="12"><span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="c1">--  A client sends a goal and looks at its news and at how it ended.</span>
+</span><span data-line="15"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Send</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="p">(</span><span class="n">order</span> <span class="p">=&gt;</span> <span class="mi">10</span><span class="p">));</span>
+</span><span data-line="16"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Next_Feedback</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">News</span><span class="p">,</span> <span class="n">Available</span><span class="p">,</span> <span class="n">Latest</span> <span class="p">=&gt;</span> <span class="kc">False</span><span class="p">);</span>
+</span><span data-line="17"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Outcome</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">Status</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>
 </span></pre></div>
 </div>
 <p>There are no callbacks and no task per goal. <code class="docutils literal notranslate"><span class="pre">Stop_Requested</span></code> says whether the goal being
@@ -751,8 +821,14 @@ still during the step. A lookup never waits: <code class="docutils literal notra
 there, and <code class="docutils literal notranslate"><span class="pre">Why</span></code> says why. A little ahead of the latest transform the answer is where the
 frames would be by going on at the speed they had, and <code class="docutils literal notranslate"><span class="pre">Extrapolated</span></code> says so.
 <code class="docutils literal notranslate"><span class="pre">Lookup_Through</span></code> goes through a frame that does not move; <code class="docutils literal notranslate"><span class="pre">Then_Apply</span></code>, <code class="docutils literal notranslate"><span class="pre">Inverse</span></code>, <code class="docutils literal notranslate"><span class="pre">Apply</span></code>
-and <code class="docutils literal notranslate"><span class="pre">Yaw</span></code> work on transforms. <code class="docutils literal notranslate"><span class="pre">tf_broadcaster_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>
-are complete programs.</p>
+and <code class="docutils literal notranslate"><span class="pre">Yaw</span></code> work on transforms. <code class="docutils literal notranslate"><span class="pre">Latest</span></code> gives the newest transform there is. <code class="docutils literal notranslate"><span class="pre">Create_For</span></code>
+makes the buffer of a named cycle of the component (an activity), which updates it;
+<code class="docutils literal notranslate"><span class="pre">Update</span></code> takes in what arrived, for a program without cycles. <code class="docutils literal notranslate"><span class="pre">Set</span></code> tells this buffer alone
+where a frame is (<code class="docutils literal notranslate"><span class="pre">Fixed</span></code> for every instant). <code class="docutils literal notranslate"><span class="pre">Set_Future_Extrapolation</span></code> says how far ahead
+of the latest transform a lookup is still answered (50 ms by default; zero turns it off),
+and <code class="docutils literal notranslate"><span class="pre">Set_Cache</span></code> how long transforms are kept (10 s). Unlike the other languages there is no
+window of past instants to extrapolate from. <code class="docutils literal notranslate"><span class="pre">tf_broadcaster_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener_ada</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
 <section id="rewiring-from-outside-crom-remote">
 <span id="rewiring-from-outside-cromremote"></span><h2>Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Remote</span></code><a class="headerlink" href="#rewiring-from-outside-crom-remote" title="Link to this heading">#</a></h2>
@@ -760,6 +836,16 @@ are complete programs.</p>
 does: <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Ports</span></code> (each component and its ports, with their <code class="docutils literal notranslate"><span class="pre">Kind</span></code>: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>,
 <code class="docutils literal notranslate"><span class="pre">server</span></code>, <code class="docutils literal notranslate"><span class="pre">client</span></code>, <code class="docutils literal notranslate"><span class="pre">action_server</span></code> or <code class="docutils literal notranslate"><span class="pre">action_client</span></code>; a service or an action moves as one), <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Remap</span> <span class="pre">(Node,</span> <span class="pre">Port,</span> <span class="pre">Topic,</span> <span class="pre">When_Ready,</span> <span class="pre">Timeout)</span></code> (or several rules: <code class="docutils literal notranslate"><span class="pre">(To_Rule</span> <span class="pre">(Port,</span> <span class="pre">Topic),</span> <span class="pre">...)</span></code>) and <code class="docutils literal notranslate"><span class="pre">Crom.Remote.Reset</span> <span class="pre">(Node)</span></code>. A component of another machine is reached through the daemons, named <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code> if it is not on this one only. All or nothing; a
 failure raises <code class="docutils literal notranslate"><span class="pre">Name_Error</span></code> or <code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code> with the reason. Example: <code class="docutils literal notranslate"><span class="pre">switchboard_ada</span></code>.</p>
+</section>
+<section id="the-clock-of-the-domain-from-outside-crom-clock">
+<span id="the-clock-of-the-domain-from-outside-cromclock"></span><h2>The clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">Crom.Clock</span></code><a class="headerlink" href="#the-clock-of-the-domain-from-outside-crom-clock" title="Link to this heading">#</a></h2>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Clock</span><span class="p">.</span><span class="n">Pin</span> <span class="p">(</span><span class="s">"sim"</span><span class="p">);</span>                    <span class="c1">--  what crom clock pin does</span>
+</span><span data-line="2"><span class="n">Put_Line</span> <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Clock</span><span class="p">.</span><span class="n">Pinned</span><span class="p">);</span>              <span class="c1">--  "sim", or "" if none</span>
+</span><span data-line="3"><span class="n">Crom</span><span class="p">.</span><span class="n">Clock</span><span class="p">.</span><span class="n">Unpin</span><span class="p">;</span>
+</span><span data-line="4"><span class="n">Crom</span><span class="p">.</span><span class="n">Clock</span><span class="p">.</span><span class="n">Restart</span> <span class="p">(</span><span class="n">Before</span><span class="p">,</span> <span class="n">After</span><span class="p">);</span>        <span class="c1">--  crom fault clock reset: the epochs</span>
+</span></pre></div>
+</div>
+<p>A pin lasts while the daemon of the domain lives (an error without one): <code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">sim</span></code>, <code class="docutils literal notranslate"><span class="pre">gazebo</span></code> or <code class="docutils literal notranslate"><span class="pre">gazebo</span> <span class="pre">&lt;world&gt;</span></code>. Restarting the time is for a clock left behind: refused while a source holds it, and in a domain sealed without <code class="docutils literal notranslate"><span class="pre">faults:</span> <span class="pre">allowed</span></code>. The domain is the one of <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>. Without a daemon, <code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code>. Example: <code class="docutils literal notranslate"><span class="pre">clock_pin_ada</span></code>.</p>
 </section>
 <section id="modes-of-the-system-crom-modes">
 <span id="modes-of-the-system-crommodes"></span><h2>Modes of the system: <code class="docutils literal notranslate"><span class="pre">Crom.Modes</span></code><a class="headerlink" href="#modes-of-the-system-crom-modes" title="Link to this heading">#</a></h2>
@@ -771,6 +857,36 @@ and <code class="docutils literal notranslate"><span class="pre">How</span></cod
 is still being made, or <code class="docutils literal notranslate"><span class="pre">Superseded</span></code>). A step asks <code class="docutils literal notranslate"><span class="pre">Crom.Mode_Changed</span> <span class="pre">(C)</span></code>, true in its first
 step after the system reached another mode; <code class="docutils literal notranslate"><span class="pre">Crom.Mode_Epoch</span> <span class="pre">(Component)</span></code> outside. Failures raise <code class="docutils literal notranslate"><span class="pre">Crom.Mode_Error</span></code>. Example:
 <code class="docutils literal notranslate"><span class="pre">mode_manager_ada</span></code>.</p>
+</section>
+<section id="topics-by-the-name-of-their-type-crom-generic-topics">
+<span id="topics-by-the-name-of-their-type-cromgeneric_topics"></span><h2>Topics by the name of their type: <code class="docutils literal notranslate"><span class="pre">Crom.Generic_Topics</span></code><a class="headerlink" href="#topics-by-the-name-of-their-type-crom-generic-topics" title="Link to this heading">#</a></h2>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="kd">Generic</span><span class="mi">_</span><span class="n">Topics</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Scan</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/scan"</span><span class="p">,</span> <span class="s">"sensor_msgs/msg/LaserScan"</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">Crom</span><span class="p">.</span><span class="kd">Generic</span><span class="mi">_</span><span class="n">Topics</span><span class="p">.</span><span class="n">Connect</span> <span class="p">(</span><span class="n">Copy</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="s">"/scan_copy"</span><span class="p">,</span> <span class="s">"sensor_msgs/msg/LaserScan"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">Crom</span><span class="p">.</span><span class="kd">Generic</span><span class="mi">_</span><span class="n">Topics</span><span class="p">.</span><span class="n">Take</span> <span class="p">(</span><span class="n">Scan</span><span class="p">,</span> <span class="n">Bytes</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>          <span class="c1">--  a Crom.Bytes.Buffer</span>
+</span><span data-line="4"><span class="kr">if</span> <span class="n">Available</span> <span class="kr">then</span>
+</span><span data-line="5">   <span class="n">Seq</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="kd">Generic</span><span class="mi">_</span><span class="n">Topics</span><span class="p">.</span><span class="n">Set</span> <span class="p">(</span><span class="n">Copy</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Bytes</span><span class="p">.</span><span class="n">To_Array</span> <span class="p">(</span><span class="n">Bytes</span><span class="p">));</span>
+</span><span data-line="6"><span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p>For a bridge or a recorder: any type installed, without a package generated for it; the
+messages are CDR bytes with their header. <code class="docutils literal notranslate"><span class="pre">Set</span></code> refuses bytes that do not start with a
+little-endian CDR header (<code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code>). <code class="docutils literal notranslate"><span class="pre">Wait</span></code> sleeps until something new is there,
+outside a step. <code class="docutils literal notranslate"><span class="pre">raw_relay_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Generic_Topics.Type_Definition</span> <span class="pre">(&quot;sensor_msgs/msg/LaserScan&quot;)</span></code> is the text of an
+installed type with the types it contains, as ROS 2 bags keep it (<code class="docutils literal notranslate"><span class="pre">Type_Error</span></code> if it is not
+installed), and <code class="docutils literal notranslate"><span class="pre">Crom.Generic_Topics.Installed_Types</span></code> is what is installed, as JSON:
+<code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:1,&quot;interfaces&quot;:[...],&quot;types&quot;:[...]}</span></code>. Example: <code class="docutils literal notranslate"><span class="pre">type_info_ada</span></code>.</p>
+</section>
+<section id="the-system-as-crom-sees-it-crom-manage-system-view">
+<span id="the-system-as-crom-sees-it-crommanagesystem_view"></span><h2>The system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> sees it: <code class="docutils literal notranslate"><span class="pre">Crom.Manage.System_View</span></code><a class="headerlink" href="#the-system-as-crom-sees-it-crom-manage-system-view" title="Link to this heading">#</a></h2>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="no">Topics</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">String</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Manage</span><span class="p">.</span><span class="n">System_View</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"topic list"</span><span class="p">);</span>   <span class="c1">--  JSON text</span>
+</span><span data-line="2"><span class="no">Info</span>   <span class="p">:</span> <span class="kr">constant</span> <span class="kt">String</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Manage</span><span class="p">.</span><span class="n">System_View</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"topic info"</span><span class="p">,</span> <span class="s">"/scan"</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">Crom</span><span class="p">.</span><span class="n">Manage</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Top</span><span class="p">,</span> <span class="n">Component</span><span class="p">);</span>                                          <span class="c1">--  `crom top --json`</span>
+</span><span data-line="4"><span class="no">Changed</span> <span class="p">:</span> <span class="kr">constant</span> <span class="kt">String</span> <span class="p">:=</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Manage</span><span class="p">.</span><span class="n">Look</span> <span class="p">(</span><span class="n">Top</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>What <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">node</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list|get</span></code> say, as their <code class="docutils literal notranslate"><span class="pre">--json</span></code> says it (the same text, with its “version”; its types in TypeScript are in <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>), comes from the core, so that a tool written in any language sees the system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> does. The other machines of the domain are asked: outside a step. <code class="docutils literal notranslate"><span class="pre">look_around</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program. The text is read with a JSON library (GNATCOLL.JSON, for one).</p>
+<p>A tool that looks without being a component calls <code class="docutils literal notranslate"><span class="pre">Crom.Manage.System_View</span> <span class="pre">(What)</span></code> and <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">(W)</span></code> without one: the domain of the environment (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>).</p>
 </section>
 <section id="other-components-seen-and-asked-crom-manage">
 <span id="other-components-seen-and-asked-crommanage"></span><h2>Other components, seen and asked: <code class="docutils literal notranslate"><span class="pre">Crom.Manage</span></code><a class="headerlink" href="#other-components-seen-and-asked-crom-manage" title="Link to this heading">#</a></h2>
@@ -804,6 +920,8 @@ executable stack.</p>
 <span id="cromrate"></span><h2><code class="docutils literal notranslate"><span class="pre">Crom.Rate</span></code><a class="headerlink" href="#crom-rate" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Start</span> <span class="pre">(Rate,</span> <span class="pre">100.0)</span></code> (hertz). <code class="docutils literal notranslate"><span class="pre">Crom.Sleep</span> <span class="pre">(Rate)</span></code> waits until the next tick without
 drift; <code class="docutils literal notranslate"><span class="pre">Crom.Missed</span> <span class="pre">(Rate)</span></code> counts the ticks it could not keep.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Throttle</span></code> lets something through at most once per period (<code class="docutils literal notranslate"><span class="pre">Start</span> <span class="pre">(T,</span> <span class="pre">2.0)</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">Allow</span> <span class="pre">(T)</span> <span class="pre">then</span> <span class="pre">...</span></code>): for a message a step would otherwise repeat in every cycle.</p>
 </section>
 </section>
 

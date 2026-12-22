@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -115,6 +127,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#a-talker-and-a-listener">A talker and a listener</a></li>
+<li><a class="reference internal" href="#starting-stopping-and-errors">Starting, stopping and errors</a></li>
 <li><a class="reference internal" href="#messages">Messages</a></li>
 <li><a class="reference internal" href="#components">Components</a></li>
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
@@ -134,7 +147,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#events-outputs-that-keep-their-messages">Events: outputs that keep their messages</a></li>
 <li><a class="reference internal" href="#services">Services</a></li>
 <li><a class="reference internal" href="#rewiring-from-outside-crom-remote">Rewiring from outside: <code class="docutils literal notranslate"><span class="pre">crom.remote</span></code></a></li>
+<li><a class="reference internal" href="#the-clock-of-the-domain-from-outside-crom-clock">The clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">crom.clock</span></code></a></li>
 <li><a class="reference internal" href="#modes-of-the-system-component-modes">Modes of the system: <code class="docutils literal notranslate"><span class="pre">component.modes()</span></code></a></li>
+<li><a class="reference internal" href="#topics-by-the-name-of-their-type-cdr-bytes">Topics by the name of their type: CDR bytes</a></li>
+<li><a class="reference internal" href="#the-system-as-crom-sees-it">The system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> sees it</a></li>
 <li><a class="reference internal" href="#other-components-seen-and-asked">Other components, seen and asked</a></li>
 <li><a class="reference internal" href="#lifetime-and-threads">Lifetime and threads</a></li>
 <li><a class="reference internal" href="#crom-rate"><code class="docutils literal notranslate"><span class="pre">crom.Rate</span></code></a></li>
@@ -232,31 +248,81 @@ data-aria-dark="Switch to auto color mode">
 <h2>A talker and a listener<a class="headerlink" href="#a-talker-and-a-listener" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'talker'</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">chatter</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/chatter'</span><span class="p">)</span>
-</span><span data-line="6"><span class="n">rate</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Rate</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
-</span><span data-line="7"><span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="8"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-</span><span data-line="9">    <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="10">    <span class="n">chatter</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Hello World: </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
-</span><span data-line="11">    <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'talker'</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">chatter</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/chatter'</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">rate</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Rate</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="8"><span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="9"><span class="k">while</span> <span class="n">crom</span><span class="o">.</span><span class="n">ok</span><span class="p">():</span>
+</span><span data-line="10">    <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="11">    <span class="n">chatter</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Hello World: </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+</span><span data-line="12">    <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
 </span></pre></div>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'listener'</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">chatter</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/chatter'</span><span class="p">)</span>
-</span><span data-line="6"><span class="n">rate</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Rate</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span>
-</span><span data-line="7"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-</span><span data-line="8">    <span class="k">for</span> <span class="n">message</span><span class="p">,</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">chatter</span><span class="o">.</span><span class="n">drain</span><span class="p">():</span>
-</span><span data-line="9">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'I heard: [</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
-</span><span data-line="10">    <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">String</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="s1">'example_interfaces/msg/String'</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'listener'</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">chatter</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_in</span><span class="p">(</span><span class="n">String</span><span class="p">,</span> <span class="s1">'/chatter'</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">rate</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Rate</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span>
+</span><span data-line="8"><span class="k">while</span> <span class="n">crom</span><span class="o">.</span><span class="n">ok</span><span class="p">():</span>
+</span><span data-line="9">    <span class="k">for</span> <span class="n">message</span><span class="p">,</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">chatter</span><span class="o">.</span><span class="n">drain</span><span class="p">():</span>
+</span><span data-line="10">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'I heard: [</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
+</span><span data-line="11">    <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
 </span></pre></div>
 </div>
 <p>These are <code class="docutils literal notranslate"><span class="pre">talker_py</span></code> and <code class="docutils literal notranslate"><span class="pre">listener_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>. They talk to the Rust and C++
 ones and to ROS 2 nodes.</p>
+</section>
+<section id="starting-stopping-and-errors">
+<h2>Starting, stopping and errors<a class="headerlink" href="#starting-stopping-and-errors" title="Link to this heading">#</a></h2>
+<p>A program starts and ends as in ROS 2: <code class="docutils literal notranslate"><span class="pre">crom.init()</span></code> first, then work while <code class="docutils literal notranslate"><span class="pre">crom.ok()</span></code>.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">crom.init(args=None)</span></code></strong> takes SIGINT (Ctrl-C) and SIGTERM (what systemd,
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">stop</span></code> and <code class="docutils literal notranslate"><span class="pre">kill</span></code> send) for an orderly stop, for the whole program, and gives
+<code class="docutils literal notranslate"><span class="pre">args</span></code> (<code class="docutils literal notranslate"><span class="pre">sys.argv</span></code> if not given) to the components, which take their settings from them
+(<code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span> <span class="pre">__node:=other</span></code>, <code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">name:=value</span></code>). It is optional, and may be called
+again: without it, the first <code class="docutils literal notranslate"><span class="pre">crom.ok()</span></code> calls it.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">crom.ok()</span></code></strong> is true until something asks the program to stop.</p></li>
+<li><p><strong>What asks for a stop.</strong> The first SIGINT or SIGTERM: the loop sees <code class="docutils literal notranslate"><span class="pre">ok()</span></code> false at its
+next turn, and every wait of CROM (<code class="docutils literal notranslate"><span class="pre">rate.sleep()</span></code>, a client waiting for its answer, a
+run between two cycles) wakes at once. There is no <code class="docutils literal notranslate"><span class="pre">KeyboardInterrupt</span></code>: the loop ends
+where you wrote it, not in the middle of a line. A <strong>second</strong> signal ends the process at
+once: the way out of a program that does not look at <code class="docutils literal notranslate"><span class="pre">ok()</span></code>. And
+<code class="docutils literal notranslate"><span class="pre">crom.shutdown('reason')</span></code> from the program itself, from any thread.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">crom.why()</span></code></strong> says what stopped it, after the loop: <code class="docutils literal notranslate"><span class="pre">None</span></code> if nothing did, or a
+<code class="docutils literal notranslate"><span class="pre">crom.Why</span></code> with <code class="docutils literal notranslate"><span class="pre">kind</span></code> (<code class="docutils literal notranslate"><span class="pre">'signal'</span></code> or <code class="docutils literal notranslate"><span class="pre">'requested'</span></code>), <code class="docutils literal notranslate"><span class="pre">signal</span></code> (2 or 15) and <code class="docutils literal notranslate"><span class="pre">text</span></code>;
+<code class="docutils literal notranslate"><span class="pre">str(why)</span></code> is ready to print: <code class="docutils literal notranslate"><span class="pre">'SIGINT</span> <span class="pre">(Ctrl-C)'</span></code>, or <code class="docutils literal notranslate"><span class="pre">'asked</span> <span class="pre">by</span> <span class="pre">the</span> <span class="pre">program:</span> <span class="pre">reason'</span></code>.
+The first cause stays: a <code class="docutils literal notranslate"><span class="pre">shutdown()</span></code> after a Ctrl-C does not hide it.</p></li>
+<li><p><strong>Runs.</strong> <code class="docutils literal notranslate"><span class="pre">component.run(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.run(...)</span></code> end in order with the same signals
+(<code class="docutils literal notranslate"><span class="pre">report.stop</span> <span class="pre">==</span> <span class="pre">crom.Stop.SHUTDOWN</span></code>) and leave <code class="docutils literal notranslate"><span class="pre">ok()</span></code> false. A step that calls
+<code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code> ends its run alone: that does not stop the program.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+</span><span data-line="2"><span class="n">robot</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'robot'</span><span class="p">)</span>
+</span><span data-line="3"><span class="k">while</span> <span class="n">crom</span><span class="o">.</span><span class="n">ok</span><span class="p">():</span>
+</span><span data-line="4">    <span class="k">if</span> <span class="n">battery_low</span><span class="p">():</span>
+</span><span data-line="5">        <span class="n">crom</span><span class="o">.</span><span class="n">shutdown</span><span class="p">(</span><span class="s1">'battery low'</span><span class="p">)</span>
+</span><span data-line="6">    <span class="n">rate</span><span class="o">.</span><span class="n">sleep</span><span class="p">()</span>
+</span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="s1">'stopped:'</span><span class="p">,</span> <span class="n">crom</span><span class="o">.</span><span class="n">why</span><span class="p">())</span>   <span class="c1"># SIGINT (Ctrl-C), or: asked by the program: battery low</span>
+</span></pre></div>
+</div>
+<p><strong>Errors.</strong> Every failure is a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> (with <code class="docutils literal notranslate"><span class="pre">status</span></code> and its message). After
+<code class="docutils literal notranslate"><span class="pre">crom.init()</span></code>, one that nobody catches is said in one line, <code class="docutils literal notranslate"><span class="pre">program:</span> <span class="pre">what</span> <span class="pre">happened</span></code>, and
+the program ends with 1, instead of a traceback:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ listener.py
+</span><span data-line="2">listener.py: topic '/chatter' exists with type std_msgs/msg/String, not example_interfaces/msg/String
+</span></pre></div>
+</div>
+<p>A <code class="docutils literal notranslate"><span class="pre">try</span></code>/<code class="docutils literal notranslate"><span class="pre">except</span></code> of the program still gets its errors first, as always: catch them where
+you want to do something about them. Only <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> is said this way: any other
+exception keeps its traceback (the <code class="docutils literal notranslate"><span class="pre">sys.excepthook</span></code> there was before <code class="docutils literal notranslate"><span class="pre">crom.init()</span></code> gets
+it).</p>
+<p>Without <code class="docutils literal notranslate"><span class="pre">crom.init()</span></code> (a library, or a program with its own signal handling), CROM takes
+the signals only while it waits inside a call, and gives them back to the interpreter
+after: Ctrl-C then raises <code class="docutils literal notranslate"><span class="pre">KeyboardInterrupt</span></code>, as Python always does.</p>
 </section>
 <section id="messages">
 <h2>Messages<a class="headerlink" href="#messages" title="Link to this heading">#</a></h2>
@@ -309,15 +375,21 @@ asked for.</p>
 Assigning to a field that does not exist is an <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>, so a typo does not pass
 silently. Values are checked when a message is sent: a number that does not fit its type,
 text where a number goes or a sequence longer than its bound is a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code>, and nothing
-is published. <code class="docutils literal notranslate"><span class="pre">wstring</span></code> fields are not supported yet.</p>
+is published. A <code class="docutils literal notranslate"><span class="pre">wstring</span></code> is a <code class="docutils literal notranslate"><span class="pre">str</span></code>, as a <code class="docutils literal notranslate"><span class="pre">string</span></code> is; on the wire it is UTF-16, as ROS 2 sends it, and its bound counts UTF-16 units.</p>
 <p><code class="docutils literal notranslate"><span class="pre">message.encode()</span></code> gives the bytes ROS 2 puts on the wire, and <code class="docutils literal notranslate"><span class="pre">Class.decode(data)</span></code> reads them.</p>
 </section>
 <section id="components">
 <h2>Components<a class="headerlink" href="#components" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'planner'</span><span class="p">)</span>                  <span class="c1"># root namespace</span>
 </span><span data-line="2"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'planner'</span><span class="p">,</span> <span class="s1">'/robot1'</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'planner'</span><span class="p">,</span> <span class="n">domain_id</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>     <span class="c1"># another domain (shm_dir= too)</span>
+</span><span data-line="4"><span class="n">component</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">(</span><span class="s1">'planner'</span><span class="p">,</span> <span class="n">arguments</span><span class="o">=</span><span class="p">[</span><span class="s1">'prog'</span><span class="p">,</span> <span class="s1">'--ros-args'</span><span class="p">,</span> <span class="s1">'-p'</span><span class="p">,</span> <span class="s1">'max_speed:=0.5'</span><span class="p">])</span>
 </span></pre></div>
 </div>
+<p>A component takes its domain from the environment (<code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code>, <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>) unless
+it is given <code class="docutils literal notranslate"><span class="pre">domain_id</span></code> (and <code class="docutils literal notranslate"><span class="pre">shm_dir</span></code>), and its remappings and parameters from the command
+line of the process unless it is given <code class="docutils literal notranslate"><span class="pre">arguments</span></code> (a list like <code class="docutils literal notranslate"><span class="pre">sys.argv</span></code>; not with another
+domain).</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -326,7 +398,7 @@ is published. <code class="docutils literal notranslate"><span class="pre">wstri
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">connect(message_type,</span> <span class="pre">topic,</span> <span class="pre">options=None)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">connect_in(message_type,</span> <span class="pre">topic,</span> <span class="pre">options=None)</span></code></p></td>
 <td><p>open a topic for reading: an <code class="docutils literal notranslate"><span class="pre">In</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">connect_out(message_type,</span> <span class="pre">topic,</span> <span class="pre">options=None)</span></code></p></td>
@@ -340,10 +412,12 @@ is published. <code class="docutils literal notranslate"><span class="pre">wstri
 <code class="docutils literal notranslate"><span class="pre">max_readers</span></code> (64), <code class="docutils literal notranslate"><span class="pre">fixed</span></code> (memory reserved whole and never grown, for real time),
 <code class="docutils literal notranslate"><span class="pre">wait_free_readers</span></code>, and the QoS announced to ROS 2 (<code class="docutils literal notranslate"><span class="pre">depth</span></code>, <code class="docutils literal notranslate"><span class="pre">reliable</span></code>, <code class="docutils literal notranslate"><span class="pre">transient_local</span></code>). <code class="docutils literal notranslate"><span class="pre">crom.Options(local=True)</span></code> keeps a topic on
 this machine: an output is not sent outside, an input is not fed from outside, even when a
-ROS 2 node publishes the topic. <code class="docutils literal notranslate"><span class="pre">crom.Options(integrity=True)</span></code> signs what an output writes and
-makes an input refuse what does not match (damaged, of another topic, not signed) as if it
-had not come; every writer of the topic must sign
-(<a class="reference internal" href="#features.md#signed-messages"><span class="xref myst">features</span></a>).</p>
+ROS 2 node publishes the topic. <code class="docutils literal notranslate"><span class="pre">crom.Options(integrity=True)</span></code> adds a check to what an output writes and
+makes an input refuse what does not match (damaged, of another topic, without a check) as if it
+had not come; every writer of the topic must add it
+(<a class="reference internal" href="features.html#checked-messages"><span class="std std-ref">features</span></a>). <code class="docutils literal notranslate"><span class="pre">crom.Options(valid_for=0.3)</span></code> makes each message
+of an output good for 0.3 s after it is published: older, every reader of CROM takes it as
+none (<code class="docutils literal notranslate"><span class="pre">deadman</span></code> in the examples) (<a class="reference internal" href="features.html#messages-that-expire"><span class="std std-ref">features</span></a>).</p>
 </section>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
@@ -358,37 +432,59 @@ had not come; every writer of the topic must sign
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get()</span></code></p></td>
 <td><p>the latest value, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if nothing was ever written</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">view()</span></code></p></td>
+<td><p>the latest value read in place: its byte fields are <code class="docutils literal notranslate"><span class="pre">crom.BytesView</span></code>s of the shared memory, nothing copied; valid until the next call on the input</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">updated()</span></code></p></td>
 <td><p>whether a value newer than the last one read is available</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code></p></td>
 <td><p>sleep until there is one, for at most that many seconds</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_fresh(max_age)</span></code></p></td>
 <td><p>the value only if it is at most that many seconds old</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">age()</span></code></p></td>
 <td><p>how many seconds old the last value is, by the clock of the domain</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain()</span></code></p></td>
 <td><p>the new value of every writer, oldest first, as a list of <code class="docutils literal notranslate"><span class="pre">(message,</span> <span class="pre">info)</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drain(receive)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">drain(receive)</span></code></p></td>
 <td><p>the same through <code class="docutils literal notranslate"><span class="pre">receive(message,</span> <span class="pre">info)</span></code>; returns how many there were</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">info</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">info</span></code></p></td>
 <td><p>sequence number, source timestamp and writer of the value last read</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">writers</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">has_writer</span></code>, <code class="docutils literal notranslate"><span class="pre">writers</span></code></p></td>
 <td><p>whether the topic has live writers, and how many</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">remap(topic)</span></code>, <code class="docutils literal notranslate"><span class="pre">remap_when_ready(topic,</span> <span class="pre">timeout)</span></code></p></td>
 <td><p>point the input at another topic</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>A value returned by <code class="docutils literal notranslate"><span class="pre">get()</span></code> is yours: it does not change when the next one arrives.</p>
+<p><code class="docutils literal notranslate"><span class="pre">view()</span></code> is for big messages, like images and point clouds. Their byte fields are
+<code class="docutils literal notranslate"><span class="pre">crom.BytesView</span></code>s: they read like bytes (<code class="docutils literal notranslate"><span class="pre">len</span></code>, indexing, <code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">bytes(...)</span></code>) and lend their
+memory, read only, to whoever asks (<code class="docutils literal notranslate"><span class="pre">numpy.frombuffer(image.data,</span> <span class="pre">numpy.uint8)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">memoryview</span></code>). Text and arrays of numbers are copied, as in the other languages. A view is
+valid until the next call on its input (<code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span></code>, <code class="docutils literal notranslate"><span class="pre">drain</span></code>, <code class="docutils literal notranslate"><span class="pre">remap</span></code>, <code class="docutils literal notranslate"><span class="pre">close</span></code>); used
+afterwards it raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. What was made from it, such as a numpy array, must be gone
+by then: while it is not, the input raises <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> instead of going on, because the array
+would point at memory that is no longer its own. Keep what you need by copying it
+(<code class="docutils literal notranslate"><span class="pre">bytes(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">numpy.array(...)</span></code>). Inside a step a view is the picture of when the cycle
+began, as <code class="docutils literal notranslate"><span class="pre">get()</span></code> is. It is a reading, as <code class="docutils literal notranslate"><span class="pre">get()</span></code> is: read an input with one of the two.
+(Python 3.12 or later; before it, the byte fields are read-only <code class="docutils literal notranslate"><span class="pre">memoryview</span></code>s, and what is
+made from them cannot be noticed.)</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">image</span> <span class="o">=</span> <span class="n">camera</span><span class="o">.</span><span class="n">view</span><span class="p">()</span>
+</span><span data-line="2"><span class="k">if</span> <span class="n">image</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="3">    <span class="n">pixels</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">frombuffer</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="4">    <span class="n">process</span><span class="p">(</span><span class="n">pixels</span><span class="p">)</span>          <span class="c1"># no copy</span>
+</span><span data-line="5">    <span class="k">del</span> <span class="n">pixels</span>               <span class="c1"># before the next call on camera</span>
+</span></pre></div>
+</div>
 </section>
 <section id="outputs">
 <h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">#</a></h2>
@@ -426,7 +522,7 @@ A 9.8 MB image is published in under a millisecond.</p>
 <section id="a-cycle-component-run">
 <span id="a-cycle-componentrun"></span><h2>A cycle: <code class="docutils literal notranslate"><span class="pre">Component.run</span></code><a class="headerlink" href="#a-cycle-component-run" title="Link to this heading">#</a></h2>
 <p>For a component that does the same thing at a fixed rate, <code class="docutils literal notranslate"><span class="pre">run</span></code> takes care of the loop:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">scan</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">,</span> <span class="s1">'/scan'</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">scan</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_in</span><span class="p">(</span><span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">,</span> <span class="s1">'/scan'</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">cmd</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out</span><span class="p">(</span><span class="s1">'geometry_msgs/msg/Twist'</span><span class="p">,</span> <span class="s1">'/cmd_vel'</span><span class="p">)</span>
 </span><span data-line="3"><span class="n">scan</span><span class="o">.</span><span class="n">max_age</span> <span class="o">=</span> <span class="mf">0.15</span>
 </span><span data-line="4">
@@ -455,6 +551,11 @@ skipped, not replayed.</p></li>
 of ROS 2 (<code class="docutils literal notranslate"><span class="pre">on_transition</span></code> gets <code class="docutils literal notranslate"><span class="pre">'error'</span></code>: accepted, unconfigured; refused, finalized).
 <code class="docutils literal notranslate"><span class="pre">on_stale=('stop',</span> <span class="pre">n)</span></code> does the same after <code class="docutils literal notranslate"><span class="pre">n</span></code> cycles in a row held by a stale input. A
 run stopped this way ends with <code class="docutils literal notranslate"><span class="pre">Stop.DEADLINE_MISSED</span></code> or <code class="docutils literal notranslate"><span class="pre">Stop.STALE</span></code>.</p></li>
+<li><p><strong>The daemon gone.</strong> The modes, the restarts, the network and what cleans up after a process
+that died are kept by <code class="docutils literal notranslate"><span class="pre">cromd</span></code>; without it a cycle goes on, and says it once, when the
+daemon has been gone for 3 s (after it was seen: a program without a daemon from the
+start, while developing, says nothing), and once more when it is back. <code class="docutils literal notranslate"><span class="pre">on_daemon_lost=('stop',</span> <span class="pre">2.0)</span></code> reacts as the others, and stops with
+<code class="docutils literal notranslate"><span class="pre">Stop.DAEMON_LOST</span></code> (<code class="docutils literal notranslate"><span class="pre">watchdog_py</span> <span class="pre">daemon</span></code> in the examples).</p></li>
 <li><p><strong>A budget.</strong> <code class="docutils literal notranslate"><span class="pre">budget=0.005</span></code> says the step takes at most that: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> counts on it,
 and a step that takes longer is counted (<code class="docutils literal notranslate"><span class="pre">report.budget_overruns</span></code>) and said. Python is
 never real time, so here it is a note for the check, not a guarantee.</p></li>
@@ -466,8 +567,9 @@ instead, for whoever supervises it to start it again (<code class="docutils lite
 <code class="docutils literal notranslate"><span class="pre">max_cycles=</span></code>, on SIGINT or SIGTERM, or when the step raises: the exception leaves
 <code class="docutils literal notranslate"><span class="pre">run()</span></code>. On a signal the cycle in progress finishes and <code class="docutils literal notranslate"><span class="pre">run()</span></code> returns with
 <code class="docutils literal notranslate"><span class="pre">report.stop</span> <span class="pre">==</span> <span class="pre">crom.Stop.SHUTDOWN</span></code>, instead of a <code class="docutils literal notranslate"><span class="pre">KeyboardInterrupt</span></code> in the middle of
-the step; afterwards the interpreter has its own handlers back. This needs the main
-thread; elsewhere, or with <code class="docutils literal notranslate"><span class="pre">handle_signals=False</span></code>, signals are left alone.</p></li>
+the step. Without <code class="docutils literal notranslate"><span class="pre">crom.init()</span></code> the interpreter has its own handlers back afterwards.
+This needs the main thread; elsewhere, or with <code class="docutils literal notranslate"><span class="pre">handle_signals=False</span></code>, signals are left
+alone.</p></li>
 <li><p><strong>Traces.</strong> Every step is traced without asking. <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">cycle.span('plan'):</span></code> marks a
 stretch inside the step. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> shows both.</p></li>
 </ul>
@@ -475,7 +577,7 @@ stretch inside the step. <code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">crom.Time</span></code>, an instant of the clock of the domain; what is between two is a <code class="docutils literal notranslate"><span class="pre">crom.Duration</span></code>
 (<code class="docutils literal notranslate"><span class="pre">crom.Duration(0.5)</span></code> is half a second), with a sign. Their arithmetic saturates instead of
 overflowing, and <code class="docutils literal notranslate"><span class="pre">to_msg()</span></code> / <code class="docutils literal notranslate"><span class="pre">from_msg()</span></code> convert to and from <code class="docutils literal notranslate"><span class="pre">builtin_interfaces</span></code>.
-<code class="docutils literal notranslate"><span class="pre">crom.request_shutdown()</span></code> ends every run of the process. Python is never real time, and
+<code class="docutils literal notranslate"><span class="pre">crom.shutdown('reason')</span></code> ends every run of the process. Python is never real time, and
 real-time scheduling is not offered in it: expect a jitter of the order of a millisecond
 (<code class="docutils literal notranslate"><span class="pre">metronome_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> measures it).</p>
 <section id="a-life-cycle">
@@ -593,8 +695,12 @@ activities of the process and of a component in one run is refused.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> is the latest state of something: one writer, up to 16 readers, nobody waits, and a
 reader sees one value for the whole step. <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> carries notices: anybody sends, and the
 one that holds the receiver takes them in order, each once. Their memory is taken when they
-are made (the prototype, by default an empty message, or <code class="docutils literal notranslate"><span class="pre">capacity</span></code>/<code class="docutils literal notranslate"><span class="pre">size</span></code> bytes); a value
+are made: every message of the type fits; a type without a largest message (a string or a
+sequence without a bound) needs <code class="docutils literal notranslate"><span class="pre">capacity</span></code>/<code class="docutils literal notranslate"><span class="pre">size</span></code> in bytes, and the error says so; a value
 that does not fit is <code class="docutils literal notranslate"><span class="pre">crom.Status.TOO_LARGE</span></code> and changes nothing.</p>
+<p>There is no <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> (large state shared in place, with priority inheritance) in Python:
+its own lock already serializes everything, so activities share a plain object. Nor real
+time, so <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code> and allocation watching do not apply (<code class="docutils literal notranslate"><span class="pre">report.allocations</span></code> is 0).</p>
 </section>
 </section>
 <section id="actions">
@@ -650,6 +756,9 @@ the time of the domain: the clock of the system, or what a simulator or a record
 is played back say, for every component at once. What is published is stamped with it,
 cycles are its instants and freshness is judged by it; nothing has to be set in the
 component.</p>
+<p>When the time of the domain starts again (another source, or a jump back: a simulator that
+restarts, a recording played from its start), <code class="docutils literal notranslate"><span class="pre">cycle.time_reset</span></code> is true in the next step:
+what the step keeps with stamps of the time before is of another time.</p>
 </section>
 <section id="transforms-tf">
 <h2>Transforms: TF<a class="headerlink" href="#transforms-tf" title="Link to this heading">#</a></h2>
@@ -751,7 +860,7 @@ returns every one of them, oldest first. Without it a topic holds its latest val
 </span><span data-line="6">
 </span><span data-line="7"><span class="c1"># Or, in a program that may block, one call: it waits for the server, asks, and returns</span>
 </span><span data-line="8"><span class="c1"># the answer (a crom.Error with Status.UNANSWERED says what was missing).</span>
-</span><span data-line="9"><span class="n">response</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">ask</span><span class="p">(</span><span class="n">AddTwoInts</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">3</span><span class="p">))</span>               <span class="c1"># timeout=5.0 by default</span>
+</span><span data-line="9"><span class="n">response</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">ask</span><span class="p">(</span><span class="n">AddTwoInts</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">3</span><span class="p">))</span>               <span class="c1"># crom.service_timeout() (5 s) by default</span>
 </span><span data-line="10">
 </span><span data-line="11"><span class="c1"># In a step, which must not wait: ask in one cycle, look in the ones that follow.</span>
 </span><span data-line="12"><span class="n">service</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">AddTwoInts</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">3</span><span class="p">))</span>
@@ -768,7 +877,9 @@ no answer, the others are answered, and the exception is raised at the end.
 <code class="docutils literal notranslate"><span class="pre">Client.server_ready()</span></code> tells whether somebody serves: a request made while nobody does is
 asked to nobody, and a server does not do what was asked before it started. Every client
 gets only its own answers. <code class="docutils literal notranslate"><span class="pre">Options.capacity</span></code> is the largest request and the largest
-response. <code class="docutils literal notranslate"><span class="pre">add_two_ints_server.py</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
+response. A server with no rate of its own waits for its requests:
+<code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">crom.ok():</span> <span class="pre">if</span> <span class="pre">service.wait(1.0):</span> <span class="pre">service.serve(add)</span></code> (refused inside a step, which
+looks with <code class="docutils literal notranslate"><span class="pre">serve</span></code>). <code class="docutils literal notranslate"><span class="pre">add_two_ints_server.py</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
 complete programs.</p>
 </section>
 <section id="rewiring-from-outside-crom-remote">
@@ -780,6 +891,16 @@ a service or an action moves as one),
 <code class="docutils literal notranslate"><span class="pre">crom.remote.remap(node,</span> <span class="pre">{port:</span> <span class="pre">topic},</span> <span class="pre">when_ready=None,</span> <span class="pre">timeout=5.0)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">crom.remote.reset(node)</span></code>. A component of another machine is reached through the daemons, named <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code> if it is not on this one only. All or nothing; a failure is a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> that says why.
 Example: <code class="docutils literal notranslate"><span class="pre">switchboard_py</span></code>.</p>
+</section>
+<section id="the-clock-of-the-domain-from-outside-crom-clock">
+<span id="the-clock-of-the-domain-from-outside-cromclock"></span><h2>The clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">crom.clock</span></code><a class="headerlink" href="#the-clock-of-the-domain-from-outside-crom-clock" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">clock</span><span class="o">.</span><span class="n">pin</span><span class="p">(</span><span class="s1">'sim'</span><span class="p">)</span>                <span class="c1"># what crom clock pin does</span>
+</span><span data-line="2"><span class="n">crom</span><span class="o">.</span><span class="n">clock</span><span class="o">.</span><span class="n">pinned</span><span class="p">()</span>                  <span class="c1"># 'sim', or None</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">.</span><span class="n">clock</span><span class="o">.</span><span class="n">unpin</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">clock</span><span class="o">.</span><span class="n">restart</span><span class="p">()</span>  <span class="c1"># crom fault clock reset: the epochs</span>
+</span></pre></div>
+</div>
+<p>A pin lasts while the daemon of the domain lives (an error without one): <code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">sim</span></code>, <code class="docutils literal notranslate"><span class="pre">gazebo</span></code> or <code class="docutils literal notranslate"><span class="pre">gazebo</span> <span class="pre">&lt;world&gt;</span></code>. Restarting the time is for a clock left behind: refused while a source holds it, and in a domain sealed without <code class="docutils literal notranslate"><span class="pre">faults:</span> <span class="pre">allowed</span></code>. The domain is the one of <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code>. Example: <code class="docutils literal notranslate"><span class="pre">clock_pin_py</span></code>.</p>
 </section>
 <section id="modes-of-the-system-component-modes">
 <span id="modes-of-the-system-componentmodes"></span><h2>Modes of the system: <code class="docutils literal notranslate"><span class="pre">component.modes()</span></code><a class="headerlink" href="#modes-of-the-system-component-modes" title="Link to this heading">#</a></h2>
@@ -793,6 +914,36 @@ still being made, or <code class="docutils literal notranslate"><span class="pre
 <code class="docutils literal notranslate"><span class="pre">cycle.mode_changed</span></code>, true in its first step after the system reached another mode;
 <code class="docutils literal notranslate"><span class="pre">component.mode_epoch()</span></code> outside. Failures are <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code>
 with <code class="docutils literal notranslate"><span class="pre">crom.Status.MODE</span></code>. Example: <code class="docutils literal notranslate"><span class="pre">mode_manager_py</span></code>.</p>
+</section>
+<section id="topics-by-the-name-of-their-type-cdr-bytes">
+<h2>Topics by the name of their type: CDR bytes<a class="headerlink" href="#topics-by-the-name-of-their-type-cdr-bytes" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">scan</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_in_generic</span><span class="p">(</span><span class="s1">'/scan'</span><span class="p">,</span> <span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">copy</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">connect_out_generic</span><span class="p">(</span><span class="s1">'/scan_copy'</span><span class="p">,</span> <span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">)</span>
+</span><span data-line="3"><span class="k">for</span> <span class="n">data</span><span class="p">,</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">scan</span><span class="o">.</span><span class="n">drain</span><span class="p">():</span>      <span class="c1"># bytes, header included</span>
+</span><span data-line="4">    <span class="n">copy</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>For a bridge or a recorder: any type installed, without a class for it. <code class="docutils literal notranslate"><span class="pre">set</span></code> refuses bytes that
+do not start with a little-endian CDR header. <code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code> sleeps until something new is
+there, outside a step. <code class="docutils literal notranslate"><span class="pre">raw_relay_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">text</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">type_definition</span><span class="p">(</span><span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">)</span>   <span class="c1"># as ROS 2 bags keep it</span>
+</span><span data-line="2"><span class="n">installed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">installed_types</span><span class="p">()</span>   <span class="c1"># {'version': 1, 'interfaces': [...], 'types': [...]}</span>
+</span></pre></div>
+</div>
+<p>The types installed and the text of one, with the types it contains (what MCAP keeps):
+what a recorder needs. A type not installed is <code class="docutils literal notranslate"><span class="pre">crom.Status.TYPE</span></code>; a part of a service or
+action has no text of its own (<code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>). Example: <code class="docutils literal notranslate"><span class="pre">type_info_py</span></code>.</p>
+</section>
+<section id="the-system-as-crom-sees-it">
+<h2>The system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> sees it<a class="headerlink" href="#the-system-as-crom-sees-it" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">topics</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_view</span><span class="p">(</span><span class="s1">'topic list'</span><span class="p">)</span>          <span class="c1"># read: a dict</span>
+</span><span data-line="2"><span class="n">info</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_view</span><span class="p">(</span><span class="s1">'topic info'</span><span class="p">,</span> <span class="s1">'/scan'</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">top</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_watch</span><span class="p">()</span>                       <span class="c1"># `crom top --json`</span>
+</span><span data-line="4"><span class="n">changed</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">look</span><span class="p">()</span>
+</span></pre></div>
+</div>
+<p>What <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">node</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list|get</span></code> say, as their <code class="docutils literal notranslate"><span class="pre">--json</span></code> says it (the same text, with its “version”; its types in TypeScript are in <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>), comes from the core, so that a tool written in any language sees the system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> does. The other machines of the domain are asked: outside a step. <code class="docutils literal notranslate"><span class="pre">look_around</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p>A tool that looks without being a component uses the functions of the module: <code class="docutils literal notranslate"><span class="pre">crom.system_view('topic</span> <span class="pre">list')</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.system_watch()</span></code>, of the domain of the environment (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>).</p>
 </section>
 <section id="other-components-seen-and-asked">
 <h2>Other components, seen and asked<a class="headerlink" href="#other-components-seen-and-asked" title="Link to this heading">#</a></h2>
@@ -816,6 +967,8 @@ threads. Waiting does not hold the interpreter: other threads run, and Ctrl-C is
 <span id="cromrate"></span><h2><code class="docutils literal notranslate"><span class="pre">crom.Rate</span></code><a class="headerlink" href="#crom-rate" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">crom.Rate(100.0)</span></code> (hertz) or <code class="docutils literal notranslate"><span class="pre">crom.Rate(period=0.01)</span></code>. <code class="docutils literal notranslate"><span class="pre">sleep()</span></code> waits until the next tick
 without drift; <code class="docutils literal notranslate"><span class="pre">missed</span></code> counts the ticks it could not keep.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom.Throttle(period)</span></code> lets something through at most once per period: <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">rarely():</span></code>,
+for a message a loop would otherwise repeat in every turn. The first time goes through.</p>
 </section>
 </section>
 

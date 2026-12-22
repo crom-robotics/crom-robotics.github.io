@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -320,7 +332,7 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 </span><span data-line="5"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="fm">matches!</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="6"><span class="w">            </span><span class="n">braked</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">0</span><span class="k">f64</span><span class="p">.</span><span class="n">to_bits</span><span class="p">(),</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">);</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
 </span><span data-line="7"><span class="w">        </span><span class="p">}</span>
-</span><span data-line="8"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span><span class="w">   </span><span class="c1">// an error: refuse it</span>
+</span><span data-line="8"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span><span class="w">   </span><span class="c1">// Err(crom::refuse("why")) refuses it; any other Err is a failure</span>
 </span><span data-line="9"><span class="w">    </span><span class="p">},</span>
 </span><span data-line="10"><span class="w">    </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">],</span>
 </span><span data-line="11"><span class="p">)</span><span class="o">?</span><span class="p">;</span>
@@ -390,11 +402,14 @@ decides, and there are three outcomes:</p>
 </tr>
 <tr class="row-even"><td><p>throws: a <strong>failure</strong></p></td>
 <td><p>The transition is not made <strong>and the run ends</strong>: the exception leaves <code class="docutils literal notranslate"><span class="pre">run</span></code></p></td>
-<td><p>That it was refused</p></td>
+<td><p>That it failed: <code class="docutils literal notranslate"><span class="pre">/ros2_with_crom</span> <span class="pre">failed</span> <span class="pre">to</span> <span class="pre">configure:</span> <span class="pre">its</span> <span class="pre">code</span> <span class="pre">failed</span> <span class="pre">and</span> <span class="pre">its</span> <span class="pre">run</span>
+<span class="pre">ends</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>In Rust the same three are <code class="docutils literal notranslate"><span class="pre">Ok(())</span></code> (made), <code class="docutils literal notranslate"><span class="pre">Err(crom::refuse(&quot;why&quot;))</span></code> (a refusal) and
+any other <code class="docutils literal notranslate"><span class="pre">Err</span></code>, or a panic (a failure).</p>
 <p>A refusal is a normal answer: “not now” (a heater that refuses to clean up while it is
 still hot). A failure is a defect: the code that had to open the device broke. The run
 ends because the alternative is worse: a program whose <code class="docutils literal notranslate"><span class="pre">configure</span></code> failed would stay
@@ -545,13 +560,25 @@ activity ends and <code class="docutils literal notranslate"><span class="pre">r
 <td><p>The program was shut down (<code class="docutils literal notranslate"><span class="pre">shutdown</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::Shutdown</span></code></p></td>
-<td><p>Ctrl-C (SIGINT or SIGTERM), or <code class="docutils literal notranslate"><span class="pre">crom::request_shutdown()</span></code></p></td>
+<td><p>Ctrl-C (SIGINT or SIGTERM), or <code class="docutils literal notranslate"><span class="pre">crom::shutdown()</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::Step</span></code></p></td>
 <td><p>Its step asked for it with <code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::DeadlineMissed</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::MaxCycles</span></code></p></td>
+<td><p>The number of cycles its schedule gave was done</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::DeadlineMissed</span></code></p></td>
 <td><p>The reaction <code class="docutils literal notranslate"><span class="pre">Miss::Stop</span></code> of chapter 4</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::Stale</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Miss::Stop</span></code> in <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>: an input stayed stale (chapter 11)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::DaemonLost</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Miss::Stop</span></code> in <code class="docutils literal notranslate"><span class="pre">on_daemon_lost</span></code>: the daemon of the machine was gone (chapter 4)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::Allocated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Miss::Stop</span></code> in <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code>: a real-time step allocated (chapter 7)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Stop::Together</span></code></p></td>
 <td><p>Another activity of the run ended, and this one ended with it</p></td>
@@ -559,8 +586,8 @@ activity ends and <code class="docutils literal notranslate"><span class="pre">r
 </tbody>
 </table>
 </div>
-<p>In Python they are <code class="docutils literal notranslate"><span class="pre">crom.Stop.FINALIZED</span></code>, <code class="docutils literal notranslate"><span class="pre">SHUTDOWN</span></code>, <code class="docutils literal notranslate"><span class="pre">STEP</span></code>, <code class="docutils literal notranslate"><span class="pre">DEADLINE_MISSED</span></code> and
-<code class="docutils literal notranslate"><span class="pre">TOGETHER</span></code>. Ctrl-C is not a transition: it ends the run in order, whatever state the
+<p>In Python they are <code class="docutils literal notranslate"><span class="pre">crom.Stop.FINALIZED</span></code>, <code class="docutils literal notranslate"><span class="pre">SHUTDOWN</span></code>, <code class="docutils literal notranslate"><span class="pre">STEP</span></code>, <code class="docutils literal notranslate"><span class="pre">MAX_CYCLES</span></code>,
+<code class="docutils literal notranslate"><span class="pre">DEADLINE_MISSED</span></code>, <code class="docutils literal notranslate"><span class="pre">STALE</span></code>, <code class="docutils literal notranslate"><span class="pre">DAEMON_LOST</span></code>, <code class="docutils literal notranslate"><span class="pre">ALLOCATED</span></code> and <code class="docutils literal notranslate"><span class="pre">TOGETHER</span></code>. Ctrl-C is not a transition: it ends the run in order, whatever state the
 program is in.</p>
 <p><strong>What you learned:</strong> the states and transitions of managed nodes, and what it means that
 CROM enforces them; the code of the transitions in <code class="docutils literal notranslate"><span class="pre">run</span></code>, where it runs and why it needs

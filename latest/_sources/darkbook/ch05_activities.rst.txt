@@ -27,7 +27,7 @@ who makes that thread, and who drives the life cycle.
      - Thread
      - Use it for
    * - ``component.run(schedule, inputs, step)``
-       (chapter 3)
+       (chapter 3; in C++ the inputs may be left out)
      - one component, one step per cycle
      - the caller's
      - a component that does one thing at one rate: a driver, a relay, a monitor
@@ -308,7 +308,7 @@ a free one and a reader never sees a value half written. That is why nobody wait
 
       .. code-block:: python
 
-         speed = crom.Shared('speed', Twist, capacity=256)       # the latest value
+         speed = crom.Shared('speed', Twist)                     # the latest value
          writer, reader = speed.writer(), speed.reader()         # writer.publish(value); reader.get() (None before the first)
 
 - The writer changes **its own copy** (``write``) and makes it seen with ``publish``.
@@ -318,9 +318,11 @@ a free one and a reader never sees a value half written. That is why nobody wait
   to end.
 - The writer given to a step belongs to that activity: writing from another one is an
   error (``Activity``) while it runs. Readers go anywhere.
-- Its room is that of the prototype it is made with, or a capacity you declare. A value
-  with a longer string than that does not fit, and is an error instead of an allocation
-  in a real-time step. In ``activities``, the speed is a text with room for 64 bytes.
+- It takes room for the largest message of its type, once, when it is made. A type
+  without a largest message (a string, an unbounded sequence) needs a capacity
+  (``Shared::with_capacity`` in Rust, ``capacity=`` in Python, a third argument in C++),
+  and the error says so. A value that does not fit is an error instead of an allocation in
+  a real-time step. In ``activities`` the speed is a text, so it declares 64 bytes.
 - Every publication copies the whole value. That is nothing for a ``Twist`` and too much
   for a costmap of 2000 x 2000 cells: for that there is ``Guarded``.
 
@@ -338,7 +340,7 @@ to see both, in that order. A ``Mailbox`` is a bounded queue for that.
 
       .. code-block:: rust
 
-         let notices = crom::Mailbox::new("notices", 8, Text::default())?;    // notices, in order
+         let notices = crom::Mailbox::with_size("notices", 8, Text::default(), 64)?;   // notices, in order (a text: 64 bytes each)
          // In plan's step:
          if must_brake() && !notices.send(&Text::new("brake"))? { /* full: said, not waited */ }
          // In control's step:
@@ -390,7 +392,8 @@ one of the three where somebody waits, so it is built to make that wait short an
       .. code-block:: rust
 
          let costmap = crom::Guarded::new("costmap", Costmap::new(2000, 2000), &[map.owner(), control.owner()])?;
-         let painted = costmap.clone();                       // clones are the same state
+         costmap.max_hold(Duration::from_millis(1))?;        // the most any `with` holds it
+         let (painted, looked) = (costmap.clone(), costmap.clone());   // clones are the same state
          map.step((), move |_, ()| { painted.with(|c| c.paint(cell))?; Ok(()) })?;
          control.step((), move |_, ()| { let cost = looked.with(|c| c.at(cell))?; /* ... */ Ok(()) })?;
 
@@ -400,6 +403,7 @@ one of the three where somebody waits, so it is built to make that wait short an
       .. code-block:: cpp
 
          crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
+         costmap.max_hold(1ms);                                               // the most any with() holds it
          costmap.with([&](Costmap & c) {c.paint(cell);});                     // in map's step
          const double cost = costmap.with([&](Costmap & c) {return c.at(cell);});  // in control's
 
@@ -411,6 +415,7 @@ one of the three where somebody waits, so it is built to make that wait short an
          package Costmaps is new Crom.Activities.Guarded_States (Costmap);
          Grid : Costmaps.Guarded;
          Costmaps.Create (Grid, "costmap", Empty, (Map'Unchecked_Access, Control'Unchecked_Access));
+         Costmaps.Set_Max_Hold (Grid, 0.001);   --  the most any Use_State holds it
 
 - **It is reached only inside** ``with``, which holds the lock while your function runs
   and gives it back when it returns, also when it throws. There is no way to keep a
@@ -431,9 +436,14 @@ one of the three where somebody waits, so it is built to make that wait short an
   held it (``it waited 1.8ms for 'costmap', held by map``).
 
 Keep inside ``with`` only what needs the state: copy out, or write in, the least. The
-expensive work goes outside. ``crom check`` warns about a guarded state shared by a
-real-time activity and one that is not (the real-time one waits as long as the other
-holds it), or by real-time activities with deadlines ten times apart.
+expensive work goes outside. **Say how long that is**: ``max_hold``, before the run, or
+``sections:`` in the system file (which wins, measured on the robot). ``crom check`` counts
+it as the blocking of the activities of higher priority that share the state (chapter
+13), and a ``with`` that holds it longer is counted (``hold_overruns`` in ``stats()``) and
+said by the cycle of its step. Without it, a real-time activity that shares the state is
+"not guaranteed". ``crom check`` also warns about a guarded state shared by a real-time
+activity and one that is not (the real-time one waits as long as the other holds it), or
+by real-time activities with deadlines ten times apart.
 
 Python has no ``Guarded``: its own lock already runs one thread at a time.
 

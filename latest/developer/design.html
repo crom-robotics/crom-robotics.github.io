@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Developers</a><ul class="current">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -218,7 +230,7 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
 </span><span data-line="4">   │                    C interface (crom-sys: libcrom_c, crom.h)
 </span><span data-line="5">   ├───────────────────────────────────┘
 </span><span data-line="6">crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
-</span><span data-line="7">crom-core (names, domain, records, graph)
+</span><span data-line="7">crom-core (names, domain, records, graph)  crom-formats (MCAP, traces, black box)
 </span><span data-line="8">                              ▲
 </span><span data-line="9">cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
 </span><span data-line="10">crom-cli (the crom command: reads shared memory, asks cromd)
@@ -244,8 +256,11 @@ five languages, and a program behaves the same in all of them.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span></code></p></td>
 <td><p>The Rust workspace: the crates below, the <code class="docutils literal notranslate"><span class="pre">cromd</span></code> daemon and the <code class="docutils literal notranslate"><span class="pre">crom</span></code> command.
-Also <code class="docutils literal notranslate"><span class="pre">verify</span></code> (model checking of the store) and <code class="docutils literal notranslate"><span class="pre">gentest</span></code> (the generated message
-code, compiled and checked against ROS 2), kept outside the released workspace.</p></td>
+Also <code class="docutils literal notranslate"><span class="pre">verify</span></code> (model checking of the store), <code class="docutils literal notranslate"><span class="pre">gentest</span></code> (the generated message
+code, compiled and checked against ROS 2) and <code class="docutils literal notranslate"><span class="pre">fuzz</span></code> (the fuzzing of the parsers),
+kept outside the released workspace, and <code class="docutils literal notranslate"><span class="pre">watch</span></code>, <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>: the
+interposer of <code class="docutils literal notranslate"><span class="pre">malloc</span></code> that lets the core see the allocations of real-time steps in
+C, C++ and Ada.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_cpp</span></code></p></td>
 <td><p>The C++ API: headers on the C interface.</p></td>
@@ -277,6 +292,15 @@ and <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_guide_test</span></code></p></td>
 <td><p>Builds and runs the first package of the guide as it is written there (tests only).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">safety</span></code></p></td>
+<td><p>The safety evidence as data: hazards, unsafe control actions, failure modes,
+requirements with their code and tests, assumptions of use, the confidence in the
+tools, and the justified exceptions of coverage. <code class="docutils literal notranslate"><span class="pre">docs/safety-analysis.md</span></code> is
+generated from it, and a test checks that nothing is left uncontrolled.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">templates</span></code></p></td>
+<td><p>A template for a command of your own, <code class="docutils literal notranslate"><span class="pre">crom-&lt;name&gt;</span></code>, in Python.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">docs</span></code></p></td>
 <td><p>The user documentation: this site includes it in its API pages.</p></td>
@@ -323,18 +347,22 @@ of ROS 2, CDR, and the generators of message types for each language.</p></td>
 loops, the life cycle and groups, parameters, services, actions, TF, logging, what a
 program declares.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-sys</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-formats</span></code></p></td>
+<td><p>The formats of CROM as a library: recordings in MCAP, execution traces, the black
+box.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom-sys</span></code></p></td>
 <td><p>The C interface every other language is built on.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom-zenoh</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-zenoh</span></code></p></td>
 <td><p>The wire protocol of <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> and a session on Zenoh.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
 <td><p>The daemon: announces the components on the ROS 2 graph, bridges topics, services and
 actions with Zenoh, follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, cleans up after components that die, keeps
 the modes and the restarts of the system, and writes the black box to disk.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom-cli</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom-cli</span></code></p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command: the tools that look (<code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">why</span></code>,
 <code class="docutils literal notranslate"><span class="pre">trace</span></code>), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> and the rest.</p></td>
 </tr>
@@ -358,10 +386,13 @@ because growing reserves memory and makes system calls.</p>
 <section id="cycles">
 <h2>Cycles<a class="headerlink" href="#cycles" title="Link to this heading">#</a></h2>
 <p>A cycle runs a step at fixed instants of the clock of the domain. Before each step it takes
-the picture of the declared inputs and checks their freshness contracts; after it, it
-accounts for the step (time, deadline, budget, lateness) and writes the status page that
+the picture of the declared inputs and checks their freshness contracts, the integrity of
+each message and how long its writer said it is good for; after it, it accounts for the
+step (time, deadline, budget, lateness, holds of guarded states past their declared most
+and, in real time, allocations) and writes the status page that
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads and the trace ring that <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> reads. The reactions to missed
-deadlines and stale inputs are decided there too. A thread per process watches the steps
+deadlines and stale inputs are decided there too. Between cycles it reads the beat of the
+daemon, without a system call. A thread per process watches the steps
 in progress, to say when one does not end.</p>
 <p>A sequence drives several cycles from one: each stage begins right before its own step. The
 life cycle is attended at the start of a cycle, never during a step. Groups share one life
@@ -402,7 +433,9 @@ its cycles, in a domain of its own, writes as YAML the components, cycles, ports
 contracts and parameters it made, and ends. No step runs.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> is built on that. It asks every process of the system file, all at once and
 off the network, and checks that they fit: writers, types, freshness, chains, the response
-time of the real-time activities of each processor, parameters, memory and modes. <code class="docutils literal notranslate"><span class="pre">crom</span>
+time of the real-time activities of each processor (with the blocking of guarded states,
+the jitter of activations and the cost of switches: <code class="docutils literal notranslate"><span class="pre">sections:</span></code> and <code class="docutils literal notranslate"><span class="pre">timing:</span></code> in the
+file), parameters, memory and modes. <code class="docutils literal notranslate"><span class="pre">crom</span>
 <span class="pre">check</span> <span class="pre">--seal</span></code> writes what it checked, and a sealed domain refuses everything else.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> runs the check, packs the pixi environment of the workspace for the robot,
 and installs the system there as units of systemd.</p>

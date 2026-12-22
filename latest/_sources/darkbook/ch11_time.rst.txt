@@ -88,7 +88,7 @@ cycle can be late for two reasons: it started late, or its step took long. While
 simulator or a recording gives the time, only the second can be known: the deadline counts
 from the moment the step starts, on the clock of the machine, and a step that takes longer
 is counted as a miss. But it is only counted. The warning on the console and the reactions
-of ``on_miss`` (chapter 6) act on the clock of the system alone: a simulation that runs
+of ``on_miss`` (chapter 3) act on the clock of the system alone: a simulation that runs
 slowly on a laptop does not deactivate the controller it is testing.
 
 It also means that a paused simulation looks right: no cycle runs, no data goes stale, no
@@ -105,7 +105,9 @@ Instants and spans
 An instant of that clock is a ``Time``; what is between two is a ``Duration``, with a sign.
 It is the same pair in every language: ``crom::Time`` and ``crom::Duration`` in C++ and
 Rust, ``crom.Time`` and ``crom.Duration`` in Python, ``Crom.Time`` and ``Crom.Time_Span``
-in Ada, as in ``Ada.Real_Time``. ``cycle.now()`` gives a ``Time``, the same for the whole
+in Ada, as in ``Ada.Real_Time``. TypeScript has no type of its own for time: it uses
+nanoseconds as a ``bigint`` (``cycle.nowNs``, ``stampNs``) and seconds as numbers.
+``cycle.now()`` gives a ``Time``, the same for the whole
 step. There is no bare count of nanoseconds that might be a stamp, an age or a period:
 
 .. code-block:: cpp
@@ -149,7 +151,11 @@ For the cases where "by itself" is not what you want, the clock can be **pinned*
    * - ``crom clock unpin``
      - Back to following ``/clock`` while a node publishes it
 
-A pin lasts as long as the daemon.
+A pin lasts as long as the daemon. A program can pin it too, as a supervisor or a launcher
+would: ``clock_pin`` pins the clock, says what it is pinned to and takes the pin away
+(``crom::clock::pin``, ``pinned`` and ``unpin`` in Rust; the same in every language).
+
+.. example:: clock_pin
 
 Following ``/clock``, the simulator runs freely, at its own pace. A component that cannot
 keep up skips cycles, as it would on a robot. That is usually what you want from a

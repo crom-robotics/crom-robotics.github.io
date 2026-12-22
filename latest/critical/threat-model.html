@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Threat model - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="CROM and ROS 2" href="../ros2/index.html" /><link rel="prev" title="Safety analysis" href="safety-analysis.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/critical/threat-model.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/critical/threat-model.html"/>
+  <meta property="og:title" content="Threat model"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Critical systems and CROM</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-is-protected">What is protected</a></li>
+<li><a class="reference internal" href="#who-crom-trusts">Who CROM trusts</a></li>
+<li><a class="reference internal" href="#threats-and-what-answers-them">Threats and what answers them</a></li>
+<li><a class="reference internal" href="#what-crom-does-not-protect-against">What CROM does not protect against</a></li>
+<li><a class="reference internal" href="#not-yet">Not yet</a></li>
+<li><a class="reference internal" href="#where-each-mechanism-is-described">Where each mechanism is described</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/critical/threat-model.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Critical systems and CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Threat model</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="threat-model">
+<h1>Threat model<a class="headerlink" href="#threat-model" title="Link to this heading">#</a></h1>
+<p>What CROM protects, who it trusts, and what it does not protect against. Each answer is a
+mechanism described elsewhere in these documents: this page puts them together.</p>
+<section id="what-is-protected">
+<h2>What is protected<a class="headerlink" href="#what-is-protected" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>The commands that move the robot and the data they are computed from</strong> (topics,
+services, actions): that they come from the component that should send them, unchanged,
+and in time.</p></li>
+<li><p><strong>What runs on the robot</strong>: that the release running is the one that was built and
+signed, and, in a sealed system, that only the components, ports and types that were
+verified run.</p></li>
+<li><p><strong>The robot’s availability</strong>: that a fault in one component or in the daemon is seen and
+acted on (modes, reactions, restarts), not silently lost.</p></li>
+</ul>
+</section>
+<section id="who-crom-trusts">
+<h2>Who CROM trusts<a class="headerlink" href="#who-crom-trusts" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Boundary</p></th>
+<th class="head"><p>Trusted</p></th>
+<th class="head"><p>Not trusted</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A process on the machine</p></td>
+<td><p>Every process of the <strong>same user</strong> that runs the domain</p></td>
+<td><p>Other users of the machine</p></td>
+</tr>
+<tr class="row-odd"><td><p>The network</p></td>
+<td><p>Machines with a certificate of the user’s authority (<code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code>)</p></td>
+<td><p>Everything else on the network</p></td>
+</tr>
+<tr class="row-even"><td><p>A release</p></td>
+<td><p>What the user’s authority signed</p></td>
+<td><p>Files changed after signing</p></td>
+</tr>
+<tr class="row-odd"><td><p>The developer computer</p></td>
+<td><p>The user and their authority key</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The <strong>same-user boundary</strong> is the one that matters most to understand. The store of a domain
+lives in <code class="docutils literal notranslate"><span class="pre">/dev/shm/crom-&lt;uid&gt;-&lt;domain&gt;</span></code>, in directories only that user can open (0700): other
+users can neither read nor write it. But any process of that user can, with or without the
+CROM library. CROM’s per-process checks (the seal, <code class="docutils literal notranslate"><span class="pre">integrity:</span></code>, activity ownership,
+<code class="docutils literal notranslate"><span class="pre">fixed</span></code> slots) catch <strong>mistakes</strong> in components written with CROM. They are not a sandbox
+against a hostile process of the same user. Untrusted code goes in another user or another
+machine.</p>
+</section>
+<section id="threats-and-what-answers-them">
+<h2>Threats and what answers them<a class="headerlink" href="#threats-and-what-answers-them" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Threat</p></th>
+<th class="head"><p>Answer</p></th>
+<th class="head"><p>What remains</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Another user of the machine reads or writes topics</p></td>
+<td><p>Private directories (0700) of the domain</p></td>
+<td><p>Root can do anything</p></td>
+</tr>
+<tr class="row-odd"><td><p>A component writes a topic, port or type it should not (a mistake, a stale binary)</p></td>
+<td><p>Sealed system (<code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>): refused when made, said in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></p></td>
+<td><p>A hostile same-user process can bypass the library</p></td>
+</tr>
+<tr class="row-even"><td><p>A message damaged, mixed with another topic, or old (a bug, bad memory)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integrity:</span></code> (CRC-32C and a sequence number), <code class="docutils literal notranslate"><span class="pre">valid_for:</span></code>, <code class="docutils literal notranslate"><span class="pre">max_age</span></code></p></td>
+<td><p>A CRC is not a signature: it does not stop forgery</p></td>
+</tr>
+<tr class="row-odd"><td><p>A machine on the network joins the system, listens or publishes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code>: mutual TLS (rmw_zenoh’s), a certificate per machine from the user’s authority</p></td>
+<td><p>Off by default, as in ROS 2 (on, a node without a certificate would stop seeing the topics); one step turns it on: <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code>, or <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span> <span class="pre">enable</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>A machine with a certificate does more than it should</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">access:</span></code> rules per machine, enforced in the router and the nodes of the robot</p></td>
+<td><p>Machines not named in <code class="docutils literal notranslate"><span class="pre">access:</span></code> may do everything</p></td>
+</tr>
+<tr class="row-odd"><td><p>Names leave or enter the machine that should not</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">network:</span> <span class="pre">export/import</span></code> in <code class="docutils literal notranslate"><span class="pre">cromd</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>The release on the robot is changed (in transit, on its disk)</p></td>
+<td><p>Signed manifest; checked by the robot before it starts and every time <code class="docutils literal notranslate"><span class="pre">cromd</span></code> starts; the environment’s hash checked before unpacking</p></td>
+<td><p>A binary changed inside an environment already unpacked (that needs dm-verity or IMA)</p></td>
+</tr>
+<tr class="row-odd"><td><p>A compromised dependency or build</p></td>
+<td><p>Reproducible builds (compared in CI), SBOM per release, <code class="docutils literal notranslate"><span class="pre">cargo-deny</span></code> advisories in CI, vendored crates, an <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> budget that only goes down</p></td>
+<td><p>A compromise upstream of the lock files</p></td>
+</tr>
+<tr class="row-even"><td><p>Faults injected on purpose (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span></code>) reach a real robot</p></td>
+<td><p>Only components that accept faults (<code class="docutils literal notranslate"><span class="pre">CROM_FAULTS=1</span></code>, or a seal that allows them) apply them</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>A component hangs, dies or the daemon goes away</p></td>
+<td><p>Deadlines, <code class="docutils literal notranslate"><span class="pre">on_stuck</span></code>, the watchdog of <code class="docutils literal notranslate"><span class="pre">cromd</span></code> (systemd), <code class="docutils literal notranslate"><span class="pre">on_daemon_lost</span></code>, restarts, modes</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-crom-does-not-protect-against">
+<h2>What CROM does not protect against<a class="headerlink" href="#what-crom-does-not-protect-against" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Root, the kernel, or physical access to the robot.</strong> Nothing in user space can.</p></li>
+<li><p><strong>A hostile process of the same user.</strong> See the same-user boundary above.</p></li>
+<li><p><strong>Denial of service.</strong> A same-user process can fill <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code>; anybody on the network can
+flood the router. CROM sees and says what stops (deadlines, freshness, modes), but it does
+not prevent it.</p></li>
+<li><p><strong>The developer computer.</strong> The authority key (<code class="docutils literal notranslate"><span class="pre">~/.config/crom/security/ca.key</span></code>) signs
+both TLS certificates and releases: whoever has it can join the network and sign a
+release. It is a single key, without rotation or revocation yet.</p></li>
+<li><p><strong>The first ssh connection.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> accepts a new host key the first time
+(trust on first use); after that, a changed key is refused by ssh.</p></li>
+<li><p><strong>Remote operation tools.</strong> There is no MCP server or web interface yet. Before there is
+one: authorization per operation and a record of who did what.</p></li>
+</ul>
+</section>
+<section id="not-yet">
+<h2>Not yet<a class="headerlink" href="#not-yet" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Separate authorities.</strong> One key signs both the TLS certificates and the releases; a
+passphrase or a hardware token for it, rotation and revocation are planned.</p></li>
+<li><p><strong>Signed messages.</strong> <code class="docutils literal notranslate"><span class="pre">integrity:</span></code> checks that a message is whole and in order; it does not
+prove who sent it. Systems that need that today put the machines that send in <code class="docutils literal notranslate"><span class="pre">access:</span></code>,
+with <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code>.</p></li>
+</ul>
+</section>
+<section id="where-each-mechanism-is-described">
+<h2>Where each mechanism is described<a class="headerlink" href="#where-each-mechanism-is-described" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>A secured network and who may do what: <a class="reference internal" href="#deploy.md#a-secured-network-security-on"><span class="xref myst">deploy</span></a>,
+<a class="reference internal" href="#deploy.md#who-may-do-what-access"><span class="xref myst">access</span></a>, and <a class="reference internal" href="#cli.md#crom-security"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">security</span></code></span></a>.</p></li>
+<li><p>Signed releases: <a class="reference internal" href="#deploy.md#what-runs-is-what-was-built-signed-releases"><span class="xref myst">deploy</span></a>.</p></li>
+<li><p>Checked messages: <a class="reference internal" href="#deploy.md#checked-messages-integrity"><span class="xref myst">deploy</span></a>.</p></li>
+<li><p>A sealed system: <a class="reference internal" href="#features.md#a-sealed-system-only-what-was-verified-runs"><span class="xref myst">features</span></a>.</p></li>
+<li><p>Reproducible builds and the SBOM: <a class="reference internal" href="#features.md#built-the-same-everywhere-and-signed"><span class="xref myst">features</span></a>.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="safety-analysis.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Safety analysis</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../ros2/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">CROM and ROS 2</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

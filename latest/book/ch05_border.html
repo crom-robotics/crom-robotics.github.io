@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -247,19 +259,22 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p>With the message type of the Rust example of chapter 6:</p>
-<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Shared</span><span class="p">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="s">"state"</span><span class="p">,</span><span class="w"> </span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"0.00"</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
-</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">state_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">writer</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// only one</span>
-</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">state_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">reader</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// up to 16</span>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">example_interfaces</span><span class="p">::</span><span class="n">msg</span><span class="p">;</span>
+</span><span data-line="2"><span class="c1">// A text has no largest size: the room is given.</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Shared</span><span class="p">::</span><span class="n">with_capacity</span><span class="p">(</span><span class="s">"state"</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">::</span><span class="nb">String</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="s">"0.00"</span><span class="p">.</span><span class="n">into</span><span class="p">()</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="4"><span class="kd">let</span><span class="w"> </span><span class="n">state_writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">writer</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// only one</span>
+</span><span data-line="5"><span class="kd">let</span><span class="w"> </span><span class="n">state_reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">reader</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// up to 16</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-3">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
-<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">--  Strings is Crom.Topics for one message type.</span>
-</span><span data-line="2"><span class="n">Strings</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="s">"state"</span><span class="p">,</span> <span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">64</span><span class="p">);</span>
-</span><span data-line="3"><span class="n">Strings</span><span class="p">.</span><span class="n">Writer</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">State_Writer</span><span class="p">);</span>   <span class="c1">--  only one</span>
-</span><span data-line="4"><span class="n">Strings</span><span class="p">.</span><span class="n">Reader</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">State_Reader</span><span class="p">);</span>   <span class="c1">--  up to 16</span>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">--  The topics of a type come generated, ready to use:</span>
+</span><span data-line="2"><span class="c1">--  package Strings renames Example_Interfaces.String_Msg.Topics;</span>
+</span><span data-line="3"><span class="n">Strings</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="s">"state"</span><span class="p">,</span> <span class="n">Capacity</span> <span class="p">=&gt;</span> <span class="mi">64</span><span class="p">);</span>
+</span><span data-line="4"><span class="n">Strings</span><span class="p">.</span><span class="n">Writer</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">State_Writer</span><span class="p">);</span>   <span class="c1">--  only one</span>
+</span><span data-line="5"><span class="n">Strings</span><span class="p">.</span><span class="n">Reader</span> <span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">State_Reader</span><span class="p">);</span>   <span class="c1">--  up to 16</span>
 </span></pre></div>
 </div>
 </div>
@@ -272,10 +287,12 @@ own to change, and publishing makes that copy the latest value. Reading is askin
 the latest one published. There is no lock between them: the <code class="docutils literal notranslate"><span class="pre">Shared</span></code> keeps enough
 buffers for the writer to always find a free one, so a writer never waits for a reader
 and a reader never waits for the writer, however slow the other is.</p></li>
-<li><p><strong>The memory is taken when it is made</strong> and never grows: what fits in the prototype, or
-in the capacity given (here, 256 bytes for the message as it is encoded). A value that
-does not fit is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>) and changes nothing: the readers keep seeing the
-value before. Nothing is allocated in the loop.</p></li>
+<li><p><strong>The memory is taken when it is made</strong> and never grows: room for the largest message of
+its type. A type without a largest message (one with a string or a sequence without a
+bound) needs the room to be given, and making it without one is an error that says so:
+here 256 bytes, because <code class="docutils literal notranslate"><span class="pre">header.frame_id</span></code> is a string. The prototype only has to fit.
+A value that does not fit is an error (<code class="docutils literal notranslate"><span class="pre">TooLarge</span></code>) and changes nothing: the readers
+keep seeing the value before. Nothing is allocated in the loop.</p></li>
 <li><p><strong>Inside a step, the reader sees one value</strong> for the whole step: the one there was when
 the cycle began, even if the writer publishes another one meanwhile. Two reads in the
 same step never contradict each other.</p></li>
@@ -475,12 +492,13 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 <input id="sd-tab-item-12" name="sd-tab-set-4" type="radio">
 <label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-12">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
-<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Mailbox</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"orders"</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"0.00"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
-</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">sender</span><span class="p">();</span><span class="w">        </span><span class="c1">// anybody may send</span>
-</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">receiver</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// only one receives</span>
-</span><span data-line="4">
-</span><span data-line="5"><span class="n">sender</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ExampleString</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"0.50"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// Ok(false) when full: it never waits</span>
-</span><span data-line="6"><span class="n">receiver</span><span class="p">.</span><span class="n">drain</span><span class="p">(</span><span class="o">|</span><span class="n">order</span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* in order, each notice once */</span><span class="w"> </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">// 8 notices of at most 64 bytes: a text has no largest size of its own.</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Mailbox</span><span class="p">::</span><span class="n">with_size</span><span class="p">(</span><span class="s">"orders"</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">::</span><span class="nb">String</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="s">"0.00"</span><span class="p">.</span><span class="n">into</span><span class="p">()</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">sender</span><span class="p">();</span><span class="w">        </span><span class="c1">// anybody may send</span>
+</span><span data-line="4"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">receiver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">receiver</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// only one receives</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">sender</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">msg</span><span class="p">::</span><span class="nb">String</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="s">"0.50"</span><span class="p">.</span><span class="n">into</span><span class="p">()</span><span class="w"> </span><span class="p">})</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// Ok(false) when full: it never waits</span>
+</span><span data-line="7"><span class="n">receiver</span><span class="p">.</span><span class="n">drain</span><span class="p">(</span><span class="o">|</span><span class="n">order</span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* in order, each notice once */</span><span class="w"> </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>

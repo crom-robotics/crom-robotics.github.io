@@ -109,10 +109,10 @@ time went in the first two.
 .. code-block:: console
 
    $ crom ps
-   COMPONENT    WHERE  PID      STATE  IN  OUT  SRV  CYCLE
-   /controller  local  1016078  alive  1   0    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 9 us (max 10 us)
-   /filter      local  1016078  alive  1   1    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 3 us (max 6 us)
-   /sensor      local  1016078  alive  0   1    -    running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 6 us (max 8 us)
+   COMPONENT    WHERE  PID      STATE  IN  OUT  SRV  RETRY  CYCLE
+   /controller  local  1016078  alive  1   0    -    0      running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 9 us (max 10 us)
+   /filter      local  1016078  alive  1   1    -    0      running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 3 us (max 6 us)
+   /sensor      local  1016078  alive  0   1    -    0      running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 6 us (max 8 us)
 
 Three components, one process. ``crom trace gantt`` draws the three steps, always in
 order. A number as argument (``pipeline 20``) stops the run after that many cycles.

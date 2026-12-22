@@ -108,7 +108,7 @@ What your package adds
          add_executable(motor src/motor.cpp)
          target_link_libraries(motor
            rclcpp::rclcpp ${geometry_msgs_TARGETS}
-           crom_cpp::crom_cpp crom::geometry_msgs)
+           crom::crom crom::geometry_msgs)
          install(TARGETS motor DESTINATION lib/${PROJECT_NAME})
 
       ``crom_cpp`` is headers only (C++17). The message types of CROM live in a namespace of
@@ -132,6 +132,35 @@ What your package adds
       ``crom.message('geometry_msgs/msg/Twist')``, and it is a class of its own, next to
       the one ``rclpy`` uses. There is no generation step: the class is built from the
       installed definition of the interface package the first time it is asked for.
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      A package of yours with Rust programs is built by colcon through CMake, with cargo
+      against the crates that CROM installs (no network). The message types of an interface
+      package are the crate ``crom_<package>``, installed by its CROM package; renamed in
+      ``Cargo.toml``, the code uses them with the names of ROS 2:
+
+      .. code-block:: xml
+
+         <build_depend>cargo</build_depend>
+         <depend>crom</depend>
+         <depend>crom_geometry_msgs</depend>
+
+      .. code-block:: toml
+
+         [dependencies]
+         crom = "0.0.1"
+         geometry_msgs = { package = "crom_geometry_msgs", version = "0.0.1" }
+
+      .. code-block:: cmake
+
+         find_package(crom REQUIRED)  # brings cargo and crom_cargo_args()
+         find_package(crom_geometry_msgs REQUIRED)
+         crom_cargo_args(CARGO_ARGS)
+
+      and ``use geometry_msgs::msg::Twist;`` in the code. The complete ``CMakeLists.txt``,
+      which runs cargo and installs the programs, is in the :doc:`Rust API <../api/rust>`.
 
 For your own interface packages one line in their ``CMakeLists.txt`` is enough, next to the
 usual ``rosidl`` generation:

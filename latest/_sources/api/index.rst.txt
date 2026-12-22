@@ -47,7 +47,7 @@ The languages differ in a few things:
    * - Large messages read in place (``view()``)
      - yes
      - yes
-     - no
+     - yes
      - no
      - no
 
@@ -107,6 +107,20 @@ program in them can run some of its code as CROM activities, without making a co
       Every command and option: looking at a system, checking it, its modes, the black
       box, deploying.
 
+   .. grid-item-card:: :octicon:`checklist` Every feature
+      :link: features
+      :link-type: doc
+
+      What CROM does and how it behaves, one feature after another: components and
+      topics, cycles, activities, the life cycle, modes, safety, real time, the tools.
+
+   .. grid-item-card:: :octicon:`database` Memory of a topic
+      :link: memory
+      :link-type: doc
+
+      How much shared memory each topic takes, how it grows, and how to fix it for real
+      time.
+
 .. toctree::
    :hidden:
 
@@ -117,3 +131,5 @@ program in them can run some of its code as CROM activities, without making a co
    typescript
    c
    cli
+   features
+   memory

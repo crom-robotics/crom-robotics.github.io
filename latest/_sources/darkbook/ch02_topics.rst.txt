@@ -16,13 +16,15 @@ A talker
 A component is created with a name, and connects to a topic for writing with
 ``connect_out``, giving the message type and the topic name. The types are the ROS 2 ones:
 ``example_interfaces/msg/String`` here, so a ROS 2 ``listener`` hears this talker too.
+Every program starts with ``init`` and loops ``while ok()``: Ctrl-C (or ``crom::shutdown``)
+makes ``ok`` false, wakes a ``Rate`` that sleeps, and the program ends in order.
 
 A listener
 ==========
 
 .. example:: listener
 
-``connect`` opens the topic for reading. This listener uses ``drain``, which gives the new
+``connect_in`` opens the topic for reading (``connect_out`` for writing). This listener uses ``drain``, which gives the new
 value of **each writer** since the last look, oldest first: if a CROM talker and a ROS 2
 talker both write ``/chatter``, the listener hears both. Run two talkers and see.
 
@@ -39,14 +41,14 @@ Reading the latest value
 
 .. code-block:: cpp
 
-   auto chatter = component.connect<crom::example_interfaces::msg::String>("/chatter");
+   auto chatter = component.connect_in<crom::example_interfaces::msg::String>("/chatter");
    if (const auto * message = chatter.get()) {   // null until somebody writes
      std::cout << "Last said: " << message->data << std::endl;
    }
 
 .. code-block:: python
 
-   chatter = component.connect(String, '/chatter')
+   chatter = component.connect_in(String, '/chatter')
    message = chatter.get()          # None until somebody writes
    if message is not None:
        print(f'Last said: {message.data}')
@@ -111,8 +113,8 @@ A few things make them easy to use together:
   ``writers()`` say whether anybody is still writing.
 - **Read an input with** ``get`` **or with** ``view``, not with both: each is a reading.
 - The names follow each language: ``Get_Fresh`` in Ada, a ``max_age`` in seconds in
-  Python. TypeScript has ``get()``, ``updated()`` and ``take()``, which gives the newest
-  message only if it was not taken yet.
+  Python. TypeScript has all of them but ``view`` (``getFresh``, ``hasWriter``, ages in
+  seconds), and ``take()``, which gives the newest message only if it was not taken yet.
 
 Inside a cycle (the next chapter) the answers are the same, with one difference that
 matters: ``get``, ``view``, ``updated`` and ``info`` speak about what the topic held when
@@ -320,6 +322,27 @@ daemon asks the ROS 2 publishers that keep their messages for what they said bef
 later (chapter 10). The other options of this kind (``depth``, ``reliable``) are what the
 topic announces to ROS 2 nodes, for their own queues: between components there is no queue.
 
+Messages that expire, stay home, or are checked
+===============================================
+
+Three options of an output, declared where it is written (in the code, or for that topic
+in the system file):
+
+- ``valid_for``: each message is good for that long after it is published. Older, every
+  reader of CROM takes it as none: ``get`` gives nothing and a cycle that needs it is held.
+  A teleop that goes silent without leaving stops its robot by itself (``deadman teleop``
+  and ``deadman driver``):
+
+  .. code-block:: rust
+
+     let good_for = Options::default().valid_for(Duration::from_millis(300));
+     let mut cmd = component.connect_out_with::<msg::String>("/cmd", good_for)?;
+
+- ``local``: the topic never leaves the machine; ROS 2 nodes and other machines do not see
+  it (``local_talker``).
+- ``integrity``: each message carries a CRC of what it is and says, and a reader refuses
+  what does not match (``checked_talker`` and ``guarded_listener``).
+
 Looking at topics from outside
 ==============================
 
@@ -337,7 +360,8 @@ topic and do not take a reader place, so looking changes nothing. ``topic echo``
    * - ``crom ps``
      - The components and the ROS 2 nodes: where each runs (``local``, ``ros2``, or another
        machine), its process, whether it is alive, how many topics it reads (``IN``) and
-       writes (``OUT``), and what its cycles are doing (the next chapter)
+       writes (``OUT``), how many reads had to look again because a message was published
+       meanwhile (``RETRY``), and what its cycles are doing (the next chapter)
    * - ``crom top``
      - One line per topic, refreshed every second: writers and readers (on this machine
        ``+`` outside it), publications per second (``HZ``), time since the last one

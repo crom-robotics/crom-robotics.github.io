@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CROM and ROS 2 - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="The Book of CROM" href="../book/index.html" /><link rel="prev" title="Critical systems and CROM" href="../critical/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CROM and ROS 2 - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="From ROS 2 to CROM: the words" href="vocabulary.html" /><link rel="prev" title="Threat model" href="../critical/threat-model.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/ros2/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -266,8 +278,8 @@ deadline (C++; Python is never real time);</p></li>
 </ul>
 <p>In the graph of ROS 2 nothing changes: the program still has only its own nodes. CROM sees
 the program as one more component, called as the executable; ROS 2 does not see that one.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a> is a complete program in C++: an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code>
-node that takes <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, and an activity that drives a simulated motor at 500 Hz and
+<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a> is a complete program in C++ and in Python
+(<code class="docutils literal notranslate"><span class="pre">ros2_with_crom_py</span></code>, with <code class="docutils literal notranslate"><span class="pre">rclpy</span></code>): a node that takes <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, and an activity that drives a simulated motor at 500 Hz and
 brakes by itself when the last order is older than 0.2 s.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>ros2_with_crom
 </span></pre></div>
@@ -433,8 +445,24 @@ CROM plays what <code class="docutils literal notranslate"><span class="pre">ros
 <td><p>While a simulator (or <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>) publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>, it is the time of
 every CROM component, with nothing to set.</p></td>
 </tr>
+<tr class="row-even"><td><p>QoS</p></td>
+<td><p>As in <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code>: reliability, durability and depth apply, and no two profiles are
+incompatible. Deadline, lifespan and liveliness are announced and not applied, as
+in <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> itself; CROM has its own for them, checked: <code class="docutils literal notranslate"><span class="pre">max_age</span></code> where a value
+is read, <code class="docutils literal notranslate"><span class="pre">valid_for</span></code> where it is written (announced to ROS 2 as the lifespan), and
+the lifeline of every writer. <code class="docutils literal notranslate"><span class="pre">cromd</span></code> says it once when a ROS 2 endpoint asks for
+them.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Type descriptions</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cromd</span></code> answers <code class="docutils literal notranslate"><span class="pre">get_type_description</span></code> for every component, so the tools of ROS 2
+that ask for the definition of a type get it.</p></td>
+</tr>
 </tbody>
 </table>
+</div>
+<p>Every word of ROS 2 and its name in CROM, where it changes, is in
+<a class="reference internal" href="vocabulary.html"><span class="doc">From ROS 2 to CROM: the words</span></a>.</p>
+<div class="toctree-wrapper compound">
 </div>
 <p>Three things to know when you come from a ROS 2 subscription:</p>
 <ul class="simple">
@@ -459,7 +487,7 @@ real-time priorities derived from the deadlines. In your nodes, or in components
 <li><p><strong>Data with a contract</strong>: a consistent picture of the inputs per cycle, and inputs that
 say how old their value may be.</p></li>
 <li><p><strong>Shared-memory transport between local components</strong>, with large messages read in place
-(Rust and C++), and a writer that never waits for its readers.</p></li>
+(Rust, C++ and Python), and a writer that never waits for its readers.</p></li>
 <li><p><strong>Tools that show the real schedule</strong>: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>,
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> read rates, ages, lateness and traces from shared memory,
 without subscribing to anything. They list the ROS 2 nodes of the graph too.</p></li>
@@ -500,16 +528,16 @@ UI keep working with it. See <a class="reference internal" href="../book/ch14_sy
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="../critical/index.html">
+    <a href="../critical/threat-model.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Critical systems and CROM</div></div>
+        <span>Previous</span><div class="title">Threat model</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="../book/index.html">
+    <a href="vocabulary.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">The Book of CROM</div>
+        <div class="title">From ROS 2 to CROM: the words</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

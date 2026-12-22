@@ -85,18 +85,22 @@ What is there: ``crom ps``
 .. code-block:: console
 
    $ crom ps
-   COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  CYCLE
-   /listener    local         495188  alive  1   0    -    -
-   /relay       local         495201  alive  1   1    -    running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker      local         495216  alive  0   1    -    -
-   /driver      crom@robot-b  -       alive  1   1    0    -
-   /rviz        ros2          -       alive  3   1    7    -
+   COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  RETRY  CYCLE
+   /listener    local         495188  alive  1   0    -    0      -
+   /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
+   /talker      local         495216  alive  0   1    -    0      -
+   /driver      crom@robot-b  -       alive  1   1    0    0      -
+   /rviz        ros2          -       alive  3   1    7    0      -
 
 One line per component or node. ``WHERE`` says where it runs: ``local``, another machine
 (``crom@robot-b``) or a ROS 2 node (``ros2``). ``STATE`` is ``alive``, or ``dead`` for a
 component whose process is gone and has not been cleaned up yet (the daemon does it within
 a fraction of a second). ``IN`` and ``OUT`` count topics, and ``SRV`` the services of nodes
-outside.
+outside. ``RETRY`` counts the reads that had to look again because a new message was
+published while they took one. A reader of a ``fixed`` topic, or of one a real-time cycle
+uses, looks at most twice and is then given the message by its writer: it never waits.
+Any other reader looks again as often as it needs, so a large count means its writer
+publishes faster than it reads.
 
 ``CYCLE`` is the interesting column. It is there for a local component that hands its loop
 to CROM (chapter 3); ``/talker`` and ``/listener`` above have loops of their own, so there is
@@ -144,6 +148,10 @@ Then come the figures, counted since the component started:
      - scheduled cycles that never started, because the ones before took too long
    * - ``step 24 us (max 34 us)``
      - how long the last step took, and the longest one
+   * - ``allocated in steps: 0``
+     - allocations made inside real-time steps, only where the process watches them
+       (``crom::rt::Watching``, ``libcrom_watch``, chapter 13); a real-time step must make
+       none
 
 A healthy line says ``running``, a rate close to the one declared, and ``late`` and
 ``skipped`` that do not grow. ``held`` that grows points to the input, not to the component:
@@ -154,7 +162,8 @@ the step started late: something else had the processor (chapter 13). ``late`` w
 A line can end with a mark in brackets: ``[loop rt]`` for a stage of the loop ``rt``, and
 ``[drives the life cycle]`` for the cycles that make the transitions of a run of activities
 and loops (chapter 5). For an activity that shares a ``Guarded`` state, ``crom ps`` also
-shows how often it waited for it, and the longest wait and hold. When the system has modes,
+shows how often it waited for it, and the longest wait and hold; a hold longer than the
+most declared for it (``max_hold``) is counted and said. When the system has modes,
 restarts or a seal (chapter 16), ``crom ps`` says each in a first line of its own.
 
 The lists are what a ROS 2 user expects:
@@ -336,7 +345,15 @@ How to read it:
        period plus its deadline is a warning)
    * - Time
      - a real-time cycle can miss its deadline, or a processor is asked for more than it
-       has (chapter 13)
+       has (chapter 13). The response times count the blocking of guarded states
+       (``max_hold`` or ``sections:``; without either, a warning: "not guaranteed"), the
+       jitter of activation and the cost of a switch (``timing: jitter`` and ``switch`` in
+       the file; without them, a note that they are left out)
+   * - Messages that expire
+     - an output with ``valid_for`` shorter than the period of its writer: its messages
+       expire before the next one comes
+   * - Integrity
+     - a reader asks for checked messages from a writer that does not add the check
    * - Parameters
      - a value given has another type or is out of range, or a required one is not given
        (a name nobody declares is a warning, with the name that was probably meant)
@@ -347,7 +364,8 @@ How to read it:
 checks the running domain as it is, instead of asking the programs. It does not judge
 freshness (the ages asked for are only in the descriptions), and where a real-time cycle has
 no budget it uses the longest step seen so far, which is a measure and not a guarantee
-(chapter 13).
+(chapter 13). A real-time cycle seen starting later than the jitter declared for its
+machine is a warning there: the response times are optimistic.
 
 What ran, and when: ``crom trace``
 ==================================

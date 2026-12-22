@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Critical systems and CROM - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="CROM and ROS 2" href="../ros2/index.html" /><link rel="prev" title="Get started" href="../getting_started/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Critical systems and CROM - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Safety manual" href="safety-manual.html" /><link rel="prev" title="Get started" href="../getting_started/index.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/critical/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -156,6 +168,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#from-the-desk-to-the-robot">From the desk to the robot</a></li>
 <li><a class="reference internal" href="#how-crom-itself-is-built">How CROM itself is built</a></li>
+<li><a class="reference internal" href="#evidence-for-certification">Evidence for certification</a></li>
 <li><a class="reference internal" href="#what-is-not-there-yet">What is not there yet</a></li>
 </ul>
 </div><div class="crom-repos">
@@ -248,8 +261,8 @@ What happens if this sensor stops? Can this process take another one down with i
 the same input give the same output tomorrow?</em></p>
 <p>ROS 2 is where robot software lives today, and CROM is built to keep it there. What CROM
 adds is a way of running your code in which those questions have answers. The answers are
-given by the middleware and checked by it. They are not left to the discipline of each
-programmer.</p>
+given by the middleware and checked by it, so each programmer does not have to write
+them.</p>
 <p>This page goes through each guarantee: what it is, how CROM provides it, what happens when
 it is broken, and how you see it with the tools. The <a class="reference internal" href="../book/index.html"><span class="doc">Book</span></a> teaches
 the same things step by step, with programs.</p>
@@ -268,7 +281,8 @@ the same things step by step, with programs.</p>
 <li><p><a class="reference internal" href="#you-can-see-what-happens" id="id10">You can see what happens</a></p></li>
 <li><p><a class="reference internal" href="#from-the-desk-to-the-robot" id="id11">From the desk to the robot</a></p></li>
 <li><p><a class="reference internal" href="#how-crom-itself-is-built" id="id12">How CROM itself is built</a></p></li>
-<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id13">What is not there yet</a></p></li>
+<li><p><a class="reference internal" href="#evidence-for-certification" id="id13">Evidence for certification</a></p></li>
+<li><p><a class="reference internal" href="#what-is-not-there-yet" id="id14">What is not there yet</a></p></li>
 </ul>
 </nav>
 <section id="where-the-guarantees-apply">
@@ -304,7 +318,7 @@ recent enough</p></td>
 <td><p>A picture of the inputs per cycle, freshness contracts kept by CROM, shared memory</p></td>
 </tr>
 <tr class="row-odd"><td><p>Repeatable runs</p></td>
-<td><p>No: the callbacks run when the executor gets to them</p></td>
+<td><p>The loops repeat; the data from callbacks follows the timing of the executor</p></td>
 <td><p>Yes: an order between components, and replays in lockstep</p></td>
 </tr>
 </tbody>
@@ -394,8 +408,12 @@ the time, it says nothing of how long the computing takes.</p>
 deadline is a requirement from outside (“the order must be out within 1 ms”). The budget
 is a property of your code on that machine (“my step needs 300 µs”).</p></li>
 <li><p><strong>How.</strong> With the budgets, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> works out, for each processor, the worst
-response time of every real-time activity: its own budget plus what the activities of
-higher or equal priority can take from it. It fits if that time is at most the deadline.</p>
+response time of every real-time activity: its own budget, plus what the activities of
+higher or equal priority can take from it, plus the longest section of a guarded state
+that an activity of lower priority can hold (its blocking, B), the jitter of its
+activation on that machine (J, <code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">jitter</span></code> in the system file) and the cost of a
+switch to it and back (<code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">switch</span></code>). It fits if that time is at most the deadline.
+Without <code class="docutils literal notranslate"><span class="pre">timing:</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says the times leave jitter and switches out.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">  processor 0 of this_computer: 2 real-time activities, utilization 0.10
 </span><span data-line="2">    /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
 </span><span data-line="3">    /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
@@ -414,7 +432,8 @@ counted (<code class="docutils literal notranslate"><span class="pre">budget_ove
 because the proof stops holding before the margin is gone.</p></li>
 <li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> before the system starts, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code>
 on the running system, where it uses the longest step seen so far (a measure, not a
-guarantee).</p></li>
+guarantee); a real-time cycle seen starting later than the jitter declared for its machine
+is a warning there: the response times are optimistic.</p></li>
 </ul>
 <p>Only activities tied to a processor (<code class="docutils literal notranslate"><span class="pre">.cpu(n)</span></code>) can be proved. For the others Linux
 decides where they run, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> gives the utilization and a warning.
@@ -475,7 +494,10 @@ carries the latest value of something (one writer, nobody waits). <code class="d
 notices, in order, each once, and sending never waits. <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> holds state too large to
 copy; its lock inherits priority, so a real-time step waits only for the section of the
 other activity, never for whatever else runs. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows how long each activity
-waited for it.</p>
+waited for it. The most it is held is declared, in the code (<code class="docutils literal notranslate"><span class="pre">max_hold</span></code>) or in the system
+file (<code class="docutils literal notranslate"><span class="pre">sections:</span></code>, which wins): <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> counts it as the blocking of the activities
+of higher priority, and a longer hold is counted (<code class="docutils literal notranslate"><span class="pre">hold_overruns</span></code>) and said. Without it,
+an activity that waits for it is not guaranteed.</p>
 </section>
 <section id="a-data-path-that-does-not-allocate">
 <h3>A data path that does not allocate<a class="headerlink" href="#a-data-path-that-does-not-allocate" title="Link to this heading">#</a></h3>
@@ -485,9 +507,13 @@ cycle, publishing the status and tracing the step reserve no memory and make no 
 call. Waiting for the next cycle is the only call a cycle makes.</p></li>
 <li><p><strong>How it is kept.</strong> Two tests run thousands of cycles. One counts every allocation and
 the other every system call of the thread, and they fail on the first one.</p></li>
-<li><p><strong>What it does not cover.</strong> Your step. No <code class="docutils literal notranslate"><span class="pre">new</span></code>, no string that grows and no printing
-in a real-time loop are still your business. Python and Ada still allocate when they
-read messages with strings or sequences.</p></li>
+<li><p><strong>Your step, watched.</strong> Not allocating in your own real-time step is your business, and
+CROM watches it where asked: with its allocator in Rust (one line,
+<code class="docutils literal notranslate"><span class="pre">crom::rt::Watching</span></code>) or with <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code> in C, C++ and Ada
+(<code class="docutils literal notranslate"><span class="pre">crom_watch_allocations(&lt;target&gt;)</span></code> in CMake, or <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code>), every allocation
+inside a real-time step is counted (<code class="docutils literal notranslate"><span class="pre">allocations</span></code> in the report, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>) and said,
+and <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code> can fault the component or stop the run (<code class="docutils literal notranslate"><span class="pre">Stop::Allocated</span></code>) instead.
+Python and Ada still allocate when they read messages with strings or sequences.</p></li>
 </ul>
 <p>On a laptop with a <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel, the cycles of a loop at 1 kHz started at most
 about half a millisecond late in a minute, idle or loaded. That is the latency
@@ -515,7 +541,7 @@ callback that can run in the middle.</p></li>
 </section>
 <section id="freshness-contracts">
 <h3>Freshness contracts<a class="headerlink" href="#freshness-contracts" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">);</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">auto</span><span class="w"> </span><span class="n">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_in</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">sensor_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">LaserScan</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/scan"</span><span class="p">);</span>
 </span><span data-line="2"><span class="k">auto</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">component</span><span class="p">.</span><span class="n">connect_out</span><span class="o">&lt;</span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">Twist</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"/cmd_vel"</span><span class="p">);</span>
 </span><span data-line="3"><span class="n">scan</span><span class="p">.</span><span class="n">set_max_age</span><span class="p">(</span><span class="mi">150</span><span class="n">ms</span><span class="p">);</span>
 </span><span data-line="4">
@@ -547,8 +573,7 @@ writer runs late.</p></li>
 <h3>The latest value, or every message<a class="headerlink" href="#the-latest-value-or-every-message" title="Link to this heading">#</a></h3>
 <p>A topic holds its <strong>latest value</strong>, with no queue. A reader that is slower than its writer
 sees the newest value, not a backlog. That is what state needs: a scan, an odometry, a
-velocity command. Acting on the oldest of ten queued commands is rarely what a controller
-wants.</p>
+velocity command. For a controller, CROM gives the newest command, not a backlog.</p>
 <p>For events and requests, where every message counts, an output keeps its last messages
 (<code class="docutils literal notranslate"><span class="pre">history</span></code>) and a reader drains them, in order. The writer still never waits: when the
 history is full the oldest go, and the reader can tell by the sequence numbers.</p>
@@ -574,7 +599,7 @@ has no largest size and no declared capacity is an error.</p></li>
 <li><p><strong>Types.</strong> Messages carry the type identity of ROS 2. A writer of another type on the
 same topic is an error for its readers, not silent garbage, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it
 before anything runs.</p></li>
-<li><p><strong>Signed messages.</strong> Freshness says whether a value is recent. It does not say whether
+<li><p><strong>Checked messages.</strong> Freshness says whether a value is recent. It does not say whether
 its bytes are the ones that were written. With integrity declared for a topic, each
 message carries a CRC-32C of its topic, number, stamp, length and bytes, and a reader
 refuses what does not match: a byte changed by a faulty process, a message damaged on
@@ -608,8 +633,8 @@ period. <code class="docutils literal notranslate"><span class="pre">crom</span>
 <p>A chain is a path of data (<code class="docutils literal notranslate"><span class="pre">/scan</span></code> → the controller → <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>) with the longest it
 may take, declared in the system file. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> bounds it with the period and the
 deadline of each component on the path, or with the response time where it knows it, and
-fails when the bound is over the limit. A component without cycles, or in Python, cannot
-be bounded, and it says so.</p>
+fails when the bound is over the limit. A component without cycles, or in Python or
+TypeScript, cannot be bounded, and it says so.</p>
 </section>
 <section id="one-clock-for-the-whole-system">
 <h3>One clock for the whole system<a class="headerlink" href="#one-clock-for-the-whole-system" title="Link to this heading">#</a></h3>
@@ -656,10 +681,14 @@ change its size. A component cannot corrupt the data of another one.</p></li>
 <li><p><strong>A reader never blocks a writer.</strong> A slow or stopped reader does not make anybody wait.</p></li>
 <li><p><strong>A crash stays where it happened.</strong> When a component dies, even with <code class="docutils literal notranslate"><span class="pre">kill</span> <span class="pre">-9</span></code>, the
 daemon removes it from the graph, frees what it held and deletes its records within a
-fraction of a second. The other writers and readers of its topics are not disturbed. A
+fraction of a second (under 100 ms with the daemon, under 500 ms without it, measured
+in tests). The other writers and readers of its topics are not disturbed. A
 reader keeps the last value and can tell that it has no writer any more.</p></li>
 <li><p><strong>The daemon is not in the data path.</strong> Components of a machine keep exchanging data if
-<code class="docutils literal notranslate"><span class="pre">cromd</span></code> stops. Only the link with ROS 2 and the cleaning up wait for it.</p></li>
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> stops. The link with ROS 2, the cleaning up, the modes and the restarts wait
+for it. Every cycle reads its beat in shared memory, without a system call: a daemon
+silent for 3 s is said, and <code class="docutils literal notranslate"><span class="pre">on_daemon_lost</span></code> can take any reaction instead (stopping
+the run with <code class="docutils literal notranslate"><span class="pre">DaemonLost</span></code>, for example). A change of mode asked meanwhile fails at once.</p></li>
 <li><p><strong>Private by default.</strong> The shared memory of a system belongs to the user who runs it:
 no other user of the machine can read, write or prepare it. Components open no network
 connections. Only the daemon does, so there is one place where what leaves and enters
@@ -745,8 +774,9 @@ half configured.</p></li>
 progress, in every thread. Then the members go down in reverse order. No code for a
 transition ever runs during a step of its group. And the group goes down whoever
 refuses: stopping a robot cannot depend on one component agreeing.</p></li>
-<li><p><strong>A fault is not a refusal.</strong> Code for a transition that throws (or panics) does not
-just refuse it: the transition is undone and the run ends with that error, instead of
+<li><p><strong>A fault is not a refusal.</strong> A refusal is said explicitly: <code class="docutils literal notranslate"><span class="pre">false</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">Err(crom::refuse(&quot;why&quot;))</span></code> in Rust. Code for a transition that fails (an exception in
+C++ or Python, any other <code class="docutils literal notranslate"><span class="pre">Err</span></code> or a panic in Rust) does not just refuse it: the transition is undone and the run ends with that error, instead of
 waiting for ever in a state nobody can leave.</p></li>
 </ul>
 <p>In EasyNav on CROM, the controller is the last to go up and the first to go down: the
@@ -906,9 +936,11 @@ each other machine may publish, subscribe, call and rewire.</p></li>
 every other language. No panic and no exception crosses it; every argument is checked.
 Everything is implemented once, in the core: the languages only adapt it.</p></li>
 <li><p><strong>Unsafe code kept small, in known places, and only going down.</strong> The <code class="docutils literal notranslate"><span class="pre">crom</span></code> crate,
-the daemon and the command forbid it. The shared-memory store allows it in three
-modules: the system calls, the mapped memory (seen only through checked accessors) and
-its layout. The C interface converts every pointer it receives once, at its entry, into
+the daemon, the command and the crates of names, interfaces and formats forbid it.
+<code class="docutils literal notranslate"><span class="pre">unsafe</span></code> is confined to three crates: the shared-memory store (four modules: the
+system calls, the mapped memory, seen only through checked accessors, its layout, and
+the allocator that watches real-time steps), the C interface and the binding of Zenoh.
+The C interface converts every pointer it receives once, at its entry, into
 safe types. Every crate has a budget of <code class="docutils literal notranslate"><span class="pre">unsafe</span></code> that CI enforces: it may only go
 down, and every exception is written down with its reason. What runs without the
 operating system is checked with Miri.</p></li>
@@ -917,26 +949,55 @@ with the oldest Rust it supports (1.75).</p></li>
 <li><p><strong>Tested for the bad cases.</strong> The store and the ring of the mailbox are model checked
 (against a reference, and every interleaving with <code class="docutils literal notranslate"><span class="pre">loom</span></code>). The code of every language
 is tested against messages serialised by ROS 2 and against corrupted ones. The C++ tests
-run under AddressSanitizer and UBSan.</p></li>
+run under AddressSanitizer and UBSan. The parsers of CDR, <code class="docutils literal notranslate"><span class="pre">.msg</span></code> files and YAML are
+fuzzed, and Miri runs every week. Every branch and condition of the safety core is tested
+or excused one by one, measured in CI. The core is also built for ARM and tested there
+under emulation.</p></li>
 <li><p><strong>Five languages, one model.</strong> Rust, C++, Python, Ada and TypeScript. Ada, a language
 with a long history in critical software, is a first-class citizen. Python and
 TypeScript are for what is not real time: tools, supervision, interfaces.</p></li>
 </ul>
 </section>
-<section id="what-is-not-there-yet">
-<h2><a class="toc-backref" href="#id13" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
-<p>CROM is young, and honest about it. It is not certified, and it does not claim to be
-certifiable today. Not there yet:</p>
+<section id="evidence-for-certification">
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">Evidence for certification</a><a class="headerlink" href="#evidence-for-certification" title="Link to this heading">#</a></h2>
+<p>CROM is designed to be certifiable and does not claim a certificate: the safety case of a
+system is made by whoever builds it, for its own hazards and under its own standard (ISO
+13849, ISO 10218, ISO 13482 or another). What CROM contributes to it is written down and
+checked, with IEC 61508-3 as the reference and SIL 2 as the target of the evidence:</p>
 <ul class="simple">
-<li><p>evidence for certification (traceability, hazard analysis, a safety manual) and
-qualification of the tools;</p></li>
+<li><p><strong>A hazard analysis of its safety core</strong> (the shared-memory store, the cycle and its
+ports, the modes, the supervised restart and the C interface): the hazards, the unsafe
+control actions that lead to them (STPA), the failure modes of each module (FMEA), the
+requirements that control them, and the assumptions the system around CROM must make
+true. Each requirement points to the code that implements it and to the tests that
+verify it, and a test of CROM checks the whole chain on every run: a failure mode without
+a requirement, a requirement without code or without a test, is a failed build. The
+document is generated from that data: <a class="reference internal" href="safety-analysis.html"><span class="doc">Safety analysis</span></a>.</p></li>
+<li><p><strong>A safety manual</strong>: what CROM guarantees, what it detects and how soon, what it does not
+detect, and how to configure a system for safety: <a class="reference internal" href="safety-manual.html"><span class="doc">Safety manual</span></a>.</p></li>
+<li><p><strong>Confidence in the tools</strong>: what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>
+can get wrong and how it would be found. Every rule of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> has a test that makes
+it fire.</p></li>
+<li><p><strong>Coverage of the safety core</strong>: every branch and condition tested, or excused with its
+reason.</p></li>
+<li><p><strong>A threat model</strong> for what crosses the network: <a class="reference internal" href="threat-model.html"><span class="doc">Threat model</span></a>.</p></li>
+</ul>
+<div class="toctree-wrapper compound">
+</div>
+</section>
+<section id="what-is-not-there-yet">
+<h2><a class="toc-backref" href="#id14" role="doc-backlink">What is not there yet</a><a class="headerlink" href="#what-is-not-there-yet" title="Link to this heading">#</a></h2>
+<p>CROM is young, and honest about it. Not there yet:</p>
+<ul class="simple">
 <li><p>redundancy (voting, a hot standby);</p></li>
 <li><p>temporal partitioning: budgets are checked and overruns are said, but a step is not
 stopped when it uses more processor than it declared;</p></li>
 <li><p>certifiable operating systems. CROM runs on Linux;</p></li>
 <li><p>a black box that also keeps the data of the topics;</p></li>
 <li><p>restricting what each component of the same user may read;</p></li>
-<li><p>the measure of real time on a robot, not only on a laptop.</p></li>
+<li><p>the measure of real time on a robot, not only on a laptop;</p></li>
+<li><p>access control per topic between machines;</p></li>
+<li><p>separate authorities for TLS and for the releases.</p></li>
 </ul>
 <p>Follow the progress on <a class="extlink-repo reference external" href="https://github.com/crom-robotics/CROM">GitHub</a>.</p>
 </section>
@@ -954,10 +1015,10 @@ stopped when it uses more processor than it declared;</p></li>
         <span>Previous</span><div class="title">Get started</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="../ros2/index.html">
+    <a href="safety-manual.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">CROM and ROS 2</div>
+        <div class="title">Safety manual</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

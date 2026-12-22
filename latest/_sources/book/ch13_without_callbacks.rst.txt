@@ -92,15 +92,20 @@ required parameter nobody gives, a name nobody declares.
 Services
 ========
 
-A server: its step answers what has arrived.
+A server that only serves: it sleeps until it is asked, and answers.
 
 .. example:: add_two_ints_server
 
-``serve`` answers every request that arrived since the last step, in order, and each
-client gets its own answers. **When** each request is served is decided by the schedule
-of the server, not by its clients: this one runs a hundred times per second, so a request
-waits at most 10 ms, and no burst of clients makes its step run more often. A server
-does not do what was asked before it started.
+``wait`` sleeps until a request arrives (or the time given goes by, so that the loop can
+look at ``crom::ok()`` and end on Ctrl-C), and ``serve`` answers every request that has
+arrived, in order; each client gets its own answers. There is no rate to choose: a request
+is answered as soon as it comes. A server does not do what was asked before it started.
+
+A server can also be part of a component with cycles: then ``serve`` goes in the step, and
+answers what arrived since the step before. **When** each request is served is decided by
+the schedule, not by the clients: at 100 Hz a request waits at most 10 ms, and no burst of
+clients makes the step run more often. ``wait`` is refused inside a step, like every call
+that waits.
 
 A client:
 
@@ -135,7 +140,9 @@ A client has two ways to ask, for two kinds of program:
      - ``call`` sends and returns at once. ``answer()`` gives the answer to the last
        request, once, or nothing while it has not come
    * - Does it wait
-     - Yes, up to a time limit: 5 s if none is given
+     - Yes, up to a time limit: 5 s if none is given (one value in the core,
+       ``crom::SERVICE_TIMEOUT``; in Rust ``ask(&request)`` takes it and
+       ``ask_within(&request, time)`` another)
      - Never
    * - When it fails
      - An error that says what was missing: no server, or no answer in time
@@ -235,8 +242,10 @@ A client: it sends, and looks in the following cycles.
 The client has the same two ways as a service. ``ask`` is one call for a program without
 a cycle: it waits for the server, sends the goal, hands each piece of news to a function
 and returns how it ended (succeeded, canceled or aborted) with the result. It fails with
-an error if nobody serves, the goal is not taken or it does not end in time, and it is
-refused inside a step. A step **sends** the goal (``send``) and looks in the cycles that
+an error if nobody serves, the goal is not taken or it does not end in time (60 s if no
+time is given: ``crom::ACTION_TIMEOUT``; then it asks the server to stop; in Rust
+``ask(&goal, news)`` or ``ask_within(&goal, time, news)``), and it is refused inside a
+step. A step **sends** the goal (``send``) and looks in the cycles that
 follow at the latest news (``feedback()``) and at whether it ended (``result()``), and
 asks the server to stop with ``stop()``. The example does both: the second way when it is
 given the number of news after which to stop.

@@ -150,8 +150,9 @@ else waits for it.</p>
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-shield-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m8.533.133 5.25 1.68A1.75 1.75 0 0 1 15 3.48V7c0 1.566-.32 3.182-1.303 4.682-.983 1.498-2.585 2.813-5.032 3.855a1.697 1.697 0 0 1-1.33 0c-2.447-1.042-4.049-2.357-5.032-3.855C1.32 10.182 1 8.566 1 7V3.48a1.75 1.75 0 0 1 1.217-1.667l5.25-1.68a1.748 1.748 0 0 1 1.066 0Zm-.61 1.429.001.001-5.25 1.68a.251.251 0 0 0-.174.237V7c0 1.36.275 2.666 1.057 3.859.784 1.194 2.121 2.342 4.366 3.298a.196.196 0 0 0 .154 0c2.245-.957 3.582-2.103 4.366-3.297C13.225 9.666 13.5 8.358 13.5 7V3.48a.25.25 0 0 0-.174-.238l-5.25-1.68a.25.25 0 0 0-.153 0ZM11.28 6.28l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l.97.97 2.97-2.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"></path></svg> Checked before it starts</div>
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> asks every program what it declares and says whether they fit: writers,
-types, freshness, and real-time loops that meet their deadlines. Modes say what the
-system does when a part fails.</p>
+types, freshness, and real-time loops that meet their deadlines, with the blocking,
+jitter and switches they pay. Modes say what the system does when a part fails, and
+the evidence for certification is written down and checked.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="book/ch14_system.html"><span class="doc">14. A system checked before it starts</span></a></div>
 </div>
@@ -161,8 +162,8 @@ system does when a part fails.</p>
 <div class="sd-card-title sd-font-weight-bold docutils">
 <svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"></path></svg> The Book of CROM</div>
 <p class="sd-card-text">From the ROS 2 node you already have to a system checked before it starts: a
-step-by-step guide with runnable examples in C++ and Python, and then in Rust and
-Ada too.</p>
+step-by-step guide with runnable examples in C++ and Python, and then in Rust, Ada
+and TypeScript too.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="book/index.html"><span class="doc">The Book of CROM</span></a></div>
 </div>
@@ -179,6 +180,82 @@ keeps what happened before a failure.</p>
 </div>
 </div>
 </div>
+<section id="crom-and-ros-2-side-by-side">
+<h2>CROM and ROS 2, side by side<a class="headerlink" href="#crom-and-ros-2-side-by-side" title="Link to this heading">#</a></h2>
+<p>CROM is not another ROS: it brings to ROS 2 what a robot that cannot fail needs. It speaks
+the protocol of ROS 2 over Zenoh, so its components are nodes for <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span>
+<span class="pre">service</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code>, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span></code>, RViz and Nav2, and it uses the same <code class="docutils literal notranslate"><span class="pre">.msg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.srv</span></code> and <code class="docutils literal notranslate"><span class="pre">.action</span></code> types. It lives with ROS 2 nodes in the same system, and even in the
+same program.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 42.0%" />
+<col style="width: 42.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>What you have in ROS 2</p></th>
+<th class="head"><p>What CROM adds to it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Running code</strong></p></td>
+<td><p>Callbacks and executors, to react to whatever arrives.</p></td>
+<td><p>Cycles: a step at its rate, on a picture of its inputs taken when it starts, in an
+order you can declare.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Moving data</strong></p></td>
+<td><p>One graph of topics, services and actions, across machines and vendors.</p></td>
+<td><p>Shared memory between the components of a machine, with no allocation and no system
+call, while they stay in that same graph through <code class="docutils literal notranslate"><span class="pre">cromd</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Time</strong></p></td>
+<td><p>Timers and QoS profiles.</p></td>
+<td><p>Period, deadline and budget of each step, how fresh each input must be
+(<code class="docutils literal notranslate"><span class="pre">max_age</span></code>), how long each message is good for (<code class="docutils literal notranslate"><span class="pre">valid_for</span></code>), and a declared
+reaction when any of them is not met.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What CROM adds to ROS 2:</p>
+<ol class="arabic simple">
+<li><p><strong>Determinism and real time.</strong> Real-time priority derived from the deadline and memory
+locked in RAM; a data path with no allocation and no system call, and a watch on the
+allocations of your own real-time steps; an order of execution declared between
+components, across processes too, and replays repeatable bit by bit.
+<a class="reference internal" href="book/ch07_real_time.html"><span class="doc">More</span></a>.</p></li>
+<li><p><strong>Faults that are seen, with a declared reaction.</strong> A missed deadline, a stale input, a
+step that does not end, a daemon that is gone or an allocation in real time is counted
+and said, and can deactivate the component, put it in fault or stop it, with no
+watchdog code of yours. <a class="reference internal" href="critical/index.html"><span class="doc">More</span></a>.</p></li>
+<li><p><strong>Checked before it runs.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> reads the declared system and says whether
+the cycles fit in the processors of each machine: response times with the blocking of
+shared state, the jitter of activations and the cost of switches. <code class="docutils literal notranslate"><span class="pre">--live</span></code> compares
+it with what is measured. <a class="reference internal" href="book/ch14_system.html"><span class="doc">More</span></a>.</p></li>
+<li><p><strong>Functional safety as a goal.</strong> Hazard and failure analysis, requirements traced to the
+code and the tests, confidence in the tools, with IEC 61508-3 SIL 2 as the target of the
+evidence. <a class="reference internal" href="critical/index.html"><span class="doc">More</span></a>.</p></li>
+<li><p><strong>Tools that see more.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">why</span></code> and <code class="docutils literal notranslate"><span class="pre">trace</span></code> read shared memory
+without disturbing anyone: lateness, waits for locks, who blocked whom, a trace of every
+step. Also a black box, supervised restart, modes of the system and deployment to the
+robot with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>. <a class="reference internal" href="book/ch08_watching.html"><span class="doc">More</span></a>.</p></li>
+<li><p><strong>Simpler for the same.</strong> No executors, callback groups or mutexes between callbacks;
+state shared between activities with priority inheritance (<code class="docutils literal notranslate"><span class="pre">Guarded</span></code>); services and
+actions without callbacks; five languages with one meaning: Rust, C++, Python, Ada and
+TypeScript. <a class="reference internal" href="api/index.html"><span class="doc">More</span></a>.</p></li>
+</ol>
+<p>What it does not cover: from DDS only topics pass (through <code class="docutils literal notranslate"><span class="pre">crom_dds_bridge</span></code>), and Python
+and TypeScript are never real time.</p>
+<div class="crom-claim docutils container">
+<p>Keep ROS 2 for its whole ecosystem. Use CROM in the components where it matters when the
+code runs and how long it takes: control, real-time perception, safety. There you get
+behaviour that is predictable, checked before it runs and watched while it runs, and the
+component is still a ROS 2 node for the rest of the system.</p>
+</div>
+</section>
 <section id="a-navigation-stack-on-crom">
 <h2>A navigation stack on CROM<a class="headerlink" href="#a-navigation-stack-on-crom" title="Link to this heading">#</a></h2>
 <p><a class="reference external" href="https://github.com/crom-robotics/EasyNavigation/tree/crom">EasyNav</a>, a complete
@@ -191,8 +268,8 @@ UI see it as they always did. It closes the last chapter of
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>CROM is in its first steps: interfaces will still change, and it is not ready for
-production yet. It targets ROS 2 Rolling on Linux, with APIs in Rust, C++, Python, Ada
-and TypeScript.</p>
+production yet. It targets ROS 2 Rolling, Lyrical and Jazzy on Linux, with APIs in Rust,
+C++, Python, Ada and TypeScript.</p>
 </div>
 <div class="toctree-wrapper compound">
 </div>

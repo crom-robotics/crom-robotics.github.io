@@ -31,6 +31,7 @@ The program
 
          int main(int argc, char ** argv)
          {
+           crom::init(argc, argv);
            // CROM takes Ctrl-C: it stops the activities in order.
            rclcpp::init(
              argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
@@ -47,14 +48,14 @@ The program
            // The executor, on a schedule: a hundred times per second
            // it serves what waits.
            crom::Activity ros("ros", crom::Schedule::hz(100.0));
-           ros.step(crom::Ports(), [&](crom::Cycle &) {
+           ros.step([&](crom::Cycle &) {
              executor.spin_some(0ms);
            });
 
            // The control loop, every 2 ms.
            double speed = 0.0;
            crom::Activity control("control", crom::Schedule::every(2ms));
-           control.step(crom::Ports(), [&](crom::Cycle &) {
+           control.step([&](crom::Cycle &) {
              const double most = 2.0 * 0.002;  // at most 2 m/s²
              speed += std::clamp(wanted.load() - speed, -most, most);
            });
@@ -120,7 +121,11 @@ The program
 
 
          if __name__ == '__main__':
+             crom.init()
              main()
+
+``crom::init`` (``crom.init()``) comes first: CROM takes Ctrl-C and the arguments of the
+program before anything else, so that every activity stops in order.
 
 Two things are new:
 
@@ -274,7 +279,8 @@ slow step). It can start late and still finish in time (a short step and a gener
 deadline). And a late start eats the deadline: the cycle of instant 4 above started at 5,
 so with a deadline of 1 ms it had already missed it before running.
 
-The report also has ``steps`` (how many steps ran) and ``max_step`` (the longest one).
+The report also has ``steps`` (how many steps ran), ``max_step`` (the longest one),
+``budget_overruns`` (chapter 4) and ``allocations`` (chapter 7).
 
 **What the schedule does not promise.** It says when a cycle *should* start. Whether the
 thread gets the processor at that instant depends on what else the machine is doing:
@@ -296,10 +302,10 @@ With the program running, in another terminal:
 .. code-block:: console
 
    $ crom ps
-   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  CYCLE
-   /motor          local  495188  alive  0   0    0    running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    0    running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
-   /motor:ros      local  495188  alive  0   0    0    running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
+   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
+   /motor          local  495188  alive  0   0    -    0      running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
+   /motor:control  local  495188  alive  0   0    -    0      running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
+   /motor:ros      local  495188  alive  0   0    -    0      running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
 
 There is one line for your program, ``/motor``, and one for each of its activities,
 ``/motor:control`` and ``/motor:ros``. All have the same ``PID``: they are threads of one
@@ -316,9 +322,15 @@ process. The columns:
    * - ``STATE``
      - ``alive``, or ``dead`` for a process that is gone and has not been cleaned up yet
    * - ``IN``, ``OUT``, ``SRV``
-     - How many topics it reads and writes through CROM, and services. Zero here: the
-       topics of this program belong to its ROS 2 node, ``motor_bridge``, which has a
-       line of its own with ``ros2`` under ``WHERE``. They will count in part two
+     - How many topics it reads and writes through CROM, and the services of a node
+       outside (``-`` for a component of CROM). Zero here: the topics of this program
+       belong to its ROS 2 node, ``motor_bridge``, which has a line of its own with
+       ``ros2`` under ``WHERE``. They will count in part two
+   * - ``RETRY``
+     - Reads that had to look again because a new message was published while they took
+       one. A reader of a fixed topic, or of one a real-time cycle uses, looks at most
+       twice and is then given the message by its writer: it never waits. Elsewhere, a
+       large count means the writer publishes faster than the reader reads
    * - ``CYCLE``
      - What its loop is doing, read from left to right below
 
@@ -361,7 +373,7 @@ Publish an order and watch how the rate stays as regular:
 Now load the machine (a large build, for instance), let it run for a while and stop the
 program with Ctrl-C: the latest start of its report (``max_late``) has grown, and ``crom
 ps`` may have shown cycles ``late`` or ``skipped``. We will fix that in chapter 7 with real time. What matters now is
-that **you see it**: before, you did not even have the figure.
+that **you see it**: CROM gives you the figure.
 
 In Rust, Ada and TypeScript
 ===========================
@@ -382,7 +394,7 @@ show it in Rust and Ada too, and in TypeScript where it has it:
 
          // The component of the process: made the first time it is asked for.
          let me = crom::process::component()?;
-         let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+         let every = Schedule::every(Duration::from_millis(2));
          let mut control = me.activity("control", every)?;
          control.step(ports, |ctx, ports| { /* the step */ Ok(()) })?;
          let done = crom::run(me, vec![control, teleop, report])?;

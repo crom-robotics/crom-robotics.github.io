@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -239,8 +251,9 @@ The Rust API is the <code class="docutils literal notranslate"><span class="pre"
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom_examples</span></code></p></td>
 <td><p>The programs of this book, each in several languages: <code class="docutils literal notranslate"><span class="pre">talker</span></code> is Rust,
-<code class="docutils literal notranslate"><span class="pre">talker_cpp</span></code> C++, <code class="docutils literal notranslate"><span class="pre">talker_py</span></code> Python, <code class="docutils literal notranslate"><span class="pre">talker_ada</span></code> Ada (the Ada ones are
-built only where there is an Ada compiler).</p></td>
+<code class="docutils literal notranslate"><span class="pre">talker_cpp</span></code> C++, <code class="docutils literal notranslate"><span class="pre">talker_py</span></code> Python, <code class="docutils literal notranslate"><span class="pre">talker_ada</span></code> Ada, <code class="docutils literal notranslate"><span class="pre">talker_ts</span></code>
+TypeScript (the Ada ones are built only where there is an Ada compiler, the
+TypeScript ones only where Node is found).</p></td>
 </tr>
 </tbody>
 </table>
@@ -316,7 +329,8 @@ no other user of the machine can read or write a topic in it. Two domains on one
 do not see each other. There is nothing to configure.</p>
 <p><strong>The daemon is the door to the outside.</strong> The first component of a domain starts
 <code class="docutils literal notranslate"><span class="pre">cromd</span></code> if it is not running, and there is never more than one per domain. A daemon
-started that way leaves by itself when the domain has had no components for a while. It
+started that way leaves by itself when the domain has had no components, and the <code class="docutils literal notranslate"><span class="pre">crom</span></code>
+tools have not looked through it, for a while. It
 sends a topic to the network only while somebody outside subscribes to it, so what stays
 between your components costs nothing outside.</p>
 <p><strong>The router belongs to ROS 2.</strong> ROS 2 nodes that use <code class="docutils literal notranslate"><span class="pre">rmw_zenoh</span></code> find each other
@@ -379,7 +393,7 @@ does not leave by itself.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">daemon</span></code> says which daemon serves the domain, who started it and whether it reaches
 the router:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>daemon
-</span><span data-line="2"><span class="go">cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while</span>
+</span><span data-line="2"><span class="go">cromd of domain 0: pid 3184875, started on demand: it leaves once the domain has had no component, and the crom tools have not looked through it, for a while</span>
 </span><span data-line="3"><span class="go">  reaches the router (tcp/localhost:7447), security off</span>
 </span></pre></div>
 </div>
@@ -395,8 +409,8 @@ running: they keep talking.</p>
 </div>
 <p>and keep another terminal for watching:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>ps
-</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE</span>
-</span><span data-line="3"><span class="go">/talker    local  612034  alive  0   1    0    -</span>
+</span><span data-line="2"><span class="go">COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE</span>
+</span><span data-line="3"><span class="go">/talker    local  612034  alive  0   1    -    0      -</span>
 </span></pre></div>
 </div>
 <p>It lists the components and the ROS 2 nodes of the domain, their state and what their

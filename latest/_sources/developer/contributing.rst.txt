@@ -7,7 +7,7 @@ Issues and pull requests are welcome.
 Building and testing
 ====================
 
-In a ROS 2 Rolling workspace (see :doc:`../getting_started/index`):
+In a ROS 2 Rolling, Lyrical or Jazzy workspace (see :doc:`../getting_started/index`):
 
 .. code-block:: console
 
@@ -76,6 +76,18 @@ The scripts in ``tools/``
    * - ``one_way.sh``
      - Counts the places where something is done outside the one mechanism that has it.
        What is left is listed in ``one_way.txt`` and may only go down.
+   * - ``public_api.sh``
+     - Counts the uses of the inside of the core by the command and the daemon, which
+       should go through the public API of ``crom``; what is left is in ``public_api.txt``
+       and may only go down.
+   * - ``coverage_core.sh``
+     - Measures the coverage of branches and conditions of the safety core, against the
+       exceptions written in ``safety/coverage_exceptions.yaml``.
+   * - ``gen_cdr_fixtures.py``
+     - Writes the messages serialised by ROS 2 itself that every binding is tested
+       against, for the distribution in use.
+   * - ``cargo.sh``
+     - Runs cargo in a clean environment, with a memory limit.
    * - ``miri.sh``
      - Runs under Miri the tests that do not need the operating system.
    * - ``reproducible.sh``
@@ -94,15 +106,26 @@ What the CI checks
 
 Every push runs, in the ``ros:rolling`` image and as an unprivileged user:
 
-- the colcon build and the tests of every package, Ada included;
+- the colcon build and the tests of every package, Ada included, also in the ``ros:lyrical``
+  and ``ros:jazzy`` images;
 - format and lint of the Rust code (``rustfmt``, ``clippy`` with warnings as errors);
-- the ``unsafe`` budget and the one-way count;
+- the ``unsafe`` budget, the one-way count and the count of the command's uses of the
+  public API, which may only go down;
+- the licences, advisories and sources of every dependency (``cargo-deny``);
+- the memory budgets: under 1 MiB per component, under 10 MiB for the daemon;
+- the safety trace: the safety analysis is generated again from ``safety/*.yaml`` and fails
+  if a failure mode is left without a requirement, or a requirement without code or test;
+- the coverage of branches and conditions of the safety core;
+- a cross build for ARM, with the tests of the core under emulation;
 - the Rust tests, the benchmark and the tests against real ROS 2 nodes;
 - a reproducible build: CROM built twice and compared, and its SBOM;
 - the core with the oldest supported Rust (1.75), offline, with the vendored crate;
 - the model checking of the store and of the ring of the mailbox (against a reference, and
   every interleaving with ``loom``), and the generated message code;
 - coverage.
+
+Miri and the fuzzing of the parsers (CDR, ``.msg`` files, YAML) run every week, and by
+hand.
 
 ``crom_examples`` has its own CI, on every push and daily against CROM ``main``: every
 example, in every language it is written in, against each other and against ROS 2.
@@ -126,9 +149,17 @@ The rules of the code
 - **Short comments that say why**, not what.
 - No new third-party dependency without a discussion first.
 
-A change to the C interface raises its version (``CROM_ABI_VERSION`` in ``crom.h``): a test
-keeps the layout of every structure under each version and fails when one changes without
-it.
+- **The safety evidence in step**: a change to the safety core keeps ``safety/*.yaml`` up to
+  date, and ``CROM_SAFETY_WRITE=1 cargo test -p crom --test safety_trace`` writes
+  ``docs/safety-analysis.md`` again; every new branch of the core is tested or excused in
+  ``safety/coverage_exceptions.yaml``.
+
+The C interface is 1.x: a minor version only adds functions, and fields at the end of the
+structs that start with their size; nothing is removed and no signature changes (see
+:doc:`new_language`). ``crom-sys/abi/layout.txt`` keeps the layout of every struct under
+``CROM_ABI_MAJOR``.``CROM_ABI_MINOR``, and the layout tests (of the library, Python, Ada and
+TypeScript) fail on any other change, or on a change without a new version.
+``docs/formats.md`` has the line of each version.
 
 The documentation
 =================

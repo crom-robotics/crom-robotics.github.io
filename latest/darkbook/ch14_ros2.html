@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -280,7 +292,7 @@ not matter what starts first.</p></li>
 <li><p>The same <code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code> everywhere (0 by default).</p></li>
 </ul>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>daemon
-</span><span data-line="2"><span class="go">cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while</span>
+</span><span data-line="2"><span class="go">cromd of domain 0: pid 3184875, started on demand: it leaves once the domain has had no component, and the crom tools have not looked through it, for a while</span>
 </span><span data-line="3"><span class="go">  reaches the router (tcp/localhost:7447), security off</span>
 </span></pre></div>
 </div>
@@ -442,9 +454,20 @@ the package is built</strong>. The result is a <strong>companion package</strong
 <code class="docutils literal notranslate"><span class="pre">std_msgs</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_geometry_msgs</span></code> for <code class="docutils literal notranslate"><span class="pre">geometry_msgs</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code>, and so
 on. A program finds the package and links its target:</p>
 <div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">find_package</span><span class="p">(</span><span class="s">crom_sensor_msgs</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
-</span><span data-line="2"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_node</span><span class="w"> </span><span class="s">crom_cpp::crom_cpp</span><span class="w"> </span><span class="s">crom::sensor_msgs</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_node</span><span class="w"> </span><span class="s">crom::crom</span><span class="w"> </span><span class="s">crom::sensor_msgs</span><span class="p">)</span>
 </span></pre></div>
 </div>
+<p>In Rust the companion package is also a crate, <code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code>, with the names of
+ROS 2 when it is renamed in <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code>:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[dependencies]</span>
+</span><span data-line="2"><span class="n">crom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.1"</span>
+</span><span data-line="3"><span class="n">sensor_msgs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"crom_sensor_msgs"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.0.1"</span><span class="w"> </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>and the code says <code class="docutils literal notranslate"><span class="pre">use</span> <span class="pre">sensor_msgs::msg::LaserScan;</span></code>. The package also depends on
+<code class="docutils literal notranslate"><span class="pre">crom_sensor_msgs</span></code> in its <code class="docutils literal notranslate"><span class="pre">package.xml</span></code>, and its <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> finds it
+(<code class="docutils literal notranslate"><span class="pre">find_package(crom_sensor_msgs</span> <span class="pre">REQUIRED)</span></code>) before <code class="docutils literal notranslate"><span class="pre">crom_cargo_args()</span></code>, which points
+cargo at the crates it uses.</p>
 <p>Why once per package, and not in each program that uses a type: every program of a system
 then uses the same generated code for the same definition, and a type is built one time
 however many programs use it.</p>
@@ -507,7 +530,8 @@ belongs to <strong>the component of the process</strong>: there is one per proce
 needed and called as the program. CROM sees it as any component, with its life cycle, its
 lines in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and its trace. ROS 2 does not see it at all: it offers no services and
 no topics, because the program already has its own nodes.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> (C++) is an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, with
+<p><code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> (C++, and <code class="docutils literal notranslate"><span class="pre">ros2_with_crom.py</span></code> with <code class="docutils literal notranslate"><span class="pre">rclpy</span></code>) is
+an <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> node, <code class="docutils literal notranslate"><span class="pre">motor_bridge</span></code>, with
 a subscription to <code class="docutils literal notranslate"><span class="pre">/cmd_vel</span></code>, a publisher on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> and a parameter
 <code class="docutils literal notranslate"><span class="pre">max_accel</span></code>. In the same program, three CROM activities:</p>
 <div class="table-wrapper colwidths-given docutils container">

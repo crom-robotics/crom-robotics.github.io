@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Safety manual - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Safety analysis" href="safety-analysis.html" /><link rel="prev" title="Critical systems and CROM" href="index.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/critical/safety-manual.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/critical/safety-manual.html"/>
+  <meta property="og:title" content="Safety manual"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Critical systems and CROM</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-crom-is-in-a-safety-system">What CROM is in a safety system</a></li>
+<li><a class="reference internal" href="#assumptions-of-use">Assumptions of use</a></li>
+<li><a class="reference internal" href="#what-crom-detects-and-how-soon">What CROM detects, and how soon</a></li>
+<li><a class="reference internal" href="#what-crom-does-not-detect">What CROM does not detect</a></li>
+<li><a class="reference internal" href="#configuring-a-system-for-safety">Configuring a system for safety</a></li>
+<li><a class="reference internal" href="#tools">Tools</a></li>
+<li><a class="reference internal" href="#how-the-evidence-is-kept">How the evidence is kept</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/critical/safety-manual.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Critical systems and CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Safety manual</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="safety-manual">
+<h1>Safety manual<a class="headerlink" href="#safety-manual" title="Link to this heading">#</a></h1>
+<p>For the engineer who builds a safety-related robot system with CROM. It says what CROM
+guarantees, what the system around it must make true, what CROM detects and how soon, what
+it does not detect, and how to configure a system for safety. The evidence behind each
+statement (hazards, failure modes, requirements, the code and the tests of each) is in the
+<a class="reference internal" href="safety-analysis.html"><span class="std std-doc">safety analysis</span></a>.</p>
+<p>The reference is IEC 61508-3, with SIL 2 as the target of the evidence. CROM is designed to
+be certifiable and does not claim a certificate: the safety case of a system is made by
+whoever builds it, for its own hazards and under its own standard (ISO 13849, ISO 10218,
+ISO 13482 or another). This manual and the analysis are what CROM contributes to it.</p>
+<section id="what-crom-is-in-a-safety-system">
+<h2>What CROM is in a safety system<a class="headerlink" href="#what-crom-is-in-a-safety-system" title="Link to this heading">#</a></h2>
+<p>CROM is a software element that moves data between the components of a robot, runs their
+cycles on time and watches them. Its <strong>safety core</strong> is the shared-memory store
+(<code class="docutils literal notranslate"><span class="pre">crom-shm</span></code>), the cycle and its ports, the modes and the supervised restart (in <code class="docutils literal notranslate"><span class="pre">crom</span></code>), and
+the C interface that every language other than Rust goes through (<code class="docutils literal notranslate"><span class="pre">crom-sys</span></code>). The daemon
+<code class="docutils literal notranslate"><span class="pre">cromd</span></code> is not in the data path: components keep exchanging data without it, and every
+cycle sees when it is gone. The network, the gateway to ROS 2 and the tools are outside the
+core.</p>
+<p>CROM does not judge what components compute. It guarantees that a value arrives whole, from
+the writer it says, not damaged, not older than declared, and that a component that stops,
+falls behind or dies is seen and reacted to as declared.</p>
+</section>
+<section id="assumptions-of-use">
+<h2>Assumptions of use<a class="headerlink" href="#assumptions-of-use" title="Link to this heading">#</a></h2>
+<p>What the system must make true. Each one has its identifier in the
+<a class="reference internal" href="safety-analysis.html#assumptions-of-use"><span class="std std-ref">analysis</span></a>, with the failure modes it controls.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Id</p></th>
+<th class="head"><p>Assumption</p></th>
+<th class="head"><p>How to meet it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>AoU-1</p></td>
+<td><p>Every process of a domain runs as one user, and no process that is not trusted runs as that user.</p></td>
+<td><p>One user for the robot software; nothing else runs as it. See the <a class="reference internal" href="threat-model.html"><span class="std std-doc">threat model</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>AoU-2</p></td>
+<td><p>Linux 5.1 or newer, so that memory can be sealed; <code class="docutils literal notranslate"><span class="pre">kernel.yama.ptrace_scope</span></code> is 1 or more.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> says whether memory is sealed. Declare <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code> to require it.</p></td>
+</tr>
+<tr class="row-even"><td><p>AoU-3</p></td>
+<td><p>Topics that carry safety data declare integrity when a change of memory outside any bug is a concern.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integrity:</span></code> in the system file (<a class="reference internal" href="#deploy.md#checked-messages-integrity"><span class="xref myst">deploy</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>AoU-4</p></td>
+<td><p>Real-time cycles run on a <code class="docutils literal notranslate"><span class="pre">PREEMPT_RT</span></code> kernel, as a user allowed to lock memory and to take real-time priorities.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-l</span> <span class="pre">unlimited</span></code> and <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-r</span></code> high enough (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> checks the real-time limit); a cycle that requires real time refuses to start otherwise.</p></td>
+</tr>
+<tr class="row-even"><td><p>AoU-5</p></td>
+<td><p>No safety function depends on data that crosses the network or the gateway to ROS 2.</p></td>
+<td><p>Keep safety loops on one machine, between CROM components; mark their topics <code class="docutils literal notranslate"><span class="pre">local</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>AoU-6</p></td>
+<td><p>Every input of a safety function declares <code class="docutils literal notranslate"><span class="pre">max_age</span></code> and <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>; every safety loop declares its deadline and <code class="docutils literal notranslate"><span class="pre">on_miss</span></code>.</p></td>
+<td><p>In the code of each component: see <a class="reference internal" href="#features.md#cycles-with-a-contract"><span class="xref myst">cycles with a contract</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p>AoU-7</p></td>
+<td><p>The system declares a safe mode that brings the robot to rest, and rules that lead to it.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">modes:</span></code> with <code class="docutils literal notranslate"><span class="pre">safe:</span></code> and <code class="docutils literal notranslate"><span class="pre">when:</span></code> (<a class="reference internal" href="#deploy.md#modes-of-the-system-modes"><span class="xref myst">deploy</span></a>); the safe mode activates a component that stops the robot.</p></td>
+</tr>
+<tr class="row-odd"><td><p>AoU-8</p></td>
+<td><p>On the robot, components run under systemd as <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> writes their units.</p></td>
+<td><p>Deploy with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>; do not start safety components by hand.</p></td>
+</tr>
+<tr class="row-even"><td><p>AoU-9</p></td>
+<td><p>A program that uses the C interface directly keeps the contract of the header on its handles: none used after it is destroyed, nor from two threads at once unless the header allows it.</p></td>
+<td><p>Use the bindings of CROM (C++, Python, TypeScript, Ada), which keep it; in C, follow <code class="docutils literal notranslate"><span class="pre">crom.h</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>AoU-10</p></td>
+<td><p>The compilers that build a system (Rust, C++, Ada) are chosen and qualified by its integrator.</p></td>
+<td><p>CROM builds with stable Rust, without nightly features, so a qualified compiler can be used.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-crom-detects-and-how-soon">
+<h2>What CROM detects, and how soon<a class="headerlink" href="#what-crom-detects-and-how-soon" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Fault</p></th>
+<th class="head"><p>How it is found</p></th>
+<th class="head"><p>How soon</p></th>
+<th class="head"><p>What happens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>An input older than its <code class="docutils literal notranslate"><span class="pre">max_age</span></code>, or with no value</p></td>
+<td><p>At the start of every cycle</p></td>
+<td><p>The first cycle after it is too old</p></td>
+<td><p>The step does not run; <code class="docutils literal notranslate"><span class="pre">on_stale</span></code> after its count</p></td>
+</tr>
+<tr class="row-odd"><td><p>A missed deadline</p></td>
+<td><p>When the step ends, on the monotonic clock</p></td>
+<td><p>At the end of that step</p></td>
+<td><p>Counted; <code class="docutils literal notranslate"><span class="pre">on_miss</span></code> after its count within its window</p></td>
+</tr>
+<tr class="row-even"><td><p>A step that never ends</p></td>
+<td><p>The watcher of the process</p></td>
+<td><p>Past <code class="docutils literal notranslate"><span class="pre">on_stuck</span></code> (by default the longer of 10 deadlines and 1 s)</p></td>
+<td><p>Said with its cause; with <code class="docutils literal notranslate"><span class="pre">exit</span></code>, the process ends and systemd starts it again</p></td>
+</tr>
+<tr class="row-odd"><td><p>A writer that dies</p></td>
+<td><p>Its lifeline: the daemon is told by the kernel; without it, a reader looks at <code class="docutils literal notranslate"><span class="pre">/proc</span></code> between cycles</p></td>
+<td><p>Under 100 ms with the daemon, under 500 ms without it (measured in tests)</p></td>
+<td><p>Readers keep its last value and see it gone; <code class="docutils literal notranslate"><span class="pre">writers()</span></code> and <code class="docutils literal notranslate"><span class="pre">has_writer()</span></code> say so; the <code class="docutils literal notranslate"><span class="pre">lost</span></code> rule of the modes</p></td>
+</tr>
+<tr class="row-even"><td><p>A damaged sample on a topic with integrity</p></td>
+<td><p>Its CRC-32C, when the snapshot is taken</p></td>
+<td><p>At once</p></td>
+<td><p>Refused, counted, never decoded; it refreshes nothing</p></td>
+</tr>
+<tr class="row-odd"><td><p>A sample past the time its writer said it is good for (<code class="docutils literal notranslate"><span class="pre">valid_for</span></code>)</p></td>
+<td><p>When the snapshot is taken</p></td>
+<td><p>At once</p></td>
+<td><p>Not given as valid</p></td>
+</tr>
+<tr class="row-even"><td><p>A message lost because a history was full</p></td>
+<td><p>A gap in the sequence numbers of its writer</p></td>
+<td><p>When the next one is read</p></td>
+<td><p>Counted; the tools that drain say it</p></td>
+</tr>
+<tr class="row-odd"><td><p>The daemon gone or hung</p></td>
+<td><p>Its beat, read by every cycle without a system call</p></td>
+<td><p>3 s by default (<code class="docutils literal notranslate"><span class="pre">on_daemon_lost</span></code>, at least 0.5 s)</p></td>
+<td><p>Said, and said again when it is back; or the declared reaction</p></td>
+</tr>
+<tr class="row-even"><td><p>A component that falls (a reaction left it inactive or unconfigured, its process died)</p></td>
+<td><p>The daemon, from its status page and its lifeline</p></td>
+<td><p>As soon as the page changes or the kernel tells</p></td>
+<td><p>Put back up to <code class="docutils literal notranslate"><span class="pre">max</span></code> times within <code class="docutils literal notranslate"><span class="pre">within</span></code>; then lost, and the modes react</p></td>
+</tr>
+<tr class="row-odd"><td><p>A change of mode that fails or runs out of time</p></td>
+<td><p>The daemon, step by step</p></td>
+<td><p>Within the <code class="docutils literal notranslate"><span class="pre">within</span></code> of the modes</p></td>
+<td><p>The fallback, then the safe mode; what was reached and what is missing is said</p></td>
+</tr>
+<tr class="row-even"><td><p>Memory of a writer written or truncated by another process of the user</p></td>
+<td><p>Prevented: read-only mappings and sealed memory</p></td>
+<td><p>Before it happens</p></td>
+<td><p>Refused by the kernel</p></td>
+</tr>
+<tr class="row-odd"><td><p>A segment of another format, name or type, or cut short</p></td>
+<td><p>Checked when it is opened</p></td>
+<td><p>At once</p></td>
+<td><p>Refused; a process of another store format does not join</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-crom-does-not-detect">
+<h2>What CROM does not detect<a class="headerlink" href="#what-crom-does-not-detect" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>A wrong value written correctly.</strong> CROM carries what a component publishes; whether it is
+right is the component’s affair. Plausibility checks belong to the application.</p></li>
+<li><p><strong>A writer that keeps publishing within its <code class="docutils literal notranslate"><span class="pre">max_age</span></code> but too slowly for the system.</strong>
+Declare <code class="docutils literal notranslate"><span class="pre">max_age</span></code> from what the loop needs, not from what the writer does.</p></li>
+<li><p><strong>A process of the same user that means harm</strong> (AoU-1).</p></li>
+<li><p><strong>Faults of the kernel or the hardware</strong>, beyond what the integrity check of a topic sees.</p></li>
+<li><p><strong>Overruns of a step that does not end late.</strong> Budgets are watched and counted, not
+enforced: a real-time step that runs too long can delay steps of lower priority on its
+processor. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> proves that the declared budgets fit; enforcing them is designed
+for after 1.0.</p></li>
+<li><p><strong>Lateness on a clock that is not the system’s.</strong> With a simulator or a recording driving
+the time, deadline reactions do not apply.</p></li>
+<li><p><strong>Data from outside the machine</strong> as a safety input (AoU-5).</p></li>
+</ul>
+</section>
+<section id="configuring-a-system-for-safety">
+<h2>Configuring a system for safety<a class="headerlink" href="#configuring-a-system-for-safety" title="Link to this heading">#</a></h2>
+<p>In the code of each safety component, in its schedule and its ports (see the API page of
+each language):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">max_age</span></code> on every safety input, with <code class="docutils literal notranslate"><span class="pre">on_stale</span></code>; a deadline and <code class="docutils literal notranslate"><span class="pre">on_miss</span></code> on every safety
+loop; <code class="docutils literal notranslate"><span class="pre">on_stuck</span></code> with <code class="docutils literal notranslate"><span class="pre">exit</span></code> (AoU-6).</p></li>
+<li><p>Real time required where a loop needs it (AoU-4): its ports become fixed, and an unbounded
+type needs a declared <code class="docutils literal notranslate"><span class="pre">capacity</span></code> (<a class="reference internal" href="#memory.md#fixed-for-real-time"><span class="xref myst">memory of a topic</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">local</span></code> on the options of safety topics (AoU-5).</p></li>
+</ul>
+<p>In <code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code> (<a class="reference internal" href="#deploy.md"><span class="xref myst">deploy</span></a>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">true</span></code>, and a seal made with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--seal</span></code>: only what was verified runs,
+memory must be sealed, and nothing is rewired
+(<a class="reference internal" href="#features.md#a-sealed-system-only-what-was-verified-runs"><span class="xref myst">sealed system</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">integrity:</span></code> and <code class="docutils literal notranslate"><span class="pre">valid_for:</span></code> for the topics of safety data (AoU-3).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">modes:</span></code> with a safe mode and the rules that lead to it (AoU-7), and <code class="docutils literal notranslate"><span class="pre">restart:</span></code> for what may
+be put back.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">blackbox:</span></code>, so that what happened before a failure is kept.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> before every deploy; with modes declared, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> does not skip it.</p></li>
+</ul>
+</section>
+<section id="tools">
+<h2>Tools<a class="headerlink" href="#tools" title="Link to this heading">#</a></h2>
+<p>Three tools of CROM make what runs in a system or verify it. Each is trusted for a reason that
+is checked in every test run; the <a class="reference internal" href="safety-analysis.html#tools"><span class="std std-ref">analysis</span></a> lists them with their
+tests.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Tool</p></th>
+<th class="head"><p>Class (IEC 61508-3)</p></th>
+<th class="head"><p>Why it can be trusted</p></th>
+<th class="head"><p>What is left to the integrator</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span></code></p></td>
+<td><p>T3: its code runs in the system</p></td>
+<td><p>What it makes is checked against ROS 2 itself, in every language: the bytes rclpy writes for every type of its packages are decoded to the values ROS 2 put in, and those values are encoded to those bytes; every type carries the hash ROS 2 gives it; made twice, its code is the same to the byte</p></td>
+<td><p>Types of other packages: generate them, and check them against ROS 2 the same way (<code class="docutils literal notranslate"><span class="pre">tools/gen_cdr_fixtures.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code></p></td>
+<td><p>T2: it may let an error through</p></td>
+<td><p>Every rule it applies is shown by a test that makes its error happen in a system otherwise right, and a system without errors gives no finding (<a class="reference internal" href="safety-analysis.html#rules-of-crom-check"><span class="std std-ref">its rules</span></a>)</p></td>
+<td><p>What it cannot see from declarations: run <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">--live</span></code> on the running system, and measure the worst case of each step (<code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></p></td>
+<td><p>T3: it puts on the robot what runs</p></td>
+<td><p>Every release is signed; the daemon checks its fingerprint each time it starts, and with rigor refuses one that does not match</p></td>
+<td><p>Keep the key of the authority safe</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The compilers that build a system are the integrator’s to choose and qualify (AoU-10).</p>
+</section>
+<section id="how-the-evidence-is-kept">
+<h2>How the evidence is kept<a class="headerlink" href="#how-the-evidence-is-kept" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Every requirement in the <a class="reference internal" href="safety-analysis.html"><span class="std std-doc">analysis</span></a> is verified by tests that say so,
+and a test of CROM fails when a hazard, an unsafe control action or a failure mode is left
+without control, when a requirement has no test, or when the code or a test it cites is
+gone. The analysis is written from the data, never by hand.</p></li>
+<li><p>Every branch and every condition of the safety core is taken both ways by a test, or is
+excused one by one in the <a class="reference internal" href="safety-analysis.html#coverage-exceptions"><span class="std std-ref">analysis</span></a>: an
+interleaving with the tests that show it, an error of the system that a test cannot cause,
+a check that cannot fail while the rest holds, or code run in a process the measure does
+not see. The CI measures it on every change (<code class="docutils literal notranslate"><span class="pre">tools/coverage_core.sh</span></code>). The compiler no
+longer measures MC/DC; this condition coverage is what stands for it.</p></li>
+<li><p>The lock-free structures of the store are checked against a reference model and, for every
+interleaving, with <code class="docutils literal notranslate"><span class="pre">loom</span></code>; parsers are fuzzed; the data path is shown to reserve no memory
+and to make no system call.</p></li>
+<li><p>Unsafe Rust is confined to three crates and counted against a budget that only goes down.</p></li>
+<li><p>Builds are reproducible, with an SBOM, and releases are signed.</p></li>
+<li><p>Every change is reviewed, passes the test batteries of the project (including a navigation
+stack in simulation) and the CI.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Critical systems and CROM</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="safety-analysis.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Safety analysis</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

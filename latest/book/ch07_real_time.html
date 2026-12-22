@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -121,7 +133,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#the-system-has-to-allow-it">The system has to allow it</a></li>
 <li><a class="reference internal" href="#check-it">Check it</a></li>
 <li><a class="reference internal" href="#what-a-real-time-step-must-not-do">What a real-time step must not do</a></li>
-<li><a class="reference internal" href="#the-executor-of-ros-2-is-not-real-time">The executor of ROS 2 is not real time</a></li>
+<li><a class="reference internal" href="#allocations-in-a-real-time-step-watched">Allocations in a real-time step, watched</a></li>
+<li><a class="reference internal" href="#ros-2-callbacks-and-the-real-time-loop">ROS 2 callbacks and the real-time loop</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -270,7 +283,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-1">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
-<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">every</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">every</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">2</span><span class="p">)).</span><span class="n">expect</span><span class="p">(</span><span class="s">"a valid period"</span><span class="p">);</span>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">every</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Schedule</span><span class="p">::</span><span class="n">every</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">2</span><span class="p">));</span>
 </span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">me</span><span class="p">.</span><span class="n">activity</span><span class="p">(</span>
 </span><span data-line="3"><span class="w">    </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">every</span><span class="p">.</span><span class="n">deadline</span><span class="p">(</span><span class="n">Duration</span><span class="p">::</span><span class="n">from_millis</span><span class="p">(</span><span class="mi">1</span><span class="p">)).</span><span class="n">realtime</span><span class="p">(</span><span class="n">Realtime</span><span class="p">::</span><span class="n">IfPermitted</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
 </span></pre></div>
@@ -460,7 +473,8 @@ with priority inheritance</p></td>
 nobody bounds</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> take their memory when they are made. In steady
 state, reading and publishing in them, sending and marking the trace allocate
-nothing</p></td>
+nothing. Where the program asks for it, every allocation of your own step is
+counted and said, and <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code> can stop the run (below)</p></td>
 </tr>
 <tr class="row-even"><td><p>Touch memory that is not in RAM</p></td>
 <td><p>A page that has to come from disk takes milliseconds</p></td>
@@ -477,15 +491,38 @@ nothing</p></td>
 <p>Two details on the trace marks: one with a literal name (<code class="docutils literal notranslate"><span class="pre">cycle.span(&quot;filter&quot;)</span></code>)
 copies nothing. A name made at run time goes in a <code class="docutils literal notranslate"><span class="pre">crom::SpanName</span></code> made once outside the
 loop; given as a <code class="docutils literal notranslate"><span class="pre">std::string</span></code> it would be copied in every cycle.</p>
-<p>What CROM cannot do is look inside your step. No <code class="docutils literal notranslate"><span class="pre">new</span></code>, no <code class="docutils literal notranslate"><span class="pre">std::string</span></code> that grows,
-no <code class="docutils literal notranslate"><span class="pre">std::cout</span></code> and no calls to <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> in the real-time loop: that part is yours.
-That is why, in <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code>, publishing on <code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> is done by the
-<code class="docutils literal notranslate"><span class="pre">report</span></code> activity and not by <code class="docutils literal notranslate"><span class="pre">control</span></code>. If something slips in, the figures show it
-before it hurts: a longest step (<code class="docutils literal notranslate"><span class="pre">max</span></code>) far from the usual one in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, budget
-overruns, and the histogram of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">hist</span></code> with a long tail.</p>
+<p>No <code class="docutils literal notranslate"><span class="pre">new</span></code>, no <code class="docutils literal notranslate"><span class="pre">std::string</span></code> that grows, no <code class="docutils literal notranslate"><span class="pre">std::cout</span></code> and no calls to <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> in
+the real-time loop: that part is yours. That is why, in <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code>, publishing on
+<code class="docutils literal notranslate"><span class="pre">/motor/velocity</span></code> is done by the <code class="docutils literal notranslate"><span class="pre">report</span></code> activity and not by <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 </section>
-<section id="the-executor-of-ros-2-is-not-real-time">
-<h2>The executor of ROS 2 is not real time<a class="headerlink" href="#the-executor-of-ros-2-is-not-real-time" title="Link to this heading">#</a></h2>
+<section id="allocations-in-a-real-time-step-watched">
+<h2>Allocations in a real-time step, watched<a class="headerlink" href="#allocations-in-a-real-time-step-watched" title="Link to this heading">#</a></h2>
+<p>An allocation is the easiest of those to let slip in: a string that grows, a vector that
+is copied, a message built in the step. CROM can watch it for you. Link your program with
+<code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>, one line in CMake:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">crom_watch_allocations</span><span class="p">(</span><span class="s">motor</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>(in Rust, one line in the program: <code class="docutils literal notranslate"><span class="pre">#[global_allocator]</span> <span class="pre">static</span> <span class="pre">ALLOCATOR:</span>
+<span class="pre">crom::rt::Watching</span> <span class="pre">=</span> <span class="pre">crom::rt::Watching;</span></code>; for a program already built,
+<code class="docutils literal notranslate"><span class="pre">LD_PRELOAD=libcrom_watch.so</span></code>). From then on, every <code class="docutils literal notranslate"><span class="pre">malloc</span></code> made inside a real-time
+step, and so every <code class="docutils literal notranslate"><span class="pre">new</span></code> and every container that grows, is counted by its cycle: the
+report has it (<code class="docutils literal notranslate"><span class="pre">allocations</span></code>), <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows it (<code class="docutils literal notranslate"><span class="pre">allocated</span> <span class="pre">in</span> <span class="pre">steps:</span> <span class="pre">3</span></code>), and it
+is said on the console at most every ten seconds. Outside real-time steps nothing is
+counted, and the cost is one load and one add per allocation.</p>
+<p>What happens when it fails is up to you, as with deadlines: by default it is said and
+counted; <code class="docutils literal notranslate"><span class="pre">.on_alloc(crom::Miss::Stop)</span></code> ends the run (<code class="docutils literal notranslate"><span class="pre">crom::Stop::Allocated</span></code>), which is
+what a test of the loop wants, and <code class="docutils literal notranslate"><span class="pre">Fault</span></code> or <code class="docutils literal notranslate"><span class="pre">Deactivate</span></code> react as for a missed
+deadline. Use it while developing and in the tests of the loop, and keep it in the robot:
+it costs nothing worth measuring. The Rust <code class="docutils literal notranslate"><span class="pre">metronome</span></code> watches its steps and says
+<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">allocated</span> <span class="pre">in</span> <span class="pre">real-time</span> <span class="pre">steps</span></code>.</p>
+<p>CROM does not see inside your step anything else that takes time: a lock of your own, a
+file, a call into a driver. The figures show those before they hurt: a longest step
+(<code class="docutils literal notranslate"><span class="pre">max</span></code>) far from the usual one in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, budget overruns, and the histogram of
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">hist</span></code> with a long tail.</p>
+</section>
+<section id="ros-2-callbacks-and-the-real-time-loop">
+<h2>ROS 2 callbacks and the real-time loop<a class="headerlink" href="#ros-2-callbacks-and-the-real-time-loop" title="Link to this heading">#</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">ros</span></code> activity of chapter 3 has a schedule and is seen in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, but its
 callbacks allocate memory and may take as long as they take. Do not ask real time for it.
 Leave it with normal scheduling, and let the real-time loop talk to it through <code class="docutils literal notranslate"><span class="pre">Shared</span></code>
@@ -494,7 +531,8 @@ the communication, the loop keeps its time.</p>
 <p><strong>What you learned:</strong> what real time is (a bound on lateness, not speed) and what it does
 not give; <code class="docutils literal notranslate"><span class="pre">.realtime(...)</span></code> in the schedule and what CROM does with the thread; the
 priority that follows from the deadline, and why; <code class="docutils literal notranslate"><span class="pre">.cpu(n)</span></code>; what the system must allow;
-<code class="docutils literal notranslate"><span class="pre">metronome</span></code> and the places to check it; and what a real-time step must not do.</p>
+<code class="docutils literal notranslate"><span class="pre">metronome</span></code> and the places to check it; what a real-time step must not do; and how CROM
+watches the allocations of your step (<code class="docutils literal notranslate"><span class="pre">crom_watch_allocations</span></code>, <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code>).</p>
 </section>
 </section>
 

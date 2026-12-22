@@ -33,8 +33,9 @@ What you got
      - The message types of ROS 2 interface packages, generated once for every language.
    * - ``crom_examples``
      - The programs of this book, each in several languages: ``talker`` is Rust,
-       ``talker_cpp`` C++, ``talker_py`` Python, ``talker_ada`` Ada (the Ada ones are
-       built only where there is an Ada compiler).
+       ``talker_cpp`` C++, ``talker_py`` Python, ``talker_ada`` Ada, ``talker_ts``
+       TypeScript (the Ada ones are built only where there is an Ada compiler, the
+       TypeScript ones only where Node is found).
 
 Three words
 ===========
@@ -98,7 +99,8 @@ do not see each other. There is nothing to configure.
 
 **The daemon is the door to the outside.** The first component of a domain starts
 ``cromd`` if it is not running, and there is never more than one per domain. A daemon
-started that way leaves by itself when the domain has had no components for a while. It
+started that way leaves by itself when the domain has had no components, and the ``crom``
+tools have not looked through it, for a while. It
 sends a topic to the network only while somebody outside subscribes to it, so what stays
 between your components costs nothing outside.
 
@@ -155,7 +157,7 @@ the router:
 .. code-block:: console
 
    $ crom daemon
-   cromd of domain 0: pid 3184875, started by a component: it leaves once the domain has had no component for a while
+   cromd of domain 0: pid 3184875, started on demand: it leaves once the domain has had no component, and the crom tools have not looked through it, for a while
      reaches the router (tcp/localhost:7447), security off
 
 ``crom daemon stop`` asks it to leave in order, and ``crom daemon restart`` stops it and
@@ -176,8 +178,8 @@ and keep another terminal for watching:
 .. code-block:: console
 
    $ crom ps
-   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE
-   /talker    local  612034  alive  0   1    0    -
+   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
+   /talker    local  612034  alive  0   1    -    0      -
 
 It lists the components and the ROS 2 nodes of the domain, their state and what their
 cycles are doing. Run it whenever a chapter starts something.

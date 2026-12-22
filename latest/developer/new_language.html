@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>A new language - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="About" href="../about/index.html" /><link rel="prev" title="Contributing" href="contributing.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>A new language - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Extending crom: commands of your own" href="extending.html" /><link rel="prev" title="Contributing" href="contributing.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/developer/new_language.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Developers</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing.html">Contributing</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -116,6 +128,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#how-the-existing-bindings-are-made">How the existing bindings are made</a></li>
 <li><a class="reference internal" href="#the-c-interface">The C interface</a></li>
+<li><a class="reference internal" href="#the-rules-of-the-1-x-interface">The rules of the 1.x interface</a></li>
 <li><a class="reference internal" href="#what-a-binding-must-do">What a binding must do</a></li>
 <li><a class="reference internal" href="#what-a-language-may-leave-out">What a language may leave out</a></li>
 </ul>
@@ -245,7 +258,8 @@ JSON: no generation step</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>Ada</strong> (<code class="docutils literal notranslate"><span class="pre">crom_ada</span></code>)</p></td>
 <td><p>A thin private package of imports (<code class="docutils literal notranslate"><span class="pre">Crom.C</span></code>), and an Ada API on it</p></td>
-<td><p>Packages generated by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code></p></td>
+<td><p>Packages generated by <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code>, already instantiated for each type
+(<code class="docutils literal notranslate"><span class="pre">&lt;Pkg&gt;.&lt;Type&gt;.Topics</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;Pkg&gt;.&lt;Srv&gt;_Service</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;Pkg&gt;.&lt;Action&gt;_Action</span></code>)</p></td>
 <td><p>A task CROM makes</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>TypeScript</strong> (<code class="docutils literal notranslate"><span class="pre">crom_ts</span></code>)</p></td>
@@ -277,9 +291,30 @@ argument, for a language that waits in one thread and reads the failure in anoth
 transition, for instance) must not let exceptions cross either: the bindings catch them;</p></li>
 <li><p><strong>a handle is used by one thread at a time</strong>; different handles may be used from
 different threads;</p></li>
-<li><p><strong>it has a version</strong>: <code class="docutils literal notranslate"><span class="pre">CROM_ABI_VERSION</span></code> in the header, and <code class="docutils literal notranslate"><span class="pre">crom_abi_version()</span></code> for
-the library in use. A binding checks that they agree when it loads the library;</p></li>
+<li><p><strong>it has a version</strong>: <code class="docutils literal notranslate"><span class="pre">CROM_ABI_MAJOR</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_ABI_MINOR</span></code> in the header (1.1
+today), and <code class="docutils literal notranslate"><span class="pre">crom_abi_major()</span></code> and <code class="docutils literal notranslate"><span class="pre">crom_abi_minor()</span></code> for the library in use. A
+binding refuses a library of another major, or of an older minor, and says which;</p></li>
 <li><p>the header is written by hand, and a test checks that it declares everything exported.</p></li>
+</ul>
+</section>
+<section id="the-rules-of-the-1-x-interface">
+<h2>The rules of the 1.x interface<a class="headerlink" href="#the-rules-of-the-1-x-interface" title="Link to this heading">#</a></h2>
+<p>The C interface is frozen as 1.x: a program or a binding written for 1.N works with any
+library 1.M, M ≥ N.</p>
+<ul class="simple">
+<li><p><strong>A minor version only adds</strong>: functions, and fields at the end of the structs that may
+grow. Nothing is removed, and no signature changes.</p></li>
+<li><p><strong>A struct that may grow starts with its size</strong> (<code class="docutils literal notranslate"><span class="pre">size_t</span> <span class="pre">size</span></code>). Where the caller gives
+one, it sets it with <code class="docutils literal notranslate"><span class="pre">CROM_..._INIT</span></code> or <code class="docutils literal notranslate"><span class="pre">sizeof</span></code>; options start from
+<code class="docutils literal notranslate"><span class="pre">crom_options_default(&amp;options)</span></code>. The library reads and writes no more of a struct
+than its size says, so a caller of 1.0 still passes the smaller struct.</p></li>
+<li><p><strong>A list the library gives is stepped by the size of its first element</strong> (<code class="docutils literal notranslate"><span class="pre">CROM_AT</span></code>),
+not by the <code class="docutils literal notranslate"><span class="pre">sizeof</span></code> the caller knows.</p></li>
+<li><p><strong>The layout is kept</strong>: <code class="docutils literal notranslate"><span class="pre">crom-sys/abi/layout.txt</span></code> has what a C compiler makes of every
+struct, under its version. The tests of the library, Python, Ada and TypeScript compare
+their own structs with it; a binding for a new language should do the same.</p></li>
+<li><p><strong>Check the version when the library is loaded</strong>, with <code class="docutils literal notranslate"><span class="pre">crom_abi_major()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">crom_abi_minor()</span></code>, and refuse an older minor saying which.</p></li>
 </ul>
 </section>
 <section id="what-a-binding-must-do">
@@ -298,6 +333,13 @@ every exception in it.</p></li>
 text of the core: it says what to change.</p></li>
 <li><p>Make the package optional if its tools are not on every machine, as Ada and TypeScript
 are: without the compiler it is skipped, and the rest of the workspace builds.</p></li>
+<li><p>Take the defaults and the rules from the core, never copies of them: the time to wait
+for a service (<code class="docutils literal notranslate"><span class="pre">crom_service_timeout</span></code>, 5 s) or an action (<code class="docutils literal notranslate"><span class="pre">crom_action_timeout</span></code>,
+60 s), schedules (<code class="docutils literal notranslate"><span class="pre">crom_schedule_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_schedule_every</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_schedule_check</span></code>),
+the room of a shared state (<code class="docutils literal notranslate"><span class="pre">crom_type_room</span></code>), time (<code class="docutils literal notranslate"><span class="pre">crom_ns_*</span></code>), <code class="docutils literal notranslate"><span class="pre">crom_init</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crom_ok</span></code> and <code class="docutils literal notranslate"><span class="pre">crom_why</span></code>. A language whose steps are made through the bridge names
+their stretches with <code class="docutils literal notranslate"><span class="pre">crom_bridge_trace</span></code>; one with its own allocator tells the core of
+each allocation with <code class="docutils literal notranslate"><span class="pre">crom_alloc_note</span></code>, so that real-time steps are watched.</p></li>
 <li><p>Test against the same corpus of messages serialised by ROS 2 that the other bindings are
 tested with, and add the language to the examples of <a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>, whose tests
 run each program against every other language and against ROS 2.</p></li>
@@ -312,7 +354,8 @@ schedule and their deadlines are watched, with a jitter of the order of a millis
 <li><p><code class="docutils literal notranslate"><span class="pre">Guarded</span></code> is not in Python, whose own lock already serializes everything. In
 TypeScript every step runs in the one thread of Node, so what one activity decides and
 another uses is a plain variable.</p></li>
-<li><p><strong>Reading a message in place</strong>, without copying it (<code class="docutils literal notranslate"><span class="pre">view()</span></code>), is in Rust and C++.</p></li>
+<li><p><strong>Reading a message in place</strong>, without copying it (<code class="docutils literal notranslate"><span class="pre">view()</span></code>), is in Rust, C++ and
+Python (byte fields as <code class="docutils literal notranslate"><span class="pre">crom.BytesView</span></code>).</p></li>
 </ul>
 <p>The reference of the C interface: <a class="reference internal" href="../api/c.html"><span class="doc">C interface</span></a>.</p>
 </section>
@@ -330,10 +373,10 @@ another uses is a plain variable.</p></li>
         <span>Previous</span><div class="title">Contributing</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="../about/index.html">
+    <a href="extending.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">About</div>
+        <div class="title">Extending crom: commands of your own</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

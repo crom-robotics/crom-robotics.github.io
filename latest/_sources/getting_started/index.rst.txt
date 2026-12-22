@@ -9,7 +9,7 @@ Requirements
 ============
 
 - Linux.
-- ROS 2 Rolling, with ``rosdep`` and ``colcon``.
+- ROS 2 Rolling, Lyrical or Jazzy, with ``rosdep`` and ``colcon``.
 - An Ada compiler (``gnat`` and ``gprbuild``) only if you want the Ada examples.
 - Node (``nodejs``) only if you want the TypeScript examples.
 
@@ -60,7 +60,8 @@ touches the network. These two are written in Rust. ``talker_cpp``, ``talker_py`
 
 The first component also started ``cromd``, the CROM daemon. Nothing is launched for it:
 it connects the components with the ROS 2 graph and cleans up after the ones that die, and
-it leaves by itself when the domain has had no components for a while.
+it leaves by itself once the domain has had no component, and the tools of ``crom`` have
+not looked through it, for a while.
 
 A topic holds **its latest value**, not a queue: a listener that looks less often than the
 talker writes sees the newest message, not a backlog. That is what state needs (a scan, a
@@ -158,9 +159,9 @@ the relay anything:
 .. code-block:: console
 
    $ crom ps
-   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  CYCLE
-   /relay     local  872106  alive  1   1    -    running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker    local  872108  alive  0   1    -    -
+   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
+   /relay     local  872106  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
+   /talker    local  872108  alive  0   1    -    0      -
 
 Now stop the talker with Ctrl-C and wait a few seconds. The last value gets older than
 2.5 s and the step stops running: the same line says ``held``. The relay is alive and on
@@ -177,7 +178,7 @@ never start:
 
 .. code-block:: text
 
-   /relay     local  872240  alive  1   1    -    running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
+   /relay     local  872240  alive  1   1    -    0      running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
 
 Every step is traced too, without writing anything for it:
 
@@ -186,7 +187,8 @@ Every step is traced too, without writing anything for it:
    $ crom trace stats
    $ crom trace gantt --seconds 2
 
-``relay_cpp``, ``relay_py`` and ``relay_ada`` are the same program in the other languages.
+``relay_cpp``, ``relay_py``, ``relay_ada`` and ``relay_ts`` are the same program in the other
+languages.
 
 Inside a ROS 2 node
 ===================

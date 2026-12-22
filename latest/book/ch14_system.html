@@ -66,10 +66,18 @@ data-aria-dark="Switch to auto color mode">
       <div class="sy-scrollbar p-6">
         <div class="globaltoc" data-expand-depth="1"><ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">The Book of CROM</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what a node does not give you</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch02_getting_ready.html">2. Getting ready</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
@@ -94,12 +102,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/c.html">C interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/memory.html">Memory of a topic</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
@@ -322,6 +334,13 @@ only runs on the robot, such as a driver: it is not asked what it declares</p></
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">budgets</span></code></p></td>
 <td><p>How long each step takes at most, measured on the robot (below)</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sections</span></code>, <code class="docutils literal notranslate"><span class="pre">timing</span></code></p></td>
+<td><p>The most each guarded state is held, and the jitter of activations and the cost of
+a switch of each machine, for the proof of time (below)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">valid_for</span></code></p></td>
+<td><p>How long the messages of a topic are good for after they are published (chapter 11)</p></td>
+</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">schedule</span></code></p></td>
 <td><p>The order and the activation of activities (chapter 12)</p></td>
 </tr>
@@ -335,7 +354,7 @@ only runs on the robot, such as a driver: it is not asked what it declares</p></
 <td><p>Only what was checked runs (below)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">integrity</span></code>, <code class="docutils literal notranslate"><span class="pre">security</span></code></p></td>
-<td><p>Signed messages, and a secured network (below)</p></td>
+<td><p>Checked messages, and a secured network (below)</p></td>
 </tr>
 </tbody>
 </table>
@@ -420,10 +439,12 @@ its components declare</p></td>
 </tr>
 <tr class="row-odd"><td><p>Guarded states</p></td>
 <td><p>One shared by a real-time activity and one that is not, or by real-time ones with
-deadlines ten times apart, is a warning (chapter 6)</p></td>
+deadlines ten times apart, is a warning (chapter 6). The most it is held counts in
+the response time below; without it, the activities that wait for it are not
+guaranteed</p></td>
 </tr>
 <tr class="row-even"><td><p>The rest of the file</p></td>
-<td><p>The order (<code class="docutils literal notranslate"><span class="pre">schedule:</span></code>), the modes, the restarts and the signed topics are
+<td><p>The order (<code class="docutils literal notranslate"><span class="pre">schedule:</span></code>), the modes, the restarts and the checked topics are
 checked too: they name what exists, and they fit</p></td>
 </tr>
 </tbody>
@@ -483,6 +504,29 @@ runs: on its processor, everything of more or equal priority. CROM gives the pri
 from the deadlines (chapter 7), so <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> knows them. For each processor it adds,
 to the cost of each activity, what the others can take from it, and that is <code class="docutils literal notranslate"><span class="pre">R</span></code>. The
 activity fits if <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">≤</span> <span class="pre">D</span></code>.</p>
+<p>What CROM itself adds is counted too, each where it is declared, and the line of an
+activity shows it when it is not zero:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">B</span></code>, <strong>blocking</strong>: the longest a guarded state (chapter 6) can be held by an activity of
+lower priority that shares it, once per state and once per activity below. It comes from
+<code class="docutils literal notranslate"><span class="pre">max_hold</span></code> in the code or from <code class="docutils literal notranslate"><span class="pre">sections:</span></code> in the file, which wins; and a hold longer
+than declared is counted and said while it runs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">J</span></code>, <strong>jitter</strong>: how late a real-time thread may be woken on that machine
+(<code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">jitter</span></code>, measured there), and, for an activity woken by data, the deadline
+of its writer.</p></li>
+<li><p>The cost of a <strong>switch</strong> (<code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">switch</span></code>): each step pays one to it and one away.</p></li>
+</ul>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">sections</span><span class="p">:</span><span class="w">          </span><span class="c1"># the most each guarded state is held, measured on the robot</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">costmap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300us</span>
+</span><span data-line="3"><span class="nt">timing</span><span class="p">:</span><span class="w">            </span><span class="c1"># for every machine; a machine can give its own</span>
+</span><span data-line="4"><span class="w">  </span><span class="nt">jitter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50us</span>
+</span><span data-line="5"><span class="w">  </span><span class="nt">switch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5us</span>
+</span></pre></div>
+</div>
+<p>Without <code class="docutils literal notranslate"><span class="pre">timing:</span></code>, a note says that the response times leave jitter and switches out.
+With <code class="docutils literal notranslate"><span class="pre">--live</span></code>, a real-time cycle seen starting later than the jitter declared for its
+machine is a warning: the response times are optimistic, and the jitter needs measuring
+again.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">  processor 0 of this_computer: 2 real-time activities, utilization 0.10</span>
 </span><span data-line="2"><span class="go">    /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms</span>
 </span><span data-line="3"><span class="go">    /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms</span>
@@ -503,6 +547,8 @@ error. Below 1 it may still not fit, and that is what <code class="docutils lite
 <ul class="simple">
 <li><p><strong>A budget.</strong> Without one there is no <code class="docutils literal notranslate"><span class="pre">C</span></code>: the activity is listed as “not
 guaranteed”, a warning.</p></li>
+<li><p><strong>The most each guarded state it waits for is held</strong> (<code class="docutils literal notranslate"><span class="pre">max_hold</span></code> or <code class="docutils literal notranslate"><span class="pre">sections:</span></code>),
+for the same reason.</p></li>
 <li><p><strong>A processor.</strong> Only activities tied to a processor (<code class="docutils literal notranslate"><span class="pre">cpu()</span></code> in the schedule) can
 be proved. The others get the utilization and a warning, because Linux places them.</p></li>
 <li><p><strong>Real time.</strong> The proof is about activities with real-time scheduling. Python is
@@ -554,9 +600,9 @@ does not come up:</p>
 </div>
 <ul class="simple">
 <li><p><strong>Parameters</strong> (chapter 13). A value of another type or out of range is an error, with
-where it was given. So is a required parameter nobody gives. A name nobody declares,
-which a node would ignore without a word, is a warning with the name that was probably
-meant.</p></li>
+where it was given. So is a required parameter nobody gives. A name nobody declares
+is a warning, with the name that was probably meant: CROM catches the typo before the
+robot starts.</p></li>
 <li><p><strong>Memory</strong> (chapter 11). Each output says what it takes now and at most, and <code class="docutils literal notranslate"><span class="pre">crom</span>
 <span class="pre">check</span></code> adds it up: per process against its <code class="docutils literal notranslate"><span class="pre">memory:</span></code>, and per machine against its
 <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> (over 80 % is a warning, over 100 % an error). An output of a real-time
@@ -635,7 +681,7 @@ system can be given time to settle (<code class="docutils literal notranslate"><
 every parameter is declared and its value fits, every input with a freshness contract of
 a component active in a mode has a writer active in that mode, and the rules name what
 exists and only go down.</p>
-<p><code class="docutils literal notranslate"><span class="pre">rover</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a robot with these modes, in three languages, and
+<p><code class="docutils literal notranslate"><span class="pre">rover</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a robot with these modes, in the five languages, and
 <code class="docutils literal notranslate"><span class="pre">modes.system.yaml</span></code> its system file:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover<span class="w"> </span>lidar<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover_cpp<span class="w"> </span>camera<span class="w"> </span><span class="p">&amp;</span>
 </span><span data-line="2"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover_py<span class="w"> </span>pilot<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>rover<span class="w"> </span>stopper<span class="w"> </span><span class="p">&amp;</span>
@@ -730,8 +776,9 @@ is closed, never open by mistake. <code class="docutils literal notranslate"><sp
 the robot that is delivered, not for the afternoon in which you are still changing
 things: without it, a new node joins the system as it always did.</p>
 <p>Two more declarations go in the same direction. <code class="docutils literal notranslate"><span class="pre">integrity:</span> <span class="pre">[/cmd_vel]</span></code> makes every
-writer of a topic sign its messages with a check of what they are and say, and every
-reader refuse what does not match, as if it had not come. And <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code> gives each
+writer of a topic add to its messages a check of what they are and say, and every
+reader refuse what does not match, as if it had not come (it does not prove who sent them:
+that is what <code class="docutils literal notranslate"><span class="pre">security</span></code> and access control are for). And <code class="docutils literal notranslate"><span class="pre">security:</span> <span class="pre">on</span></code> gives each
 machine a certificate when it is deployed, so that the router and the nodes speak with
 mutual TLS and a node without a certificate does not get in.</p>
 </section>
@@ -761,7 +808,7 @@ language the robot speaks, and CROM is the part of your system that takes care o
 <h2>Where to go from here<a class="headerlink" href="#where-to-go-from-here" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="extlink-repo reference external" href="https://github.com/crom-robotics/crom_examples">crom_examples</a>: every program of this book and many more, in Rust, C++, Python
-and Ada, and many of them in TypeScript.</p></li>
+and Ada, and nearly all of them in TypeScript.</p></li>
 <li><p><a class="reference internal" href="../api/index.html"><span class="doc">The API</span></a> of each language, and the command line.</p></li>
 <li><p><a class="reference internal" href="../critical/index.html"><span class="doc">Critical systems and CROM</span></a> and <a class="reference internal" href="../ros2/index.html"><span class="doc">CROM and ROS 2</span></a>, for what CROM gives to critical
 systems and how it lives with ROS 2.</p></li>
