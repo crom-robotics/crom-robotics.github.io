@@ -457,6 +457,14 @@ and <code class="docutils literal notranslate"><span class="pre">crom</span> <sp
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check<span class="w"> </span>--file<span class="w"> </span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>crom_examples<span class="k">)</span>/share/crom_examples/crom.system.yaml
 </span></pre></div>
 </div>
+<p>A program can also check <strong>itself</strong> before it moves anything. It writes what it declares with
+the parameters it was really given (<code class="docutils literal notranslate"><span class="pre">CROM_DESCRIBE</span></code>), and gives that description to the
+check in place of its process:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>crom<span class="w"> </span>check<span class="w"> </span>--file<span class="w"> </span>robot.system.yaml<span class="w"> </span><span class="nv">navigation</span><span class="o">=</span>/tmp/said.yaml
+</span></pre></div>
+</div>
+<p>The process is not started again: the rest of the system is checked against what this one
+said. EasyNav does this in its safety mode and does not start if it does not fit.</p>
 </section>
 <section id="whether-it-fits-in-time">
 <h2>Whether it fits in time<a class="headerlink" href="#whether-it-fits-in-time" title="Link to this heading">#</a></h2>

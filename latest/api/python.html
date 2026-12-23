@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#a-life-cycle">A life cycle</a></li>
 <li><a class="reference internal" href="#several-components-in-a-fixed-order-crom-sequence">Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom.Sequence</span></code></a></li>
 <li><a class="reference internal" href="#a-fast-loop-and-a-slow-one-in-one-component">A fast loop and a slow one in one component</a></li>
+<li><a class="reference internal" href="#a-stage-that-also-runs-when-another-one-asks-triggers">A stage that also runs when another one asks: triggers</a></li>
 <li><a class="reference internal" href="#activities-and-loops-threads-crom-makes">Activities and loops: threads CROM makes</a></li>
 </ul>
 </li>
@@ -154,6 +155,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#other-components-seen-and-asked">Other components, seen and asked</a></li>
 <li><a class="reference internal" href="#lifetime-and-threads">Lifetime and threads</a></li>
 <li><a class="reference internal" href="#crom-rate"><code class="docutils literal notranslate"><span class="pre">crom.Rate</span></code></a></li>
+<li><a class="reference internal" href="#who-did-what">Who did what</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -660,6 +662,45 @@ component is active, and they take neither <code class="docutils literal notrans
 served by the main cycles. <code class="docutils literal notranslate"><span class="pre">component.tf('fast')</span></code> is the picture of the frames those cycles
 keep. <code class="docutils literal notranslate"><span class="pre">two_rates.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
+<section id="a-stage-that-also-runs-when-another-one-asks-triggers">
+<h3>A stage that also runs when another one asks: triggers<a class="headerlink" href="#a-stage-that-also-runs-when-another-one-asks-triggers" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">news</span> <span class="o">=</span> <span class="n">fast</span><span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="s1">'news'</span><span class="p">)</span>                      <span class="c1"># of a crom.Loop or a crom.Sequence</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="4">    <span class="k">if</span> <span class="n">scan</span><span class="o">.</span><span class="n">updated</span><span class="p">():</span>
+</span><span data-line="5">        <span class="n">news</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>                            <span class="c1"># only in the step of a stage that declared it</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">fast</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensors</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">raises</span><span class="o">=</span><span class="p">[</span><span class="n">news</span><span class="p">])</span>
+</span><span data-line="8"><span class="n">fast</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">localizer</span><span class="p">,</span> <span class="n">predict</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="n">news</span><span class="p">],</span> <span class="n">at_most</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>A stage runs by its rate, or in the cycle in which a stage before it raises a trigger it
+listens to (<code class="docutils literal notranslate"><span class="pre">on</span></code>): in the same cycle, in order, with its next cycle by the clock a whole
+period later. Nothing else raises a trigger, and <code class="docutils literal notranslate"><span class="pre">raise_()</span></code> outside the step of a stage that
+declared it (<code class="docutils literal notranslate"><span class="pre">raises</span></code>) is <code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>. <code class="docutils literal notranslate"><span class="pre">at_most</span></code> (hertz) is the most often the
+stage runs: a trigger that comes sooner waits for the first cycle that is not. What cannot
+work is refused when the stage is added or when the loop runs. In <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>, a cycle run
+for a trigger is marked <code class="docutils literal notranslate"><span class="pre">triggered</span></code> and a trigger that waited <code class="docutils literal notranslate"><span class="pre">deferred</span></code>.</p>
+<p>A component that configures itself again does not end its run. <code class="docutils literal notranslate"><span class="pre">component.when_quiet(work)</span></code> leaves work
+to be done a moment later by the thread that drives the life cycle, with no step in progress
+in any cycle of the component or of its group, and never waits: it can be asked in a step.
+Inside, the transitions of the group are made by hand and parameters set; what is asked from
+outside meanwhile (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>) waits for it, and nothing is lost. An error of the
+work ends the run. A rate that is part of the configuration is given as a function:
+<code class="docutils literal notranslate"><span class="pre">hz=f</span></code> and <code class="docutils literal notranslate"><span class="pre">at_most=f</span></code> are asked each time the component becomes active, before its first
+step, and one that cannot be ends the run. The rate of a loop itself does not change while it
+runs. A step sees what its loop has counted so far in <code class="docutils literal notranslate"><span class="pre">cycle.deadline_misses</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.skipped</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">rt</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="n">planner_rate</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">configure_again</span><span class="p">():</span>
+</span><span data-line="4">    <span class="n">robot</span><span class="o">.</span><span class="n">transition</span><span class="p">(</span><span class="s1">'deactivate'</span><span class="p">)</span>
+</span><span data-line="5">    <span class="n">planner_rate</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="mf">20.0</span><span class="p">)</span>
+</span><span data-line="6">    <span class="n">robot</span><span class="o">.</span><span class="n">transition</span><span class="p">(</span><span class="s1">'activate'</span><span class="p">)</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="n">robot</span><span class="o">.</span><span class="n">when_quiet</span><span class="p">(</span><span class="n">configure_again</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
 <section id="activities-and-loops-threads-crom-makes">
 <h3>Activities and loops: threads CROM makes<a class="headerlink" href="#activities-and-loops-threads-crom-makes" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">control</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">follow</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">pose</span><span class="p">,</span> <span class="n">motors</span><span class="p">])</span>
@@ -686,18 +727,23 @@ activity of the component of the process, <code class="docutils literal notransl
 script (<code class="docutils literal notranslate"><span class="pre">/motor_bridge</span></code> for <code class="docutils literal notranslate"><span class="pre">motor_bridge.py</span></code>); CROM sees it, ROS 2 does not. Mixing
 activities of the process and of a component in one run is refused.</p>
 <p>Between activities, without locks:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">speed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">,</span> <span class="n">Twist</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>       <span class="c1"># the latest value</span>
-</span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>   <span class="c1"># notices, in order</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">speed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">)</span>                            <span class="c1"># the latest value, of anything</span>
+</span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>                    <span class="c1"># notices, in order, 8 at a time</span>
 </span><span data-line="3"><span class="n">writer</span><span class="p">,</span> <span class="n">reader</span> <span class="o">=</span> <span class="n">speed</span><span class="o">.</span><span class="n">writer</span><span class="p">(),</span> <span class="n">speed</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>         <span class="c1"># writer.publish(value); reader.get() (None before the first)</span>
 </span><span data-line="4"><span class="n">sender</span><span class="p">,</span> <span class="n">receiver</span> <span class="o">=</span> <span class="n">notices</span><span class="o">.</span><span class="n">sender</span><span class="p">(),</span> <span class="n">notices</span><span class="o">.</span><span class="n">receiver</span><span class="p">()</span> <span class="c1"># sender.send(value) is False when full; receiver.drain()</span>
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">Shared</span></code> is the latest state of something: one writer, up to 16 readers, nobody waits, and a
 reader sees one value for the whole step. <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> carries notices: anybody sends, and the
-one that holds the receiver takes them in order, each once. Their memory is taken when they
-are made: every message of the type fits; a type without a largest message (a string or a
-sequence without a bound) needs <code class="docutils literal notranslate"><span class="pre">capacity</span></code>/<code class="docutils literal notranslate"><span class="pre">size</span></code> in bytes, and the error says so; a value
-that does not fit is <code class="docutils literal notranslate"><span class="pre">crom.Status.TOO_LARGE</span></code> and changes nothing.</p>
+one that holds the receiver takes them in order, each once.</p>
+<p>The values are anything, and stay in the program as they are: what a reader gets is the
+object that was published, which nobody should change afterwards (publish a new one).
+<code class="docutils literal notranslate"><span class="pre">reader.seq</span></code> says whether there is a value when <code class="docutils literal notranslate"><span class="pre">None</span></code> is one.</p>
+<p>With a message type they are encoded instead, and only messages of that type are taken:
+<code class="docutils literal notranslate"><span class="pre">crom.Shared('speed',</span> <span class="pre">Twist)</span></code>, <code class="docutils literal notranslate"><span class="pre">crom.Mailbox('notices',</span> <span class="pre">String,</span> <span class="pre">8,</span> <span class="pre">size=64)</span></code>. Their memory
+is then taken when they are made: every message of the type fits; a type without a largest
+message (a string or a sequence without a bound) needs <code class="docutils literal notranslate"><span class="pre">capacity</span></code>/<code class="docutils literal notranslate"><span class="pre">size</span></code> in bytes, and the
+error says so; a value that does not fit is <code class="docutils literal notranslate"><span class="pre">crom.Status.TOO_LARGE</span></code> and changes nothing.</p>
 <p>There is no <code class="docutils literal notranslate"><span class="pre">Guarded</span></code> (large state shared in place, with priority inheritance) in Python:
 its own lock already serializes everything, so activities share a plain object. Nor real
 time, so <code class="docutils literal notranslate"><span class="pre">on_alloc</span></code> and allocation watching do not apply (<code class="docutils literal notranslate"><span class="pre">report.allocations</span></code> is 0).</p>
@@ -820,7 +866,12 @@ of <code class="docutils literal notranslate"><span class="pre">range</span></co
 outside are applied between cycles by <code class="docutils literal notranslate"><span class="pre">run()</span></code>; a component with a loop of its own calls
 <code class="docutils literal notranslate"><span class="pre">component.serve_parameters()</span></code> there. Declaring a parameter again the same way gives another
 handle of it, with the value it has now. <code class="docutils literal notranslate"><span class="pre">component.param_given(name)</span></code> tells whether a value
-was given from outside, and <code class="docutils literal notranslate"><span class="pre">crom.Component(name,</span> <span class="pre">arguments=[...])</span></code> makes a component with
+was given from outside. <code class="docutils literal notranslate"><span class="pre">component.param_names()</span></code> lists what was declared and
+<code class="docutils literal notranslate"><span class="pre">component.param_values()</span></code> gives every parameter with its value now, as a <code class="docutils literal notranslate"><span class="pre">dict</span></code>: the whole
+configuration of a component, to show it, save it or sign it.
+<code class="docutils literal notranslate"><span class="pre">component.freeze_parameters(reason)</span></code> refuses from then on every change, from outside or
+from inside, saying <code class="docutils literal notranslate"><span class="pre">reason</span></code> (parameters are still read, and new ones declared), until
+<code class="docutils literal notranslate"><span class="pre">component.unfreeze_parameters()</span></code>. And <code class="docutils literal notranslate"><span class="pre">crom.Component(name,</span> <span class="pre">arguments=[...])</span></code> makes a component with
 a command line of its own. <code class="docutils literal notranslate"><span class="pre">cruise.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
 <section id="messages-for-people">
@@ -890,7 +941,10 @@ and <code class="docutils literal notranslate"><span class="pre">kind</span></co
 a service or an action moves as one),
 <code class="docutils literal notranslate"><span class="pre">crom.remote.remap(node,</span> <span class="pre">{port:</span> <span class="pre">topic},</span> <span class="pre">when_ready=None,</span> <span class="pre">timeout=5.0)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">crom.remote.reset(node)</span></code>. A component of another machine is reached through the daemons, named <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code> if it is not on this one only. All or nothing; a failure is a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> that says why.
-Example: <code class="docutils literal notranslate"><span class="pre">switchboard_py</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">crom.remote.check(node,</span> <span class="pre">{port:</span> <span class="pre">topic})</span></code> says what a remap would do, without doing it: the
+same checks, where the component runs (<code class="docutils literal notranslate"><span class="pre">it</span> <span class="pre">would</span> <span class="pre">not</span> <span class="pre">be</span> <span class="pre">done:</span> <span class="pre">...</span></code> if one fails); a remap
+checks again. Example: <code class="docutils literal notranslate"><span class="pre">switchboard_py</span></code>, which checks its whole plan before it changes
+anything.</p>
 </section>
 <section id="the-clock-of-the-domain-from-outside-crom-clock">
 <span id="the-clock-of-the-domain-from-outside-cromclock"></span><h2>The clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">crom.clock</span></code><a class="headerlink" href="#the-clock-of-the-domain-from-outside-crom-clock" title="Link to this heading">#</a></h2>
@@ -940,10 +994,12 @@ action has no text of its own (<code class="docutils literal notranslate"><span 
 </span><span data-line="2"><span class="n">info</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_view</span><span class="p">(</span><span class="s1">'topic info'</span><span class="p">,</span> <span class="s1">'/scan'</span><span class="p">)</span>
 </span><span data-line="3"><span class="n">top</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_watch</span><span class="p">()</span>                       <span class="c1"># `crom top --json`</span>
 </span><span data-line="4"><span class="n">changed</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">look</span><span class="p">()</span>
+</span><span data-line="5"><span class="n">the_map</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">system_watch</span><span class="p">()</span>                   <span class="c1"># a watch for the map</span>
+</span><span data-line="6"><span class="n">graph</span> <span class="o">=</span> <span class="n">the_map</span><span class="o">.</span><span class="n">graph</span><span class="p">()</span>                              <span class="c1"># `crom graph --json`, with rates</span>
 </span></pre></div>
 </div>
 <p>What <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">node</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list|get</span></code> say, as their <code class="docutils literal notranslate"><span class="pre">--json</span></code> says it (the same text, with its “version”; its types in TypeScript are in <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>), comes from the core, so that a tool written in any language sees the system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> does. The other machines of the domain are asked: outside a step. <code class="docutils literal notranslate"><span class="pre">look_around</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
-<p>A tool that looks without being a component uses the functions of the module: <code class="docutils literal notranslate"><span class="pre">crom.system_view('topic</span> <span class="pre">list')</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.system_watch()</span></code>, of the domain of the environment (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>).</p>
+<p>A tool that looks without being a component uses the functions of the module: <code class="docutils literal notranslate"><span class="pre">crom.system_view('topic</span> <span class="pre">list')</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.system_watch()</span></code>, of the domain of the environment; one that also changes things, <code class="docutils literal notranslate"><span class="pre">crom.system_manager()</span></code> (transitions, parameters, <code class="docutils literal notranslate"><span class="pre">system_view('param</span> <span class="pre">describe',</span> <span class="pre">node)</span></code>) and <code class="docutils literal notranslate"><span class="pre">crom.system_modes()</span></code>, audited for its actor (<code class="docutils literal notranslate"><span class="pre">CROM_ACTOR</span></code>) (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>).</p>
 </section>
 <section id="other-components-seen-and-asked">
 <h2>Other components, seen and asked<a class="headerlink" href="#other-components-seen-and-asked" title="Link to this heading">#</a></h2>
@@ -953,7 +1009,10 @@ the look before, <code class="docutils literal notranslate"><span class="pre">ag
 <code class="docutils literal notranslate"><span class="pre">component.manager(timeout=5.0)</span></code> (before the component runs) asks without waiting:
 <code class="docutils literal notranslate"><span class="pre">transition('/pilot',</span> <span class="pre">'deactivate')</span></code> or <code class="docutils literal notranslate"><span class="pre">set_parameters('/pilot',</span> <span class="pre">{'max_speed':</span> <span class="pre">0.3})</span></code> give
 an <code class="docutils literal notranslate"><span class="pre">AskedRequest</span></code>, whose <code class="docutils literal notranslate"><span class="pre">outcome()</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> while it is made and then an <code class="docutils literal notranslate"><span class="pre">Asked</span></code> (<code class="docutils literal notranslate"><span class="pre">done</span></code>,
-or <code class="docutils literal notranslate"><span class="pre">how</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code>); <code class="docutils literal notranslate"><span class="pre">wait(seconds)</span></code> outside a step.</p>
+or <code class="docutils literal notranslate"><span class="pre">how</span></code> and <code class="docutils literal notranslate"><span class="pre">why</span></code>); <code class="docutils literal notranslate"><span class="pre">wait(seconds)</span></code> outside a step.
+<code class="docutils literal notranslate"><span class="pre">system_view(what)</span></code> of the manager asks what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">&lt;what&gt;</span> <span class="pre">--json</span></code> says (<code class="docutils literal notranslate"><span class="pre">&quot;graph&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;node</span> <span class="pre">list&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;topic</span> <span class="pre">info&quot;</span></code> with its topic…) without waiting either (D-151): a step that watches the system
+asks in one cycle and looks at <code class="docutils literal notranslate"><span class="pre">outcome().told</span></code> in a later one.</p>
 </section>
 <section id="lifetime-and-threads">
 <h2>Lifetime and threads<a class="headerlink" href="#lifetime-and-threads" title="Link to this heading">#</a></h2>
@@ -969,6 +1028,13 @@ threads. Waiting does not hold the interpreter: other threads run, and Ctrl-C is
 without drift; <code class="docutils literal notranslate"><span class="pre">missed</span></code> counts the ticks it could not keep.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom.Throttle(period)</span></code> lets something through at most once per period: <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">rarely():</span></code>,
 for a message a loop would otherwise repeat in every turn. The first time goes through.</p>
+</section>
+<section id="who-did-what">
+<h2>Who did what<a class="headerlink" href="#who-did-what" title="Link to this heading">#</a></h2>
+<p>Every change a program asks of a running system (rewiring, transitions, parameters, modes,
+the clock, faults) is written where it is asked and where it is made, with the process
+that asked: <a class="reference internal" href="cli.html#crom-audit"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span></code></span></a> shows it. A program that acts for somebody
+says who with <code class="docutils literal notranslate"><span class="pre">CROM_ACTOR=crom-web:alice</span></code> in its environment.</p>
 </section>
 </section>
 

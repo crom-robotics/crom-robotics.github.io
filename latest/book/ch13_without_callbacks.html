@@ -570,6 +570,13 @@ that has something to redo when it does (<code class="docutils literal notransla
 <p>In a component with several activities (chapter 12) the parameters are served by its
 main cycles, between their steps. A step of another activity that needs one value from
 start to end reads it once.</p>
+<p><strong>The whole configuration, and freezing it.</strong> <code class="docutils literal notranslate"><span class="pre">param_values()</span></code> gives every parameter of
+the component with its value now, whatever its type, to show it, save it or sign it. A robot
+whose configuration was checked should not change it while it moves, and
+<code class="docutils literal notranslate"><span class="pre">freeze_parameters(&quot;why&quot;)</span></code> sees to that: from then on every change is refused with that
+reason, from outside or from the component’s own code, until <code class="docutils literal notranslate"><span class="pre">unfreeze_parameters()</span></code>.
+EasyNav does both in its safety mode: it signs the configuration it starts with, and freezes
+it.</p>
 <p>What the tools see: the parameters are those of a ROS 2 node. <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span>
 <span class="pre">list|get|set|describe|dump</span></code> work on them, and so does <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span></code>. And <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code>
 (chapter 14) compares what the command line of each process gives with what its

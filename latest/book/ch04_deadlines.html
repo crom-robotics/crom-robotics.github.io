@@ -464,6 +464,9 @@ else the machine does before the cycle is late.</p>
 <p><strong>What CROM uses the deadline for:</strong></p>
 <ul class="simple">
 <li><p><strong>Watching.</strong> Every cycle that ends late counts as a <code class="docutils literal notranslate"><span class="pre">deadline_misses</span></code> and is said.</p></li>
+<li><p><strong>Knowing it from inside.</strong> <code class="docutils literal notranslate"><span class="pre">cycle.deadline_misses()</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.skipped()</span></code> say how many
+cycles ended late, and how many never started, before this one. A step can lower its own
+load (fewer iterations, a coarser map) before a reaction has to stop it.</p></li>
 <li><p><strong>Reacting.</strong> With <code class="docutils literal notranslate"><span class="pre">on_miss</span></code>, above: stop, deactivate or fault after <code class="docutils literal notranslate"><span class="pre">n</span></code> misses in
 the last <code class="docutils literal notranslate"><span class="pre">m</span></code> cycles.</p></li>
 <li><p><strong>Finding a stuck step.</strong> After ten times the deadline (next section).</p></li>

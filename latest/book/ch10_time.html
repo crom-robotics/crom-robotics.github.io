@@ -272,6 +272,11 @@ step kept with stamps of the time before.</p>
 clock the system’s whoever publishes <code class="docutils literal notranslate"><span class="pre">/clock</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">sim</span></code> makes it wait for
 <code class="docutils literal notranslate"><span class="pre">/clock</span></code> instead, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">unpin</span></code> goes back to the default. A pin lasts as long
 as the daemon.</p>
+<p>A simulator tells its time in messages, and a message can arrive late. The clock does not
+wait for it. It learns the pace of the simulator from the last messages and goes on at that
+pace between two of them, so a late message delays no cycle. When the simulator stops, the
+clock stops too, at most 50 ms of its time ahead. It never goes back: if it went ahead, it goes
+slower until the simulator catches up.</p>
 </section>
 <section id="what-follows-that-clock-and-what-does-not">
 <h2>What follows that clock, and what does not<a class="headerlink" href="#what-follows-that-clock-and-what-does-not" title="Link to this heading">#</a></h2>

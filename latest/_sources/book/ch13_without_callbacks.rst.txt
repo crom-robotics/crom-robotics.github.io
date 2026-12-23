@@ -83,6 +83,14 @@ In a component with several activities (chapter 12) the parameters are served by
 main cycles, between their steps. A step of another activity that needs one value from
 start to end reads it once.
 
+**The whole configuration, and freezing it.** ``param_values()`` gives every parameter of
+the component with its value now, whatever its type, to show it, save it or sign it. A robot
+whose configuration was checked should not change it while it moves, and
+``freeze_parameters("why")`` sees to that: from then on every change is refused with that
+reason, from outside or from the component's own code, until ``unfreeze_parameters()``.
+EasyNav does both in its safety mode: it signs the configuration it starts with, and freezes
+it.
+
 What the tools see: the parameters are those of a ROS 2 node. ``ros2 param
 list|get|set|describe|dump`` work on them, and so does ``crom param``. And ``crom check``
 (chapter 14) compares what the command line of each process gives with what its

@@ -48,6 +48,12 @@ clock the system's whoever publishes ``/clock``. ``crom clock pin sim`` makes it
 ``/clock`` instead, and ``crom clock unpin`` goes back to the default. A pin lasts as long
 as the daemon.
 
+A simulator tells its time in messages, and a message can arrive late. The clock does not
+wait for it. It learns the pace of the simulator from the last messages and goes on at that
+pace between two of them, so a late message delays no cycle. When the simulator stops, the
+clock stops too, at most 50 ms of its time ahead. It never goes back: if it went ahead, it goes
+slower until the simulator catches up.
+
 What follows that clock, and what does not
 ==========================================
 

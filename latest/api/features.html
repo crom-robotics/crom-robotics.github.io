@@ -131,6 +131,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#several-writers-several-readers">Several writers, several readers</a></li>
 <li><a class="reference internal" href="#isolation-and-failures">Isolation and failures</a></li>
 <li><a class="reference internal" href="#private-by-default">Private by default</a></li>
+<li><a class="reference internal" href="#who-did-what">Who did what</a></li>
 <li><a class="reference internal" href="#the-daemon-takes-care-of-itself">The daemon takes care of itself</a></li>
 <li><a class="reference internal" href="#part-of-the-ros-2-graph">Part of the ROS 2 graph</a></li>
 <li><a class="reference internal" href="#changing-connections-at-run-time">Changing connections at run time</a></li>
@@ -370,9 +371,30 @@ the only names that leave it and the only ones that enter (<code class="docutils
 <code class="docutils literal notranslate"><span class="pre">cromd</span></code> says in its log what it keeps, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code> says it for a topic, and who outside
 is waiting for it.</p>
 <p>Between machines, <code class="docutils literal notranslate"><span class="pre">access:</span></code> in the system file says what each one may publish, read, call,
-serve, rewire and set in modes (<a class="reference internal" href="#deploy.md#who-may-do-what-access"><span class="xref myst">deployment</span></a>). Not there
-yet: restricting what each component of the same user may read (each process under a user
-of its own).</p>
+serve, rewire and set in modes (<a class="reference internal" href="#deploy.md#who-may-do-what-access"><span class="xref myst">deployment</span></a>), or simply
+its role: <code class="docutils literal notranslate"><span class="pre">viewer</span></code> sees everything and changes nothing (a screen, a dashboard), <code class="docutils literal notranslate"><span class="pre">operator</span></code>
+may do everything. Not there yet: restricting what each component of the same user may read
+(each process under a user of its own).</p>
+</section>
+<section id="who-did-what">
+<h2>Who did what<a class="headerlink" href="#who-did-what" title="Link to this heading">#</a></h2>
+<p>Every request that changes a running system leaves an entry: rewiring, transitions of the
+life cycle, parameters, modes, restarts, the clock, faults on purpose, the black box and the
+seal. It is written where it is asked and where it is made, made or refused, with the
+process and the machine that asked and, if the program says it, on behalf of whom
+(<code class="docutils literal notranslate"><span class="pre">CROM_ACTOR=crom-web:alice</span></code>, or <code class="docutils literal notranslate"><span class="pre">crom::audit::set_actor</span></code> in Rust: what a web interface or an
+assistant sets for the person behind it). A parameter changed or a transition asked with
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span> <span class="pre">set</span></code> or <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code> from another machine is written by the component
+that made it, as asked through <code class="docutils literal notranslate"><span class="pre">cromd</span></code>; a rewiring asked by another machine, as asked by
+another machine, whose own record says who. It is always on, in a ring of fixed size in the
+memory of the domain (some thousands of entries, the newest kept), and never in the path of
+the data. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span></code> reads it (<a class="reference internal" href="cli.html#crom-audit"><span class="std std-ref">CLI</span></a>).</p>
+<p>A tool needs not be a component to manage a system: <code class="docutils literal notranslate"><span class="pre">system_manager</span></code> (transitions, parameters,
+every parameter of a node described with its value) and <code class="docutils literal notranslate"><span class="pre">system_modes</span></code> act on the domain of
+the environment in every language, and what they change is written for their actor. What the
+domain kept (this trail, the modes and their changes, the black box and its incidents) is read
+as any other answer of the core (<code class="docutils literal notranslate"><span class="pre">system_view(&quot;audit&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;mode</span> <span class="pre">log&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;blackbox</span> <span class="pre">incidents&quot;</span></code>):
+Crom Manager shows it in a browser.</p>
 </section>
 <section id="the-daemon-takes-care-of-itself">
 <h2>The daemon takes care of itself<a class="headerlink" href="#the-daemon-takes-care-of-itself" title="Link to this heading">#</a></h2>
@@ -442,6 +464,9 @@ language, for a program such as a GUI that rewires a system while it runs).</p>
 </div>
 <ul class="simple">
 <li><p>A port is named by the name it was declared with, wherever it points now.</p></li>
+<li><p>What a remap would do can be known first, without doing it: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span> <span class="pre">...</span> <span class="pre">--check</span></code>
+(<code class="docutils literal notranslate"><span class="pre">remote::check</span></code> in every language) makes the same checks where the component runs and
+changes nothing. Crom Manager checks before it asks you to confirm.</p></li>
 <li><p>A <strong>service</strong> or an <strong>action</strong> is one port, served or asked, and moves as one: its
 hidden topics (requests and replies; goals, results, news and status) all at once, so
 it is never half here and half there. What the library serves on behalf of a component
@@ -620,6 +645,8 @@ makes a recording the source of time; and while a ROS 2 node publishes <code cla
 simulator, <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">bag</span> <span class="pre">play</span> <span class="pre">--clock</span></code>) the daemon makes the clock follow it, as a ROS 2 node
 with <code class="docutils literal notranslate"><span class="pre">use_sim_time</span></code> does, for CROM components and ROS 2 nodes alike. It does not matter
 what starts first: when the source changes, time is reset and every component says so.
+Between two messages the clock goes on at the pace of the simulator, so one that arrives
+late delays no cycle; it stops when the simulator does, at most 50 ms of its time ahead.
 The clock has one source at a time, and when its source goes it is the system’s again.
 For a robot that must never take another time (or a run that must wait for <code class="docutils literal notranslate"><span class="pre">/clock</span></code>),
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span> <span class="pre">pin</span> <span class="pre">system|sim</span></code> fixes it for as long as the daemon lives. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> shows
@@ -721,8 +748,11 @@ with <code class="docutils literal notranslate"><span class="pre">crom</span> <s
 too (<code class="docutils literal notranslate"><span class="pre">.inf</span></code>, <code class="docutils literal notranslate"><span class="pre">-.inf</span></code>); NaN is never the value of a parameter. A value that breaks what was declared is
 refused before it reaches the component, at the start or later, and whoever asked is told
 why: the component has no code to check values, and never sees one it did not ask for. A
-change is applied between two cycles; inside a step a parameter is one value. In Rust,
-C++, Python and C.</p>
+change is applied between two cycles; inside a step a parameter is one value. In every
+language.</p>
+<p>A component reads its whole configuration at once, names and values, to save it, compare it
+or sign it. It can also freeze it, with a reason: every later change is refused with that
+reason, from outside or from its own code, until it is unfrozen.</p>
 </section>
 <section id="messages-for-people">
 <h2>Messages for people<a class="headerlink" href="#messages-for-people" title="Link to this heading">#</a></h2>
@@ -979,17 +1009,41 @@ cycle, and the order of execution never depends on which thread wakes up first. 
 component keeps its own contracts, counters and traces. A component of a sequence can go at
 a rate of its own (thirty times per second in a sequence at fifty), kept without drift and
 shown as such, and can have code for the transitions of its life cycle.</p>
+<p>A component of a sequence can also run because another one asks, besides its rate: a
+<em>trigger</em> of the sequence, which a stage raises in its step (a new reading arrived) and
+which makes the stages after it that listen to it run in that same cycle, in their order.
+Nothing else raises it: a stage that merely runs or publishes triggers nobody. A stage
+says how often at most it runs for triggers; one that comes too soon waits for the first
+cycle that is not, so a fast sensor never drags the whole sequence to its rate. A cycle
+run for a trigger puts the next one by the clock a whole period away. What cannot work is
+said before anything runs (a stage that listens to what nobody before it raises, a trigger
+nobody raises), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> marks each cycle run for a trigger (<code class="docutils literal notranslate"><span class="pre">triggered</span></code>) and each
+trigger that had to wait (<code class="docutils literal notranslate"><span class="pre">deferred</span></code>).
+What a program declares about them is in its description (<code class="docutils literal notranslate"><span class="pre">--crom-describe</span></code>: <code class="docutils literal notranslate"><span class="pre">raises</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code>
+and <code class="docutils literal notranslate"><span class="pre">at_most</span></code> of each cycle), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> needs nothing more for its timing: a loop is
+counted with every stage in every one of its cycles, which a stage run for a trigger never
+exceeds.</p>
 <p>Several components of a process can share one life cycle: one of them is taken through it
 and runs the code for its transitions, and the others follow. A system made of components
 is then configured, activated and shut down as one. Each member can have its own code for the
 transitions: going up the leader goes first and the others in their order, all or none;
 going down, in reverse order, once no step of the group is in progress, and whoever refuses
 the group goes down. In every language.</p>
+<p>A program configures itself again without ending its run: it asks for work to be done with no
+step of the group in progress (<code class="docutils literal notranslate"><span class="pre">when_quiet</span></code>), and in it goes down, changes its parameters and
+comes up, while its loops and threads stay as they were. A rate that is part of the
+configuration is given as a function and asked again each time the component becomes active.
+What is asked from outside meanwhile waits, and is not lost. In Rust, C, C++, Python and Ada
+(the example <code class="docutils literal notranslate"><span class="pre">reconfigure</span></code>).</p>
+<p>A step knows how its cycles went so far: how many ended late and how many never started. A
+program lowers its own load before the schedule has to stop it.</p>
 <p>A component can have a fast loop and a slow one: other cycles besides its main ones, each
 with a name, its rate, its thread and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> (<code class="docutils literal notranslate"><span class="pre">/controller:fast</span></code>). They
 follow the one life cycle of the component.</p>
 <p>Activities share what they decide without locks: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> for the latest value of
-something, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices. State too large to copy in every cycle, that one activity
+something, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> for notices. In C++ and Python they hold values of any type, as they
+are, with nothing encoded and no size to declare: the core says which value is the latest
+and which ones are being looked at, and a reader looks at its value in place. State too large to copy in every cycle, that one activity
 changes in parts and another looks at (a costmap, a particle filter), is <code class="docutils literal notranslate"><span class="pre">Guarded</span></code>: reached
 only inside <code class="docutils literal notranslate"><span class="pre">with</span></code>, which holds it, by the activities declared when it is made, never one
 inside another (so two of them never lock each other). Its lock inherits priority: an
@@ -1008,6 +1062,8 @@ step must not allocate: with the allocator of CROM (Rust, one line) or <code cla
 the schedule may make it fault or stop the run (<code class="docutils literal notranslate"><span class="pre">on_alloc</span></code>).</p>
 <p>Every step is traced without asking, in a ring of shared memory that costs the component
 a few words per step and no system call; a step can mark stretches of its own with a name.
+A loop of a run is traced as a whole besides its stages (<code class="docutils literal notranslate"><span class="pre">/system:loop.rt</span></code>): how long each
+of its cycles takes from the first stage to the last, and how late it starts.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, and records it
 in the format of YAETS or for Perfetto.</p>
 <p>What the cycles of every component are doing (rate, steps, held, late and skipped cycles,
@@ -1016,7 +1072,10 @@ step times, or a step that does not return) is visible from outside while they r
 cycles, a topic’s writers, rate and age without subscribing to it, and it asks another
 component for a transition or parameters without waiting, following how it went
 (<code class="docutils literal notranslate"><span class="pre">component.observe</span></code>, <code class="docutils literal notranslate"><span class="pre">topic_watch</span></code>, <code class="docutils literal notranslate"><span class="pre">manager</span></code>): what a supervisor or an adaptation manager
-needs, without starting <code class="docutils literal notranslate"><span class="pre">crom</span></code> from code.</p>
+needs, without starting <code class="docutils literal notranslate"><span class="pre">crom</span></code> from code. The views of the system that <code class="docutils literal notranslate"><span class="pre">crom</span></code> prints (the
+graph, the topics, the nodes) can be asked in a step and read in a later one, since seeing
+other machines takes time (<code class="docutils literal notranslate"><span class="pre">manager.system_view</span></code>, the example <code class="docutils literal notranslate"><span class="pre">lookout</span></code>). The graph lists
+every end it sees: its topic, node, type, and whether it writes.</p>
 </section>
 <section id="knowing-what-is-going-on">
 <h2>Knowing what is going on<a class="headerlink" href="#knowing-what-is-going-on" title="Link to this heading">#</a></h2>
@@ -1097,8 +1156,12 @@ cannot be bounded.</p></li>
 waits as long as the other holds it), or by real-time ones with deadlines ten times apart,
 is a warning. The most each is held (<code class="docutils literal notranslate"><span class="pre">max_hold</span></code>, or <code class="docutils literal notranslate"><span class="pre">sections:</span></code> in the file) is the
 blocking of the response times; without it, the activities that wait for it are not
-guaranteed.</p></li>
+guaranteed.
+States made while a program runs are declared as a family (<code class="docutils literal notranslate"><span class="pre">nav_state*</span></code>, D-150).</p></li>
 </ul>
+<p>A program that is about to run can be checked with the rest of the system without being
+started again: it describes itself and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span> <span class="pre">system.yaml</span> <span class="pre">&lt;process&gt;=&lt;file&gt;</span></code> takes that
+description for its process.</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">external</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/image_raw</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># written outside the system (a ROS 2 driver)</span>
 </span><span data-line="2"><span class="nt">multi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">/diagnostics</span><span class="p p-Indicator">]</span><span class="w">                </span><span class="c1"># several writers, on purpose</span>
 </span><span data-line="3"><span class="nt">chains</span><span class="p">:</span>

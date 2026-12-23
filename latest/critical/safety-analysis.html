@@ -441,6 +441,10 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>An input changes in the middle of a step: the step computes with values of two instants.</p></td>
 <td><p>H-2</p></td>
 </tr>
+<tr class="row-odd"><td><p>UCA-16</p></td>
+<td><p>A running system is changed from outside (its wiring, life cycle, parameters, modes, clock, faults) by a machine that may not, or nobody can tell afterwards who changed it.</p></td>
+<td><p>H-2, H-6</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -795,6 +799,13 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>Where the process watches its allocations (crom::rt::Watching in Rust, libcrom_watch for C, C++ and Ada), each one inside a real-time step is counted by its cycle, said at most every ten seconds, shown by crom ps, and on_alloc may stop or fault the run.</p></td>
 <td><p>UCA-8</p></td>
 </tr>
+<tr class="row-even"><td><p>FM-49</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/audit</span></code></p></td>
+<td><p>A change to a running system is made by a machine that should only look, or is made without a record of who asked it, on behalf of whom, and how it went.</p></td>
+<td><p>The system is not in the state its operators believe, and the cause cannot be found after an incident.</p></td>
+<td><p>Roles in access: (viewer sees everything and changes nothing), enforced by the router; every change, made or refused, written where it is asked and where it is made, with who asked and on behalf of whom (crom audit).</p></td>
+<td><p>UCA-16</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -846,7 +857,7 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>UCA-1</p></td>
 <td><p></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-shm/src/reader.rs#expired</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">the_shorter_of_the_code_and_the_system_holds</span></code> (crom/crates/crom/src/validity.rs)<br><code class="docutils literal notranslate"><span class="pre">a_message_is_good_for_what_its_writer_says_whatever_its_readers_ask</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">what_the_system_declares_holds_for_every_writer_and_the_shorter_wins</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">without_valid_for_a_message_is_good_for_ever</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">a_byte_input_hands_out_nothing_past_what_its_writer_said_it_is_good_for</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">a_message_is_good_for_what_its_writer_says_after_its_publication</span></code> (crom/crates/crom-shm/src/tests.rs)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">the_shorter_of_the_code_and_the_system_holds</span></code> (crom/crates/crom/src/validity.rs)<br><code class="docutils literal notranslate"><span class="pre">what_a_drain_brought_is_good_for_what_its_writer_says_too</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">a_message_is_good_for_what_its_writer_says_whatever_its_readers_ask</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">what_the_system_declares_holds_for_every_writer_and_the_shorter_wins</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">without_valid_for_a_message_is_good_for_ever</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">a_byte_input_hands_out_nothing_past_what_its_writer_said_it_is_good_for</span></code> (crom/crates/crom/tests/run.rs)<br><code class="docutils literal notranslate"><span class="pre">a_message_is_good_for_what_its_writer_says_after_its_publication</span></code> (crom/crates/crom-shm/src/tests.rs)</p></td>
 </tr>
 <tr class="row-odd"><td><p>SR-6</p></td>
 <td><p>The death of a writer is known to its readers: the daemon marks its lifeline as soon as the kernel tells it, or a reader does from /proc; connected readers keep the last value and see the writer gone.</p></td>
@@ -993,7 +1004,7 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>UCA-11, FM-26, FM-30</p></td>
 <td><p>D-82</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs#react</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs#watch_deadline</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">reactions_that_make_no_sense_are_refused</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_cycle_that_keeps_missing_its_deadline_stops_when_asked</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_window_of_sixty_four_cycles_counts_them_all</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_reaction_is_taken_once_while_what_caused_it_goes_on</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_stale_input_said_is_not_said_again_within_ten_seconds</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">misses_out_of_the_window_do_not_count</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_cycle_deactivated_by_its_misses_says_why_and_works_again_when_activated</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_fault_runs_the_error_processing_of_ros_2_recovered_or_not</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">an_input_that_keeps_being_stale_reacts_with_its_name</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">with_nothing_declared_a_missed_deadline_is_only_said_and_not_too_often</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_stale_input_with_a_warning_declared_is_said_once_with_its_name</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_component_taken_out_by_its_misses_says_why</span></code> (crom/crates/crom-cli/tests/monitor.rs)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reactions_that_make_no_sense_are_refused</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_cycle_that_keeps_missing_its_deadline_stops_when_asked</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_window_of_sixty_four_cycles_counts_them_all</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_reaction_is_taken_once_while_what_caused_it_goes_on</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_stale_input_said_is_not_said_again_within_ten_seconds</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">misses_out_of_the_window_do_not_count</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_cycle_deactivated_by_its_misses_says_why_and_works_again_when_activated</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_fault_runs_the_error_processing_of_ros_2_recovered_or_not</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">an_input_that_keeps_being_stale_reacts_with_its_name</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_loop_and_a_sequence_that_are_late_say_who_they_are</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">with_nothing_declared_a_missed_deadline_is_only_said_and_not_too_often</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_stale_input_with_a_warning_declared_is_said_once_with_its_name</span></code> (crom/crates/crom/tests/reactions.rs)<br><code class="docutils literal notranslate"><span class="pre">a_component_taken_out_by_its_misses_says_why</span></code> (crom/crates/crom-cli/tests/monitor.rs)</p></td>
 </tr>
 <tr class="row-even"><td><p>SR-27</p></td>
 <td><p>A step that ends after its deadline is counted and said, and a late cycle is not run again to catch up.</p></td>
@@ -1021,7 +1032,7 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>UCA-8, FM-22</p></td>
 <td><p>D-47</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs#begin_cycle</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">reading_and_writing_do_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">the_cycles_of_a_component_do_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">saying_a_missed_deadline_or_a_stale_input_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">reading_messages_with_strings_and_sequences_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">shared_states_and_mailboxes_do_not_allocate_once_warm</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">waiting_for_data_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">reading_and_writing_make_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">the_cycles_of_a_component_make_no_system_calls_but_to_wait</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">without_the_daemon_a_step_still_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">with_the_black_box_on_a_step_that_warns_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">with_integrity_signing_checking_and_refusing_in_a_step_make_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">a_guarded_state_free_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reading_and_writing_do_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">the_cycles_of_a_component_do_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">a_step_does_not_read_the_directory_when_writers_come_and_go</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">saying_a_missed_deadline_or_a_stale_input_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">reading_messages_with_strings_and_sequences_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">shared_states_and_mailboxes_do_not_allocate_once_warm</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">waiting_for_data_does_not_allocate</span></code> (crom/crates/crom/tests/no_alloc.rs)<br><code class="docutils literal notranslate"><span class="pre">reading_and_writing_make_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">the_cycles_of_a_component_make_no_system_calls_but_to_wait</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">without_the_daemon_a_step_still_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">with_the_black_box_on_a_step_that_warns_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">with_integrity_signing_checking_and_refusing_in_a_step_make_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)<br><code class="docutils literal notranslate"><span class="pre">a_guarded_state_free_makes_no_system_calls</span></code> (crom/crates/crom/tests/no_syscalls.rs)</p></td>
 </tr>
 <tr class="row-even"><td><p>SR-31</p></td>
 <td><p>The bookkeeping between cycles (new writers, dead writers, requests) is done in every kind of wait, and at least once a second even when it does not fit.</p></td>
@@ -1134,6 +1145,13 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>D-139</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-shm/src/watch.rs#note</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs#allocated</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-sys/src/lib.rs#crom_alloc_note</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">every_allocation_of_a_real_time_step_is_counted_and_none_of_the_core</span></code> (crom/crates/crom/tests/watch.rs)<br><code class="docutils literal notranslate"><span class="pre">a_real_time_step_that_allocates_stops_the_run_if_the_schedule_says_so</span></code> (crom/crates/crom/tests/watch.rs)<br><code class="docutils literal notranslate"><span class="pre">the_page_of_the_cycles_says_what_the_steps_allocated_and_that_it_is_watched</span></code> (crom/crates/crom/tests/watch.rs)<br><code class="docutils literal notranslate"><span class="pre">activities_and_their_threads_are_watched_each_on_its_own</span></code> (crom/crates/crom/tests/watch.rs)<br><code class="docutils literal notranslate"><span class="pre">allocations_told_inside_a_real_time_step_are_counted_and_may_stop_it</span></code> (crom/crates/crom-sys/tests/cycle.rs)<br><code class="docutils literal notranslate"><span class="pre">Watch.every_allocation_of_a_real_time_step_is_counted_and_none_of_the_core</span></code> (crom_cpp/test/test_watch.cpp)<br><code class="docutils literal notranslate"><span class="pre">Watch.a_real_time_step_that_allocates_stops_the_run_if_the_schedule_says_so</span></code> (crom_cpp/test/test_watch.cpp)</p></td>
+</tr>
+<tr class="row-even"><td><p>SR-47</p></td>
+<td><p>A machine with role viewer may read and ask what only looks, and change nothing; every request that changes a running system, made or refused, is written where it is asked and where it is made, with the process and machine that asked and on behalf of whom, in a ring of fixed size read by crom audit.</p></td>
+<td><p>UCA-16, FM-49</p></td>
+<td><p>D-140</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-cli/src/access.rs#control</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-cli/src/deploy/system.rs#parse</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/audit.rs#note_for</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs#audit_answer</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/param.rs#serve_changes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">an_entry_says_what_on_what_how_who_and_for_whom_and_the_ring_comes_round</span></code> (crom/crates/crom/tests/audit.rs)<br><code class="docutils literal notranslate"><span class="pre">a_transition_and_a_parameter_asked_from_outside_are_written_where_asked_and_where_made</span></code> (crom/crates/crom/tests/audit.rs)<br><code class="docutils literal notranslate"><span class="pre">the_commands_that_change_a_system_say_who_did_it_and_crom_audit_shows_it</span></code> (crom/crates/crom-cli/tests/audit.rs)<br><code class="docutils literal notranslate"><span class="pre">a_role_says_what_a_machine_may_do_and_a_list_wins_over_it</span></code> (crom/crates/crom-cli/tests/deploy.rs)<br><code class="docutils literal notranslate"><span class="pre">a_viewer_sees_everything_and_changes_nothing</span></code> (crom/crates/crom-cli/tests/security.rs)<br><code class="docutils literal notranslate"><span class="pre">the_record_of_who_did_what_of_another_machine_is_read_there_and_brought_here</span></code> (crom/crates/cromd/tests/pictures.rs)<br><code class="docutils literal notranslate"><span class="pre">the_record_of_who_did_what_is_kept_on_disk_and_outlives_the_ring</span></code> (crom/crates/cromd/tests/tables.rs)</p></td>
 </tr>
 </tbody>
 </table>
@@ -1791,7 +1809,7 @@ tests, or an assumption of use that the integrator must make true.</p>
 </tr>
 <tr class="row-odd"><td><p>CE-84</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/watch.rs</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">let</span> <span class="pre">Some(bell)</span> <span class="pre">=</span> <span class="pre">base.and_then(crate::record::bell)</span> <span class="pre">{</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">let</span> <span class="pre">Some(bell)</span> <span class="pre">=</span> <span class="pre">base.and_then(|base|</span> <span class="pre">crate::directory::Directory::of(base).ok())</span> <span class="pre">{</span></code></p></td>
 <td><p>false</p></td>
 <td><p>system: The bell of the daemon cannot be opened only on an error of the system.</p></td>
 <td><p></p></td>
@@ -2012,6 +2030,48 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>false</p></td>
 <td><p>interleaving: A bridge destroyed while its caller keeps its cycle from coming back for five seconds.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-sys/tests/bridge.rs::a_managed_bridge_answers_its_transitions_and_ends_when_destroyed_running</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CE-116</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">crate::describe::requested()</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>outside: Taken when a program runs with –crom-describe: the program the test runs, not the test.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/tests/describe.rs::a_rate_that_is_asked_is_said_as_it_would_be_now</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>CE-117</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">let</span> <span class="pre">Some(Ok(period))</span> <span class="pre">=</span> <span class="pre">rates.own.as_mut().map(|f|</span> <span class="pre">period_of_hz((f.0)()))</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>outside: Taken when a program runs with –crom-describe: the program the test runs, not the test.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/tests/describe.rs::a_rate_that_is_asked_is_said_as_it_would_be_now</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CE-118</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">stage.cycle().described.is_some()</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>outside: Taken when a program runs with –crom-describe: the program the test runs, not the test.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/tests/describe.rs::activities_and_loops_say_what_is_their_own</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>CE-119</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">!self.rates_owed()</span> <span class="pre">||</span> <span class="pre">self.enter_step()</span> <span class="pre">!=</span> <span class="pre">Entry::Entered</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>interleaving: A stage active again asks for its rates just as other work between cycles begins: it asks in the next cycle.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/tests/quiet.rs::a_group_goes_down_and_up_inside_a_run_with_its_new_rates</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CE-120</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">self.rates_owed()</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>interleaving: A stage whose rates could not be asked in this cycle, as other work between cycles was beginning: it does not run in it.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/tests/quiet.rs::a_group_goes_down_and_up_inside_a_run_with_its_new_rates</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>CE-121</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">let</span> <span class="pre">Some(trace)</span> <span class="pre">=</span> <span class="pre">&amp;self.trace</span> <span class="pre">else</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">};</span></code></p></td>
+<td><p>false</p></td>
+<td><p>defensive: The stage of a component has a trace: it is made with its cycle, which fails without it.</p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -2495,7 +2555,7 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>error</p></td>
 <td><p>A real-time activity that a guarded state shared with less priority can block past its deadline: the longest section of each state that reaches it, at most once per task below, enters its response time.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-cli/src/check/timing.rs#blocking</span></code><br><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-cli/src/check/timing.rs#response</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">a_guarded_state_shared_with_less_priority_blocks_for_its_longest_section</span></code> (crom/crates/crom-cli/tests/timing.rs)<br><code class="docutils literal notranslate"><span class="pre">a_holder_raised_above_blocks_who_is_in_between_and_the_smaller_sum_counts</span></code> (crom/crates/crom-cli/tests/timing.rs)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">a_guarded_state_shared_with_less_priority_blocks_for_its_longest_section</span></code> (crom/crates/crom-cli/tests/timing.rs)<br><code class="docutils literal notranslate"><span class="pre">a_holder_raised_above_blocks_who_is_in_between_and_the_smaller_sum_counts</span></code> (crom/crates/crom-cli/tests/timing.rs)<br><code class="docutils literal notranslate"><span class="pre">a_family_of_guarded_states_blocks_once_per_task_below</span></code> (crom/crates/crom-cli/tests/timing.rs)</p></td>
 </tr>
 <tr class="row-even"><td><p>CK-73</p></td>
 <td><p>warning</p></td>

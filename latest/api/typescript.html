@@ -151,6 +151,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#other-components-seen-and-asked">Other components, seen and asked</a></li>
 <li><a class="reference internal" href="#what-typescript-does-not-have">What TypeScript does not have</a></li>
 <li><a class="reference internal" href="#programs-in-a-package">Programs in a package</a></li>
+<li><a class="reference internal" href="#who-did-what">Who did what</a></li>
 </ul>
 </div><div class="crom-repos">
   <p class="crom-repos-title">Repositories</p>
@@ -490,7 +491,9 @@ components still open are closed when the process ends, so what they had in the 
 goes with them. Closing a component, or an input, while a run uses it is refused.</p>
 <p><code class="docutils literal notranslate"><span class="pre">cycle.timeReset</span></code> is true in the first step after the time of the domain started again
 (another source, or a jump back: a simulator that restarts, a recording played from its
-start): what the step keeps with stamps of the time before is of another time.</p>
+start): what the step keeps with stamps of the time before is of another time.
+<code class="docutils literal notranslate"><span class="pre">cycle.deadlineMisses</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.skipped</span></code> are the cycles of the run that ended late, and
+those that never started, before this one.</p>
 </section>
 </section>
 <section id="services">
@@ -576,6 +579,12 @@ another handle or somebody from outside changed it since, and <code class="docut
 inside. A change from outside (<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">param</span> <span class="pre">set</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span> <span class="pre">set</span></code>) is checked against what
 was declared and applied between cycles; one that breaks it is refused. This is
 <code class="docutils literal notranslate"><span class="pre">cruise_ts</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">component.paramNames()</span></code> lists what was declared and <code class="docutils literal notranslate"><span class="pre">component.paramValues()</span></code> gives every
+parameter with its value now, by name: the whole configuration of a component, to show it,
+save it or sign it. <code class="docutils literal notranslate"><span class="pre">component.freezeParameters(reason)</span></code> refuses from then on every change,
+from outside or from inside, saying <code class="docutils literal notranslate"><span class="pre">reason</span></code> (parameters are still read, and new ones
+declared), until <code class="docutils literal notranslate"><span class="pre">component.unfreezeParameters()</span></code>: what a system whose configuration was
+checked does before it moves.</p>
 </section>
 <section id="transforms">
 <h2>Transforms<a class="headerlink" href="#transforms" title="Link to this heading">#</a></h2>
@@ -609,9 +618,16 @@ data, waiting at most half a second (not in a step). From outside, as <code clas
 <code class="docutils literal notranslate"><span class="pre">remote.ports()</span></code> lists the components that can be rewired and their ports,
 <code class="docutils literal notranslate"><span class="pre">remote.remap('/listener',</span> <span class="pre">{</span> <span class="pre">'/chatter':</span> <span class="pre">'/chatter2'</span> <span class="pre">})</span></code> points ports elsewhere (all or
 nothing, between two cycles of the component) and <code class="docutils literal notranslate"><span class="pre">remote.reset('/listener')</span></code> takes every
-port back where it was declared. These wait, at most <code class="docutils literal notranslate"><span class="pre">timeout</span></code> seconds, in the thread of
-Node, so that what went wrong is said in full: they are for programs that manage others,
-such as <code class="docutils literal notranslate"><span class="pre">switchboard_ts</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>.</p>
+port back where it was declared. <code class="docutils literal notranslate"><span class="pre">remote.check('/listener',</span> <span class="pre">{</span> <span class="pre">'/chatter':</span> <span class="pre">'/chatter2'</span> <span class="pre">})</span></code>
+says what a remap would do, without doing it: the same checks, where the component runs
+(<code class="docutils literal notranslate"><span class="pre">it</span> <span class="pre">would</span> <span class="pre">not</span> <span class="pre">be</span> <span class="pre">done:</span> <span class="pre">...</span></code> if one fails); a remap checks again. These wait, at most
+<code class="docutils literal notranslate"><span class="pre">timeout</span></code> seconds, in the thread of Node, so that what went wrong is said in full.</p>
+<p>A program that must not stop meanwhile (a server, a console) uses <code class="docutils literal notranslate"><span class="pre">remote.portsAsync()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">remote.checkAsync()</span></code>, <code class="docutils literal notranslate"><span class="pre">remote.remapAsync()</span></code> and <code class="docutils literal notranslate"><span class="pre">remote.resetAsync()</span></code>: the same calls, made
+in a worker thread of <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code>, each a Promise with every reason whole. One worker is
+started when first needed; idle, it does not keep the program alive; <code class="docutils literal notranslate"><span class="pre">stopWorker()</span></code> ends it.
+<code class="docutils literal notranslate"><span class="pre">switchboard_ts</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> uses them, and checks its whole plan before it changes
+anything.</p>
 <p>An input that a run takes pictures of is used in the steps of that run only: the thread of
 the cycle uses it between them, and a use from elsewhere meanwhile is refused
 (<code class="docutils literal notranslate"><span class="pre">Status.WouldBlock</span></code>).</p>
@@ -648,10 +664,12 @@ not for a step. This is <code class="docutils literal notranslate"><span class="
 </span><span data-line="2"><span class="kd">const</span><span class="w"> </span><span class="nx">info</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">component</span><span class="p">.</span><span class="nx">systemView</span><span class="p">(</span><span class="s1">'topic info'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/scan'</span><span class="p">);</span>
 </span><span data-line="3"><span class="kd">const</span><span class="w"> </span><span class="nx">top</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">component</span><span class="p">.</span><span class="nx">systemWatch</span><span class="p">();</span><span class="w">                         </span><span class="c1">// `crom top --json`</span>
 </span><span data-line="4"><span class="kd">const</span><span class="w"> </span><span class="nx">changed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">top</span><span class="p">.</span><span class="nx">look</span><span class="p">();</span><span class="w">                                  </span><span class="c1">// TopAnswer</span>
+</span><span data-line="5"><span class="kd">const</span><span class="w"> </span><span class="nx">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">component</span><span class="p">.</span><span class="nx">systemWatch</span><span class="p">();</span><span class="w">                         </span><span class="c1">// a watch for the map</span>
+</span><span data-line="6"><span class="kd">const</span><span class="w"> </span><span class="nx">graph</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">map</span><span class="p">.</span><span class="nx">graph</span><span class="p">();</span><span class="w">                                   </span><span class="c1">// GraphAnswer, with rates</span>
 </span></pre></div>
 </div>
 <p>What <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">topic</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">node</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">service</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">action</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list|get</span></code> say, as their <code class="docutils literal notranslate"><span class="pre">--json</span></code> says it (the same text, with its “version”; its types in TypeScript are in <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code>), comes from the core, so that a tool written in any language sees the system as <code class="docutils literal notranslate"><span class="pre">crom</span></code> does. The other machines of the domain are asked: outside a step. <code class="docutils literal notranslate"><span class="pre">look_around</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
-<p>A tool that looks without being a component uses <code class="docutils literal notranslate"><span class="pre">systemView('topic</span> <span class="pre">list')</span></code> and <code class="docutils literal notranslate"><span class="pre">systemWatch()</span></code> from <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code>: the domain of the environment (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>).</p>
+<p>A tool that looks without being a component uses <code class="docutils literal notranslate"><span class="pre">systemView('topic</span> <span class="pre">list')</span></code> and <code class="docutils literal notranslate"><span class="pre">systemWatch()</span></code> from <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code>: the domain of the environment; one that also changes things, <code class="docutils literal notranslate"><span class="pre">systemManager()</span></code> (transitions, parameters, <code class="docutils literal notranslate"><span class="pre">systemView('param</span> <span class="pre">describe',</span> <span class="pre">node)</span></code>) and <code class="docutils literal notranslate"><span class="pre">systemModes()</span></code>, audited for its actor (<code class="docutils literal notranslate"><span class="pre">CROM_ACTOR</span></code>) (see <a class="reference internal" href="#extending.md"><span class="xref myst">Extending crom</span></a>). In a worker, so that the thread of Node goes on while other machines are asked: <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">systemViewAsync('ps')</span></code>, and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">systemWatchAsync()</span></code>, whose <code class="docutils literal notranslate"><span class="pre">look()</span></code> and <code class="docutils literal notranslate"><span class="pre">graph(all)</span></code> are Promises. The calls that may wait long (a remap, its check or reset, traces followed for a while) go by a worker of their own, so that they never hold a look.</p>
 </section>
 <section id="other-components-seen-and-asked">
 <h2>Other components, seen and asked<a class="headerlink" href="#other-components-seen-and-asked" title="Link to this heading">#</a></h2>
@@ -667,6 +685,9 @@ and lag. Both outside a step.</p>
 made and then <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">done</span> <span class="pre">}</span></code> or <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">done:</span> <span class="pre">false,</span> <span class="pre">how,</span> <span class="pre">why</span> <span class="pre">}</span></code>; it never waits, also in a step.
 <code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code> waits away from the thread of Node, and ends with the text of the core if no
 answer came in time. This is <code class="docutils literal notranslate"><span class="pre">supervisor_ts</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">manager.systemView('graph')</span></code> asks what <code class="docutils literal notranslate"><span class="pre">component.systemView</span></code> says without waiting either
+(D-151): a step that watches the system asks in one cycle and looks in a later one, where
+<code class="docutils literal notranslate"><span class="pre">outcome()?.told</span></code> has the answer, read and typed as there (<code class="docutils literal notranslate"><span class="pre">GraphAnswer</span></code>).</p>
 </section>
 <section id="what-typescript-does-not-have">
 <h2>What TypeScript does not have<a class="headerlink" href="#what-typescript-does-not-have" title="Link to this heading">#</a></h2>
@@ -680,7 +701,12 @@ their steps never run at once.</p></li>
 <li><p><strong>Loops and sequences</strong> (<code class="docutils literal notranslate"><span class="pre">Loop</span></code>, <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>): their stages are called one after another
 by a thread of CROM. In TypeScript each stage is a run of its own (<code class="docutils literal notranslate"><span class="pre">two_rates_ts</span></code>), and an
 order between components is declared in the system file (<code class="docutils literal notranslate"><span class="pre">ordered_ts</span></code>). The <code class="docutils literal notranslate"><span class="pre">pipeline</span></code>
-example has no TypeScript version.</p></li>
+example has no TypeScript version.
+So neither are their triggers nor the rates given as a function (<code class="docutils literal notranslate"><span class="pre">hz</span></code>, <code class="docutils literal notranslate"><span class="pre">at_most</span></code>).</p></li>
+<li><p><strong>Work with no step in progress</strong> (<code class="docutils literal notranslate"><span class="pre">when_quiet</span></code>): the core does it in the thread that drives
+the life cycle, and only there takes the transitions it makes. In TypeScript that is a
+thread of CROM, which cannot call JavaScript. A component that configures itself again ends
+its run, does it (<code class="docutils literal notranslate"><span class="pre">transition()</span></code>, <code class="docutils literal notranslate"><span class="pre">set()</span></code>) and runs again.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">follow</span></code> with code</strong> (<code class="docutils literal notranslate"><span class="pre">follow_with</span></code>): the code of a follower would be called by the
 thread of its leader; it goes in the <code class="docutils literal notranslate"><span class="pre">onTransition</span></code> of the leader.</p></li>
 <li><p><strong>A node of ROS 2 in the same process</strong>: <code class="docutils literal notranslate"><span class="pre">ros2_with_crom</span></code> puts an executor of ROS 2 and a
@@ -714,6 +740,13 @@ compiler it keeps (nothing comes from the network):</p>
 <p>The program is compiled to CommonJS, because <code class="docutils literal notranslate"><span class="pre">NODE_PATH</span></code> is what finds the packages of
 <code class="docutils literal notranslate"><span class="pre">crom_ts</span></code> in a workspace of colcon, and the <code class="docutils literal notranslate"><span class="pre">import</span></code> of ESM does not look at it. A program
 written as ESM loads <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code> with <code class="docutils literal notranslate"><span class="pre">createRequire(import.meta.url)('&#64;crom/node')</span></code>.</p>
+</section>
+<section id="who-did-what">
+<h2>Who did what<a class="headerlink" href="#who-did-what" title="Link to this heading">#</a></h2>
+<p>Every change a program asks of a running system (rewiring, transitions, parameters, modes,
+the clock, faults) is written where it is asked and where it is made, with the process
+that asked: <a class="reference internal" href="cli.html#crom-audit"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span></code></span></a> shows it. A program that acts for somebody
+says who with <code class="docutils literal notranslate"><span class="pre">CROM_ACTOR=crom-web:alice</span></code> in its environment.</p>
 </section>
 </section>
 
