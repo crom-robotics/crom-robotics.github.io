@@ -239,6 +239,24 @@ its topics in ``ros2 topic``, its log messages in ``rqt_console``, as always. Th
 CROM answer a different question from the one the ROS 2 tools answer: not *what was said*,
 but *when the code ran*.
 
+The same views, from a program
+==============================
+
+What ``crom`` prints is there for your programs too, as ``--json`` says it, in every language.
+A program that has no loop asks with ``crom::system_view("topic list")`` and waits for the
+answer. That may take a while, because the other machines are asked too, so it is never done in
+a step.
+
+A step asks with a **manager** instead. ``manager.system_view(...)`` returns at once, and a
+later step takes the answer when it has come:
+
+.. example:: lookout
+
+Start and stop ``talker`` while it runs, and it says what changed. The view called ``graph``
+is the one for a program that watches the system: its ``ends`` list every end it sees, with
+the topic, the component or node, the type, and whether it writes. That is how EasyNav tells
+that a node or a topic it depends on is gone.
+
 Which tool for which question
 =============================
 

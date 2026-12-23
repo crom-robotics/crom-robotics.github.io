@@ -239,6 +239,9 @@ else the machine does before the cycle is late.
 **What CROM uses the deadline for:**
 
 - **Watching.** Every cycle that ends late counts as a ``deadline_misses`` and is said.
+- **Knowing it from inside.** ``cycle.deadline_misses()`` and ``cycle.skipped()`` say how many
+  cycles ended late, and how many never started, before this one. A step can lower its own
+  load (fewer iterations, a coarser map) before a reaction has to stop it.
 - **Reacting.** With ``on_miss``, above: stop, deactivate or fault after ``n`` misses in
   the last ``m`` cycles.
 - **Finding a stuck step.** After ten times the deadline (next section).

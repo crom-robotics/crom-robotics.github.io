@@ -207,6 +207,17 @@ and ``crom check --file F`` another file:
 
    $ crom check --file $(ros2 pkg prefix crom_examples)/share/crom_examples/crom.system.yaml
 
+A program can also check **itself** before it moves anything. It writes what it declares with
+the parameters it was really given (``CROM_DESCRIBE``), and gives that description to the
+check in place of its process:
+
+.. code-block:: console
+
+   $ crom check --file robot.system.yaml navigation=/tmp/said.yaml
+
+The process is not started again: the rest of the system is checked against what this one
+said. EasyNav does this in its safety mode and does not start if it does not fit.
+
 Whether it fits in time
 =======================
 

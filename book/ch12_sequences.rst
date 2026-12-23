@@ -100,6 +100,39 @@ about a component:
   sequence a component is first taken through the transitions asked of it, and then its
   step runs, if it is active.
 
+When something new arrives
+==========================
+
+A rate says how often a stage runs, not when its data comes. An estimator at 10 Hz works on
+a reading up to 100 ms after it was taken. Running it at the rate of the sensor costs the
+processor of every reading. What it needs is to run **also** when there is something new. A
+stage that knows it raises a **trigger**, and the stages after it that listen to the trigger
+run in that same cycle:
+
+.. example:: on_new_data
+
+Three things are declared, and nothing else happens:
+
+- ``raises``: the stage that may raise the trigger. It does it in its step, when *it*
+  decides there is something new. Running or publishing raises nothing by itself.
+- ``on``: the stage that also runs when the trigger was raised, in the same cycle and in the
+  order of the sequence. It keeps its own rate as well.
+- ``at_most``: how often it runs at most, however often it is asked. A trigger that comes
+  too soon is not lost: it waits for the first cycle in which the stage may run. A fast sensor
+  cannot drag a slow stage to its rate.
+
+.. code-block:: console
+
+   $ ros2 run crom_examples on_new_data 100
+   $ crom trace stats
+
+``crom trace stats`` shows ``/estimator:triggered`` and ``/estimator:deferred``: the cycles
+run for the news, and the news that had to wait. A cycle run for a trigger puts the next one
+by the clock a whole period away, so the stage does not run twice for nothing.
+
+A trigger never makes a loop late in a way you did not foresee. ``crom check`` (chapter 14)
+counts every stage in every cycle of its loop, which is the most a trigger can ask for.
+
 A fast loop and a slow one in the same component
 ================================================
 
@@ -267,6 +300,38 @@ robot and the base are taken back and the group starts inactive:
 
 You ask the leader, with ``crom lifecycle`` or, as the robot has code for its
 transitions, with ``ros2 lifecycle set /robot activate`` or a ROS 2 life cycle manager.
+
+Configuring again without stopping
+==================================
+
+A robot that changes its configuration goes down, takes the new values and comes up again.
+Written by hand, that ends the loops, undoes their threads and makes new ones. Whatever is
+asked of the program in that gap is lost, a shutdown too.
+
+``when_quiet`` leaves the work to be done a moment later, **with no step of the group in
+progress**. It never waits, so a step can ask for it:
+
+.. example:: reconfigure
+
+.. code-block:: console
+
+   $ ros2 run crom_examples reconfigure 200
+
+- The work runs in the thread that drives the life cycle, the one that called ``run``. It
+  makes the transitions by hand and sets the parameters. The code of the followers runs as in
+  any transition.
+- What is asked from outside meanwhile (``crom lifecycle set``) waits, and is done after.
+- The loops, their threads and their real-time priority stay as they were.
+- If the work fails, the run ends and says why: a robot is never left half configured in
+  silence.
+
+The planner of the example has a **rate given as a function**. A rate that is part of the
+configuration is asked again each time the component becomes active, before its first step.
+The rate of the loop itself does not change while it runs: its deadline and its real-time
+priority were taken from it.
+
+TypeScript has neither: a thread of CROM would have to call JavaScript. There, a component
+ends its run, configures itself and runs again.
 
 An order between processes
 ==========================
