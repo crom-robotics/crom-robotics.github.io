@@ -67,3 +67,4 @@ In order, the first time: every chapter builds on the ones before. Keep a termin
    :caption: Appendix
 
    deploying
+   manager

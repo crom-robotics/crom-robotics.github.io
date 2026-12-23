@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="orange" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Crom Manager - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Features" href="features.html" /><link rel="prev" title="The crom command" href="cli.html" />
+      <link rel="canonical" href="https://crom-robotics.github.io/api/manager.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/crom.css?v=8f1e19a7" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://crom-robotics.github.io/api/manager.html"/>
+  <meta property="og:title" content="Crom Manager"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/crom_icon.png" alt="CROM" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/crom_icon_dark.png" alt="CROM" height="28" loading="lazy" />
+      <strong>CROM</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting_started/index.html">Get started</a></li><li class="link"><a href="../critical/index.html">Critical systems</a></li><li class="link"><a href="../ros2/index.html">CROM and ROS 2</a></li><li class="link"><a href="../book/index.html">The Book</a></li><li class="link"><a href="index.html">API</a></li><li class="link"><a href="../developer/index.html">Developers</a></li><li class="link"><a href="../about/index.html">About</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting_started/index.html">Get started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../critical/index.html">Critical systems and CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-manual.html">Safety manual</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/safety-analysis.html">Safety analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../critical/threat-model.html">Threat model</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../ros2/index.html">CROM and ROS 2</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../ros2/vocabulary.html">From ROS 2 to CROM: the words</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../book/index.html">The Book of CROM</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch01_why.html">1. What deterministic means, and what CROM brings to your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch02_getting_ready.html">2. Getting ready</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch03_first_loop.html">3. A loop at a fixed rate inside your node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch04_deadlines.html">4. Deadlines: knowing when you are late, and what to do</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch05_border.html">5. The border between the callbacks and the loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch06_activities.html">6. Several activities in one program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch07_real_time.html">7. Real time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch08_watching.html">8. Seeing what really happens</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch09_life_cycle.html">9. The life cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch10_time.html">10. Time, recordings and repeating a failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch11_component.html">11. The CROM component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch12_sequences.html">12. Several components in a fixed order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/manager.html">Crom Manager: the console in a browser</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="rust.html">Rust API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpp.html">C++ API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python.html">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ada.html">Ada API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli.html">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Crom Manager</a></li>
+<li class="toctree-l2"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="memory.html">Memory of a topic</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/index.html">Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer/design.html">Design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/contributing.html">Contributing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/new_language.html">A new language</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/extending.html">Extending crom: commands of your own</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/formats.html">Formats and their versions</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../about/index.html">About</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#start-look-stop">Start, look, stop</a></li>
+<li><a class="reference internal" href="#who-can-open-it">Who can open it</a></li>
+<li><a class="reference internal" href="#what-it-shows">What it shows</a></li>
+<li><a class="reference internal" href="#pointing-ports-elsewhere">Pointing ports elsewhere</a></li>
+<li><a class="reference internal" href="#life-cycle-parameters-and-modes">Life cycle, parameters and modes</a></li>
+<li><a class="reference internal" href="#what-the-domain-kept">What the domain kept</a></li>
+<li><a class="reference internal" href="#deploying">Deploying</a></li>
+<li><a class="reference internal" href="#light-and-dark">Light and dark</a></li>
+<li><a class="reference internal" href="#api">API</a></li>
+<li><a class="reference internal" href="#packaging">Packaging</a></li>
+</ul>
+</div><div class="crom-repos">
+  <p class="crom-repos-title">Repositories</p>
+  <a class="crom-repo crom-repo-main"
+     href="https://github.com/crom-robotics/CROM" data-repo="CROM">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">The core, the daemon, the tools and the APIs</span>
+      <span class="crom-repo-name">CROM</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/crom_examples" data-repo="crom_examples">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Examples, in every language</span>
+      <span class="crom-repo-name">crom_examples</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/EasyNavigation" data-repo="EasyNavigation">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">EasyNav on CROM (branch crom)</span>
+      <span class="crom-repo-name">EasyNavigation</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+  <a class="crom-repo"
+     href="https://github.com/crom-robotics/easynav_plugins" data-repo="easynav_plugins">
+    <iconify-icon icon="simple-icons:github" class="crom-repo-icon"></iconify-icon>
+    <span class="crom-repo-text">
+      <span class="crom-repo-label">Its plugins (branch crom)</span>
+      <span class="crom-repo-name">easynav_plugins</span>
+      <span class="crom-repo-count">
+        <iconify-icon icon="lucide:star"></iconify-icon><strong data-stars>–</strong>
+        <iconify-icon icon="lucide:git-fork"></iconify-icon><strong data-forks>–</strong>
+      </span>
+    </span>
+  </a>
+</div><div class="edit-this-page">
+  <a href="https://github.com/crom-robotics/crom-robotics.github.io/blob/main/api/manager.md">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">CROM</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Crom Manager</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="crom-manager">
+<h1>Crom Manager<a class="headerlink" href="#crom-manager" title="Link to this heading">#</a></h1>
+<p>Crom Manager is the console of CROM in a browser. It is off until you start it, runs on your
+own computer, and is reached only from it.</p>
+<p>It shows the system of a CROM domain as <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> see it (an
+overview, its machines, the graph, the components and the topics), points the ports of running
+components elsewhere (checked first, also by dragging a connection on the graph), takes a
+component through its life cycle, changes its parameters and the mode of the system, records
+traces, reads the audit trail and the black box, and deploys a system file with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>.
+Everything it does goes through CROM itself: it judges nothing on its own, and every change it
+makes is in the audit trail with the user it was made for.</p>
+<section id="start-look-stop">
+<h2>Start, look, stop<a class="headerlink" href="#start-look-stop" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">$ crom manager start
+</span><span data-line="2">Crom Manager is running: open this address in a browser
+</span><span data-line="3">  http://127.0.0.1:7420/?token=bTqvC1wHrzt6LmnbUS6Boud3WeCkakyN7GRBoSmTkzE
+</span><span data-line="4">Stop it with: crom manager stop
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">start</span></code> returns as soon as the server listens; the server goes on in the background. Open
+the address in any browser. If Crom Manager is already running, <code class="docutils literal notranslate"><span class="pre">start</span></code> prints the address
+it already has.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span> <span class="pre">start</span> <span class="pre">[--port</span> <span class="pre">N]</span> <span class="pre">[--host</span> <span class="pre">H]</span> <span class="pre">[--system</span> <span class="pre">F]</span></code></p></td>
+<td><p>Starts it and prints the address. It tries port 7420, or a free one if that one is taken; <code class="docutils literal notranslate"><span class="pre">--port</span> <span class="pre">N</span></code> asks for that port only (0: any free one). <code class="docutils literal notranslate"><span class="pre">--host</span></code>: <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> (default), <code class="docutils literal notranslate"><span class="pre">::1</span></code> or <code class="docutils literal notranslate"><span class="pre">localhost</span></code>. <code class="docutils literal notranslate"><span class="pre">--system</span> <span class="pre">F</span></code>: the system file it deploys (see Deploying)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span> <span class="pre">status</span> <span class="pre">[--json]</span></code></p></td>
+<td><p>Says whether it runs, and its address. <code class="docutils literal notranslate"><span class="pre">--json</span></code>: <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;running&quot;,</span> <span class="pre">&quot;answering&quot;,</span> <span class="pre">&quot;url&quot;,</span> <span class="pre">&quot;pid&quot;,</span> <span class="pre">&quot;started_ms&quot;}</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span> <span class="pre">stop</span> <span class="pre">[--timeout</span> <span class="pre">T]</span></code></p></td>
+<td><p>Stops it. If it has not left after <code class="docutils literal notranslate"><span class="pre">T</span></code> (10 s by default; <code class="docutils literal notranslate"><span class="pre">2.5</span></code>, <code class="docutils literal notranslate"><span class="pre">500ms</span></code>, <code class="docutils literal notranslate"><span class="pre">1min</span></code>), it is killed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It looks at the CROM domain of the shell it was started from (<code class="docutils literal notranslate"><span class="pre">ROS_DOMAIN_ID</span></code>), and the bar
+on top says which: click it to look at another domain of this machine (0 to 232). What it
+knew of the domain before is forgotten. <code class="docutils literal notranslate"><span class="pre">start</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code> say the domain, and say so when
+your shell is on another one. With <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code> set, the domain is fixed and is not
+changed from the page.</p>
+<p>There is one Crom Manager per user. It writes down where it runs in
+<code class="docutils literal notranslate"><span class="pre">$XDG_RUNTIME_DIR/crom/manager.json</span></code>; if the server is gone, <code class="docutils literal notranslate"><span class="pre">status</span></code> and <code class="docutils literal notranslate"><span class="pre">start</span></code> notice it
+and clean up. What the server writes goes to <code class="docutils literal notranslate"><span class="pre">manager.log</span></code>, next to that file.</p>
+</section>
+<section id="who-can-open-it">
+<h2>Who can open it<a class="headerlink" href="#who-can-open-it" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Only from this computer.</strong> It listens on <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> (or <code class="docutils literal notranslate"><span class="pre">::1</span></code>). To use it from another
+computer, forward the port over ssh, and open the address there:
+<code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">-L</span> <span class="pre">7420:127.0.0.1:7420</span> <span class="pre">operator-pc</span></code>.</p></li>
+<li><p><strong>Only with the token.</strong> The address carries a secret token. Opening it starts a session
+in that browser (a cookie), and the token is removed from the address bar. Without the
+token, the pages and the API answer 401. Only you can read the token:
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span> <span class="pre">status</span></code> prints it again. Each start makes a new token.</p></li>
+<li><p><strong>Only under its own name.</strong> Requests whose <code class="docutils literal notranslate"><span class="pre">Host</span></code> is not the server’s own address are
+refused. That stops a web page from reaching it under another name (DNS rebinding).
+Changes are accepted only from the console’s own pages (<code class="docutils literal notranslate"><span class="pre">Origin</span></code>).</p></li>
+<li><p><strong>Nothing from elsewhere.</strong> The pages load nothing from the network and cannot be shown
+inside another site.</p></li>
+<li><p><strong>Programs.</strong> A program can use the token as <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code>.</p></li>
+</ul>
+</section>
+<section id="what-it-shows">
+<h2>What it shows<a class="headerlink" href="#what-it-shows" title="Link to this heading">#</a></h2>
+<p>The system is looked at only while a page is open. Every second, the console takes what
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> say, through <code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code> (its calls that wait run in
+a worker thread, so the console never stops meanwhile). It shows what they say, and nothing
+worked out on top of it. Each view says when its look was taken, or why there is
+none (for example, <code class="docutils literal notranslate"><span class="pre">crom</span></code> was not found). A value that is not known is shown as a dash,
+never as zero. <strong>Pause</strong> freezes what is shown, while the connection goes on underneath;
+<strong>Resume</strong> follows the system again.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>View</p></th>
+<th class="head"><p>What it shows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Overview</strong></p></td>
+<td><p>How many CROM components run here, ROS 2 nodes, components on other machines, topics, topics with data flowing. <strong>Needs a look</strong>: components that are dead, stalled or held, with their cause; silent machines; topics that are read but that nobody writes; <code class="docutils literal notranslate"><span class="pre">cromd</span></code> not running; a look that failed. The CROM components by state, and the shared memory of the topics.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Machines</strong></p></td>
+<td><p>Every machine of the domain CROM sees: this one, and the others through their daemons. For each, its components, how many are dead, the worst health the map gives any of them, its topics, and whether it answers (a silent one says for how long and why). The ROS 2 nodes, counted apart.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Graph</strong></p></td>
+<td><p>The map <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code> draws in the terminal, in the browser, with the same judgement of health: a box for each CROM component, ROS 2 node and component of another machine, and a line for each topic (solid), service (dashed) and action (dotted), from who writes to who reads. Marks run along the lines as in the terminal while something flows: <code class="docutils literal notranslate"><span class="pre">*</span></code> on a topic, <code class="docutils literal notranslate"><span class="pre">?</span></code> and <code class="docutils literal notranslate"><span class="pre">!</span></code> on a service, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> on an action, faster the higher the rate. Green fine, yellow to look at, red wrong, grey quiet, cyan seen and not measured; the legend says it in words. Click a box or a line (or Tab, Shift-Tab) to read what the core says of it. <strong>All topics</strong> (<code class="docutils literal notranslate"><span class="pre">a</span></code>) adds the topics and services every node has. The machines that told nothing are named. Zoom, pan, a minimap, a search (<code class="docutils literal notranslate"><span class="pre">/</span></code>) that dims the rest, pause (<code class="docutils literal notranslate"><span class="pre">p</span></code>); a box moved by hand stays where it is left until boxes come or go.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Components</strong></p></td>
+<td><p>Every component and node with where it runs, its state, rate, last step, deadline, and late, held and skipped cycles. Filter by name or state, and by place. Click one to see all its figures, with their units: life cycle, real-time priority, longest step and start delay (observed: not a proven worst case), lock waits, allocations in steps, cause.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Topics</strong></p></td>
+<td><p>Every topic on this machine with writers and readers (here + outside), rate, age, size, shared memory and the lag of its slowest reader; the topics of other machines below. Filter by name or type.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The colour of a state always comes with its word: <code class="docutils literal notranslate"><span class="pre">dead</span></code> and <code class="docutils literal notranslate"><span class="pre">stalled</span></code> in red, <code class="docutils literal notranslate"><span class="pre">held</span></code>,
+<code class="docutils literal notranslate"><span class="pre">unconfigured</span></code> and <code class="docutils literal notranslate"><span class="pre">inactive</span></code> in amber, <code class="docutils literal notranslate"><span class="pre">finalized</span></code> in grey, the rest in green.</p>
+<p>The cost, measured on a PC with a small system while a page is open: about 1 % of one CPU
+and 62 MB of memory for the console, and 4 MB for each of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, whose
+CPU did not show. With no page open, it does nothing.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">crom</span></code> older than the map (without <code class="docutils literal notranslate"><span class="pre">boxes</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span> <span class="pre">--json</span></code>) is said so in the Graph
+view; the other views work with it.</p>
+</section>
+<section id="pointing-ports-elsewhere">
+<h2>Pointing ports elsewhere<a class="headerlink" href="#pointing-ports-elsewhere" title="Link to this heading">#</a></h2>
+<p><strong>In the graph</strong>, <em>Rewire</em> (<code class="docutils literal notranslate"><span class="pre">r</span></code>) lets you drag the ends of a connection: its start (who
+writes) dropped on another box makes the reader read a topic of the same type that box
+writes; its end (who reads) dropped on another box makes the writer write where that box
+reads. Only the ends that move a CROM component can be dragged. The change is drawn dashed
+in orange, and goes through the same steps as below; the old line goes when the map shows
+the new one.</p>
+<p>In <strong>Components</strong>, the details of a CROM component (here or on another machine) list its
+ports: what each one reads, writes, serves or asks, where it was declared and where it
+points now. From the graph, the details of a box lead there. A change goes in four steps:</p>
+<ol class="arabic simple">
+<li><p><strong>Prepare.</strong> <em>Point elsewhere</em> on a port, and the topic it should go to: the topics of
+the same type are offered; a service or an action takes a name. An input can wait until
+its new topic has data (two seconds by default), so it is never left without a value.</p></li>
+<li><p><strong>Check.</strong> CROM checks it where the component runs, as <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span> <span class="pre">--check</span></code> does: the
+port, the name, the type, a sealed system. Nothing changes. The page says what would
+change, and who already writes and reads where it would go (an input where nobody
+writes; an output where somebody writes already).</p></li>
+<li><p><strong>Confirm and apply.</strong> <em>Apply…</em> asks you to confirm, then CROM does it, all or nothing,
+between two cycles of the component. CROM checks again: what was fine a moment ago may
+not be now.</p></li>
+<li><p><strong>Verify.</strong> The console looks at the ports again until the port points where it was
+asked (<em>Verified</em>), or says it does not see it yet.</p></li>
+</ol>
+<p><em>Reset to declared…</em> points every port of the component back where it was declared. One
+change at a time on a component; a refusal says why, as CROM says it. ROS 2 nodes are
+shown, not rewired. A change made here lasts while the components run: it is not saved in
+<code class="docutils literal notranslate"><span class="pre">crom.system.yaml</span></code>.</p>
+<p>Every change is in the record of who did what (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span></code>), made by the console on behalf
+of the user who started it: <code class="docutils literal notranslate"><span class="pre">...</span> <span class="pre">for</span> <span class="pre">crom-manager:&lt;user&gt;</span></code>. A check changes nothing and is
+not there.</p>
+</section>
+<section id="life-cycle-parameters-and-modes">
+<h2>Life cycle, parameters and modes<a class="headerlink" href="#life-cycle-parameters-and-modes" title="Link to this heading">#</a></h2>
+<p>The inspector of a component (Components) also has:</p>
+<ul class="simple">
+<li><p><strong>Life cycle</strong>: its state and the transitions it allows from there (configure, activate,
+deactivate, clean up, shut down). A stage of a loop follows its component and is not taken
+through one alone.</p></li>
+<li><p><strong>Parameters</strong>: every parameter it has, with its type, value, limits and what it is for
+(<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span> <span class="pre">describe</span> <span class="pre">--json</span></code>). <strong>Change</strong> asks for the new value, written as on a command
+line (<code class="docutils literal notranslate"><span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">3</span></code>, <code class="docutils literal notranslate"><span class="pre">1.5</span></code>, <code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">2]</span></code>, text), and sets it after a confirmation; the component
+judges it as any other value given to it, and a refusal says its reason.</p></li>
+</ul>
+<p><strong>Modes</strong> shows the modes of the system on each machine (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span></code>): the components that
+run in each, the one it is in, a change in progress and what is missing, its rules and every
+change so far. <strong>Change to…</strong> asks for another mode, with a reason that goes into its log.</p>
+<p>Each change is made once, after a confirmation; one change at a time on a component, and one
+change of mode at a time. The console is no component itself: it asks as a tool, and every
+change is in the audit trail on behalf of the user who started it (<code class="docutils literal notranslate"><span class="pre">for</span> <span class="pre">crom-manager:&lt;user&gt;</span></code>).</p>
+</section>
+<section id="what-the-domain-kept">
+<h2>What the domain kept<a class="headerlink" href="#what-the-domain-kept" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Audit trail</strong>: who changed what in the running system (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span></code>), newest first,
+filtered by text and by how far back. A change appears where it was asked (with the user
+it was asked for) and where it was made.</p></li>
+<li><p><strong>Black box</strong>: whether it is on and where it keeps, what it kept lately (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span></code>), and its incidents, each opened by its name (never a path).</p></li>
+</ul>
+<p>These views read again every three seconds while they are shown, and not otherwise.</p>
+<p><strong>Traces</strong> records the traces of a few seconds when asked (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>): <strong>Record the
+figures</strong> gives, for every span, how often it ran, how long it took (average, longest, 99 in
+100) and how regular it was, as the core says it; <strong>Record a timeline</strong> draws the spans of
+that time on a line, a row each (the newest 20000; what was left out or overwritten is said).
+The live views go on meanwhile: what waits long goes by a worker of its own.</p>
+</section>
+<section id="deploying">
+<h2>Deploying<a class="headerlink" href="#deploying" title="Link to this heading">#</a></h2>
+<p>Started with a system file, the console deploys it with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code>, as you would from a
+terminal, with your own ssh credentials (they never reach a page):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">crom<span class="w"> </span>manager<span class="w"> </span>start<span class="w"> </span>--system<span class="w"> </span>~/ws/crom.system.yaml
+</span></pre></div>
+</div>
+<p><strong>Deployments</strong> lists the machines of that file, each with what runs there (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">status</span></code>: the release, whether it runs, its signature, the good releases kept). To deploy,
+choose the machines (their order is the order of the deploy), <strong>Check the machines</strong> runs
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span></code> on each (one that is not ready blocks the deploy, with what to fix), and the
+plan says what happens: one machine after another, the first alone first, and none after one
+that fails. Typing the name of the system confirms it. Each machine then goes through the
+steps of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> (it checks, builds, signs and starts its release, and goes back by
+itself if it does not come up), shown as they go, with what it said. A long step has a bar:
+how many packages, bytes or processes of how many (a percentage only when <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> knows
+the total), what it is at, and how long the step and the whole deploy have taken. A step may
+count two things one after the other (bytes sent, then packages installed): the bar starts
+again for the second. When the tool below has said nothing for 20 s, the page says so: it
+may be working on a long piece, or stuck. <strong>Rollback…</strong> goes back
+to the good release before on one machine, after a confirmation, and <strong>Logs</strong> shows what its
+processes said lately. One deploy or rollback at a time.</p>
+<p>The page never runs a command nor names a file: only the file given at start, only its
+machines, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code> with fixed arguments.</p>
+</section>
+<section id="light-and-dark">
+<h2>Light and dark<a class="headerlink" href="#light-and-dark" title="Link to this heading">#</a></h2>
+<p>The console follows the system’s theme. The button at the top right cycles through system,
+light and dark, and the browser remembers the choice.</p>
+</section>
+<section id="api">
+<h2>API<a class="headerlink" href="#api" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Request</p></th>
+<th class="head"><p>Answer</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/manager</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;manager&quot;,</span> <span class="pre">&quot;instance&quot;,</span> <span class="pre">&quot;pid&quot;,</span> <span class="pre">&quot;started_ms&quot;,</span> <span class="pre">&quot;node&quot;,</span> <span class="pre">&quot;domain&quot;,</span> <span class="pre">&quot;fixed_dir&quot;}</span></code>: the server itself (never its token)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/system</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;watching&quot;,</span> <span class="pre">&quot;ps&quot;,</span> <span class="pre">&quot;top&quot;,</span> <span class="pre">&quot;graph&quot;}</span></code>: the last look of each command (or <code class="docutils literal notranslate"><span class="pre">null</span></code>), and whether the system is being looked at</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/domain</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;domain&quot;}</span></code> → the server itself, now looking at that domain (409 while a change runs, or if <code class="docutils literal notranslate"><span class="pre">CROM_SHM_DIR</span></code> fixes it)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/ports</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;components&quot;:</span> <span class="pre">[{&quot;node&quot;,</span> <span class="pre">&quot;pid&quot;,</span> <span class="pre">&quot;machine&quot;,</span> <span class="pre">&quot;ports&quot;:</span> <span class="pre">[{&quot;kind&quot;,</span> <span class="pre">&quot;declared&quot;,</span> <span class="pre">&quot;current&quot;,</span> <span class="pre">&quot;rosType&quot;}]}]}</span></code>: what can be rewired, on every machine</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/remap/check</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;node&quot;,</span> <span class="pre">&quot;rules&quot;:</span> <span class="pre">{port:</span> <span class="pre">topic},</span> <span class="pre">&quot;when_ready_s&quot;?}</span></code> → <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;node&quot;,</span> <span class="pre">&quot;done&quot;:</span> <span class="pre">false,</span> <span class="pre">&quot;rules&quot;:</span> <span class="pre">[{&quot;kind&quot;,</span> <span class="pre">&quot;port&quot;,</span> <span class="pre">&quot;before&quot;,</span> <span class="pre">&quot;now&quot;}]}</span></code>: what it would do</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/remap/apply</span></code></p></td>
+<td><p>the same, with <code class="docutils literal notranslate"><span class="pre">&quot;timeout_s&quot;?</span></code> → <code class="docutils literal notranslate"><span class="pre">&quot;done&quot;:</span> <span class="pre">true</span></code>: what it did</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/remap/reset</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;node&quot;,</span> <span class="pre">&quot;timeout_s&quot;?}</span></code> → what it did</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/lifecycle</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list</span> <span class="pre">--json</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/lifecycle/transition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;node&quot;,</span> <span class="pre">&quot;transition&quot;}</span></code> (configure, activate, deactivate, cleanup, shutdown) → <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;done&quot;:</span> <span class="pre">true}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/params?node=N</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">param</span> <span class="pre">describe</span> <span class="pre">N</span> <span class="pre">--json</span></code>: every parameter with <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">read_only</span></code>, <code class="docutils literal notranslate"><span class="pre">range</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/params/set</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;node&quot;,</span> <span class="pre">&quot;values&quot;:</span> <span class="pre">{name:</span> <span class="pre">{&quot;type&quot;,</span> <span class="pre">&quot;value&quot;}}}</span></code>, each value as text, read as the type <code class="docutils literal notranslate"><span class="pre">describe</span></code> gave → <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;done&quot;:</span> <span class="pre">true}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/modes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">mode</span> <span class="pre">log</span> <span class="pre">--json</span></code>: each machine, its modes, its status and its changes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/mode/set</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;mode&quot;,</span> <span class="pre">&quot;reason&quot;?}</span></code> → <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;done&quot;:</span> <span class="pre">true}</span></code> once reached</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/audit[?since=T]</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">audit</span> <span class="pre">--json</span></code>, of the last <code class="docutils literal notranslate"><span class="pre">T</span></code> (<code class="docutils literal notranslate"><span class="pre">30s</span></code>, <code class="docutils literal notranslate"><span class="pre">5min</span></code>, <code class="docutils literal notranslate"><span class="pre">2h</span></code>) or all</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/blackbox[?since=T]</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">--json</span></code>: on, where, and the events of the last <code class="docutils literal notranslate"><span class="pre">T</span></code> (30 s if none)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/blackbox/incidents</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">incidents</span> <span class="pre">--json</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/blackbox/incident?name=X</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">blackbox</span> <span class="pre">show</span> <span class="pre">X</span> <span class="pre">--json</span></code>: <code class="docutils literal notranslate"><span class="pre">X</span></code> a name of the list, never a path</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/traces/stats?seconds=N</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span> <span class="pre">--json</span></code> of the next <code class="docutils literal notranslate"><span class="pre">N</span></code> seconds (1 to 30)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/traces/spans?seconds=N</span></code></p></td>
+<td><p>the spans of the next <code class="docutils literal notranslate"><span class="pre">N</span></code> seconds: <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;lost&quot;,</span> <span class="pre">&quot;left_out&quot;,</span> <span class="pre">&quot;spans&quot;:</span> <span class="pre">[{&quot;span&quot;,</span> <span class="pre">&quot;start_ns&quot;,</span> <span class="pre">&quot;end_ns&quot;,</span> <span class="pre">&quot;scheduled_ns&quot;,</span> <span class="pre">&quot;pid&quot;}]}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/deploy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;file&quot;,</span> <span class="pre">&quot;targets&quot;}</span></code>: the system file given at start and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">check</span> <span class="pre">--json</span></code> of it (404 if none was given)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/deploy/status?target=M</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">status</span> <span class="pre">--json</span></code> of machine <code class="docutils literal notranslate"><span class="pre">M</span></code> of that file</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/deploy/doctor?target=M</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">doctor</span> <span class="pre">--json</span></code>: each check, and whether it is ready</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/deploy/logs?target=M&amp;lines=N</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;target&quot;,</span> <span class="pre">&quot;text&quot;}</span></code>: the last <code class="docutils literal notranslate"><span class="pre">N</span></code> lines (1 to 1000) of <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span> <span class="pre">logs</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/deploy/apply</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;targets&quot;:</span> <span class="pre">[M,</span> <span class="pre">...]}</span></code> → 202 and the job: each machine in order, the first alone first, none after one that fails</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/deploy/rollback</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;target&quot;:</span> <span class="pre">M}</span></code> → 202 and the job</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/deploy/job</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;job&quot;}</span></code>: the last deploy or rollback, running or ended, each machine with its state (pending, running, done, failed, skipped), step, release, why and last lines; also the event <code class="docutils literal notranslate"><span class="pre">deploy</span></code> as it changes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/events[?all=1]</span></code></p></td>
+<td><p>Server-Sent Events: <code class="docutils literal notranslate"><span class="pre">manager</span></code> (the same object) on connecting, then the last looks already taken, then each new one as <code class="docutils literal notranslate"><span class="pre">sample</span></code>: <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;command&quot;:</span> <span class="pre">&quot;ps&quot;</span> <span class="pre">|</span> <span class="pre">&quot;top&quot;</span> <span class="pre">|</span> <span class="pre">&quot;graph&quot;</span> <span class="pre">|</span> <span class="pre">&quot;graph-all&quot;,</span> <span class="pre">&quot;taken_ms&quot;,</span> <span class="pre">&quot;answer&quot;,</span> <span class="pre">&quot;error&quot;}</span></code> (<code class="docutils literal notranslate"><span class="pre">graph-all</span></code>, the map with every topic, only with <code class="docutils literal notranslate"><span class="pre">?all=1</span></code>), where <code class="docutils literal notranslate"><span class="pre">answer</span></code> is what <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">&lt;command&gt;</span> <span class="pre">--json</span></code> said (version 1, see <code class="docutils literal notranslate"><span class="pre">formats.md</span></code>) and <code class="docutils literal notranslate"><span class="pre">error</span></code> why there is none. At most 16 pages at once. A page that falls far behind in reading misses looks (each one is whole: the next one replaces it)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">node</span></code> is <code class="docutils literal notranslate"><span class="pre">machine:/node</span></code>, as <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code> names a component of any machine. A change is a
+POST from the console’s own pages (<code class="docutils literal notranslate"><span class="pre">Origin</span></code>), with a session or the token, as
+<code class="docutils literal notranslate"><span class="pre">application/json</span></code> of at most 16 KiB; names of at most 256 characters without spaces, at
+most 32 rules, waits of at most 60 s. Errors are <code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;error&quot;:</span> <span class="pre">&quot;&lt;why&gt;&quot;}</span></code>, with
+the HTTP status: 400 a request badly made, 401 no session, 403 another origin, 409 a change
+on that component in progress (or CROM busy), 413 too large, 415 not JSON, 422 refused by
+CROM (no such component or port, another type, a value out of range, a transition not from
+its state, a mode not reached), 502 CROM could not do it. A value or a reason is at most 1024
+characters; at most 32 parameters at once.</p>
+</section>
+<section id="packaging">
+<h2>Packaging<a class="headerlink" href="#packaging" title="Link to this heading">#</a></h2>
+<p>The package is <code class="docutils literal notranslate"><span class="pre">crom_manager</span></code>, and it needs Node 18 or later. The server uses Node and
+<code class="docutils literal notranslate"><span class="pre">&#64;crom/node</span></code> and <code class="docutils literal notranslate"><span class="pre">&#64;crom/types</span></code> (package <code class="docutils literal notranslate"><span class="pre">crom_ts</span></code>), nothing from npm. The pages
+are built with React and Vite from <code class="docutils literal notranslate"><span class="pre">crom_manager/web</span></code>
+(<code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">ci</span> <span class="pre">&amp;&amp;</span> <span class="pre">npm</span> <span class="pre">run</span> <span class="pre">build</span></code>), and the result, <code class="docutils literal notranslate"><span class="pre">web/dist</span></code>, is kept in the repository: building
+the package never fetches anything. CI checks that <code class="docutils literal notranslate"><span class="pre">web/dist</span></code> is what the lockfile builds.
+The licences of the bundled packages are in <code class="docutils literal notranslate"><span class="pre">THIRD_PARTY_LICENSES.txt</span></code>, installed with the
+pages.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="cli.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="features.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Features</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026-2026, Intelligent Robotics Lab and contributors</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/crom-robotics" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/version_switcher.js?v=00abdd5a"></script>
+      <script src="../_static/repo_cards.js?v=3e1960f9"></script>
+      <script src="../_static/otter.js?v=1bc7a806"></script></body>
+</html>

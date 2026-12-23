@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The crom command - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Features" href="features.html" /><link rel="prev" title="C interface" href="c.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The crom command - CROM</title><link rel="shortcut icon" href="../_static/crom_icon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Crom Manager" href="manager.html" /><link rel="prev" title="C interface" href="c.html" />
       <link rel="canonical" href="https://crom-robotics.github.io/api/cli.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"light");
@@ -92,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../book/ch13_without_callbacks.html">13. Parameters, services, actions and TF without callbacks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/ch14_system.html">14. A system checked before it starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../book/deploying.html">Deploying to a robot: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">deploy</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../book/manager.html">Crom Manager: the console in a browser</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">API</a><ul class="current">
@@ -102,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="typescript.html">TypeScript API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="c.html">C interface</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">The <code class="docutils literal notranslate"><span class="pre">crom</span></code> command</a></li>
+<li class="toctree-l2"><a class="reference internal" href="manager.html">Crom Manager</a></li>
 <li class="toctree-l2"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l2"><a class="reference internal" href="memory.html">Memory of a topic</a></li>
 </ul>
@@ -300,7 +302,7 @@ router and the security as <code class="docutils literal notranslate"><span clas
 it back); its exit is the exit of <code class="docutils literal notranslate"><span class="pre">crom</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">help</span></code> lists the extensions, each with the
 first line of what <code class="docutils literal notranslate"><span class="pre">crom-foo</span> <span class="pre">--help</span></code> says, and the completion of the shell knows them.
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> installs <code class="docutils literal notranslate"><span class="pre">crom-hello</span></code>, a few lines of Python.
-<code class="docutils literal notranslate"><span class="pre">crom_manager</span></code> installs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span></code>, the console in a browser (<a class="reference internal" href="#manager.md"><span class="xref myst">manager.md</span></a>).</p>
+<code class="docutils literal notranslate"><span class="pre">crom_manager</span></code> installs <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">manager</span></code>, the console in a browser (<a class="reference internal" href="manager.html"><span class="std std-doc">manager.md</span></a>).</p>
 <p>The commands that look at the system say what they say as JSON with <code class="docutils literal notranslate"><span class="pre">--json</span></code>: one object per
 answer, with <code class="docutils literal notranslate"><span class="pre">&quot;version&quot;</span></code> (the version of its format, 1). The text and the JSON of a command
 come from the same answer, so they always say the same things. The commands that take it are
@@ -1292,10 +1294,10 @@ level is <code class="docutils literal notranslate"><span class="pre">CROM_LOG_L
         <span>Previous</span><div class="title">C interface</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="features.html">
+    <a href="manager.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Features</div>
+        <div class="title">Crom Manager</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

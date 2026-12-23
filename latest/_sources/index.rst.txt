@@ -95,7 +95,8 @@ that cannot harm each other**.
 
       ``crom ps``, ``crom top``, ``crom why`` and ``crom trace`` read the system from shared
       memory: rates, ages, lateness and who holds what, without disturbing it. A black box
-      keeps what happened before a failure.
+      keeps what happened before a failure. Crom Manager shows it all in a browser, and
+      rewires, reconfigures and deploys from there.
 
 CROM and ROS 2, side by side
 ----------------------------
