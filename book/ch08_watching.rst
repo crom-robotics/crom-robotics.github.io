@@ -289,6 +289,8 @@ Which tool for which question
        ``ros2 topic info`` for those of your ROS 2 node
    * - What did the messages say?
      - ``ros2 topic echo``, RViz, ``rqt``: as always
+   * - All of it at once, live, in a browser?
+     - ``crom manager start``: Crom Manager (appendix :doc:`manager`)
 
 **What you learned:** what each tool answers and how to read it: ``crom ps`` (every word of
 its ``CYCLE`` column), ``crom trace`` (statistics, Gantt, histograms, recordings and

@@ -130,6 +130,9 @@ Look at the system
 to nothing: looking does not change what you look at. They list the ROS 2 nodes too, with
 less detail.
 
+To see all of it at once in a browser, run ``crom manager start`` and open the address it
+prints (:doc:`../book/manager`); ``crom manager stop`` stops it.
+
 Break things
 ============
 

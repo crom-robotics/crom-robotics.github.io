@@ -107,6 +107,13 @@ program in them can run some of its code as CROM activities, without making a co
       Every command and option: looking at a system, checking it, its modes, the black
       box, deploying.
 
+   .. grid-item-card:: :octicon:`browser` Crom Manager
+      :link: manager
+      :link-type: doc
+
+      The console in a browser: its commands, what each view shows, who can open it, and
+      its HTTP API.
+
    .. grid-item-card:: :octicon:`checklist` Every feature
       :link: features
       :link-type: doc
@@ -131,5 +138,6 @@ program in them can run some of its code as CROM activities, without making a co
    typescript
    c
    cli
+   manager
    features
    memory
