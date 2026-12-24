@@ -143,50 +143,55 @@ limits, the frames — is read without locks.
 Nothing runs because a message arrived: every step runs when the schedule says, and ``crom
 ps`` shows the schedule EasyNav really keeps.
 
-Contracts that keep the robot safe
-==================================
+Checks that keep the robot safe
+===============================
 
 A controller that computes with an old pose drives the robot from where it *was*. One that
 computes without recent obstacles drives it blind. Neither fails loudly: the command looks
-as good as any other. So the controller step declares two **freshness contracts**
-(chapter 3), and CROM does not run its step unless both hold:
+as good as any other. The pose and the obstacles are not topics but values of the
+navigation state (see below), so their age is checked by EasyNav itself, in the real-time
+chain, against the stamp of each value:
 
 .. list-table::
    :header-rows: 1
    :widths: 26 34 40
 
    * - Input
-     - At most
+     - At most, checked by
      - It protects from
-   * - ``odometry/filtered``, the robot pose
-     - ``pose_max_age``, 0.5 s by default
+   * - ``robot_pose``, the robot pose
+     - ``system_node`` ``safety.max_pose_age``, 1 s by default (0 is off), in the
+       ``safety`` step, the first of every cycle
      - no localizer, or one that is stuck
-   * - ``perceptions/points``, the obstacles
-     - ``perceptions_max_age``, 0.5 s here (0 is no contract)
+   * - the point perceptions, the obstacles
+     - ``controller_node`` ``perceptions_max_age``, 0.5 s here (0, the default, is no
+       check), before the controller computes
      - a laser that went silent
 
-What happens when one breaks, step by step:
+What happens when the perceptions get old, step by step:
 
-#. The input gets older than its limit. The cycles of ``/controller_node:rt`` are **held**:
-   its step does not run, and nobody proposes a command.
+#. The newest valid perception is older than ``perceptions_max_age``, or there is none. The
+   controller step still runs, but does not call the plugin, and nobody proposes a command.
+   It says once why it does not compute (``The controller does not compute: its perceptions
+   are too old``).
 #. The step that sends ``cmd_vel``, which runs every cycle, sees that the controller it
-   was following stopped computing (two of its periods without a step), and **brakes the
-   robot**, within its deceleration limits. It does not wait for ``cmd_timeout``; that
-   timeout is for any other command nobody renews.
-#. It is said: a step of the real-time chain held for 15 cycles in a row says which input it
-   waits for (``on_stale``).
-#. When the data is fresh again, the step runs again. Nothing has to be restarted.
+   was following does not compute, and **brakes the robot** at once, within its
+   deceleration limits. It does not wait for ``cmd_timeout``; that timeout is for any other
+   command nobody renews.
+#. When the data is fresh again, the controller computes again. Nothing has to be restarted.
+
+A controller with no ``robot_pose`` at all is held the same way. A pose that is there but
+old is the job of the ``safety`` step: it is an ERROR (``diagnostics.robot_pose``:
+``robot_pose is ... s old``), and in safety mode (``safety.mode``) it also inhibits motion,
+so the robot brakes to zero until the pose is usable again.
 
 The same chain starts at the sensor: the laser is declared ``required``, so with no recent
-scan no perception is published, the contract on ``perceptions/points`` breaks, and the
-robot brakes.
+scan no new perception is set and the ones there are left as not valid, the check of the
+controller fails, and the robot brakes.
 
-**Why a contract, and not a check in the controller.** The limit is declared once, where the
-input is connected, and CROM enforces it for every cycle. The plugin has no code for it and
-cannot forget it. And because it is declared, it is visible: ``crom ps`` counts the held
-cycles, ``crom why odometry/filtered`` says who writes the pose and when it last did, and
-``crom check`` can say before the robot moves whether the writer is fast enough for the age
-asked.
+**Why the limit is a parameter, and not code in each plugin.** The age is checked once, by
+the node that runs the plugin, for every controller plugin. The plugin has no code for it
+and cannot forget it.
 
 One life cycle
 ==============
@@ -205,48 +210,75 @@ activated and shut down as one:
 However the chains and activities end (Ctrl-C, a request of the recovery system, an exception), EasyNav
 shuts the group down, and the controller leaves the robot stopped.
 
-Topics with the usual names
-===========================
+One navigation state, and topics at its edges
+=============================================
 
-On ROS 2, EasyNav kept what its nodes know in a shared blackboard inside the process. It
-existed for a good reason there: to avoid communication between nodes that live in the same
-process. On CROM that reason is gone, because a topic between two components of a machine
-*is* shared memory, and leaves the machine only while somebody outside reads it. So the
-blackboard became topics, with the names a ROS 2 user expects:
+On ROS 2, EasyNav keeps what its nodes know in a shared blackboard inside the process, the
+**navigation state** (``NavState``): values of any type by key, such as ``robot_pose``, the
+point perceptions, the maps, the goals and the path. On CROM it is still there, with the
+same keys and the same ``get``, ``set`` and ``has`` for the plugins. ``system_node`` makes
+it and gives it to the other six components. What changed is underneath: each key is a
+``crom::Shared`` (chapter 5), a value shared without locks.
+
+**Why a shared state, and not topics, between the components.**
+
+- **Any type, no message.** A key holds any C++ value: a costmap, a list of perceptions. Nothing is converted to a message and back, and the plugins keep the
+  interface they have on ROS 2.
+- **Reading never waits and never copies.** A real-time step that reads the map never waits
+  for the slow step that writes it, and a writer in a real-time step allocates nothing once
+  its key is warm.
+- **One coherent picture per cycle.** Each step keeps still, for its whole cycle, the values
+  it has read, whatever other threads write meanwhile.
+- **One writer per key.** The first component that sets a key owns it; another one that
+  tries throws, unless the key was opened for several writers (the few that are orders
+  given by several parts).
+
+What is still a topic is what crosses the edge of EasyNav, or what a person looks at. In the
+Kobuki playground:
 
 .. list-table::
    :header-rows: 1
-   :widths: 34 66
+   :widths: 40 60
 
    * - Topic
      - What it is
-   * - ``perceptions/points``
-     - what the sensors see, filtered and fused
-   * - ``odometry/filtered``
-     - the robot pose, from the localizer
-   * - ``map``, ``global_costmap/costmap_raw``
-     - the map, and the costmap with its exact costs, which the planner reads
-   * - ``goals``, ``navigation_state``
+   * - ``scan_raw``, ``odom``
+     - read: the laser (the ``topic`` of each sensor) and the odometry, which AMCL reads
+   * - ``goal_pose``, ``initialpose``
+     - read: a goal and an initial pose, as RViz sends them
+   * - ``easynav_control``, ``easynav_manager_info``
      - the goals of the mission and how it is going, from the goals activity
-   * - ``plan``
-     - the path, from the planner
    * - ``cmd_vel``
-     - the command, from the controller
-   * - ``diagnostics``
-     - what each component says about itself
+     - the command (``cmd_vel_stamped`` with ``use_cmd_vel_stamped``)
+   * - ``diagnostics``, ``mitigation``
+     - what each component says about itself, and what the mitigations of the recovery
+       system do
+   * - ``sensors_node/perceptions``
+     - the points of every sensor together, while somebody reads them
+   * - ``maps_manager_node/costmap/map``, ``maps_manager_node/costmap/dynamic_map``
+     - the base map, latched, and the costmap, while somebody reads it
+   * - ``localizer_node/costmap/pose``, ``localizer_node/costmap/particles``
+     - the estimate of AMCL and its particles
+   * - ``planner_node/astar/path``
+     - the path, while somebody reads it
+   * - ``controller_node/mpc/predicted``, ``.../reference``, ``.../obstacles``
+     - what the MPC predicts, follows and avoids
+   * - ``easynav_navstate``
+     - the whole navigation state as text
 
-What is gained by that:
+A plugin names its topics ``<component>/<plugin>/<name>``, so two plugins never collide.
+The safety layer adds ``easynav_configuration``, the parameters of the run, latched, and
+``easynav_heartbeat`` and ``easynav_safety_status`` when they are configured.
 
-- **Every tool sees it.** A blackboard is visible only to code written for it. A topic is
-  visible to ``crom top``, ``crom why``, ``crom graph``, RViz and ``ros2 topic echo``, with
-  no publisher written for debugging.
-- **Contracts apply.** The freshness contracts above are on topics. A value in a blackboard
-  has no age anybody enforces.
-- **It costs nothing when nobody looks.** ``global_costmap/costmap`` is an occupancy grid
-  for people, made only while somebody reads it. Most topics have a ``<topic>/stringview``
-  with their text, written only while somebody reads it (5 Hz, ``stringview_freq``; 0 is
-  none). The EasyNav terminal UI shows them all, and its time statistics come from ``crom
-  trace stats``.
+What the tools see:
+
+- **Every topic**, as any other: ``crom top``, ``crom why``, ``crom graph``, RViz and ``ros2
+  topic echo``.
+- **The navigation state**, as text on ``easynav_navstate``: every key with its value. A
+  ``nav_state`` step at the end of the slow chain writes it, 5 times per second
+  (``nav_state_freq``; 0 is never), and only while somebody reads it, because making the
+  text is not free. The EasyNav terminal UI and ``ros2 easynav nav_state`` read it, and the
+  time statistics of the terminal UI come from ``crom trace stats``.
 
 All the names are relative: ``-r __ns:=/robot1`` moves the whole stack (chapter 14).
 
@@ -284,14 +316,13 @@ Send a goal with *2D Goal Pose* in RViz, and look at it with the tools of chapte
      - one line per step, with ``[chain rt]`` or ``[chain slow]``, one line per activity
        (``/system_node:supervise``, ``/system_node:goals``, ``/sensors_node:sense``), and
        the line marked ``[drives the life cycle]``. Each at its rate; the real-time ones
-       with their priority after the state. ``held`` on
-       ``/controller_node:rt`` is a contract at work
+       with their priority after the state
    * - ``crom graph``
      - the simulator and RViz as ROS 2 nodes, the seven components, and the topics above
        between them
-   * - ``crom why odometry/filtered``
-     - who writes the pose and when it last did: the first question when the controller is
-       held
+   * - ``crom why scan_raw``
+     - who writes the laser and when it last did: the first question when the controller
+       says it does not compute because its perceptions are too old
    * - ``crom clock``
      - ``sim``: the daemon follows ``/clock`` of the simulator, and every step runs in
        that time (chapter 11)
@@ -315,17 +346,26 @@ Send a goal with *2D Goal Pose* in RViz, and look at it with the tools of chapte
    $ crom lifecycle set /system_node deactivate     # the controller brakes first
    $ crom lifecycle set /system_node activate
 
-To see a contract at work, make the perceptions stop on purpose (chapter 12): start
-EasyNav with ``CROM_FAULTS=1`` in its environment, send a goal, and run ``crom fault
-/perceptions/points stop 3s``. ``crom ps`` counts held cycles on ``/controller_node:rt``
-while the robot brakes, and it goes on by itself when the three seconds are over.
+To see the check at work, cut the laser while the robot follows a path: stop whatever
+publishes ``scan_raw`` in the simulator. Half a second after the last scan (``forget_time``
+and ``perceptions_max_age`` are both 0.5 s here) the sensors say
+``No data for more than 0.500000 s from: laser1`` (a WARN in ``diagnostics.sensors``), the
+controller logs ``The controller does not compute: its perceptions are too old`` and
+``The controller is held (...): stopping the robot``, and the robot brakes. When scans
+arrive again the controller logs ``The controller computes again``, and the robot goes on
+by itself.
+
+``crom fault scan_raw stop 3s`` (chapter 12) does not do it here: a ``stop`` is applied by
+the writer of the topic, if it accepts faults, and ``scan_raw`` comes from a ROS 2 program
+through the daemon, which applies none.
 
 **What you learned:** what a real system looks like on CROM, and why it is built that way:
 one component per job in one process; two chains where order matters and activities where
 it does not; steps at
-the rate of their plugins, and the command sent every cycle; freshness contracts that stop
-the robot when the pose or the obstacles are old; one life cycle for all, the controller
-last up and first down; topics instead of a blackboard. Everything in it is something you
+the rate of their plugins, and the command sent every cycle; a controller that does not
+compute with old obstacles, and a robot that brakes meanwhile; one life cycle for all, the
+controller last up and first down; one navigation state shared in the process without
+locks, and topics only at its edges. Everything in it is something you
 already know.
 
 .. container:: crom-dark-nav
