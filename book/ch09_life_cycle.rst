@@ -223,8 +223,8 @@ With ``crom lifecycle``, by the name of your program:
    $ crom lifecycle set /ros2_with_crom activate
    /ros2_with_crom: inactive -> active
 
-The Python program is ``/ros2_with_crom_py``, and those of ``motor`` are ``/motor``,
-``/motor_cpp`` and so on: CROM names the program as its executable.
+The Python program is ``/ros2_with_crom_py``, and those of ``run_process`` are
+``/run_process``, ``/run_process_cpp`` and so on: CROM names the program as its executable.
 
 With ``deactivate`` the loop stops with the motor braked, and with ``activate`` it goes on.
 ``crom lifecycle list`` shows every program with a life cycle and its state.

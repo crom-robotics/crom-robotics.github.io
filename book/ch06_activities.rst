@@ -129,11 +129,11 @@ control loop in a program that is neither a node nor a component, in the five la
 of CROM. A ``teleop`` activity stands for whoever gives the orders: it asks for 0.5 m/s
 for two seconds and then goes silent, as a teleop that died would.
 
-.. example:: motor
+.. example:: run_process
 
 .. code-block:: console
 
-   $ ros2 run crom_examples motor 30        # or motor_cpp, motor_py, motor_ada, motor_ts
+   $ ros2 run crom_examples run_process 30   # or run_process_cpp, _py, _ada, _ts
    Report 2: speed 0.20 m/s
    Report 3: speed 0.40 m/s
    Report 4: speed 0.50 m/s

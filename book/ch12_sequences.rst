@@ -46,7 +46,7 @@ alone: ``crom::run(chain)`` in C++, ``chain.run_alone()`` in Python and Rust. It
 one part for the whole chain and one per step. Next to other activities, it is given to
 ``crom::run`` with them (below).
 
-.. example:: pipeline
+.. example:: chain_pipeline
 
 In every cycle the step of each component runs **in the order they were added**, in one
 thread. Each component takes the picture of its inputs just before its own step: it works
@@ -55,9 +55,9 @@ cycle, and always in the same order.
 
 .. code-block:: console
 
-   $ ros2 run crom_examples pipeline
+   $ ros2 run crom_examples chain_pipeline
    Cycle 5: the controller works on reading 5 (0 cycles old)
-   $ ros2 run crom_examples pipeline reverse
+   $ ros2 run crom_examples chain_pipeline reverse
    Cycle 5: the controller works on reading 3 (2 cycles old)
 
 Run the other way round, each one works on what the next one left the cycle before: the
@@ -143,7 +143,7 @@ processor of every reading. What it needs is to run **also** when there is somet
 step that knows it raises a **trigger**, and the steps after it that listen to the trigger
 run in that same cycle:
 
-.. example:: on_new_data
+.. example:: chain_triggers
 
 Three things are declared, and nothing else happens:
 
@@ -157,7 +157,7 @@ Three things are declared, and nothing else happens:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples on_new_data 100
+   $ ros2 run crom_examples chain_triggers 100
    $ crom trace stats
 
 ``crom trace stats`` shows ``/estimator:triggered`` and ``/estimator:deferred``: the cycles
@@ -244,7 +244,7 @@ What wakes an activity
 
 A clock is one way to wake an activity. Its schedule can also wake it on new data of its
 inputs, on a request to a server it owns, or on a trigger that another activity of the
-same component raises in its own thread. In ``trigger_between`` the planner plans ten times
+same component raises in its own thread. In ``run_trigger_between`` the planner plans ten times
 per second and, when it has a new path, the follower runs at once:
 
 .. tab-set::
@@ -289,7 +289,7 @@ The other schedules are written the same way:
      - by its clock, and also on the trigger, at most fifty times per second
    * - ``crom::hz(30.0).in_calling_thread()``; ``in_calling_thread=True``
      - in the thread that calls ``run`` and not in one of CROM, for a library that wants
-       the main thread (``calling_thread``). At most one activity of a run says so; a run
+       the main thread (``run_calling_thread``). At most one activity of a run says so; a run
        of a single activity runs it there anyway
 
 In C++ the steps can be methods of the component (``&Planner::plan``), as here. In Ada the
@@ -404,11 +404,11 @@ asked of the program in that gap is lost, a shutdown too.
 ``when_quiet`` leaves the work to be done a moment later, **with no step of the group in
 progress**. It never waits, so a step can ask for it:
 
-.. example:: reconfigure
+.. example:: run_reconfigure
 
 .. code-block:: console
 
-   $ ros2 run crom_examples reconfigure 200
+   $ ros2 run crom_examples run_reconfigure 200
 
 - The work runs in the thread that drives the life cycle, the one that called ``run``. It
   makes the transitions by hand and sets the parameters. The code of the followers runs as in

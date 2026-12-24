@@ -39,7 +39,7 @@ modes of chapter 14 and the talker, relay and listener of the first chapters:
 
    $ crom blackbox on
    $ ros2 run crom_examples talker_cpp &  ros2 run crom_examples relay &  ros2 run crom_examples listener_py &
-   $ ros2 run crom_examples reconfigure &
+   $ ros2 run crom_examples run_reconfigure &
    $ ros2 run crom_examples rover lidar &  ros2 run crom_examples rover_cpp camera &
    $ ros2 run crom_examples rover_py pilot &  ros2 run crom_examples rover stopper &
    $ crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
