@@ -522,7 +522,7 @@ loop is different: it must run when its time comes, on the data there is. With a
 measures it all. The rest of the book builds on that.
 
 Chapter 5 puts every way of running code side by side: this ``run``, sequences,
-activities, loops and ``crom::run``, and when to use each.
+activities, chains and ``crom::run``, and when to use each.
 
 **What you learned:** ``run`` with a schedule and a step; fixed instants, and the
 difference between late, skipped and held cycles; the picture of the inputs; freshness as

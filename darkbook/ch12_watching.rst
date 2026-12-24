@@ -159,9 +159,9 @@ ask ``crom why`` about the topic it reads. ``late`` that grows with a short ``st
 the step started late: something else had the processor (chapter 13). ``late`` with a long
 ``step`` is the step itself.
 
-A line can end with a mark in brackets: ``[loop rt]`` for a stage of the loop ``rt``, and
+A line can end with a mark in brackets: ``[chain rt]`` for a step of the chain ``rt``, and
 ``[drives the life cycle]`` for the cycles that make the transitions of a run of activities
-and loops (chapter 5). For an activity that shares a ``Guarded`` state, ``crom ps`` also
+and chains (chapter 5). For an activity that shares a ``Guarded`` state, ``crom ps`` also
 shows how often it waited for it, and the longest wait and hold; a hold longer than the
 most declared for it (``max_hold``) is counted and said. When the system has modes,
 restarts or a seal (chapter 16), ``crom ps`` says each in a first line of its own.
@@ -299,7 +299,7 @@ Before it runs: ``crom check``
 All the commands so far look at a system that runs. ``crom check`` looks at one that does
 not run yet. It can, because a CROM program says what it declares without running: with
 ``--crom-describe`` it writes its components, their cycles, the topics they read and write
-with their types and freshness contracts, and for each activity or stage of a loop **what
+with their types and freshness contracts, and for each activity or step of a chain **what
 is its own** (``owns: [output /wheels/command, shared reader speed]``). No step runs.
 
 ``crom check`` asks that of every process of ``crom.system.yaml`` (chapter 16), puts the
@@ -417,7 +417,7 @@ The same along time, and how the times of one span are spread:
    $ crom trace hist /metronome --elapsed
 
 ``gantt`` has one line per span and time from left to right. It is the picture to look at
-for a sequence or a loop: the order of its stages shows at a glance, and so does a stage
+for a chain: the order of its stages shows at a glance, and so does a stage
 that eats the time of the next. ``hist`` shows how the execution times of one span are
 spread (``--elapsed``: the times between two starts): one long step among thousands shows
 there, and not in an average.

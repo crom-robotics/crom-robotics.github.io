@@ -223,8 +223,8 @@ stages after it read what it last wrote, which may be several cycles old: up to 
 period. That is the right thing for a filter at 10 Hz in front of a controller at 50 Hz:
 the controller always has the newest filtered value there is, and never waits for one.
 
-A fast loop and a slow one
-==========================
+A fast chain and a slow one
+===========================
 
 Real systems mix rates that do not fit in one thread: a planner that takes 80 ms cannot
 be a stage of a chain at 100 Hz. A component can have **cycles with a name** besides its

@@ -38,7 +38,7 @@ their limits. Any program of CROM, in any language, says all of it without runni
 That is the ``relay`` of chapter 11: twice per second, a deadline equal to its period,
 and data at most 2.5 s old. The description also has the services, the actions and the
 parameters of each component (as a ROS 2 parameter file has them, with their limits), and
-for each activity what is its own and the loop it runs in.
+for each activity what is its own and the chain it runs in.
 
 The program runs as far as its cycles, in a domain of its own: nothing of the real domain
 is touched, no daemon starts and **no step runs**. Then it writes and ends. The same
@@ -311,7 +311,7 @@ What the proof needs, and what it says when it does not have it:
 
 It also says when the file asks for a processor the machine does not have (``cores:``),
 when two activities have equal priorities on one processor, and when a process is given
-a ``realtime:`` above its own activities. A loop counts as one task with all its stages,
+a ``realtime:`` above its own activities. A chain counts as one task with all its steps,
 and an activity woken by data comes as often as its data is written.
 
 The budgets are best measured on the robot, since the same step takes a different time on
@@ -570,9 +570,9 @@ A whole system: EasyNav
 
 `EasyNav <https://github.com/crom-robotics/EasyNavigation/tree/crom>`_ is a complete
 navigation stack: costmaps, AMCL localization, A* planning and MPC control. On CROM it
-keeps the same algorithms, plugins and parameters, and its seven components run in three
-loops (a real-time one, a normal one and a slow one), each plugin at its own rate, as one
-group with one life cycle. The controller declares freshness contracts on the pose and on
+keeps the same algorithms, plugins and parameters, and its seven components run in two
+chains (a real-time one and a slow one) and three activities, each plugin at its own rate, as
+one group with one life cycle. The controller declares freshness contracts on the pose and on
 the obstacles: without a recent one its cycles are held, and the robot brakes.
 
 Meanwhile RViz, the ROS 2 command line, Gazebo and its own terminal interface keep working

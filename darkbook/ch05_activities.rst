@@ -517,18 +517,17 @@ with mapping and planning (chapter 15).
 .. code-block:: console
 
    /controller       running: 100 Hz, 200 steps, ...  [drives the life cycle]
-   /controller:fast  running: 50 Hz, 99 steps, ...    [loop fast]
+   /controller:fast  running: 50 Hz, 99 steps, ...    [chain fast]
    /controller:plan  running: 5.0 Hz, 10 steps, ...
-   /sensor           running: 100 Hz, 200 steps, ...  [loop fast]
+   /sensor           running: 100 Hz, 200 steps, ...  [chain fast]
 
-``crom ps`` tells which chain each step belongs to (it still writes ``loop``), and which
-cycles drive the life cycle.
+``crom ps`` tells which chain each step belongs to, and which cycles drive the life cycle.
 In EasyNav:
 
 .. code-block:: console
 
-   /controller_node:rt       running: 30 Hz, 234 steps, 1 held, ... [loop rt]
-   /planner_node             running: 3.0 Hz, 19 steps, 0 held, ...  [loop slow]
+   /controller_node:rt       running: 30 Hz, 234 steps, 1 held, ... [chain rt]
+   /planner_node             running: 3.0 Hz, 19 steps, 0 held, ...  [chain slow]
    /system_node              running: 100 Hz, ...                     [drives the life cycle]
 
 One life, no step during a transition
