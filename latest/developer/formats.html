@@ -465,40 +465,43 @@ version always has its line here: a test of <code class="docutils literal notran
 <tr class="row-even"><td><p>1.9</p></td>
 <td><p>triggers by data (D-156): <code class="docutils literal notranslate"><span class="pre">crom_loop_trigger_on</span></code> (a trigger of a loop the core raises when new data comes on some topics), <code class="docutils literal notranslate"><span class="pre">crom_trigger_fired</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_trigger_has_new</span></code>, and in <code class="docutils literal notranslate"><span class="pre">crom_stage_t</span></code> <code class="docutils literal notranslate"><span class="pre">on_new_data</span></code> (a field at the end)</p></td>
 </tr>
-<tr class="row-odd"><td><p>1.0</p></td>
+<tr class="row-odd"><td><p>1.10</p></td>
+<td><p>one execution model (D-161): <code class="docutils literal notranslate"><span class="pre">crom_activity_create</span></code> keeps the activity in its component and takes a NULL stage, <code class="docutils literal notranslate"><span class="pre">crom_activity_set_step</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_run</span></code> with no lists runs what the component keeps; <code class="docutils literal notranslate"><span class="pre">crom_run_components</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_start_in</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_on_transition</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_component_trigger</span></code> (triggers between threads), <code class="docutils literal notranslate"><span class="pre">crom_component_guarded</span></code>; in <code class="docutils literal notranslate"><span class="pre">crom_schedule_t</span></code> <code class="docutils literal notranslate"><span class="pre">run_flags</span></code> (<code class="docutils literal notranslate"><span class="pre">crom_run_flag_t</span></code>: on new data, on request, without clock, in the calling thread) and <code class="docutils literal notranslate"><span class="pre">at_most_ns</span></code> (fields at the end: the size goes from 112 to 128 bytes); the shared triggers in <code class="docutils literal notranslate"><span class="pre">raises</span></code> and <code class="docutils literal notranslate"><span class="pre">on</span></code> of the stage of an activity; port kinds <code class="docutils literal notranslate"><span class="pre">CROM_PORT_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">CROM_PORT_ACTION_SERVER</span></code> and <code class="docutils literal notranslate"><span class="pre">CROM_PORT_GOALS_SERVER</span></code>, for an activity on requests</p></td>
+</tr>
+<tr class="row-even"><td><p>1.0</p></td>
 <td><p>the C interface of CROM 1.0: the structs that may grow start with <code class="docutils literal notranslate"><span class="pre">size_t</span> <span class="pre">size</span></code> (<code class="docutils literal notranslate"><span class="pre">CROM_..._INIT</span></code>), and the library reads and writes no more of them than that; a list the library gives is stepped by the size of its first (<code class="docutils literal notranslate"><span class="pre">CROM_AT</span></code>); <code class="docutils literal notranslate"><span class="pre">crom_options_default</span></code> writes into a struct; versions are major.minor (<code class="docutils literal notranslate"><span class="pre">crom_abi_major</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_abi_minor</span></code>): a program built for 1.N runs with any 1.M, M &gt;= N; <code class="docutils literal notranslate"><span class="pre">crom_topic_view_t.message_size</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_action_timeout</span></code>; flags of the options and schedules read as bytes, 0 or 1</p></td>
 </tr>
-<tr class="row-even"><td><p>30</p></td>
+<tr class="row-odd"><td><p>30</p></td>
 <td><p>simpler services and shared values: <code class="docutils literal notranslate"><span class="pre">crom_server_wait</span></code>, a server that serves without a rate of its own; <code class="docutils literal notranslate"><span class="pre">crom_service_timeout</span></code>, the time of a call with none given; <code class="docutils literal notranslate"><span class="pre">crom_type_room</span></code>, the size of a shared value or a mailbox from its type</p></td>
 </tr>
-<tr class="row-odd"><td><p>29</p></td>
+<tr class="row-even"><td><p>29</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom_schedule_t.on_daemon_lost</span></code> and <code class="docutils literal notranslate"><span class="pre">daemon_lost_after_ns</span></code>: what the cycles do when the daemon of the domain is gone, and <code class="docutils literal notranslate"><span class="pre">CROM_STOP_DAEMON_LOST</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>28</p></td>
+<tr class="row-odd"><td><p>28</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom_options_t.valid_for_ns</span></code>: how long each message of an output is good for after it is published, and <code class="docutils literal notranslate"><span class="pre">crom_in_expired</span></code>, whether a value a binding keeps is past it</p></td>
 </tr>
-<tr class="row-odd"><td><p>27</p></td>
+<tr class="row-even"><td><p>27</p></td>
 <td><p>starting and stopping a program: <code class="docutils literal notranslate"><span class="pre">crom_init</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_ok</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_shutdown</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_why</span></code>; <code class="docutils literal notranslate"><span class="pre">crom_shutdown_requested</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_shutdown_request</span></code> and <code class="docutils literal notranslate"><span class="pre">crom_shutdown_take_signals</span></code> are gone</p></td>
 </tr>
-<tr class="row-even"><td><p>26</p></td>
+<tr class="row-odd"><td><p>26</p></td>
 <td><p>the clock of the domain from outside: <code class="docutils literal notranslate"><span class="pre">crom_clock_pin</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_clock_pinned</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_clock_restart</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>25</p></td>
+<tr class="row-even"><td><p>25</p></td>
 <td><p>installed types: <code class="docutils literal notranslate"><span class="pre">crom_type_definition</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_types_installed</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>24</p></td>
+<tr class="row-odd"><td><p>24</p></td>
 <td><p>what <code class="docutils literal notranslate"><span class="pre">crom</span></code> says of a domain: <code class="docutils literal notranslate"><span class="pre">crom_system_view</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_system_watch_create</span></code>, <code class="docutils literal notranslate"><span class="pre">_look</span></code>, <code class="docutils literal notranslate"><span class="pre">_destroy</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>23</p></td>
+<tr class="row-even"><td><p>23</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">**</span> <span class="pre">error</span></code> last in <code class="docutils literal notranslate"><span class="pre">crom_asked_wait</span></code> too</p></td>
 </tr>
-<tr class="row-even"><td><p>22</p></td>
+<tr class="row-odd"><td><p>22</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">**</span> <span class="pre">error</span></code> last in the calls that wait (<code class="docutils literal notranslate"><span class="pre">crom_client_ask</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_action_client_ask</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_mode_request_wait</span></code>, <code class="docutils literal notranslate"><span class="pre">crom_bridge_next</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p>17</p></td>
+<tr class="row-even"><td><p>17</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">crom_options_t.integrity</span></code> (checked messages)</p></td>
 </tr>
-<tr class="row-even"><td><p>16</p></td>
+<tr class="row-odd"><td><p>16</p></td>
 <td><p>the modes of the system</p></td>
 </tr>
 </tbody>

@@ -229,7 +229,7 @@ data-aria-dark="Switch to auto color mode">
 and <code class="docutils literal notranslate"><span class="pre">shutdown</span></code>. In ROS 2 it is a class of its own (<code class="docutils literal notranslate"><span class="pre">LifecycleNode</span></code>), and what each
 state means for your code is yours to write: stopping the timer of an inactive node, for
 instance, is a line in <code class="docutils literal notranslate"><span class="pre">on_deactivate</span></code>.</p>
-<p>The loops of CROM have that same life cycle, with the same states and transitions, and
+<p>The activities of CROM have that same life cycle, with the same states and transitions, and
 <strong>it is enforced</strong>: a step only runs while the program is active.</p>
 <section id="the-states-and-the-transitions">
 <h2>The states and the transitions<a class="headerlink" href="#the-states-and-the-transitions" title="Link to this heading">#</a></h2>
@@ -279,7 +279,7 @@ from its first cycle, which is what you had until now.</p>
 <p>While the program is not active:</p>
 <ul class="simple">
 <li><p><strong>No step of any activity starts.</strong> That is decided by CROM before the step is called,
-not by an <code class="docutils literal notranslate"><span class="pre">if</span></code> in your code. There is no way to forget it in one of the loops.</p></li>
+not by an <code class="docutils literal notranslate"><span class="pre">if</span></code> in your code. There is no way to forget it in one of the activities.</p></li>
 <li><p><strong>The threads are still there</strong>, waiting, and the program is still in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>, which
 says <code class="docutils literal notranslate"><span class="pre">inactive</span></code> (or <code class="docutils literal notranslate"><span class="pre">unconfigured</span></code>) where it said <code class="docutils literal notranslate"><span class="pre">running</span></code>.</p></li>
 <li><p><strong>Nothing is owed.</strong> When the program is activated again the schedule starts afresh at
@@ -294,50 +294,47 @@ receiving. We come back to this below.</p>
 </section>
 <section id="code-for-the-transitions">
 <h2>Code for the transitions<a class="headerlink" href="#code-for-the-transitions" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">run</span></code> takes, after the activities, the state the program starts in and a function for
-the transitions:</p>
+<p>You give the function for the transitions before the run. For the activities of the
+program it is one call, and <code class="docutils literal notranslate"><span class="pre">run</span></code> uses it:</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-0">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span>
-</span><span data-line="2"><span class="w">  </span><span class="p">{</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">report</span><span class="p">},</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Active</span><span class="p">,</span>
-</span><span data-line="3"><span class="w">  </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="4"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="5"><span class="w">      </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
-</span><span data-line="6"><span class="w">    </span><span class="p">}</span>
-</span><span data-line="7"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w">     </span><span class="c1">// false: refuse it</span>
-</span><span data-line="8"><span class="w">  </span><span class="p">});</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">set_on_transition</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">  </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">      </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="6"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w">     </span><span class="c1">// false: refuse it</span>
+</span><span data-line="7"><span class="w">  </span><span class="p">});</span>
+</span><span data-line="8"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-1">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">on_transition</span><span class="p">(</span><span class="n">transition</span><span class="p">):</span>
-</span><span data-line="2">    <span class="k">nonlocal</span> <span class="n">speed</span>
-</span><span data-line="3">    <span class="k">if</span> <span class="n">transition</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'deactivate'</span><span class="p">,</span> <span class="s1">'shutdown'</span><span class="p">):</span>
-</span><span data-line="4">        <span class="n">speed</span> <span class="o">=</span> <span class="mf">0.0</span>   <span class="c1"># out of work, the motor braked</span>
-</span><span data-line="5">    <span class="k">return</span> <span class="kc">True</span>       <span class="c1"># False: refuse it</span>
-</span><span data-line="6">
-</span><span data-line="7"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="s1">'active'</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">on_transition</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nd">@crom</span><span class="o">.</span><span class="n">set_on_transition</span>
+</span><span data-line="2"><span class="k">def</span><span class="w"> </span><span class="nf">on_transition</span><span class="p">(</span><span class="n">transition</span><span class="p">):</span>
+</span><span data-line="3">    <span class="k">nonlocal</span> <span class="n">speed</span>
+</span><span data-line="4">    <span class="k">if</span> <span class="n">transition</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'deactivate'</span><span class="p">,</span> <span class="s1">'shutdown'</span><span class="p">):</span>
+</span><span data-line="5">        <span class="n">speed</span> <span class="o">=</span> <span class="mf">0.0</span>   <span class="c1"># out of work, the motor braked</span>
+</span><span data-line="6">    <span class="k">return</span> <span class="kc">True</span>       <span class="c1"># False: refuse it</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
-<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">run_managed</span><span class="p">(</span>
-</span><span data-line="2"><span class="w">    </span><span class="n">me</span><span class="p">,</span>
-</span><span data-line="3"><span class="w">    </span><span class="n">State</span><span class="p">::</span><span class="n">Active</span><span class="p">,</span>
-</span><span data-line="4"><span class="w">    </span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">transition</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="5"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="fm">matches!</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="6"><span class="w">            </span><span class="n">braked</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">0</span><span class="k">f64</span><span class="p">.</span><span class="n">to_bits</span><span class="p">(),</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">);</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
-</span><span data-line="7"><span class="w">        </span><span class="p">}</span>
-</span><span data-line="8"><span class="w">        </span><span class="nb">Ok</span><span class="p">(())</span><span class="w">   </span><span class="c1">// Err(crom::refuse("why")) refuses it; any other Err is a failure</span>
-</span><span data-line="9"><span class="w">    </span><span class="p">},</span>
-</span><span data-line="10"><span class="w">    </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">],</span>
-</span><span data-line="11"><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">me</span><span class="p">.</span><span class="n">on_transition</span><span class="p">(</span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">transition</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="fm">matches!</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Transition</span><span class="p">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">        </span><span class="n">braked</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">0</span><span class="k">f64</span><span class="p">.</span><span class="n">to_bits</span><span class="p">(),</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">);</span><span class="w">   </span><span class="c1">// out of work, the motor braked</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="5"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span><span class="w">   </span><span class="c1">// Err(crom::refuse("why")) refuses it; any other Err is a failure</span>
+</span><span data-line="6"><span class="p">});</span>
+</span><span data-line="7"><span class="kd">let</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="p">::</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">me</span><span class="p">],</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">],</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[])</span><span class="o">?</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
@@ -354,9 +351,13 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 </span><span data-line="8">   <span class="kr">return</span> <span class="kc">True</span><span class="p">;</span>       <span class="c1">--  False: refuse it</span>
 </span><span data-line="9"><span class="kr">end</span> <span class="nf">On_Transition</span><span class="p">;</span>
 </span><span data-line="10">
-</span><span data-line="11"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
-</span><span data-line="12">  <span class="p">((</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Done</span><span class="p">,</span>
-</span><span data-line="13">   <span class="n">Start</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Active</span><span class="p">,</span> <span class="n">On_Transition</span> <span class="p">=&gt;</span> <span class="n">Brakes</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="11"><span class="n">Brakes</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Braking</span><span class="p">;</span>
+</span><span data-line="12"><span class="p">...</span>
+</span><span data-line="13"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Set_On_Transition</span> <span class="p">(</span><span class="n">Brakes</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="14"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="15">  <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity_List</span><span class="p">'</span>
+</span><span data-line="16">     <span class="p">(</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span>
+</span><span data-line="17">   <span class="n">Done</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
@@ -375,9 +376,13 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content
 </span><span data-line="10"><span class="p">);</span>
 </span></pre></div>
 </div>
-<p>The run without a name is the main one of the process: it drives its life cycle.</p>
+<p>The run without a name is the main one of the process: it drives its life cycle.
+TypeScript has no activities yet, so here the code goes with that run.</p>
 </div>
 </div>
+<p>A component (chapter 11) has its own function: its <code class="docutils literal notranslate"><span class="pre">on_transition</span></code> (in C++ a virtual to
+override, or code given with <code class="docutils literal notranslate"><span class="pre">component.set_on_transition</span></code>). All its activities follow
+its life cycle.</p>
 <p>With no function, a transition is simply made when it is asked for. With one, the function
 decides, and there are three outcomes:</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -474,34 +479,41 @@ CROM component (chapter 11).</p>
 </section>
 <section id="starting-without-activating">
 <h2>Starting without activating<a class="headerlink" href="#starting-without-activating" title="Link to this heading">#</a></h2>
+<p>The state to start in is said before the run, with <code class="docutils literal notranslate"><span class="pre">start_in</span></code>. For the activities of the
+program it is one call, as the code for the transitions was:</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
 <label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-5">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">({</span><span class="o">&amp;</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">report</span><span class="p">},</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Unconfigured</span><span class="p">,</span><span class="w"> </span><span class="n">on_transition</span><span class="p">);</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">start_in</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">State</span><span class="o">::</span><span class="n">Unconfigured</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-6" name="sd-tab-set-1" type="radio">
 <label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-6">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="s1">'unconfigured'</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">on_transition</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">.</span><span class="n">start_in</span><span class="p">(</span><span class="s1">'unconfigured'</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">ros</span><span class="p">,</span> <span class="n">report</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-7" name="sd-tab-set-1" type="radio">
 <label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-7">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
-<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="p">::</span><span class="n">run_managed</span><span class="p">(</span><span class="n">me</span><span class="p">,</span><span class="w"> </span><span class="n">State</span><span class="p">::</span><span class="n">Unconfigured</span><span class="p">,</span><span class="w"> </span><span class="n">on_transition</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">me</span><span class="p">.</span><span class="n">start_in</span><span class="p">(</span><span class="n">State</span><span class="p">::</span><span class="n">Unconfigured</span><span class="p">);</span><span class="w">   </span><span class="c1">// the component of the process</span>
+</span><span data-line="2"><span class="n">crom</span><span class="p">::</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">me</span><span class="p">],</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">teleop</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">],</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[])</span><span class="o">?</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-8" name="sd-tab-set-1" type="radio">
 <label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-8">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
-<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
-</span><span data-line="2">  <span class="p">((</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Done</span><span class="p">,</span>
-</span><span data-line="3">   <span class="n">Start</span> <span class="p">=&gt;</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Unconfigured</span><span class="p">,</span> <span class="n">On_Transition</span> <span class="p">=&gt;</span> <span class="n">Brakes</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Start_In</span> <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Unconfigured</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="3">  <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity_List</span><span class="p">'</span>
+</span><span data-line="4">     <span class="p">(</span><span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Teleop</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Report</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span>
+</span><span data-line="5">   <span class="n">Done</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
@@ -516,6 +528,10 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content
 <p>The program starts, is seen in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and does nothing until somebody configures it
 and activates it. That is what you want for a driver that must only move when the rest of
 the system is ready.</p>
+<p>It can start <code class="docutils literal notranslate"><span class="pre">unconfigured</span></code>, <code class="docutils literal notranslate"><span class="pre">inactive</span></code> or <code class="docutils literal notranslate"><span class="pre">active</span></code> (the default); <code class="docutils literal notranslate"><span class="pre">finalized</span></code> is
+refused. A component (chapter 11) says it the same way, as a method of its own:
+<code class="docutils literal notranslate"><span class="pre">driver.start_in(crom::State::Unconfigured)</span></code> in C++, <code class="docutils literal notranslate"><span class="pre">driver.start_in('unconfigured')</span></code> in
+Python, <code class="docutils literal notranslate"><span class="pre">Crom.Start_In</span> <span class="pre">(Driver,</span> <span class="pre">Crom.Unconfigured)</span></code> in Ada.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>While the program is not active, <strong>no</strong> step runs, and that includes <code class="docutils literal notranslate"><span class="pre">ros</span></code>: its
@@ -592,8 +608,8 @@ activity ends and <code class="docutils literal notranslate"><span class="pre">r
 <code class="docutils literal notranslate"><span class="pre">DEADLINE_MISSED</span></code>, <code class="docutils literal notranslate"><span class="pre">STALE</span></code>, <code class="docutils literal notranslate"><span class="pre">DAEMON_LOST</span></code>, <code class="docutils literal notranslate"><span class="pre">ALLOCATED</span></code> and <code class="docutils literal notranslate"><span class="pre">TOGETHER</span></code>. Ctrl-C is not a transition: it ends the run in order, whatever state the
 program is in.</p>
 <p><strong>What you learned:</strong> the states and transitions of managed nodes, and what it means that
-CROM enforces them; the code of the transitions in <code class="docutils literal notranslate"><span class="pre">run</span></code>, where it runs and why it needs
-no lock; a refusal and a failure; asking for transitions with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> and what
+CROM enforces them; the code of the transitions, given before <code class="docutils literal notranslate"><span class="pre">run</span></code>, where it runs and why
+it needs no lock; a refusal and a failure; asking for transitions with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> and what
 it answers; starting without activating; the reactions that use it; and how a run ends.</p>
 </section>
 </section>

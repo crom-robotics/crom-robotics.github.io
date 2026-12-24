@@ -136,8 +136,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
 <li><a class="reference internal" href="#outputs">Outputs</a></li>
 <li><a class="reference internal" href="#a-cycle-crom-run">A cycle: <code class="docutils literal notranslate"><span class="pre">Crom.Run</span></code></a></li>
-<li><a class="reference internal" href="#activities-and-sequences-tasks-crom-makes">Activities and sequences: tasks CROM makes</a><ul>
-<li><a class="reference internal" href="#a-component-of-a-sequence-that-also-runs-when-another-one-asks-triggers">A component of a sequence that also runs when another one asks: triggers</a></li>
+<li><a class="reference internal" href="#activities-tasks-crom-makes">Activities: tasks CROM makes</a><ul>
+<li><a class="reference internal" href="#a-component-of-a-chain-that-also-runs-when-another-one-asks-triggers">A component of a chain that also runs when another one asks: triggers</a></li>
 <li><a class="reference internal" href="#configuring-again-without-ending-the-run">Configuring again without ending the run</a></li>
 </ul>
 </li>
@@ -569,7 +569,7 @@ what <code class="docutils literal notranslate"><span class="pre">Get</span></co
 looks at the topic.) A set holds at most 32 inputs, which must outlive it.</p></li>
 <li><p><strong>Freshness as a contract.</strong> An input with <code class="docutils literal notranslate"><span class="pre">Set_Max_Age</span></code> must have a value that recent,
 or the step does not run in that cycle: the cycle is <em>held</em> and counted.</p></li>
-<li><p><strong>A fixed schedule.</strong> <code class="docutils literal notranslate"><span class="pre">Crom.Hz</span> <span class="pre">(Rate)</span></code>, or a <code class="docutils literal notranslate"><span class="pre">Crom.Schedule</span></code> aggregate with <code class="docutils literal notranslate"><span class="pre">Period</span></code>,
+<li><p><strong>A fixed schedule.</strong> <code class="docutils literal notranslate"><span class="pre">Crom.Hz</span> <span class="pre">(Rate)</span></code>, <code class="docutils literal notranslate"><span class="pre">Crom.Every</span> <span class="pre">(Period)</span></code>, or a <code class="docutils literal notranslate"><span class="pre">Crom.Schedule</span></code> aggregate with <code class="docutils literal notranslate"><span class="pre">Period</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Deadline</span></code>, <code class="docutils literal notranslate"><span class="pre">Max_Cycles</span></code> and <code class="docutils literal notranslate"><span class="pre">Handle_Signals</span></code>. The first cycle starts at once and the
 next ones at fixed instants, without drift. Cycles that a long step ran over are
 skipped, not replayed.</p></li>
@@ -625,55 +625,113 @@ saturates, and <code class="docutils literal notranslate"><span class="pre">Spli
 <code class="docutils literal notranslate"><span class="pre">Crom.Request_Shutdown</span> <span class="pre">(&quot;reason&quot;)</span></code> ends every run of the program (see Starting, stopping and
 errors).</p>
 <p>An Ada component has the same life cycle as the others, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code> drives it from
-outside. Its code for the transitions goes to <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Run</span></code> (<code class="docutils literal notranslate"><span class="pre">On_Transition</span></code>), to a
-component of a sequence (<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">...</span> <span class="pre">On_Transition</span></code>) or to the followers of a group
-(<code class="docutils literal notranslate"><span class="pre">Follow_With</span></code>); several components in a fixed order in one process are a
-<code class="docutils literal notranslate"><span class="pre">Crom.Activities.Sequence</span></code>, run alone with <code class="docutils literal notranslate"><span class="pre">Sequence.Run</span></code> (<code class="docutils literal notranslate"><span class="pre">pipeline_ada</span></code>) or next to
-activities (<code class="docutils literal notranslate"><span class="pre">two_rates_ada</span></code>), below.</p>
-<p>Without a component: <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">(A,</span> <span class="pre">Name,</span> <span class="pre">S,</span> <span class="pre">Ports,</span> <span class="pre">Handler)</span></code> (no <code class="docutils literal notranslate"><span class="pre">Node</span></code>) makes an activity of
-the component of the process, the <code class="docutils literal notranslate"><span class="pre">Run</span></code> that takes no <code class="docutils literal notranslate"><span class="pre">Node</span></code> runs them, and <code class="docutils literal notranslate"><span class="pre">Crom.Now</span></code> is the
-clock of the domain. That component is one per process, called as the program; CROM sees
-it, ROS 2 does not.</p>
+outside. Its code for the transitions goes to <code class="docutils literal notranslate"><span class="pre">Crom.Set_On_Transition</span></code> (in a run of its
+activities, below), to a component of a chain (<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">...</span> <span class="pre">On_Transition</span></code>) or to the followers
+of a group (<code class="docutils literal notranslate"><span class="pre">Follow_With</span></code>).</p>
 <p>A step sees what its cycles have counted so far, before the one in progress, in
-<code class="docutils literal notranslate"><span class="pre">Crom.Deadline_Misses</span> <span class="pre">(Cycle)</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Skipped</span> <span class="pre">(Cycle)</span></code> (those of its sequence, for a
+<code class="docutils literal notranslate"><span class="pre">Crom.Deadline_Misses</span> <span class="pre">(Cycle)</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Skipped</span> <span class="pre">(Cycle)</span></code> (those of its chain, for a
 component of one).</p>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Time_Reset</span> <span class="pre">(Cycle)</span></code> is true in the first step after the time of the domain started
 again (another source, or a jump back: a simulator that restarts, a recording played from
 its start): what the step keeps with stamps of the time before is of another time.</p>
 </section>
-<section id="activities-and-sequences-tasks-crom-makes">
-<h2>Activities and sequences: tasks CROM makes<a class="headerlink" href="#activities-and-sequences-tasks-crom-makes" title="Link to this heading">#</a></h2>
+<section id="activities-tasks-crom-makes">
+<h2>Activities: tasks CROM makes<a class="headerlink" href="#activities-tasks-crom-makes" title="Link to this heading">#</a></h2>
+<p>A component can run more than one step, each at its own pace, in tasks CROM makes. Each one
+is an <strong>activity</strong>: a step (a <code class="docutils literal notranslate"><span class="pre">Step_Handler</span></code>), its ports and when it runs, its <code class="docutils literal notranslate"><span class="pre">Schedule</span></code>.
+The component keeps every activity made for it, and <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Run</span> <span class="pre">(Node,</span> <span class="pre">Reports)</span></code>
+runs them all (D-161):</p>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Crom.Activities</span><span class="p">;</span>
 </span><span data-line="2"><span class="p">...</span>
 </span><span data-line="3"><span class="kd">type</span> <span class="kt">Follow</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Step_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
 </span><span data-line="4"><span class="kr">overriding</span> <span class="kd">procedure</span> <span class="nf">On_Step</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Follow</span><span class="p">;</span> <span class="nv">C</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Crom</span><span class="p">.</span><span class="nv">Cycle</span><span class="p">);</span>
 </span><span data-line="5">
 </span><span data-line="6"><span class="n">Follower</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Follow</span><span class="p">;</span>
-</span><span data-line="7"><span class="n">Control</span>  <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
-</span><span data-line="8"><span class="n">Fast</span>     <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Sequence</span><span class="p">;</span>
-</span><span data-line="9"><span class="n">Ports</span>    <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
-</span><span data-line="10"><span class="n">Reports</span>  <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Report_List</span> <span class="p">(</span><span class="mi">1</span> <span class="p">..</span> <span class="mi">3</span><span class="p">);</span>
-</span><span data-line="11"><span class="p">...</span>
-</span><span data-line="12"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Pose</span><span class="p">);</span>       <span class="c1">--  inputs, outputs, ends of shared values and mailboxes</span>
-</span><span data-line="13"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Motors</span><span class="p">);</span>
-</span><span data-line="14"><span class="n">Control</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"control"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">500.0</span><span class="p">),</span> <span class="n">Ports</span><span class="p">,</span> <span class="n">Follower</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
-</span><span data-line="15"><span class="n">Fast</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"fast"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">200.0</span><span class="p">));</span>   <span class="c1">--  a sequence (a loop: `loop` is a word of Ada)</span>
-</span><span data-line="16"><span class="n">Fast</span><span class="p">.</span><span class="n">Add</span> <span class="p">(</span><span class="n">Localizer</span><span class="p">,</span> <span class="n">Odom_Ports</span><span class="p">,</span> <span class="n">Predictor</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.01</span><span class="p">);</span>
-</span><span data-line="17"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Control</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Fast</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Reports</span><span class="p">);</span>
+</span><span data-line="7"><span class="n">Planner</span>  <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Plan_Step</span><span class="p">;</span>
+</span><span data-line="8"><span class="n">Control</span>  <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
+</span><span data-line="9"><span class="n">Plan</span>     <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Activity</span><span class="p">;</span>
+</span><span data-line="10"><span class="n">Ports</span>    <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
+</span><span data-line="11"><span class="n">None</span>     <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Port_Set</span><span class="p">;</span>
+</span><span data-line="12"><span class="n">Reports</span>  <span class="p">:</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Report_List</span> <span class="p">(</span><span class="mi">1</span> <span class="p">..</span> <span class="mi">2</span><span class="p">);</span>
+</span><span data-line="13"><span class="p">...</span>
+</span><span data-line="14"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Pose</span><span class="p">);</span>       <span class="c1">--  inputs, outputs, servers, ends of shared values and mailboxes</span>
+</span><span data-line="15"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Ports</span><span class="p">,</span> <span class="n">Motors</span><span class="p">);</span>
+</span><span data-line="16"><span class="n">Control</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"control"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">500.0</span><span class="p">),</span> <span class="n">Ports</span><span class="p">,</span> <span class="n">Follower</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="17"><span class="n">Plan</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="s">"plan"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">),</span> <span class="n">None</span><span class="p">,</span> <span class="n">Planner</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="18"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="n">Reports</span><span class="p">);</span>
 </span></pre></div>
 </div>
-<p>An activity is one way a component runs: its schedule, its ports and its step (a
-<code class="docutils literal notranslate"><span class="pre">Step_Handler</span></code>), in a task CROM makes; a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> runs several components one after the
-other in every cycle, the same way. The ports given become its own: while it runs, its
-outputs are written from its steps only (<code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> otherwise). <code class="docutils literal notranslate"><span class="pre">Run</span></code> runs them
-until one ends (the others with <code class="docutils literal notranslate"><span class="pre">By_Together</span></code>), while the calling task drives the life cycle
-(<code class="docutils literal notranslate"><span class="pre">On_Transition</span></code>, if given) with no step in progress. An exception of a step ends the run and
-is raised by <code class="docutils literal notranslate"><span class="pre">Run</span></code> once everything stopped. <code class="docutils literal notranslate"><span class="pre">Report_Count</span></code> says how many reports a run gives:
-one per activity, then for each sequence its whole and one per component. The handlers, the
-ports and the activities and sequences must outlive the run. <code class="docutils literal notranslate"><span class="pre">Sequence.Run</span></code> runs one alone,
-in the calling task. <code class="docutils literal notranslate"><span class="pre">activities.adb</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
-<section id="a-component-of-a-sequence-that-also-runs-when-another-one-asks-triggers">
-<h3>A component of a sequence that also runs when another one asks: triggers<a class="headerlink" href="#a-component-of-a-sequence-that-also-runs-when-another-one-asks-triggers" title="Link to this heading">#</a></h3>
+<p>Nobody writes a task, a lock or a barrier. The ports given become the activity’s own: while
+it runs, its outputs are written from its step only (<code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> otherwise), and
+its inputs show during each step what their topics held when its cycle began. <code class="docutils literal notranslate"><span class="pre">Run</span></code> runs
+them until one ends (the others with <code class="docutils literal notranslate"><span class="pre">By_Together</span></code>); an exception of a step ends the run and
+is raised by <code class="docutils literal notranslate"><span class="pre">Run</span></code> once everything stopped. <code class="docutils literal notranslate"><span class="pre">Reports</span></code> gets one report per activity, in the
+order they were made, then for each chain its whole and one per step, as many as fit. A
+component with no activity lives until the run is stopped, answering its services. The
+handlers, the ports and the activities and chains must outlive the run.
+<code class="docutils literal notranslate"><span class="pre">activities.adb</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p>The task that calls <code class="docutils literal notranslate"><span class="pre">Run</span></code> drives the life cycle of the component, with no step of it in
+progress. Before the run, <code class="docutils literal notranslate"><span class="pre">Crom.Start_In</span> <span class="pre">(Base,</span> <span class="pre">Crom.Unconfigured)</span></code> says the state it starts
+in (active by default) and <code class="docutils literal notranslate"><span class="pre">Crom.Set_On_Transition</span> <span class="pre">(Base,</span> <span class="pre">Handler'Access)</span></code> its code for the
+transitions (a <code class="docutils literal notranslate"><span class="pre">Crom.Transition_Handler</span></code>: <code class="docutils literal notranslate"><span class="pre">False</span></code> refuses, an exception fails and ends the
+run). Several components run in one task with <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">(Nodes,</span> <span class="pre">Chains,</span> <span class="pre">Reports)</span></code>; a list
+written in place is qualified:</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span>
+</span><span data-line="2">  <span class="p">(</span><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Component_List</span><span class="p">'(</span><span class="n">Camera</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">,</span> <span class="n">Detector</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span>
+</span><span data-line="3">   <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">No_Sequences</span><span class="p">,</span> <span class="n">Reports</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>Each one keeps its own life cycle, or they share one with <code class="docutils literal notranslate"><span class="pre">Follow</span></code> (the leader must be in the
+run too).</p>
+<p><strong>Waking on data, on requests and on triggers.</strong> An activity runs by its clock, and can also
+run as soon as something happens; its task sleeps until then. <code class="docutils literal notranslate"><span class="pre">Crom.On_New_Data</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Crom.On_Request</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.On_Trigger</span></code> are schedules without a clock; the fields
+<code class="docutils literal notranslate"><span class="pre">On_New_Data</span></code>, <code class="docutils literal notranslate"><span class="pre">On_Request</span></code> and <code class="docutils literal notranslate"><span class="pre">Without_Clock</span></code> of a schedule say the same next to a clock,
+and <code class="docutils literal notranslate"><span class="pre">At_Most</span></code> is the least time between two runs for them:</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Inputs</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Chatter</span><span class="p">);</span>
+</span><span data-line="2"><span class="n">Node</span><span class="p">.</span><span class="n">Listen</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Node</span><span class="p">,</span> <span class="s">"listen"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">On_New_Data</span><span class="p">,</span> <span class="n">Inputs</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Listening</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span><span data-line="3"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Own</span> <span class="p">(</span><span class="n">Servers</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Service</span><span class="p">);</span>
+</span><span data-line="4"><span class="n">Node</span><span class="p">.</span><span class="n">Answer</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Node</span><span class="p">,</span> <span class="s">"answer"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">On_Request</span><span class="p">,</span> <span class="n">Servers</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Answering</span><span class="p">'</span><span class="na">Access</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>A trigger of a component wakes one activity when another raises it, in any task:</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Node</span><span class="p">.</span><span class="n">Path_Ready</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Node</span><span class="p">,</span> <span class="s">"path_ready"</span><span class="p">);</span>      <span class="c1">--  a Crom.Activities.Trigger of the component</span>
+</span><span data-line="2"><span class="n">Node</span><span class="p">.</span><span class="n">Plan</span><span class="p">.</span><span class="n">Create</span>
+</span><span data-line="3">  <span class="p">(</span><span class="n">Node</span><span class="p">,</span> <span class="s">"plan"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">),</span> <span class="n">None</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Planning</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">Raises</span> <span class="p">=&gt;</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Node</span><span class="p">.</span><span class="n">Path_Ready</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">));</span>
+</span><span data-line="4"><span class="n">Node</span><span class="p">.</span><span class="n">Follow</span><span class="p">.</span><span class="n">Create</span>
+</span><span data-line="5">  <span class="p">(</span><span class="n">Node</span><span class="p">,</span> <span class="s">"follow"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">On_Trigger</span><span class="p">,</span> <span class="n">None</span><span class="p">,</span> <span class="n">Node</span><span class="p">.</span><span class="n">Following</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">On</span> <span class="p">=&gt;</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Node</span><span class="p">.</span><span class="n">Path_Ready</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">));</span>
+</span><span data-line="6"><span class="p">...</span>   <span class="c1">--  in the step of plan:</span>
+</span><span data-line="7"><span class="n">H</span><span class="p">.</span><span class="n">Node</span><span class="p">.</span><span class="n">Path_Ready</span><span class="p">.</span><span class="n">Raise_It</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p>Only a step made with the trigger in <code class="docutils literal notranslate"><span class="pre">Raises</span></code> raises it (<code class="docutils literal notranslate"><span class="pre">Crom.Argument_Error</span></code> anywhere
+else); <code class="docutils literal notranslate"><span class="pre">Run</span></code> refuses a trigger that nobody raises or nobody runs on. A component of a chain
+can raise a trigger of its component too (<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">...</span> <span class="pre">Raises</span></code>), and an activity run on it.
+<code class="docutils literal notranslate"><span class="pre">listener_class_trigger_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">trigger_between_ada</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+<p><strong>In the calling task.</strong> <code class="docutils literal notranslate"><span class="pre">In_Calling_Thread</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> in the schedule runs the activity in
+the task that calls <code class="docutils literal notranslate"><span class="pre">Run</span></code>, which makes the transitions between its steps: for a step that
+must run there. A run of a single activity runs it there without asking; two that say it
+are refused (<code class="docutils literal notranslate"><span class="pre">calling_thread_ada</span></code>).</p>
+<p><strong>Chains.</strong> A chain runs steps of several components one after the other in every cycle, in
+one task; its type keeps the name <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> (<code class="docutils literal notranslate"><span class="pre">loop</span></code> is a word of Ada):</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Fast</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Sequence</span><span class="p">;</span>
+</span><span data-line="2"><span class="p">...</span>
+</span><span data-line="3"><span class="n">Fast</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"fast"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">200.0</span><span class="p">));</span>
+</span><span data-line="4"><span class="n">Fast</span><span class="p">.</span><span class="n">Add</span> <span class="p">(</span><span class="n">Localizer</span><span class="p">,</span> <span class="n">Odom_Ports</span><span class="p">,</span> <span class="n">Predictor</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">Period</span> <span class="p">=&gt;</span> <span class="mf">0.01</span><span class="p">);</span>
+</span><span data-line="5"><span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Run</span> <span class="p">(</span><span class="n">Base</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">Fast</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">),</span> <span class="n">Reports</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Fast.Run</span> <span class="pre">(Whole,</span> <span class="pre">Stages)</span></code> runs one alone, in the calling task. The run drives the main
+cycles of the components it is given, so a step of one of them in a chain runs in cycles
+with a name (<code class="docutils literal notranslate"><span class="pre">Cycle_Name</span></code>; <code class="docutils literal notranslate"><span class="pre">two_rates_ada</span></code>).</p>
+<p><strong>Without a component.</strong> <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">(A,</span> <span class="pre">Name,</span> <span class="pre">S,</span> <span class="pre">Ports,</span> <span class="pre">Handler)</span></code> (no <code class="docutils literal notranslate"><span class="pre">Node</span></code>) makes an activity
+of the component of the process, <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">(Activity_List'(Control'Unchecked_Access,</span> <span class="pre">Ros'Unchecked_Access),</span> <span class="pre">Reports)</span></code> runs them, <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Set_On_Transition</span> <span class="pre">(Handler'Access)</span></code> is the code of that
+component for its transitions, <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Start_In</span> <span class="pre">(Crom.Inactive)</span></code> (before the run;
+<code class="docutils literal notranslate"><span class="pre">Finalized</span></code> is refused) the state it starts in, and <code class="docutils literal notranslate"><span class="pre">Crom.Now</span></code> is the clock of the domain. That component is
+one per process, called as the program; CROM sees it, ROS 2 does not (<code class="docutils literal notranslate"><span class="pre">motor_ada</span></code>).</p>
+<section id="a-component-of-a-chain-that-also-runs-when-another-one-asks-triggers">
+<h3>A component of a chain that also runs when another one asks: triggers<a class="headerlink" href="#a-component-of-a-chain-that-also-runs-when-another-one-asks-triggers" title="Link to this heading">#</a></h3>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Fast</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"fast"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">200.0</span><span class="p">));</span>
 </span><span data-line="2"><span class="n">News</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Fast</span><span class="p">,</span> <span class="s">"news"</span><span class="p">);</span>               <span class="c1">--  a Crom.Activities.Trigger, before who names it</span>
 </span><span data-line="3"><span class="n">Fast</span><span class="p">.</span><span class="n">Add</span> <span class="p">(</span><span class="n">Sensors</span><span class="p">,</span> <span class="n">Scan_Ports</span><span class="p">,</span> <span class="n">Reader</span><span class="p">'</span><span class="na">Access</span><span class="p">,</span> <span class="n">Raises</span> <span class="p">=&gt;</span> <span class="p">(</span><span class="mi">1</span> <span class="p">=&gt;</span> <span class="n">News</span><span class="p">'</span><span class="na">Unchecked_Access</span><span class="p">));</span>
@@ -683,7 +741,7 @@ in the calling task. <code class="docutils literal notranslate"><span class="pre
 </span><span data-line="7"><span class="n">News</span><span class="p">.</span><span class="n">Raise_It</span><span class="p">;</span>                            <span class="c1">--  `raise` is a word of Ada</span>
 </span></pre></div>
 </div>
-<p>A component of a sequence runs by its rate, or in the cycle in which one before it raises a
+<p>A component of a chain runs by its rate, or in the cycle in which one before it raises a
 trigger it listens to (<code class="docutils literal notranslate"><span class="pre">On</span></code>): in the same cycle, in order, with its next cycle by the clock
 a whole period later. <code class="docutils literal notranslate"><span class="pre">Raise_It</span></code> outside the step of a component added with it in <code class="docutils literal notranslate"><span class="pre">Raises</span></code>
 is <code class="docutils literal notranslate"><span class="pre">Crom.Argument_Error</span></code>. <code class="docutils literal notranslate"><span class="pre">At_Most</span></code> is the least time between two of its cycles: a trigger
@@ -697,11 +755,11 @@ trigger nobody raises or nobody listens to).</p>
 </span></pre></div>
 </div>
 <p>A stage can also run <strong>as soon as new data comes</strong> (D-156), also between the cycles of its
-sequence, which wakes up for it: a trigger the core raises when a sample arrives on its
+chain, which wakes up for it: a trigger the core raises when a sample arrives on its
 topics, or the data of the stage’s own inputs. A cycle woken by data runs only the stages
 that listen; the others wait for the clock, whose instants stay where they were. For data,
 <code class="docutils literal notranslate"><span class="pre">At_Most</span></code> bounds the runs for data, besides those of the clock (so it may be more often than
-the sequence); without it, as many runs for data as the sequence has cycles. In the step,
+the chain); without it, as many runs for data as the chain has cycles. In the step,
 <code class="docutils literal notranslate"><span class="pre">Fired</span></code> and <code class="docutils literal notranslate"><span class="pre">Has_New</span></code> say whether, and on which topic, there is data the stage has not had
 since its last run. The topics are watched without reading them: a watcher in the slot’s
 table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
@@ -731,7 +789,7 @@ raises <code class="docutils literal notranslate"><span class="pre">Crom.Argumen
 the run ends. A rate that is part of the configuration is a <code class="docutils literal notranslate"><span class="pre">Rate_Source</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Hertz</span></code> is
 asked each time the component becomes active, before its first step: <code class="docutils literal notranslate"><span class="pre">Hz_From</span></code> instead of
 <code class="docutils literal notranslate"><span class="pre">Period</span></code>, and <code class="docutils literal notranslate"><span class="pre">At_Most_From</span></code> (in hertz) instead of <code class="docutils literal notranslate"><span class="pre">At_Most</span></code>. One that cannot be ends the run.
-The rate of a sequence itself does not change while it runs.</p>
+The rate of a chain itself does not change while it runs.</p>
 <p>Between activities, without locks, in every instance of <code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code>: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code>,
 as large as the largest message of the type, or with a capacity in bytes for a type without
 one; one <code class="docutils literal notranslate"><span class="pre">Shared_Writer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Publish</span></code> never waits; up to 16
@@ -750,7 +808,7 @@ at, is guarded:</p>
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">Use_State</span></code> calls <code class="docutils literal notranslate"><span class="pre">On_State</span></code> holding the state; what it raises leaves <code class="docutils literal notranslate"><span class="pre">Use_State</span></code> once the
-state is given back. Only the activities and sequences given (created, before they run) use
+state is given back. Only the activities and chains given (created, before they run) use
 it while they run (<code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> from anywhere else); before and after, any task. A
 <code class="docutils literal notranslate"><span class="pre">Use_State</span></code> inside another one is <code class="docutils literal notranslate"><span class="pre">Crom.Activity_Error</span></code> too: guarded states never lock each
 other. Its lock inherits priority, and free it costs one atomic operation. <code class="docutils literal notranslate"><span class="pre">Set_Max_Hold</span></code>,
@@ -820,7 +878,9 @@ already instantiated as <code class="docutils literal notranslate"><span class="
 </div>
 <p>There are no callbacks. <code class="docutils literal notranslate"><span class="pre">Take</span></code> and <code class="docutils literal notranslate"><span class="pre">Reply</span></code> answer one request at a time (the <code class="docutils literal notranslate"><span class="pre">Ticket</span></code> of a
 request goes with its answer); <code class="docutils literal notranslate"><span class="pre">Answer_All</span></code> answers all, in order; a server with no rate of its own waits for its requests
-with <code class="docutils literal notranslate"><span class="pre">Wait</span> <span class="pre">(Server,</span> <span class="pre">1.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">True</span></code> when one is there). <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
+with <code class="docutils literal notranslate"><span class="pre">Wait</span> <span class="pre">(Server,</span> <span class="pre">1.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">True</span></code> when one is there), and an activity that owns the server
+(<code class="docutils literal notranslate"><span class="pre">Own</span> <span class="pre">(Ports,</span> <span class="pre">Service)</span></code>) with <code class="docutils literal notranslate"><span class="pre">Crom.On_Request</span></code> as its schedule runs as soon as it is asked
+(<code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_ada</span></code>). <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
 server is there. <code class="docutils literal notranslate"><span class="pre">Ask</span></code> waits for a server and for the answer, at most <code class="docutils literal notranslate"><span class="pre">Timeout</span></code>
 (<code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code> after) and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Would_Block_Error</span></code>): a step uses
 <code class="docutils literal notranslate"><span class="pre">Call</span></code> and <code class="docutils literal notranslate"><span class="pre">Answer</span></code>. With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the parts of the service in <code class="docutils literal notranslate"><span class="pre">TYPES</span></code>

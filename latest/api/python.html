@@ -137,10 +137,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#a-cycle-component-run">A cycle: <code class="docutils literal notranslate"><span class="pre">Component.run</span></code></a><ul>
 <li><a class="reference internal" href="#a-life-cycle">A life cycle</a></li>
 <li><a class="reference internal" href="#a-component-written-as-a-class">A component written as a class</a></li>
-<li><a class="reference internal" href="#several-components-in-a-fixed-order-crom-sequence">Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom.Sequence</span></code></a></li>
-<li><a class="reference internal" href="#a-fast-loop-and-a-slow-one-in-one-component">A fast loop and a slow one in one component</a></li>
-<li><a class="reference internal" href="#a-stage-that-also-runs-when-another-one-asks-triggers">A stage that also runs when another one asks: triggers</a></li>
-<li><a class="reference internal" href="#activities-and-loops-threads-crom-makes">Activities and loops: threads CROM makes</a></li>
+<li><a class="reference internal" href="#activities-and-crom-run">Activities and <code class="docutils literal notranslate"><span class="pre">crom.run</span></code></a></li>
+<li><a class="reference internal" href="#waking-on-data-on-requests-and-on-triggers">Waking on data, on requests and on triggers</a></li>
+<li><a class="reference internal" href="#in-the-calling-thread">In the calling thread</a></li>
+<li><a class="reference internal" href="#chains-steps-of-several-components-in-one-thread">Chains: steps of several components in one thread</a></li>
+<li><a class="reference internal" href="#configuring-again-without-ending-the-run">Configuring again without ending the run</a></li>
+<li><a class="reference internal" href="#between-activities-without-locks">Between activities, without locks</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#actions">Actions</a></li>
@@ -588,13 +590,16 @@ real-time scheduling is not offered in it: expect a jitter of the order of a mil
 <section id="a-life-cycle">
 <h3>A life cycle<a class="headerlink" href="#a-life-cycle" title="Link to this heading">#</a></h3>
 <p>Every component has the life cycle of a ROS 2 managed node, and its step only runs while it
-is active. By default the transitions are simply made when they are asked for (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>). <code class="docutils literal notranslate"><span class="pre">on_transition</span></code> is the code of the component for them, and <code class="docutils literal notranslate"><span class="pre">start</span></code> the
-state it starts in:</p>
+is active. By default the transitions are simply made when they are asked for (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>). The component’s <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>, a method of its class or an attribute, is
+its code for them, and <code class="docutils literal notranslate"><span class="pre">start_in</span></code> the state it starts in; <code class="docutils literal notranslate"><span class="pre">run</span></code> and <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> both use
+them (D-161):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">on_transition</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>          <span class="c1"># 'configure', 'activate', 'deactivate', 'cleanup', 'shutdown'</span>
 </span><span data-line="2">    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s1">'configure'</span><span class="p">:</span>
 </span><span data-line="3">        <span class="k">return</span> <span class="n">open_the_device</span><span class="p">()</span>  <span class="c1"># False refuses the transition</span>
 </span><span data-line="4">
-</span><span data-line="5"><span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">on_transition</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s1">'unconfigured'</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">component</span><span class="o">.</span><span class="n">start_in</span><span class="p">(</span><span class="s1">'unconfigured'</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">component</span><span class="o">.</span><span class="n">on_transition</span> <span class="o">=</span> <span class="n">on_transition</span>
+</span><span data-line="7"><span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
 </span></pre></div>
 </div>
 <p>An exception in <code class="docutils literal notranslate"><span class="pre">on_transition</span></code> is a failure, not a refusal: the transition is refused and
@@ -603,13 +608,13 @@ its leader ends with it). The run ends with <code class="docutils literal notran
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p>A component with <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>, or with a <code class="docutils literal notranslate"><span class="pre">start</span></code> other than <code class="docutils literal notranslate"><span class="pre">'active'</span></code>, is a managed
 node for ROS 2 as well: <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span> <span class="pre">nodes|get|list|set</span></code> work on it.
-<code class="docutils literal notranslate"><span class="pre">lifecycle_services=True</span></code> or <code class="docutils literal notranslate"><span class="pre">False</span></code> says it outright, either way.</p>
+<code class="docutils literal notranslate"><span class="pre">lifecycle_services=True</span></code> or <code class="docutils literal notranslate"><span class="pre">False</span></code> says it outright, either way. A component run with
+<code class="docutils literal notranslate"><span class="pre">crom.run</span></code> says the same with <code class="docutils literal notranslate"><span class="pre">component.start_in(state)</span></code> and its <code class="docutils literal notranslate"><span class="pre">on_transition</span></code> (below).</p>
 </section>
 <section id="a-component-written-as-a-class">
 <h3>A component written as a class<a class="headerlink" href="#a-component-written-as-a-class" title="Link to this heading">#</a></h3>
 <p>A subclass of <code class="docutils literal notranslate"><span class="pre">crom.Component</span></code> defines <code class="docutils literal notranslate"><span class="pre">step(self,</span> <span class="pre">cycle)</span></code> and, if it wants,
-<code class="docutils literal notranslate"><span class="pre">on_transition(self,</span> <span class="pre">name)</span></code> (D-157); <code class="docutils literal notranslate"><span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">Loop.add</span></code> and <code class="docutils literal notranslate"><span class="pre">Sequence.add</span></code> take it without a
-step, and <code class="docutils literal notranslate"><span class="pre">crom.run(loop)</span></code> runs loops of the process:</p>
+<code class="docutils literal notranslate"><span class="pre">on_transition(self,</span> <span class="pre">name)</span></code> (D-157); <code class="docutils literal notranslate"><span class="pre">run</span></code> and <code class="docutils literal notranslate"><span class="pre">Chain.add</span></code> take it without a step:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">class</span><span class="w"> </span><span class="nc">Motor</span><span class="p">(</span><span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">):</span>
 </span><span data-line="2">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span data-line="3">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s1">'motor'</span><span class="p">)</span>
@@ -626,8 +631,7 @@ step, and <code class="docutils literal notranslate"><span class="pre">crom.run(
 </div>
 <p>A class always takes part in its transitions, and offers the services of a ROS 2 managed
 node only with <code class="docutils literal notranslate"><span class="pre">lifecycle_services=True</span></code> or a <code class="docutils literal notranslate"><span class="pre">start</span></code> other than <code class="docutils literal notranslate"><span class="pre">'active'</span></code>, as in C++. One
-without <code class="docutils literal notranslate"><span class="pre">step</span></code> is told so. The steps of activities can be methods:
-<code class="docutils literal notranslate"><span class="pre">self.activity('count',</span> <span class="pre">self.count,</span> <span class="pre">hz=10)</span></code>. <code class="docutils literal notranslate"><span class="pre">inheritance_py</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_py</span></code> and
+without <code class="docutils literal notranslate"><span class="pre">step</span></code> is told so. <code class="docutils literal notranslate"><span class="pre">inheritance_py</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_py</span></code> and
 <code class="docutils literal notranslate"><span class="pre">inheritance_activities_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 <p>Several components of one process can have <strong>one life cycle</strong>: <code class="docutils literal notranslate"><span class="pre">sensors.follow(system)</span></code>,
 before <code class="docutils literal notranslate"><span class="pre">sensors</span></code> has any cycle, makes the life cycle of <code class="docutils literal notranslate"><span class="pre">system</span></code> its own. Every cycle of
@@ -647,69 +651,175 @@ hand, with no cycle of the group running: <code class="docutils literal notransl
 for programs without cycles and for tests. A run goes on from where the component is.
 <code class="docutils literal notranslate"><span class="pre">group_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
-<section id="several-components-in-a-fixed-order-crom-sequence">
-<span id="several-components-in-a-fixed-order-cromsequence"></span><h3>Several components in a fixed order: <code class="docutils literal notranslate"><span class="pre">crom.Sequence</span></code><a class="headerlink" href="#several-components-in-a-fixed-order-crom-sequence" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Sequence</span><span class="p">()</span>
-</span><span data-line="2"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensor</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span>
-</span><span data-line="3"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">filter_</span><span class="p">,</span> <span class="n">pass_on</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">raw_in</span><span class="p">])</span>
-</span><span data-line="4"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">decide</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">filtered_in</span><span class="p">])</span>
-</span><span data-line="5"><span class="n">whole</span><span class="p">,</span> <span class="n">stages</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">hz</span><span class="o">=</span><span class="mf">20.0</span><span class="p">)</span>
+<section id="activities-and-crom-run">
+<span id="activities-and-cromrun"></span><h3>Activities and <code class="docutils literal notranslate"><span class="pre">crom.run</span></code><a class="headerlink" href="#activities-and-crom-run" title="Link to this heading">#</a></h3>
+<p>A component can run more than one step, each at its own pace, in threads CROM makes. Each
+one is an <strong>activity</strong>: a step and when it runs. <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> runs every activity of the
+components it is given (D-161):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">class</span><span class="w"> </span><span class="nc">MyNode</span><span class="p">(</span><span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">):</span>
+</span><span data-line="2">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="3">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s1">'my_node'</span><span class="p">)</span>
+</span><span data-line="4">        <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'count'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+</span><span data-line="5">        <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'report'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">report</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="6">
+</span><span data-line="7">    <span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="8">        <span class="o">...</span>
+</span><span data-line="9">
+</span><span data-line="10">    <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="11">        <span class="o">...</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">MyNode</span><span class="p">())</span>   <span class="c1"># two threads, one life cycle; Ctrl-C stops them in order</span>
 </span></pre></div>
 </div>
-<p>Every cycle runs the step of each component in the order they were added. A component
-takes the picture of its inputs right before its own step: it works on what the components
-before it published in this same cycle. Each one keeps its freshness contracts (its step is
-held if they do not hold; the others still run), its counters (<code class="docutils literal notranslate"><span class="pre">stages</span></code>, in order) and its
-line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>. <code class="docutils literal notranslate"><span class="pre">run</span></code> takes the arguments of <code class="docutils literal notranslate"><span class="pre">Component.run</span></code> and ends
-the same ways. <code class="docutils literal notranslate"><span class="pre">pipeline.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
-<p><code class="docutils literal notranslate"><span class="pre">add</span></code> says more about a component with keywords:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">hz</span><span class="o">=</span><span class="mf">30.0</span><span class="p">)</span>             <span class="c1"># its own rate</span>
-</span><span data-line="2"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">map_</span><span class="p">],</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
-</span><span data-line="3"><span class="n">sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">driver</span><span class="p">,</span> <span class="n">work</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">ready</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s1">'inactive'</span><span class="p">)</span>
+<p>The component keeps every activity it makes: keeping what <code class="docutils literal notranslate"><span class="pre">activity</span></code> returns is optional.
+The step is any callable that takes the cycle; a component that is not a class makes them
+the same way: <code class="docutils literal notranslate"><span class="pre">robot.activity('drive',</span> <span class="pre">drive,</span> <span class="pre">hz=20.0,</span> <span class="pre">inputs=[scan])</span></code>. Nobody writes a
+thread, a lock or a barrier.</p>
+<p>The ports of an activity are known before it runs. <code class="docutils literal notranslate"><span class="pre">inputs=[...]</span></code> are those whose picture
+each cycle takes when it begins (topics, <code class="docutils literal notranslate"><span class="pre">Shared</span></code> readers, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> receivers), and
+<code class="docutils literal notranslate"><span class="pre">outputs=[...]</span></code> those its step writes (outputs, <code class="docutils literal notranslate"><span class="pre">Shared</span></code> writers, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> senders); both
+become the activity’s own. While it runs, its outputs are written from its step only
+(<code class="docutils literal notranslate"><span class="pre">crom.Status.ACTIVITY</span></code> otherwise), and its inputs show, during each step, what their topics
+held when its cycle began.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom.run(*things)</span></code> takes components, activities of the process and chains. It runs them
+until one ends (<code class="docutils literal notranslate"><span class="pre">cycle.stop()</span></code>, an exception, the component shut down, Ctrl-C): the others
+end with it (<code class="docutils literal notranslate"><span class="pre">crom.Stop.TOGETHER</span></code>), and an exception of a step leaves <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> as it was
+raised, once everything stopped. A component with no activity stays alive until the run is
+ended: in the graph, answering its services. <code class="docutils literal notranslate"><span class="pre">reports.activities</span></code> has one report per
+activity (those the components kept first, in the order they were made), and
+<code class="docutils literal notranslate"><span class="pre">reports.chains</span></code> one <code class="docutils literal notranslate"><span class="pre">(whole,</span> <span class="pre">stages)</span></code> per chain. <code class="docutils literal notranslate"><span class="pre">activities.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
+complete program.</p>
+<p>The thread that calls <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> drives the life cycle of each component and applies its
+parameters, with no step in progress. A component says the state it starts in and its code
+for the transitions before the run:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">camera</span><span class="o">.</span><span class="n">start_in</span><span class="p">(</span><span class="s1">'unconfigured'</span><span class="p">)</span>                <span class="c1"># 'active' by default</span>
+</span><span data-line="2"><span class="n">camera</span><span class="o">.</span><span class="n">on_transition</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="n">name</span> <span class="o">!=</span> <span class="s1">'configure'</span> <span class="ow">or</span> <span class="n">open_the_device</span><span class="p">()</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">tracker</span><span class="p">)</span>            <span class="c1"># several components, each with its life cycle</span>
 </span></pre></div>
 </div>
-<p>A component with a rate of its own (<code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>) runs in the first cycle of the
-sequence at or after each of its own instants, without drift, instead of in every one:
-thirty times per second in a sequence at fifty is thirty times per second. It cannot be more
-often than the sequence. <code class="docutils literal notranslate"><span class="pre">deadline</span></code> is how long after the start of the cycle of the sequence
-it may end (by default, the deadline of the sequence). With <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>, in a cycle of
-the sequence a component is first taken through the transitions asked of it, and then its
-step runs, if it is active.</p>
+<p>A class defines <code class="docutils literal notranslate"><span class="pre">on_transition(self,</span> <span class="pre">name)</span></code> instead. <code class="docutils literal notranslate"><span class="pre">False</span></code> refuses a transition; an
+exception fails it and leaves the run. Several components run in one <code class="docutils literal notranslate"><span class="pre">crom.run</span></code>, each with
+its own life cycle, or one for all of them with <code class="docutils literal notranslate"><span class="pre">follow</span></code> (the leader must be in the run
+too). An activity given to the run must be of one of its components.</p>
+<p>Without a component, for a program of ROS 2 (<code class="docutils literal notranslate"><span class="pre">rclpy</span></code>) that only wants schedules and
+deadlines for some of its code: <code class="docutils literal notranslate"><span class="pre">crom.activity('control',</span> <span class="pre">step,</span> <span class="pre">period=0.002)</span></code> makes an
+activity of the component of the process (it takes the keywords of <code class="docutils literal notranslate"><span class="pre">Component.activity</span></code>),
+<code class="docutils literal notranslate"><span class="pre">crom.run(control,</span> <span class="pre">plan)</span></code> runs them, <code class="docutils literal notranslate"><span class="pre">crom.set_on_transition(code)</span></code> (also a decorator) is
+the code of that component for its transitions, <code class="docutils literal notranslate"><span class="pre">crom.start_in('inactive')</span></code> (before the
+run; <code class="docutils literal notranslate"><span class="pre">'finalized'</span></code> is refused) the state it starts in, and <code class="docutils literal notranslate"><span class="pre">crom.now()</span></code> is the clock of the
+domain. A run takes either components or activities of the process: mixing them is
+<code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>. That component is one per process, called as the script (<code class="docutils literal notranslate"><span class="pre">/motor_bridge</span></code> for
+<code class="docutils literal notranslate"><span class="pre">motor_bridge.py</span></code>); CROM sees it, ROS 2 does not. <code class="docutils literal notranslate"><span class="pre">motor.py</span></code> and <code class="docutils literal notranslate"><span class="pre">ros2_with_crom.py</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
-<section id="a-fast-loop-and-a-slow-one-in-one-component">
-<h3>A fast loop and a slow one in one component<a class="headerlink" href="#a-fast-loop-and-a-slow-one-in-one-component" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">balance</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">500.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">imu</span><span class="p">],</span> <span class="n">cycle</span><span class="o">=</span><span class="s1">'fast'</span><span class="p">))</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-</span><span data-line="2"><span class="n">component</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">map_</span><span class="p">])</span>
-</span><span data-line="3"><span class="c1"># Or as a stage of another sequence:</span>
-</span><span data-line="4"><span class="n">fast_sequence</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">cycle</span><span class="o">=</span><span class="s1">'fast'</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
+<section id="waking-on-data-on-requests-and-on-triggers">
+<h3>Waking on data, on requests and on triggers<a class="headerlink" href="#waking-on-data-on-requests-and-on-triggers" title="Link to this heading">#</a></h3>
+<p>An activity runs by its clock (<code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>), and can also run as soon as something
+happens. Its thread sleeps until then:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'listen'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">listen</span><span class="p">,</span> <span class="n">on_new_data</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">chatter</span><span class="p">])</span>          <span class="c1"># no clock</span>
+</span><span data-line="2"><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">on_new_data</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">scan</span><span class="p">],</span> <span class="n">at_most</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+</span><span data-line="3"><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'answer'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">answer</span><span class="p">,</span> <span class="n">on_request</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">service</span><span class="p">])</span>           <span class="c1"># no clock</span>
 </span></pre></div>
 </div>
-<p>A component can have other cycles besides its main ones, each with a name, its rate and its
-thread: <code class="docutils literal notranslate"><span class="pre">/component:name</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>. The component has one life cycle:
-its main cycles take it through it, and the others follow (their step runs while the
-component is active, and they take neither <code class="docutils literal notranslate"><span class="pre">start</span></code> nor <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>). The parameters are
-served by the main cycles. <code class="docutils literal notranslate"><span class="pre">component.tf('fast')</span></code> is the picture of the frames those cycles
-keep. <code class="docutils literal notranslate"><span class="pre">two_rates.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<ul class="simple">
+<li><p><strong>On new data</strong> of the inputs in <code class="docutils literal notranslate"><span class="pre">on_new_data</span></code> (D-156); they become the activity’s own.</p></li>
+<li><p><strong>On a request</strong> to a server in <code class="docutils literal notranslate"><span class="pre">on_request</span></code> (a service or an action server).</p></li>
+<li><p><strong>On a trigger</strong> another activity raises, in any thread: a trigger of the component.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">class</span><span class="w"> </span><span class="nc">Planner</span><span class="p">(</span><span class="n">crom</span><span class="o">.</span><span class="n">Component</span><span class="p">):</span>
+</span><span data-line="2">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="3">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s1">'planner'</span><span class="p">)</span>
+</span><span data-line="4">        <span class="bp">self</span><span class="o">.</span><span class="n">path_ready</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="s1">'path_ready'</span><span class="p">)</span>
+</span><span data-line="5">        <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'plan'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">plan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">raises</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">path_ready</span><span class="p">])</span>
+</span><span data-line="6">        <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'follow'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">follow</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">path_ready</span><span class="p">])</span>
+</span><span data-line="7">
+</span><span data-line="8">    <span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="9">        <span class="k">if</span> <span class="n">new_path</span><span class="p">():</span>
+</span><span data-line="10">            <span class="bp">self</span><span class="o">.</span><span class="n">path_ready</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>
+</span><span data-line="11">
+</span><span data-line="12">    <span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cycle</span><span class="p">):</span>
+</span><span data-line="13">        <span class="o">...</span>
+</span></pre></div>
+</div>
+<p>With no <code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>, an activity runs only for what wakes it; with one, also by its
+clock, whose instants stay where they were. Only a step that names a trigger in <code class="docutils literal notranslate"><span class="pre">raises</span></code>
+raises it (<code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code> anywhere else); the run refuses a trigger that nobody
+raises or nobody runs on. A step of a chain can raise a trigger of its component too
+(<code class="docutils literal notranslate"><span class="pre">raises=[...]</span></code> of <code class="docutils literal notranslate"><span class="pre">Chain.add</span></code>), and an activity run on it. <code class="docutils literal notranslate"><span class="pre">at_most</span></code> (hertz) is the most
+runs per second for what wakes it, besides those of the clock: what comes sooner waits, and
+several that wait are one run. <code class="docutils literal notranslate"><span class="pre">listener_class_trigger_py</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_py</span></code>
+and <code class="docutils literal notranslate"><span class="pre">trigger_between_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
-<section id="a-stage-that-also-runs-when-another-one-asks-triggers">
-<h3>A stage that also runs when another one asks: triggers<a class="headerlink" href="#a-stage-that-also-runs-when-another-one-asks-triggers" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">news</span> <span class="o">=</span> <span class="n">fast</span><span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="s1">'news'</span><span class="p">)</span>                      <span class="c1"># of a crom.Loop or a crom.Sequence</span>
+<section id="in-the-calling-thread">
+<h3>In the calling thread<a class="headerlink" href="#in-the-calling-thread" title="Link to this heading">#</a></h3>
+<p>A step that must run in the main thread (a graphics toolkit) says so:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'draw'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">draw</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">in_calling_thread</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="2"><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'record'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">record</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span>        <span class="c1"># a thread of CROM</span>
+</span></pre></div>
+</div>
+<p>The thread that calls <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> then runs its steps, and makes the transitions between
+them. A run of a single activity runs it there without asking. At most one activity or chain
+of a run says it: two are refused before anything runs. <code class="docutils literal notranslate"><span class="pre">calling_thread_py</span></code> in
+<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+</section>
+<section id="chains-steps-of-several-components-in-one-thread">
+<h3>Chains: steps of several components in one thread<a class="headerlink" href="#chains-steps-of-several-components-in-one-thread" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">chain</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Chain</span><span class="p">(</span><span class="s1">'pipeline'</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">20.0</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensor</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">filter_</span><span class="p">,</span> <span class="n">pass_on</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">raw_in</span><span class="p">])</span>
+</span><span data-line="4"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">decide</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">filtered_in</span><span class="p">])</span>
+</span><span data-line="5"><span class="n">whole</span><span class="p">,</span> <span class="n">stages</span> <span class="o">=</span> <span class="n">chain</span><span class="o">.</span><span class="n">run_alone</span><span class="p">()</span>                   <span class="c1"># or crom.run(system, chain)</span>
+</span></pre></div>
+</div>
+<p>A chain is an activity with steps of several components, run in the order they were added,
+in one thread. A component takes the picture of its inputs right before its own step: it
+works on what the components before it published in this same cycle. Each one keeps its
+freshness contracts (its step is held if they do not hold; the others still run), its
+counters (<code class="docutils literal notranslate"><span class="pre">stages</span></code>, in order) and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>. <code class="docutils literal notranslate"><span class="pre">crom.Chain</span></code> takes
+<code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>, <code class="docutils literal notranslate"><span class="pre">deadline</span></code>, <code class="docutils literal notranslate"><span class="pre">max_cycles</span></code> and <code class="docutils literal notranslate"><span class="pre">in_calling_thread</span></code>; <code class="docutils literal notranslate"><span class="pre">add</span></code> returns the chain,
+so calls can follow one another. What a chain is given becomes its own. <code class="docutils literal notranslate"><span class="pre">run_alone()</span></code> runs it
+in the calling thread, with nothing else; in <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> it runs in a thread of its own next
+to the activities, with the same life cycles and the same end. <code class="docutils literal notranslate"><span class="pre">pipeline.py</span></code> (a chain run
+alone), <code class="docutils literal notranslate"><span class="pre">two_rates.py</span></code> and <code class="docutils literal notranslate"><span class="pre">reconfigure.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">add</span></code> says more about a step with keywords:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">hz</span><span class="o">=</span><span class="mf">30.0</span><span class="p">)</span>             <span class="c1"># its own rate</span>
+</span><span data-line="2"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">map_</span><span class="p">],</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">cycle</span><span class="o">=</span><span class="s1">'fast'</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">chain</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">driver</span><span class="p">,</span> <span class="n">work</span><span class="p">,</span> <span class="n">on_transition</span><span class="o">=</span><span class="n">ready</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s1">'inactive'</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>A component with a rate of its own (<code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>) runs in the first cycle of the chain
+at or after each of its own instants, without drift, instead of in every one: thirty times
+per second in a chain at fifty is thirty times per second. It cannot be more often than the
+chain. <code class="docutils literal notranslate"><span class="pre">deadline</span></code> is how long after the start of the cycle of the chain it may end (by
+default, the deadline of the chain). With <code class="docutils literal notranslate"><span class="pre">on_transition</span></code>, in a cycle of the chain a
+component is first taken through the transitions asked of it, and then its step runs, if it
+is active.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cycle</span></code> runs the step in cycles of the component besides its main ones, each with a name,
+its rate and its thread: <code class="docutils literal notranslate"><span class="pre">/component:name</span></code> in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>. So a component has
+a fast part in a chain and a slow one in an activity. The run drives the main cycles of the
+components it is given, so a step of one of them runs in cycles with a name. The component
+has one life cycle: its main cycles take it through it, and the others follow. The
+parameters are served by the main cycles. <code class="docutils literal notranslate"><span class="pre">component.tf('fast')</span></code> is the picture of the
+frames those cycles keep.</p>
+<p>A step also runs when a step before it asks, with a trigger of the chain:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">news</span> <span class="o">=</span> <span class="n">fast</span><span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="s1">'news'</span><span class="p">)</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
 </span><span data-line="4">    <span class="k">if</span> <span class="n">scan</span><span class="o">.</span><span class="n">updated</span><span class="p">():</span>
-</span><span data-line="5">        <span class="n">news</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>                            <span class="c1"># only in the step of a stage that declared it</span>
+</span><span data-line="5">        <span class="n">news</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>                            <span class="c1"># only in the step that declared it</span>
 </span><span data-line="6">
 </span><span data-line="7"><span class="n">fast</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensors</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">raises</span><span class="o">=</span><span class="p">[</span><span class="n">news</span><span class="p">])</span>
 </span><span data-line="8"><span class="n">fast</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">localizer</span><span class="p">,</span> <span class="n">predict</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="n">news</span><span class="p">],</span> <span class="n">at_most</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>A stage runs by its rate, or in the cycle in which a stage before it raises a trigger it
+<p>A step runs by its rate, or in the cycle in which a step before it raises a trigger it
 listens to (<code class="docutils literal notranslate"><span class="pre">on</span></code>): in the same cycle, in order, with its next cycle by the clock a whole
-period later. Nothing else raises a trigger, and <code class="docutils literal notranslate"><span class="pre">raise_()</span></code> outside the step of a stage that
-declared it (<code class="docutils literal notranslate"><span class="pre">raises</span></code>) is <code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>. <code class="docutils literal notranslate"><span class="pre">at_most</span></code> (hertz) is the most often the
-stage runs: a trigger that comes sooner waits for the first cycle that is not. What cannot
-work is refused when the stage is added or when the loop runs. In <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>, a cycle run
-for a trigger is marked <code class="docutils literal notranslate"><span class="pre">triggered</span></code> and a trigger that waited <code class="docutils literal notranslate"><span class="pre">deferred</span></code>.</p>
+period later. Nothing else raises a trigger, and <code class="docutils literal notranslate"><span class="pre">raise_()</span></code> outside the step that declared
+it (<code class="docutils literal notranslate"><span class="pre">raises</span></code>) is <code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>. <code class="docutils literal notranslate"><span class="pre">at_most</span></code> (hertz) is the most often the step runs:
+a trigger that comes sooner waits for the first cycle that is not. What cannot work is
+refused when the step is added or when the chain runs. In <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code>, a cycle run for a
+trigger is marked <code class="docutils literal notranslate"><span class="pre">triggered</span></code> and a trigger that waited <code class="docutils literal notranslate"><span class="pre">deferred</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">scans</span> <span class="o">=</span> <span class="n">fast</span><span class="o">.</span><span class="n">trigger_on</span><span class="p">(</span><span class="s1">'scans'</span><span class="p">,</span> <span class="p">[</span><span class="s1">'/scan'</span><span class="p">,</span> <span class="s1">'/imu'</span><span class="p">])</span>  <span class="c1"># a crom.DataTrigger, raised by the core</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">perceive</span><span class="p">(</span><span class="n">cycle</span><span class="p">):</span>
@@ -720,25 +830,29 @@ for a trigger is marked <code class="docutils literal notranslate"><span class="
 </span><span data-line="8"><span class="n">fast</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sensors</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="p">[</span><span class="n">scan</span><span class="p">,</span> <span class="n">imu</span><span class="p">],</span> <span class="n">on_new_data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># on its own inputs</span>
 </span></pre></div>
 </div>
-<p>A stage can also run <strong>as soon as new data comes</strong> (D-156), also between the cycles of its
-sequence, which wakes up for it: a trigger the core raises when a sample arrives on its
-topics, or the data of the stage’s own inputs. A cycle woken by data runs only the stages
+<p>A step can also run <strong>as soon as new data comes</strong> (D-156), also between the cycles of its
+chain, which wakes up for it: a trigger the core raises when a sample arrives on its
+topics, or the data of the step’s own inputs. A cycle woken by data runs only the steps
 that listen; the others wait for the clock, whose instants stay where they were. For data,
 <code class="docutils literal notranslate"><span class="pre">at_most</span></code> bounds the runs for data, besides those of the clock (so it may be more often than
-the sequence); without it, as many runs for data as the sequence has cycles. In the step,
-<code class="docutils literal notranslate"><span class="pre">fired</span></code> and <code class="docutils literal notranslate"><span class="pre">has_new</span></code> say whether, and on which topic, there is data the stage has not had
+the chain); without it, as many runs for data as the chain has cycles. In the step,
+<code class="docutils literal notranslate"><span class="pre">fired</span></code> and <code class="docutils literal notranslate"><span class="pre">has_new</span></code> say whether, and on which topic, there is data the step has not had
 since its last run. The topics are watched without reading them: a watcher in the slot’s
 table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+</section>
+<section id="configuring-again-without-ending-the-run">
+<h3>Configuring again without ending the run<a class="headerlink" href="#configuring-again-without-ending-the-run" title="Link to this heading">#</a></h3>
 <p>A component that configures itself again does not end its run. <code class="docutils literal notranslate"><span class="pre">component.when_quiet(work)</span></code> leaves work
 to be done a moment later by the thread that drives the life cycle, with no step in progress
 in any cycle of the component or of its group, and never waits: it can be asked in a step.
 Inside, the transitions of the group are made by hand and parameters set; what is asked from
 outside meanwhile (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span></code>) waits for it, and nothing is lost. An error of the
 work ends the run. A rate that is part of the configuration is given as a function:
-<code class="docutils literal notranslate"><span class="pre">hz=f</span></code> and <code class="docutils literal notranslate"><span class="pre">at_most=f</span></code> are asked each time the component becomes active, before its first
-step, and one that cannot be ends the run. The rate of a loop itself does not change while it
-runs. A step sees what its loop has counted so far in <code class="docutils literal notranslate"><span class="pre">cycle.deadline_misses</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.skipped</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">hz=f</span></code> and <code class="docutils literal notranslate"><span class="pre">at_most=f</span></code> of a step of a chain are asked each time the component becomes active,
+before its first step, and one that cannot be ends the run. The rate of a chain itself does
+not change while it runs. A step sees what its chain has counted so far in
+<code class="docutils literal notranslate"><span class="pre">cycle.deadline_misses</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle.skipped</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">rt</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">planner</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="n">planner_rate</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">configure_again</span><span class="p">():</span>
@@ -749,33 +863,10 @@ runs. A step sees what its loop has counted so far in <code class="docutils lite
 </span><span data-line="8"><span class="n">robot</span><span class="o">.</span><span class="n">when_quiet</span><span class="p">(</span><span class="n">configure_again</span><span class="p">)</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">reconfigure.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
-<section id="activities-and-loops-threads-crom-makes">
-<h3>Activities and loops: threads CROM makes<a class="headerlink" href="#activities-and-loops-threads-crom-makes" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">control</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'control'</span><span class="p">,</span> <span class="n">follow</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">pose</span><span class="p">,</span> <span class="n">motors</span><span class="p">])</span>
-</span><span data-line="2"><span class="n">plan</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'plan'</span><span class="p">,</span> <span class="n">replan</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">goal</span><span class="p">,</span> <span class="n">path</span><span class="p">])</span>
-</span><span data-line="3"><span class="n">fast</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Loop</span><span class="p">(</span><span class="s1">'fast'</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">200.0</span><span class="p">)</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">localizer</span><span class="p">,</span> <span class="n">predict</span><span class="p">,</span> <span class="p">[</span><span class="n">odom</span><span class="p">])</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">command</span><span class="p">,</span> <span class="p">[</span><span class="n">pose</span><span class="p">],</span> <span class="n">hz</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">reports</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="p">[</span><span class="n">control</span><span class="p">,</span> <span class="n">plan</span><span class="p">],</span> <span class="p">[</span><span class="n">fast</span><span class="p">])</span>     <span class="c1"># start=..., on_transition=...</span>
-</span></pre></div>
-</div>
-<p>An activity is one way a component runs: its schedule, its ports (<code class="docutils literal notranslate"><span class="pre">inputs</span></code>) and its step, in
-a thread CROM makes; a <code class="docutils literal notranslate"><span class="pre">crom.Loop</span></code> is a <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> with a name and its schedule, run the same
-way. The ports given become the activity’s or the loop’s own: while it runs, its outputs are
-written from its steps only (<code class="docutils literal notranslate"><span class="pre">crom.Status.ACTIVITY</span></code> otherwise), and its inputs show, during
-each step, what their topics held when its cycle began. <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> runs them until one ends:
-the others end with it (<code class="docutils literal notranslate"><span class="pre">crom.Stop.TOGETHER</span></code>). The thread that calls it looks after the life
-cycle and the parameters, with no step in progress. An exception of a step ends the run and
-leaves <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> as it was raised, once everything stopped. <code class="docutils literal notranslate"><span class="pre">reports.activities</span></code> has one
-report per activity, and <code class="docutils literal notranslate"><span class="pre">reports.loops</span></code> one <code class="docutils literal notranslate"><span class="pre">(whole,</span> <span class="pre">stages)</span></code> per loop. <code class="docutils literal notranslate"><span class="pre">activities.py</span></code> in
-<code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program. <code class="docutils literal notranslate"><span class="pre">Sequence.run</span></code> goes through the same engine, and its
-stages accept the same ports.</p>
-<p>Without a component, for a program of ROS 2 (<code class="docutils literal notranslate"><span class="pre">rclpy</span></code>) that only wants schedules and
-deadlines for some of its code: <code class="docutils literal notranslate"><span class="pre">crom.activity('control',</span> <span class="pre">step,</span> <span class="pre">period=0.002)</span></code> makes an
-activity of the component of the process, <code class="docutils literal notranslate"><span class="pre">crom.run([control,</span> <span class="pre">plan])</span></code> runs them, and
-<code class="docutils literal notranslate"><span class="pre">crom.now()</span></code> is the clock of the domain. That component is one per process, called as the
-script (<code class="docutils literal notranslate"><span class="pre">/motor_bridge</span></code> for <code class="docutils literal notranslate"><span class="pre">motor_bridge.py</span></code>); CROM sees it, ROS 2 does not. Mixing
-activities of the process and of a component in one run is refused.</p>
-<p>Between activities, without locks:</p>
+<section id="between-activities-without-locks">
+<h3>Between activities, without locks<a class="headerlink" href="#between-activities-without-locks" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">speed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Shared</span><span class="p">(</span><span class="s1">'speed'</span><span class="p">)</span>                            <span class="c1"># the latest value, of anything</span>
 </span><span data-line="2"><span class="n">notices</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">Mailbox</span><span class="p">(</span><span class="s1">'notices'</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>                    <span class="c1"># notices, in order, 8 at a time</span>
 </span><span data-line="3"><span class="n">writer</span><span class="p">,</span> <span class="n">reader</span> <span class="o">=</span> <span class="n">speed</span><span class="o">.</span><span class="n">writer</span><span class="p">(),</span> <span class="n">speed</span><span class="o">.</span><span class="n">reader</span><span class="p">()</span>         <span class="c1"># writer.publish(value); reader.get() (None before the first)</span>
@@ -979,7 +1070,9 @@ asked to nobody, and a server does not do what was asked before it started. Ever
 gets only its own answers. <code class="docutils literal notranslate"><span class="pre">Options.capacity</span></code> is the largest request and the largest
 response. A server with no rate of its own waits for its requests:
 <code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">crom.ok():</span> <span class="pre">if</span> <span class="pre">service.wait(1.0):</span> <span class="pre">service.serve(add)</span></code> (refused inside a step, which
-looks with <code class="docutils literal notranslate"><span class="pre">serve</span></code>). <code class="docutils literal notranslate"><span class="pre">add_two_ints_server.py</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
+looks with <code class="docutils literal notranslate"><span class="pre">serve</span></code>). An activity that only serves wakes when it is asked:
+<code class="docutils literal notranslate"><span class="pre">self.activity('answer',</span> <span class="pre">self.answer,</span> <span class="pre">on_request=[self.service])</span></code>.
+<code class="docutils literal notranslate"><span class="pre">add_two_ints_server.py</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class.py</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client.py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are
 complete programs.</p>
 </section>
 <section id="rewiring-from-outside-crom-remote">

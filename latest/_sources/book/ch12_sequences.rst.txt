@@ -6,11 +6,45 @@ when the message before arrives. How long the whole chain takes depends on when 
 executor serves them, and the order in which they run may change from one run to the
 next. With components you can say the order.
 
-A sequence
-==========
+A chain
+=======
 
-``pipeline`` has three components in one process: a sensor publishes a reading, a filter
-passes it on and a controller works on it, ten times per second.
+An activity, so far, had one step. A **chain** is an activity with several steps, of
+several components, run in order in one thread. ``pipeline`` has three components in one
+process: a sensor publishes a reading, a filter passes it on and a controller works on it,
+ten times per second. As a chain:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Activity chain("pipeline", crom::hz(10.0));
+         chain.add(sensor, read);
+         chain.add(filter, crom::Inputs(raw_in), pass);
+         chain.add(controller, crom::Inputs(filtered_in), decide);
+         const auto report = crom::run(chain).chains.at(0);   // the chain, and each step
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         chain = crom.Chain('pipeline', hz=10.0)
+         chain.add(sensor, read)
+         chain.add(filter_, pass_on, inputs=[raw_in])
+         chain.add(controller, decide, inputs=[filtered_in])
+         whole, stages = chain.run_alone()
+
+In C++ a chain is a ``crom::Activity`` made with a name and a schedule and no step, to
+which ``add`` gives the steps. Python calls it ``crom.Chain``, Rust ``crom::Chain``, and Ada
+``Sequence`` (``loop`` is a word of Ada). Here the chain is all the program runs, so it runs
+alone: ``crom::run(chain)`` in C++, ``chain.run_alone()`` in Python and Rust. Its report has
+one part for the whole chain and one per step. Next to other activities, it is given to
+``crom::run`` with them (below).
 
 .. example:: pipeline
 
@@ -39,15 +73,15 @@ changes, and with it how old the data is when it is used:
    :header-rows: 1
    :widths: 34 26 40
 
-   * - How the three stages run
+   * - How the three steps run
      - Age of the reading at the controller
      - Why
-   * - A sequence, in the order of the data
+   * - A chain, in the order of the data
      - 0 cycles
-     - Each stage reads what the one before wrote in this cycle
-   * - A sequence, in reverse order
+     - Each step reads what the one before wrote in this cycle
+   * - A chain, in reverse order
      - 2 cycles (200 ms at 10 Hz)
-     - Each stage reads what the next one wrote in the cycle before: one cycle is lost
+     - Each step reads what the next one wrote in the cycle before: one cycle is lost
        at each of the two hand-overs
    * - Three processes at 10 Hz, each waking when it happens to
      - Anything up to two periods, and different in every run
@@ -55,7 +89,7 @@ changes, and with it how old the data is when it is used:
 
 The last row is what separate processes at a fixed rate give when nothing orders them
 (the end of this chapter shows it, and how to order them too). Up to one period is lost
-at each hand-over, and the figure changes from one run to the next. A sequence makes the
+at each hand-over, and the figure changes from one run to the next. A chain makes the
 figure the smallest it can be, and the same every time. The order of execution is part of
 the design, and here it is written down.
 
@@ -63,13 +97,13 @@ Each component keeps its identity: its freshness contracts (if one does not hold
 is held and the others go on), its counters, and its line in ``crom ps`` and in ``crom
 trace``. ``crom trace gantt`` draws the three steps, always in order. And each is still a
 node of its own for the ROS 2 tools. The rate, the deadline, real time and the end of the
-run are those of the sequence.
+run are those of the chain.
 
 Each at its rate
 ================
 
-Not every stage of a chain has to run in every cycle. What ``add`` returns says more
-about a component:
+Not every step of a chain has to run in every cycle. What ``add`` returns says more about
+a step:
 
 .. tab-set::
    :sync-group: language
@@ -79,47 +113,47 @@ about a component:
 
       .. code-block:: cpp
 
-         sequence.add(controller, crom::Inputs(scan), command).hz(30.0);          // its own rate
-         sequence.add(planner, crom::Inputs(map), plan).every(500ms).deadline(200ms);
+         chain.add(controller, crom::Inputs(scan), command).hz(30.0);          // its own rate
+         chain.add(planner, crom::Inputs(map), plan).every(500ms).deadline(200ms);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         sequence.add(controller, command, inputs=[scan], hz=30.0)             # its own rate
-         sequence.add(planner, plan, inputs=[map_], period=0.5, deadline=0.2)
+         chain.add(controller, command, inputs=[scan], hz=30.0)             # its own rate
+         chain.add(planner, plan, inputs=[map_], period=0.5, deadline=0.2)
 
-- **A rate of its own.** The component runs in the first cycle of the sequence at or
-  after each of its own instants, without drift, instead of in every one. Thirty times
-  per second inside a sequence at fifty is thirty times per second. It can run less often
-  than the sequence, never more. ``crom ps`` shows each component at its rate.
-- **Its deadline.** How long after the start of the cycle of the sequence the component
-  may end. By default it is the deadline of the sequence.
-- **Code for its transitions**, as one more argument, as in ``run``. In a cycle of the
-  sequence a component is first taken through the transitions asked of it, and then its
-  step runs, if it is active.
+- **A rate of its own.** The step runs in the first cycle of the chain at or after each of
+  its own instants, without drift, instead of in every one. Thirty times per second inside
+  a chain at fifty is thirty times per second. It can run less often than the chain, never
+  more. ``crom ps`` shows each component at its rate.
+- **Its deadline.** How long after the start of the cycle of the chain the step may end.
+  By default it is the deadline of the chain.
+- **Code for its transitions**, as one more argument of ``add``. In a cycle of the chain a
+  component is first taken through the transitions asked of it, and then its step runs, if
+  it is active.
 
 When something new arrives
 ==========================
 
-A rate says how often a stage runs, not when its data comes. An estimator at 10 Hz works on
+A rate says how often a step runs, not when its data comes. An estimator at 10 Hz works on
 a reading up to 100 ms after it was taken. Running it at the rate of the sensor costs the
 processor of every reading. What it needs is to run **also** when there is something new. A
-stage that knows it raises a **trigger**, and the stages after it that listen to the trigger
+step that knows it raises a **trigger**, and the steps after it that listen to the trigger
 run in that same cycle:
 
 .. example:: on_new_data
 
 Three things are declared, and nothing else happens:
 
-- ``raises``: the stage that may raise the trigger. It does it in its step, when *it*
+- ``raises``: the step that may raise the trigger. It does it in its step, when *it*
   decides there is something new. Running or publishing raises nothing by itself.
-- ``on``: the stage that also runs when the trigger was raised, in the same cycle and in the
-  order of the sequence. It keeps its own rate as well.
+- ``on``: the step that also runs when the trigger was raised, in the same cycle and in the
+  order of the chain. It keeps its own rate as well.
 - ``at_most``: how often it runs at most, however often it is asked. A trigger that comes
-  too soon is not lost: it waits for the first cycle in which the stage may run. A fast sensor
-  cannot drag a slow stage to its rate.
+  too soon is not lost: it waits for the first cycle in which the step may run. A fast sensor
+  cannot drag a slow step to its rate.
 
 .. code-block:: console
 
@@ -128,19 +162,19 @@ Three things are declared, and nothing else happens:
 
 ``crom trace stats`` shows ``/estimator:triggered`` and ``/estimator:deferred``: the cycles
 run for the news, and the news that had to wait. A cycle run for a trigger puts the next one
-by the clock a whole period away, so the stage does not run twice for nothing.
+by the clock a whole period away, so the step does not run twice for nothing.
 
-A trigger never makes a loop late in a way you did not foresee. ``crom check`` (chapter 14)
-counts every stage in every cycle of its loop, which is the most a trigger can ask for.
+A trigger never makes a chain late in a way you did not foresee. ``crom check`` (chapter 14)
+counts every step in every cycle of its chain, which is the most a trigger can ask for.
 
 A fast loop and a slow one in the same component
 ================================================
 
-A sequence is one thread: a slow stage delays the ones after it. When a component has
-work at very different rates (a command at 500 Hz, a plan at 10 Hz), each rate needs a
-thread of its own. A component can have, besides its main cycles, others with a name,
-each with its rate and its thread. They are the activities of the first part, now
-belonging to a component and with its inputs and outputs:
+A chain is one thread: a slow step delays the ones after it. When a component has work at
+very different rates (a command at 500 Hz, a plan at 10 Hz), each rate needs a thread of
+its own. A component can have several activities, each with its rate and its thread. They
+are the activities of the first part, now made by the component with ``activity`` and kept
+by it, with its inputs and outputs:
 
 .. tab-set::
    :sync-group: language
@@ -150,42 +184,45 @@ belonging to a component and with its inputs and outputs:
 
       .. code-block:: cpp
 
-         auto control = base.activity("control", crom::Schedule::every(2ms).realtime(crom::Realtime::IfPermitted));
-         control.step(crom::Ports(encoders, motors), [&](crom::Cycle & cycle) {/* ... */});
-         auto plan = base.activity("plan", crom::Schedule::hz(10.0));
-         plan.step(crom::Ports(cmd_vel), [&](crom::Cycle & cycle) {/* ... */});
-         crom::Loop rt("rt", crom::Schedule::hz(200.0));
+         base.activity(
+           "control", crom::every(2ms).realtime(crom::Realtime::IfPermitted).inputs(encoders).outputs(motors),
+           [&](crom::Cycle & cycle) {/* ... */});
+         base.activity("plan", crom::hz(10.0).inputs(goal).outputs(path), [&](crom::Cycle & cycle) {/* ... */});
+         crom::Activity rt("rt", crom::hz(200.0));
          rt.add(localizer, crom::Inputs(odom), [&](crom::Cycle & c) {localizer.predict(c);});
-         const auto reports = crom::run(base, {&control, &plan}, {&rt});
+         const auto reports = crom::run(base, localizer, rt);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         control = base.activity('control', follow, period=0.002, inputs=[pose, motors])
-         plan = base.activity('plan', replan, hz=10.0, inputs=[goal, path])
-         fast = crom.Loop('fast', hz=200.0).add(localizer, predict, [odom]).add(controller, command, [pose], hz=100.0)
-         reports = crom.run(base, [control, plan], [fast])     # start=..., on_transition=...
+         base.activity('control', follow, period=0.002, inputs=[pose], outputs=[motors])
+         base.activity('plan', replan, hz=10.0, inputs=[goal], outputs=[path])
+         fast = crom.Chain('fast', hz=200.0).add(localizer, predict, [odom]).add(controller, command, [pose], hz=100.0)
+         reports = crom.run(base, localizer, controller, fast)
 
 Three things happen here:
 
-- **An activity** is one way a component runs: its schedule, its ports and its step, in a
-  thread CROM makes, gives a priority to and stops. ``crom ps`` and ``crom trace`` show it
-  as ``/base:control``.
-- **A loop** (``crom::Loop``) is a sequence with a name and a schedule, run in the same
-  way: a thread CROM makes, with several components in a fixed order inside.
-- **``crom::run``** runs all of them until one ends, and the others end with it. As in
-  chapter 3, the thread that calls it looks after the life cycle and the parameters of
-  the component, with no step of any of them in progress. A step that would start
+- **An activity** is a step and its schedule, in a thread CROM makes, gives a priority to
+  and stops. The component keeps every activity it made: you do not have to keep the
+  handle. ``crom ps`` and ``crom trace`` show it as ``/base:control``.
+- **A chain** (``rt``, ``fast``) is an activity with several steps of several components,
+  in a fixed order, in one thread CROM makes.
+- **``crom::run``** is given components, activities of the process and chains. It runs
+  every activity each component made, and the chains, until one ends, and the others end
+  with it. As in chapter 3, the thread that calls it looks after the life cycle and the
+  parameters of each component, with no step of it in progress. A step that would start
   meanwhile holds its cycle, so one in real time never waits.
 
-The ports given to an activity or to a loop are its own while it runs: its outputs are
-written only from its steps (anything else is refused), and its inputs show, during each
-step, the picture of the beginning of **its** cycle. Nobody writes a thread, a lock or a
-barrier. The component has one life cycle, and all its activities follow it: their steps
-run while the component is active. What the activities need to tell each other goes
-through ``Shared``, ``Mailbox`` and ``Guarded``, as in chapters 5 and 6.
+The ports an activity names (``inputs``, ``outputs``) and those given to the steps of a
+chain are its own while it runs: its outputs are written only from its steps (anything else
+is refused), and its inputs show, during each step, the picture of the beginning of **its**
+cycle. A component with a single activity names nothing: all its ports are that activity's.
+Nobody writes a thread, a lock or a barrier. The component has one life cycle, and all its
+activities follow it: their steps run while the component is active. What the activities
+need to tell each other goes through ``Shared``, ``Mailbox`` and ``Guarded``, as in
+chapters 5 and 6.
 
 ``two_rates`` is a complete program: a controller that plans five times per second, and
 commands fifty times per second on what a sensor reads a hundred times per second.
@@ -199,42 +236,98 @@ commands fifty times per second on what a sensor reads a hundred times per secon
    $ crom lifecycle set /controller deactivate
 
 ``crom ps`` shows ``/controller``, ``/controller:plan``, ``/controller:fast`` and
-``/sensor``, each with its rate and the loop it runs in. Deactivating the controller stops
+``/sensor``, each with its rate and the chain it runs in. Deactivating the controller stops
 both of its rates, with no step in progress while it happens.
+
+What wakes an activity
+======================
+
+A clock is one way to wake an activity. Its schedule can also wake it on new data of its
+inputs, on a request to a server it owns, or on a trigger that another activity of the
+same component raises in its own thread. In ``trigger_between`` the planner plans ten times
+per second and, when it has a new path, the follower runs at once:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         Planner() : crom::Component("planner"), path_ready_(trigger("path_ready"))
+         {
+           activity("plan", crom::hz(10.0).raises(path_ready_), &Planner::plan);  // path_ready_.raise()
+           activity("follow", crom::on(path_ready_), &Planner::follow);           // no clock
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         self.path_ready = self.trigger('path_ready')
+         self.activity('plan', self.plan, hz=10.0, raises=[self.path_ready])   # self.path_ready.raise_()
+         self.activity('follow', self.follow, on=[self.path_ready])            # no clock
+
+The other schedules are written the same way:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Schedule (C++; Python)
+     - The activity runs
+   * - ``crom::on_new_data(chatter_1_, chatter_2_)``; ``on_new_data=[...]``
+     - as soon as one of those inputs has new data, and sleeps while none comes
+       (``listener_class_trigger``)
+   * - ``crom::on_request(service_)``; ``on_request=[...]``
+     - as soon as its server is asked (``add_two_ints_server_class``)
+   * - ``crom::on(trigger)``; ``on=[...]``
+     - as soon as another activity raises the trigger
+   * - ``crom::hz(20.0).on(trigger).at_most(50.0)``
+     - by its clock, and also on the trigger, at most fifty times per second
+   * - ``crom::hz(30.0).in_calling_thread()``; ``in_calling_thread=True``
+     - in the thread that calls ``run`` and not in one of CROM, for a library that wants
+       the main thread (``calling_thread``). At most one activity of a run says so; a run
+       of a single activity runs it there anyway
+
+In C++ the steps can be methods of the component (``&Planner::plan``), as here. In Ada the
+schedules with no clock are ``Crom.On_New_Data``, ``Crom.On_Request`` and
+``Crom.On_Trigger``.
 
 Which one to use
 ================
 
-There are now four ways to run the steps of components. They are the same engine, and
-they differ in who makes the thread and in how many things run in it:
+Every way of running the steps of components is an activity, run by the same engine. They
+differ in who makes the thread and in how many steps run in it:
 
 .. list-table::
    :header-rows: 1
-   :widths: 22 30 48
+   :widths: 26 26 48
 
    * - How
      - Threads
      - Use it when
-   * - ``component.run``
+   * - ``node.run(schedule)``
      - The one that calls it
-     - One component does one thing at one rate. Most components
-   * - A sequence (``Sequence``, ``sequence.run``)
-     - The one that calls it, for all its components
-     - Several components form a chain, and the data must cross it in one cycle, always
-       in the same order
-   * - Activities (``component.activity``)
+     - One component does one thing at one rate: the timer of a ROS 2 node. Most
+       components start here
+   * - Activities (``component.activity``) with ``crom::run``
      - One per activity, made by CROM
-     - One component has work at different rates or priorities: a fast command and a slow
-       plan, a real-time part and one that is not
-   * - Loops (``Loop``) with ``crom::run``
-     - One per loop, made by CROM
-     - Several chains at different rates in one process, next to activities: a
-       real-time chain, a slow one
+     - One component has work at different rates or priorities, or work that waits for
+       data, requests or triggers: a fast command and a slow plan, a real-time part and one
+       that is not
+   * - A chain (``crom::Activity`` + ``add``) with ``crom::run``
+     - One per chain, made by CROM
+     - Several components form a chain, and the data must cross it in one cycle, always
+       in the same order. Several chains at different rates can run in one process, next
+       to activities
 
-The rule of thumb: put in the **same** thread (a sequence, a loop) what must happen in
-order, and in **different** threads (activities, loops) what must not wait for each
-other. A component can also be in both: a stage of a fast loop and an activity of its
-own, as the controller of ``two_rates``.
+The rule of thumb: put in the **same** thread (a chain) what must happen in order, and in
+**different** threads (activities, chains) what must not wait for each other. A component
+can also be in both: a step of a fast chain and an activity of its own, as the controller
+of ``two_rates``.
 
 Components that live as one
 ===========================
@@ -305,7 +398,7 @@ Configuring again without stopping
 ==================================
 
 A robot that changes its configuration goes down, takes the new values and comes up again.
-Written by hand, that ends the loops, undoes their threads and makes new ones. Whatever is
+Written by hand, that ends the activities, undoes their threads and makes new ones. Whatever is
 asked of the program in that gap is lost, a shutdown too.
 
 ``when_quiet`` leaves the work to be done a moment later, **with no step of the group in
@@ -321,13 +414,14 @@ progress**. It never waits, so a step can ask for it:
   makes the transitions by hand and sets the parameters. The code of the followers runs as in
   any transition.
 - What is asked from outside meanwhile (``crom lifecycle set``) waits, and is done after.
-- The loops, their threads and their real-time priority stay as they were.
+- The activities and chains, their threads and their real-time priority stay as they
+  were.
 - If the work fails, the run ends and says why: a robot is never left half configured in
   silence.
 
 The planner of the example has a **rate given as a function**. A rate that is part of the
 configuration is asked again each time the component becomes active, before its first step.
-The rate of the loop itself does not change while it runs: its deadline and its real-time
+The rate of the chain itself does not change while it runs: its deadline and its real-time
 priority were taken from it.
 
 TypeScript has neither: a thread of CROM would have to call JavaScript. There, a component
@@ -336,7 +430,7 @@ ends its run, configures itself and runs again.
 An order between processes
 ==========================
 
-A sequence puts its order in the code of one program. Often the components are in
+A chain puts its order in the code of one program. Often the components are in
 different processes, written by different people in different languages, and the order is
 the business of whoever puts the robot together. The system file (chapter 14) says it,
 and no component changes:
@@ -351,7 +445,7 @@ and no component changes:
 The activities of an ``order`` (``/component``, or ``/component:activity`` for one that
 is not the main one) are of one machine and run one after the other in every period, each
 seeing what those before it wrote in that same period. Processes cannot hand the
-processor to each other as the stages of a sequence do, so each one is given an **offset**
+processor to each other as the steps of a chain do, so each one is given an **offset**
 in the period of the machine, taken from the deadlines: the first at the beginning, the
 second when the deadline of the first is over, and so on. ``period`` is that of all of
 them; without it, the one they declare, which must be the same.
@@ -408,7 +502,7 @@ The three ways to give an order, side by side:
    * - Where the order is
      - Who decides it
      - What it gives
-   * - A sequence or a loop
+   * - A chain
      - The programmer, in the code
      - Components of one process, one right after the other: the data crosses the chain
        in one cycle
@@ -420,8 +514,9 @@ The three ways to give an order, side by side:
      - Nobody
      - Each one wakes when it happens to: up to a period more at each hand-over
 
-**What you learned:** sequences for chains in a fixed order within one cycle, and what the
-order does to the age of the data; rates of their own inside a sequence; activities and
-loops in a component, and when to use each way of running; groups with one life cycle and
+**What you learned:** chains, activities with steps of several components in a fixed order
+within one cycle, and what the order does to the age of the data; rates of their own inside
+a chain; activities and chains in a component, what can wake an activity, and when to use
+each way of running; groups with one life cycle and
 the order of their transitions; and an order between processes declared in the system
 file (``schedule:``, ``crom schedule``), with activation by data.

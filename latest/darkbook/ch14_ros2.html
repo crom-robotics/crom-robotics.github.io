@@ -574,9 +574,9 @@ reads it without waiting:</p>
 </span><span data-line="14"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.002</span><span class="p">;</span>
 </span><span data-line="15">
 </span><span data-line="16"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">control</span><span class="p">(</span>
-</span><span data-line="17"><span class="w">      </span><span class="s">"control"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">));</span>
-</span><span data-line="18"><span class="w">    </span><span class="n">control</span><span class="p">.</span><span class="n">step</span><span class="p">(</span>
-</span><span data-line="19"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_reader</span><span class="p">,</span><span class="w"> </span><span class="n">state_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="17"><span class="w">      </span><span class="s">"control"</span><span class="p">,</span>
+</span><span data-line="18"><span class="w">      </span><span class="n">crom</span><span class="o">::</span><span class="n">every</span><span class="p">(</span><span class="mi">2</span><span class="n">ms</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="mi">1</span><span class="n">ms</span><span class="p">).</span><span class="n">realtime</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Realtime</span><span class="o">::</span><span class="n">IfPermitted</span><span class="p">).</span><span class="n">inputs</span><span class="p">(</span><span class="n">order_reader</span><span class="p">).</span><span class="n">outputs</span><span class="p">(</span><span class="n">state_writer</span><span class="p">),</span>
+</span><span data-line="19"><span class="w">      </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cycle</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="20"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cycle</span><span class="p">.</span><span class="n">now</span><span class="p">();</span>
 </span><span data-line="21"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">geometry_msgs</span><span class="o">::</span><span class="n">msg</span><span class="o">::</span><span class="n">TwistStamped</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">order_reader</span><span class="p">.</span><span class="n">get</span><span class="p">();</span>
 </span><span data-line="22"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">asked</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Time</span><span class="o">::</span><span class="n">from_msg</span><span class="p">(</span><span class="n">asked</span><span class="o">-&gt;</span><span class="n">header</span><span class="p">.</span><span class="n">stamp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">too_old</span><span class="p">;</span>
@@ -597,16 +597,27 @@ reads it without waiting:</p>
 <p>The executor of <code class="docutils literal notranslate"><span class="pre">rclcpp</span></code> is not spun by a thread of yours. It is the step of an activity:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">rclcpp</span><span class="o">::</span><span class="n">executors</span><span class="o">::</span><span class="n">SingleThreadedExecutor</span><span class="w"> </span><span class="n">executor</span><span class="p">;</span>
 </span><span data-line="2"><span class="n">executor</span><span class="p">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
-</span><span data-line="3"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Schedule</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">));</span>
-</span><span data-line="4"><span class="n">ros</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Ports</span><span class="p">(</span><span class="n">order_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Cycle</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);});</span>
+</span><span data-line="3"><span class="n">crom</span><span class="o">::</span><span class="n">Activity</span><span class="w"> </span><span class="n">ros</span><span class="p">(</span><span class="s">"ros"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">hz</span><span class="p">(</span><span class="mf">100.0</span><span class="p">).</span><span class="n">outputs</span><span class="p">(</span><span class="n">order_writer</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="n">executor</span><span class="p">.</span><span class="n">spin_some</span><span class="p">(</span><span class="mi">0</span><span class="n">ms</span><span class="p">);});</span>
+</span></pre></div>
+</div>
+<p>and the three are run together, with the code for the life cycle of the process given
+first:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">crom</span><span class="o">::</span><span class="n">set_on_transition</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">  </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">      </span><span class="n">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="6"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+</span><span data-line="7"><span class="w">  </span><span class="p">});</span>
+</span><span data-line="8"><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">reports_of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">run</span><span class="p">(</span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">ros</span><span class="p">,</span><span class="w"> </span><span class="n">report</span><span class="p">);</span>
 </span></pre></div>
 </div>
 <section id="the-threads-of-this-program">
 <h3>The threads of this program<a class="headerlink" href="#the-threads-of-this-program" title="Link to this heading">#</a></h3>
 <p>This is the part worth understanding well, because it is where a ROS 2 program with a fast
 loop usually gets hard: who runs what, and what may touch what. Here nobody writes a
-thread. <code class="docutils literal notranslate"><span class="pre">crom::run({&amp;control,</span> <span class="pre">&amp;ros,</span> <span class="pre">&amp;report},</span> <span class="pre">...)</span></code> makes one per activity, and the
-thread that calls it stays inside until all of them end.</p>
+thread. <code class="docutils literal notranslate"><span class="pre">crom::run(control,</span> <span class="pre">ros,</span> <span class="pre">report)</span></code> makes one per activity, and the thread that
+calls it stays inside until all of them end.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -638,9 +649,9 @@ else the node has</p></td>
 </tr>
 <tr class="row-odd"><td><p>the one that calls <code class="docutils literal notranslate"><span class="pre">crom::run</span></code> (<code class="docutils literal notranslate"><span class="pre">main</span></code>)</p></td>
 <td><p>the program</p></td>
-<td><p>no step. It looks after the life cycle: it runs the code given for the transitions
-(here, the motor is set to zero on <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> and <code class="docutils literal notranslate"><span class="pre">shutdown</span></code>), with no step of
-any activity in progress</p></td>
+<td><p>no step. It looks after the life cycle: it runs the code given with
+<code class="docutils literal notranslate"><span class="pre">crom::set_on_transition</span></code> (here, the motor is set to zero on <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> and
+<code class="docutils literal notranslate"><span class="pre">shutdown</span></code>), with no step of any activity in progress</p></td>
 </tr>
 </tbody>
 </table>
@@ -656,9 +667,10 @@ about 10 ms at most for its callback. That is a choice written in the schedule, 
 of what else the process does. For a teleop order that is plenty; the loop that must be
 fast does not go through the executor at all.</p></li>
 <li><p><strong>The two sides meet in one place.</strong> The callback writes the order into a <code class="docutils literal notranslate"><span class="pre">Shared</span></code>; the
-control step reads the latest one. Nobody waits and there is no lock. The writer was
-given to <code class="docutils literal notranslate"><span class="pre">ros</span></code> and the reader to <code class="docutils literal notranslate"><span class="pre">control</span></code> (<code class="docutils literal notranslate"><span class="pre">crom::Ports(...)</span></code>): each end has one
-owner, written in the code (chapter 5).</p></li>
+control step reads the latest one. Nobody waits and there is no lock. The writer is named
+by the schedule of <code class="docutils literal notranslate"><span class="pre">ros</span></code> (<code class="docutils literal notranslate"><span class="pre">outputs(order_writer)</span></code>) and the reader by that of
+<code class="docutils literal notranslate"><span class="pre">control</span></code> (<code class="docutils literal notranslate"><span class="pre">inputs(order_reader)</span></code>): each end has one owner, written in the code
+(chapter 5).</p></li>
 <li><p><strong>The age of the order is judged, not assumed.</strong> The callback stamps the order when it
 arrives, and the control step brakes when that stamp is older than 0.2 s. A teleop that
 died never leaves a stale order driving the motor.</p></li>
@@ -678,9 +690,8 @@ the program, with its three activities, the rate of each and how late the contro
 started. Its life cycle is driven with <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span></code>; <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">lifecycle</span></code> does not see
 it, since it is not in the ROS 2 graph.</p>
 <p>When the node later needs topics in shared memory, freshness contracts or a place in a
-sequence, its loops become activities of a component (<code class="docutils literal notranslate"><span class="pre">component.activity</span></code>, chapter 5).
-The activities of the process and those of a component are run by different calls of
-<code class="docutils literal notranslate"><span class="pre">crom::run</span></code>, and mixing them is refused.</p>
+fixed order, its loops become activities of a component (<code class="docutils literal notranslate"><span class="pre">component.activity</span></code>, chapter
+5), or steps of a chain, and <code class="docutils literal notranslate"><span class="pre">crom::run(component)</span></code> runs them.</p>
 <p><strong>What you learned:</strong> how CROM and ROS 2 share a graph: the daemon, Zenoh, what stays in
 shared memory and what travels, and what to set; names, namespaces and remapping, also
 while a component runs; parameters; the ROS 2 tools on CROM components; interfaces, with

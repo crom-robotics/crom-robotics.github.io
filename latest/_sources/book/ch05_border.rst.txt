@@ -146,19 +146,18 @@ The loop decides whether it is recent enough:
            });
 
          // The callbacks run in the `ros` activity (chapter 3): the writer is its own.
-         crom::Activity ros("ros", crom::Schedule::hz(100.0));
-         ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
+         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
 
          const crom::Duration too_old = 200ms;
-         crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms));
-         control.step(crom::Ports(order_reader), [&](crom::Cycle & cycle) {
-           const crom::Time now = cycle.now();
-           const auto * asked = order_reader.get();   // nullptr before the first order
-           const bool fresh = asked && now - crom::Time::from_msg(asked->header.stamp) < too_old;
-           const double wanted = fresh ? asked->twist.linear.x : 0.0;   // no recent order: brake
-           const double most = 2.0 * 0.002;
-           speed += std::clamp(wanted - speed, -most, most);
-         });
+         crom::Activity control(
+           "control", crom::every(2ms).deadline(1ms).inputs(order_reader), [&](crom::Cycle & cycle) {
+             const crom::Time now = cycle.now();
+             const auto * asked = order_reader.get();   // nullptr before the first order
+             const bool fresh = asked && now - crom::Time::from_msg(asked->header.stamp) < too_old;
+             const double wanted = fresh ? asked->twist.linear.x : 0.0;   // no recent order: brake
+             const double most = 2.0 * 0.002;
+             speed += std::clamp(wanted - speed, -most, most);
+           });
 
    .. tab-item:: Python
       :sync: python
@@ -187,13 +186,14 @@ The loop decides whether it is recent enough:
              speed += min(max(wanted - speed, -most), most)
 
          # The callbacks run in the `ros` activity (chapter 3): the writer is its own.
-         ros = crom.activity('ros', ros_step, hz=100.0, inputs=[order_writer])
+         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
          control = crom.activity('control', control_step, period=0.002, deadline=0.001,
                                  inputs=[order_reader])
 
-- The reader is **given** to the ``control`` activity (``crom::Ports(order_reader)``,
+- The schedule of ``control`` names the reader (``.inputs(order_reader)``,
   ``inputs=[order_reader]``): while it runs, the reader is its own, and it shows the
-  picture of the beginning of each cycle.
+  picture of the beginning of each cycle. The schedule of ``ros`` names the writer in the
+  same way, with ``outputs``.
 - ``crom::now()`` is the time of the clock of CROM outside a step, and ``cycle.now()``
   (``cycle.now`` in Python) is one instant for the whole step. ``crom::Time`` and
   ``crom::Duration`` work like those of ``rclcpp``, convert to and from ``std::chrono`` and
@@ -225,7 +225,7 @@ without going through a callback, and that is part two.
 Why the ports belong to an activity
 -----------------------------------
 
-The writer is given to the ``ros`` activity, because the callback that publishes runs in
+The writer is named by the ``ros`` activity, because the callback that publishes runs in
 its steps. From then on only the steps of that activity can use it. If another thread
 tries while it runs, that is an error (``crom::Status::Activity``), not a race.
 
@@ -233,7 +233,7 @@ tries while it runs, that is an error (``crom::Status::Activity``), not a race.
 Two threads publishing at once would break it in ways that show once a week. So CROM does
 not trust that there is one writer. It checks it:
 
-- A writer given to one activity cannot be given to another: that is refused before
+- A writer named by one activity cannot be named by another: that is refused before
   anything runs, with the names of both.
 - While the activity runs, publishing from any other thread is refused.
 - Before ``run`` starts and after it ends, the thread of your ``main`` may use it: to
@@ -311,7 +311,7 @@ Here it holds 8 notices of up to 64 bytes each, with their memory taken when it 
 What a ``Mailbox`` gives:
 
 - **Anybody sends, one receives.** A sender belongs to nobody: a callback, any activity
-  or a thread of yours may send. The receiver is one, and given to a step it belongs to
+  or a thread of yours may send. The receiver is one, and named by an activity it belongs to
   that activity, as the writer of a ``Shared`` does.
 - **In order, each once.** ``drain`` hands over every notice that arrived since the last
   time, in the order they were sent. None is seen twice and none is skipped.

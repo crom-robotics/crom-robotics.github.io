@@ -2082,6 +2082,13 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>defensive: Every stage of a sequence is the cycles of a component, which has a domain: a sequence with a trigger by data always has one. Said as an error, not assumed, if that ever changes.</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-even"><td><p>CE-123</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-shm/src/history.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">!self.intact(position)</span> <span class="pre">{</span></code></p></td>
+<td><p>true</p></td>
+<td><p>interleaving: A message overwritten while it is read: the writer moves the tail past it between the reader’s look at its length and the check. Only some orders of the two threads take it; the reader then looks again.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom-shm/tests/history.rs::readers_follow_a_fast_writer_without_ever_seeing_half_a_message</span></code></p></td>
+</tr>
 </tbody>
 </table>
 </div>
