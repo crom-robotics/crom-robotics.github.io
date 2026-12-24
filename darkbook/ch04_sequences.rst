@@ -57,14 +57,14 @@ nothing else, so the chain runs alone: ``run_alone()`` in Rust and Python,
 ``crom::run(chain)`` in C++. Next to other activities it is given to ``crom::run`` with them
 (chapter 5).
 
-.. example:: pipeline
+.. example:: chain_pipeline
 
 Each reading is the number of the cycle that produced it, so the controller can tell how
 old what it works on is:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples pipeline
+   $ ros2 run crom_examples chain_pipeline
    Cycle 1: the controller works on reading 1 (0 cycles old)
    Cycle 2: the controller works on reading 2 (0 cycles old)
 
@@ -72,7 +72,7 @@ Now run it the other way round:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples pipeline reverse
+   $ ros2 run crom_examples chain_pipeline reverse
    Cycle 3: the controller works on reading 1 (2 cycles old)
    Cycle 4: the controller works on reading 2 (2 cycles old)
 
