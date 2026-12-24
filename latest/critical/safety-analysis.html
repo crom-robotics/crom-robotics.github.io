@@ -2075,6 +2075,13 @@ tests, or an assumption of use that the integrator must make true.</p>
 <td><p>defensive: The stage of a component has a trace: it is made with its cycle, which fails without it.</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p>CE-122</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crom/crates/crom/src/run.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">let</span> <span class="pre">Some(domain)</span> <span class="pre">=</span> <span class="pre">domain</span> <span class="pre">else</span> <span class="pre">{</span></code></p></td>
+<td><p>false</p></td>
+<td><p>defensive: Every stage of a sequence is the cycles of a component, which has a domain: a sequence with a trigger by data always has one. Said as an error, not assumed, if that ever changes.</p></td>
+<td><p></p></td>
+</tr>
 </tbody>
 </table>
 </div>

@@ -130,6 +130,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#start-it-open-it-stop-it">Start it, open it, stop it</a></li>
 <li><a class="reference internal" href="#what-runs">What runs</a></li>
+<li><a class="reference internal" href="#what-it-costs">What it costs</a></li>
 <li><a class="reference internal" href="#the-graph">The graph</a></li>
 <li><a class="reference internal" href="#components-and-topics">Components and topics</a></li>
 <li><a class="reference internal" href="#modes">Modes</a></li>
@@ -277,6 +278,33 @@ another one. <strong>Pause</strong> freezes what is shown while you read it.</p>
 <p><strong>Machines</strong> shows every machine of the domain at once: its components, how many are dead, the
 worst health of any of them, its topics, and whether its daemon answers.</p>
 <a class="reference external image-reference" href="../_images/machines.webp"><img alt="The Machines view: this machine, ten components, none dead, worst health warn" src="../_images/machines.webp" />
+</a>
+</section>
+<section id="what-it-costs">
+<h2>What it costs<a class="headerlink" href="#what-it-costs" title="Link to this heading">#</a></h2>
+<p><strong>Dashboard</strong> draws, as charts that move, what the system costs while it runs: each machine
+(its cores, memory, network and temperature), CROM as a whole (messages and bytes per second,
+how many cycles run, what the daemons cost), and each component (its CPU and memory, and how
+late its cycles start). Every machine of the domain is there, a robot included: each one
+measures itself and its daemon answers when the page asks. These are the figures that
+<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">usage</span></code> gives in a terminal.</p>
+<a class="reference external image-reference" href="../_images/dashboard-light.webp"><img alt="The Dashboard: CPU, memory, network and temperature of this machine, a chart per core, and the messages, bytes, cycles and daemons of CROM" class="light-only" src="../_images/dashboard-light.webp" />
+</a>
+<a class="reference external image-reference" href="../_images/dashboard-dark.webp"><img alt="The Dashboard in dark mode" class="dark-only" src="../_images/dashboard-dark.webp" />
+</a>
+<p>Each card has a title, the figure of now and a small line of what it drew in the window you
+chose (one, five or ten minutes); a dashed line is the second thing the card names. Move the
+pointer over a chart and every chart shows the same instant. A value that cannot be read (a
+machine without a temperature sensor, a component that just started) is a gap in the line,
+never a zero. Each component has a border by its health (green; amber and dashed; red and
+double), and those with trouble come first. The charts hold the last ten minutes seen while the
+page was open, also while you look at another view, so coming back to the Dashboard shows what
+happened meanwhile. Nothing else keeps them, and nothing is read while the page is closed.</p>
+<p><strong>Open</strong> on a component shows it large: its CPU, memory, involuntary switches and faults, and,
+for each of its cycles, how long its steps take (average and largest, with the 99th
+percentile) and how late it starts. Those figures come from the traces of the component, read
+each second only while it is open.</p>
+<a class="reference external image-reference" href="../_images/dashboard-open.webp"><img alt="A component opened in the Dashboard: its CPU, memory, switches and faults, the steps of its cycle and how late it starts" src="../_images/dashboard-open.webp" />
 </a>
 </section>
 <section id="the-graph">
