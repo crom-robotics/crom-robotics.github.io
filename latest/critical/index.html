@@ -627,7 +627,7 @@ own, kept without drift.</p></li>
 <li><p><strong>Between processes.</strong> The order can be declared in the system file instead
 (<code class="docutils literal notranslate"><span class="pre">schedule:</span></code>), without touching the code: each process starts at its offset in the
 period. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says whether it fits and bounds the chains with it.</p></li>
-<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the place of each one (<code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code>, <code class="docutils literal notranslate"><span class="pre">[order</span>
+<li><p><strong>How you see it.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the place of each one (<code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">rt]</span></code>, <code class="docutils literal notranslate"><span class="pre">[order</span>
 <span class="pre">sense_to_drive</span> <span class="pre">#2,</span> <span class="pre">+20</span> <span class="pre">ms]</span></code>), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span></code> draws what ran and when.</p></li>
 </ul>
 </section>
@@ -790,7 +790,7 @@ inside a step.</p>
 </section>
 <section id="threads-you-do-not-write">
 <h2><a class="toc-backref" href="#id8" role="doc-backlink">Threads you do not write</a><a class="headerlink" href="#threads-you-do-not-write" title="Link to this heading">#</a></h2>
-<p>A program that does several things at several paces declares <strong>activities</strong> and <strong>loops</strong>,
+<p>A program that does several things at several paces declares <strong>activities</strong> and <strong>chains</strong>,
 and CROM makes the threads, gives them their priorities and stops them together. The ports
 given to an activity are <strong>its own</strong>: its outputs are written from its step only. From
 anywhere else it is an error (<code class="docutils literal notranslate"><span class="pre">crom::Status::Activity</span></code>), not a race. No step of any of

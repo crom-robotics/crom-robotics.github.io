@@ -262,7 +262,7 @@ their limits. Any program of CROM, in any language, says all of it without runni
 <p>That is the <code class="docutils literal notranslate"><span class="pre">relay</span></code> of chapter 11: twice per second, a deadline equal to its period,
 and data at most 2.5 s old. The description also has the services, the actions and the
 parameters of each component (as a ROS 2 parameter file has them, with their limits), and
-for each activity what is its own and the loop it runs in.</p>
+for each activity what is its own and the chain it runs in.</p>
 <p>The program runs as far as its cycles, in a domain of its own: nothing of the real domain
 is touched, no daemon starts and <strong>no step runs</strong>. Then it writes and ends. The same
 program says the same in every language.</p>
@@ -566,7 +566,7 @@ never real time.</p></li>
 </ul>
 <p>It also says when the file asks for a processor the machine does not have (<code class="docutils literal notranslate"><span class="pre">cores:</span></code>),
 when two activities have equal priorities on one processor, and when a process is given
-a <code class="docutils literal notranslate"><span class="pre">realtime:</span></code> above its own activities. A loop counts as one task with all its stages,
+a <code class="docutils literal notranslate"><span class="pre">realtime:</span></code> above its own activities. A chain counts as one task with all its steps,
 and an activity woken by data comes as often as its data is written.</p>
 <p>The budgets are best measured on the robot, since the same step takes a different time on
 each machine. That is why the file can give them, and why what the file says takes
@@ -805,9 +805,9 @@ at boot, and a release that does not come up gives way to the one before.
 <h2>A whole system: EasyNav<a class="headerlink" href="#a-whole-system-easynav" title="Link to this heading">#</a></h2>
 <p><a class="reference external" href="https://github.com/crom-robotics/EasyNavigation/tree/crom">EasyNav</a> is a complete
 navigation stack: costmaps, AMCL localization, A* planning and MPC control. On CROM it
-keeps the same algorithms, plugins and parameters, and its seven components run in three
-loops (a real-time one, a normal one and a slow one), each plugin at its own rate, as one
-group with one life cycle. The controller declares freshness contracts on the pose and on
+keeps the same algorithms, plugins and parameters, and its seven components run in two
+chains (a real-time one and a slow one) and three activities, each plugin at its own rate, as
+one group with one life cycle. The controller declares freshness contracts on the pose and on
 the obstacles: without a recent one its cycles are held, and the robot brakes.</p>
 <p>Meanwhile RViz, the ROS 2 command line, Gazebo and its own terminal interface keep working
 with it as they always did, and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> shows the schedule it really keeps. It is the

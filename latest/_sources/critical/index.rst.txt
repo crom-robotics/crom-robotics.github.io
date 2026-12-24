@@ -340,7 +340,7 @@ Components in a fixed order
 - **Between processes.** The order can be declared in the system file instead
   (``schedule:``), without touching the code: each process starts at its offset in the
   period. ``crom check`` says whether it fits and bounds the chains with it.
-- **How you see it.** ``crom ps`` shows the place of each one (``[loop rt]``, ``[order
+- **How you see it.** ``crom ps`` shows the place of each one (``[chain rt]``, ``[order
   sense_to_drive #2, +20 ms]``), and ``crom trace gantt`` draws what ran and when.
 
 A bound for a chain
@@ -507,7 +507,7 @@ inside a step.
 Threads you do not write
 ========================
 
-A program that does several things at several paces declares **activities** and **loops**,
+A program that does several things at several paces declares **activities** and **chains**,
 and CROM makes the threads, gives them their priorities and stops them together. The ports
 given to an activity are **its own**: its outputs are written from its step only. From
 anywhere else it is an error (``crom::Status::Activity``), not a race. No step of any of

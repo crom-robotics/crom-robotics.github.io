@@ -1758,16 +1758,15 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-21-conten
 </div>
 </div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">/controller       running: 100 Hz, 200 steps, ...  [drives the life cycle]</span>
-</span><span data-line="2"><span class="go">/controller:fast  running: 50 Hz, 99 steps, ...    [loop fast]</span>
+</span><span data-line="2"><span class="go">/controller:fast  running: 50 Hz, 99 steps, ...    [chain fast]</span>
 </span><span data-line="3"><span class="go">/controller:plan  running: 5.0 Hz, 10 steps, ...</span>
-</span><span data-line="4"><span class="go">/sensor           running: 100 Hz, 200 steps, ...  [loop fast]</span>
+</span><span data-line="4"><span class="go">/sensor           running: 100 Hz, 200 steps, ...  [chain fast]</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> tells which chain each step belongs to (it still writes <code class="docutils literal notranslate"><span class="pre">loop</span></code>), and which
-cycles drive the life cycle.
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> tells which chain each step belongs to, and which cycles drive the life cycle.
 In EasyNav:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">/controller_node:rt       running: 30 Hz, 234 steps, 1 held, ... [loop rt]</span>
-</span><span data-line="2"><span class="go">/planner_node             running: 3.0 Hz, 19 steps, 0 held, ...  [loop slow]</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">/controller_node:rt       running: 30 Hz, 234 steps, 1 held, ... [chain rt]</span>
+</span><span data-line="2"><span class="go">/planner_node             running: 3.0 Hz, 19 steps, 0 held, ...  [chain slow]</span>
 </span><span data-line="3"><span class="go">/system_node              running: 100 Hz, ...                     [drives the life cycle]</span>
 </span></pre></div>
 </div>

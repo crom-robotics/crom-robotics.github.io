@@ -956,7 +956,7 @@ otherwise. What a chain is given becomes its own, as with an activity, and its s
 the life cycles of their components. <code class="docutils literal notranslate"><span class="pre">crom::run(rt).chains.at(0)</span></code> runs it alone and gives
 its report (<code class="docutils literal notranslate"><span class="pre">rt.run_alone()</span></code> too, in the calling thread); next to activities in <code class="docutils literal notranslate"><span class="pre">crom::run</span></code> it runs in a thread of its own, or in
 the calling thread with <code class="docutils literal notranslate"><span class="pre">in_calling_thread()</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> shows a chain as a whole too, as
-<code class="docutils literal notranslate"><span class="pre">/component:loop.name</span></code>, next to its steps. The components and their inputs must outlive the
+<code class="docutils literal notranslate"><span class="pre">/component:chain.name</span></code>, next to its steps. The components and their inputs must outlive the
 run. <code class="docutils literal notranslate"><span class="pre">pipeline.cpp</span></code> (a chain run alone), <code class="docutils literal notranslate"><span class="pre">two_rates.cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">reconfigure.cpp</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 <p>What <code class="docutils literal notranslate"><span class="pre">add</span></code> returns says more about a step:</p>
@@ -1013,6 +1013,18 @@ the chain); without it, as many runs for data as the chain has cycles. In the st
 since its last run. The topics are watched without reading them: a watcher in the slot’s
 table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">TopicTrigger</span></code> has no <code class="docutils literal notranslate"><span class="pre">raise()</span></code>. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p><strong>On inputs, not names</strong> (D-162): a trigger on the inputs themselves follows them when they
+move to another topic (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>, or the program), and does not own them: they go on
+being read wherever the program keeps them. It may be made with none and be given them
+later, from any thread, with <code class="docutils literal notranslate"><span class="pre">watch</span></code>: for inputs made when a component configures, given
+them then, other ones after a new configuration, and none when they go. Its chain takes
+their topics between its cycles; the places of <code class="docutils literal notranslate"><span class="pre">has_new</span></code> are those of the last list.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sensor_data_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rt</span><span class="p">.</span><span class="n">trigger_on_ports</span><span class="p">(</span><span class="s">"sensor_data"</span><span class="p">,</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">());</span><span class="w">  </span><span class="c1">// none yet</span>
+</span><span data-line="2"><span class="n">sensor_data_</span><span class="p">.</span><span class="n">watch</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span><span class="w"> </span><span class="n">imu</span><span class="p">));</span><span class="w">   </span><span class="c1">// when the inputs are made (configure)</span>
+</span><span data-line="3"><span class="n">sensor_data_</span><span class="p">.</span><span class="n">watch</span><span class="p">(</span><span class="n">crom</span><span class="o">::</span><span class="n">Inputs</span><span class="p">());</span><span class="w">            </span><span class="c1">// before they go (cleanup)</span>
+</span></pre></div>
+</div>
+<p>A list made piece by piece takes <code class="docutils literal notranslate"><span class="pre">inputs.add(scan)</span></code>.</p>
 </section>
 <section id="configuring-again-without-ending-the-run">
 <h3>Configuring again without ending the run<a class="headerlink" href="#configuring-again-without-ending-the-run" title="Link to this heading">#</a></h3>

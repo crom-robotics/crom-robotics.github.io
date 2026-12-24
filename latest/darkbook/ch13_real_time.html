@@ -918,9 +918,9 @@ budget</p></td>
 </tbody>
 </table>
 </div>
-<p>A loop counts as <strong>one</strong> task with all its stages: its cost is the sum of theirs, at the
-rate of its fastest stage and the deadline of its strictest. So every stage of a real-time
-loop needs its budget.</p>
+<p>A chain counts as <strong>one</strong> task with all its steps: its cost is the sum of theirs, at the
+rate of its fastest step and the deadline of its strictest. So every step of a real-time
+chain needs its budget.</p>
 <p><strong>What “not guaranteed” means.</strong> <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> says it when it cannot prove, which is not
 the same as saying it will fail:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)

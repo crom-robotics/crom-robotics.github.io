@@ -128,10 +128,10 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#seven-components-three-loops">Seven components, three loops</a><ul>
-<li><a class="reference internal" href="#why-three-loops-and-why-these">Why three loops, and why these</a></li>
+<li><a class="reference internal" href="#seven-components-two-chains-and-three-activities">Seven components, two chains and three activities</a><ul>
+<li><a class="reference internal" href="#why-two-chains-three-activities-and-why-these">Why two chains, three activities, and why these</a></li>
 <li><a class="reference internal" href="#why-these-rates">Why these rates</a></li>
-<li><a class="reference internal" href="#between-the-loops-without-locks">Between the loops, without locks</a></li>
+<li><a class="reference internal" href="#between-the-chains-and-the-activities-without-locks">Between the chains and the activities, without locks</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#contracts-that-keep-the-robot-safe">Contracts that keep the robot safe</a></li>
@@ -228,8 +228,8 @@ A* planning and an MPC controller — runs on CROM with the same algorithms, plu
 parameters it has on ROS 2, and drives a simulated Kobuki through a house.</p>
 <p>This chapter reads it as a design: for each choice, what was chosen and <strong>why</strong>, with the
 chapter that taught the tool. None of it is new. That is the point.</p>
-<section id="seven-components-three-loops">
-<h2>Seven components, three loops<a class="headerlink" href="#seven-components-three-loops" title="Link to this heading">#</a></h2>
+<section id="seven-components-two-chains-and-three-activities">
+<h2>Seven components, two chains and three activities<a class="headerlink" href="#seven-components-two-chains-and-three-activities" title="Link to this heading">#</a></h2>
 <p>EasyNav is seven components in one process: <code class="docutils literal notranslate"><span class="pre">system_node</span></code>, <code class="docutils literal notranslate"><span class="pre">sensors_node</span></code>,
 <code class="docutils literal notranslate"><span class="pre">maps_manager_node</span></code>, <code class="docutils literal notranslate"><span class="pre">localizer_node</span></code>, <code class="docutils literal notranslate"><span class="pre">planner_node</span></code>, <code class="docutils literal notranslate"><span class="pre">controller_node</span></code> and
 <code class="docutils literal notranslate"><span class="pre">recovery_node</span></code>.</p>
@@ -238,35 +238,38 @@ parameters: a user configures <code class="docutils literal notranslate"><span c
 its own lines in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> and its own node in <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">node</span> <span class="pre">list</span></code>. <strong>Why one process:</strong>
 EasyNav is deployed as a single binary and a parameter file, and components of one process
 can run in a fixed order and share one life cycle.</p>
-<p>Their work runs in <strong>three loops</strong> (chapter 5) that CROM runs, each in a thread it makes.
-EasyNav makes no thread of its own, and almost all the locks it needed between its threads
-are gone (a necessary one is left, around the particles of the localizer, which the
-real-time loop and the slow one both work on). Each stage goes at the rate of its plugin;
-with the parameters of the Kobuki:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">loop rt, 200 Hz, real time where permitted:
-</span><span data-line="2">  /sensors_node:rt          every cycle     the sensors are read
-</span><span data-line="3">  /localizer_node:rt        50 Hz           where the robot is
-</span><span data-line="4">  /controller_node:rt       30 Hz           the command is computed
-</span><span data-line="5">  /recovery_node:rt         10 Hz           the recovery system has its say
-</span><span data-line="6">  /controller_node:cmd_vel  every cycle     the command is selected, smoothed, sent
-</span><span data-line="7">
-</span><span data-line="8">loop main, 200 Hz:
-</span><span data-line="9">  /system_node:supervise    every cycle     supervision
-</span><span data-line="10">  /sensors_node             every cycle     points for whoever looks
-</span><span data-line="11">  /system_node:goals        every cycle     goals: requests, progress, arrival
-</span><span data-line="12">
-</span><span data-line="13">loop slow, 10 Hz:
-</span><span data-line="14">  /localizer_node           5 Hz            localization that is not real-time
-</span><span data-line="15">  /maps_manager_node        10 Hz           the costmap and its filters
-</span><span data-line="16">  /planner_node             3 Hz            the path to the goals
-</span><span data-line="17">  /recovery_node            10 Hz           the recovery system looks at it all
-</span><span data-line="18">  /system_node:views        5 Hz            the text of each topic, for people
-</span><span data-line="19">
-</span><span data-line="20">/system_node                                drives the life cycle of all of them
+<p>Their work runs in <strong>two chains</strong> and <strong>three activities</strong> (chapter 5) that CROM runs, each
+in a thread it makes. EasyNav makes no thread of its own, and almost all the locks it needed
+between its threads are gone (a necessary one is left, around the particles of the
+localizer, which the real-time chain and the slow one both work on). Each step goes at the
+rate of its plugin; with the parameters of the Kobuki:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">chain rt, 200 Hz, real time where permitted:
+</span><span data-line="2">  /system_node:safety       every cycle     may the robot move?
+</span><span data-line="3">  /sensors_node:rt          every cycle     the sensors are read
+</span><span data-line="4">  /localizer_node:rt        50 Hz           where the robot is
+</span><span data-line="5">  /controller_node:rt       30 Hz           the command is computed
+</span><span data-line="6">  /recovery_node:rt         every cycle     the recovery system has its say
+</span><span data-line="7">  /controller_node:cmd_vel  every cycle     the command is selected, smoothed, sent
+</span><span data-line="8">  /system_node:heartbeat    its period      the heartbeat, if it has one
+</span><span data-line="9">
+</span><span data-line="10">activities, 200 Hz, each in its thread:
+</span><span data-line="11">  /system_node:supervise                    supervision
+</span><span data-line="12">  /system_node:goals                        goals: requests, progress, arrival
+</span><span data-line="13">  /sensors_node:sense                       points for whoever looks
+</span><span data-line="14">
+</span><span data-line="15">chain slow, 10 Hz:
+</span><span data-line="16">  /localizer_node           5 Hz            localization that is not real-time
+</span><span data-line="17">  /maps_manager_node        10 Hz           the costmap and its filters
+</span><span data-line="18">  /system_node:goals_watch  every cycle     new goals?
+</span><span data-line="19">  /planner_node             3 Hz            the path to the goals
+</span><span data-line="20">  /recovery_node            10 Hz           the recovery system looks at it all
+</span><span data-line="21">  /system_node:nav_state    5 Hz            the navigation state as text, for people
+</span><span data-line="22">
+</span><span data-line="23">one call runs them all: crom::run(*this, *sensors_node_, rt, slow)
 </span></pre></div>
 </div>
-<section id="why-three-loops-and-why-these">
-<h3>Why three loops, and why these<a class="headerlink" href="#why-three-loops-and-why-these" title="Link to this heading">#</a></h3>
+<section id="why-two-chains-three-activities-and-why-these">
+<h3>Why two chains, three activities, and why these<a class="headerlink" href="#why-two-chains-three-activities-and-why-these" title="Link to this heading">#</a></h3>
 <p>The work of a navigation stack falls into three kinds, and they must not get in each
 other’s way:</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -277,73 +280,86 @@ other’s way:</p>
 <col style="width: 46.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Loop</p></th>
+<tr class="row-odd"><th class="head"><p>Where</p></th>
 <th class="head"><p>What is in it</p></th>
-<th class="head"><p>Why it is a loop of its own</p></th>
+<th class="head"><p>Why it runs apart</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rt</span></code></p></td>
-<td><p>the chain from the sensors to the motors: read, locate, compute a command, let the
-recovery system override it, send it</p></td>
+<tr class="row-even"><td><p>chain <code class="docutils literal notranslate"><span class="pre">rt</span></code></p></td>
+<td><p>the way from the sensors to the motors: check it is safe to move, read, locate,
+compute a command, let the recovery system override it, send it</p></td>
 <td><p>it is what keeps the robot from hitting things, so it gets real-time priority and
 nothing slow may be in it</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
-<td><p>supervision and the goals: requests, progress, arrival</p></td>
-<td><p>it is light and must answer quickly (a new goal, a cancel), but it handles requests
-and text, which have no place in a real-time loop</p></td>
+<tr class="row-odd"><td><p>activities <code class="docutils literal notranslate"><span class="pre">supervise</span></code>, <code class="docutils literal notranslate"><span class="pre">goals</span></code>, <code class="docutils literal notranslate"><span class="pre">sense</span></code></p></td>
+<td><p>supervision, the goals (requests, progress, arrival), and the points of the sensors
+for whoever looks</p></td>
+<td><p>they are light and must answer quickly (a new goal, a cancel), but they handle
+requests and text, which have no place in real time. None of them needs another to
+run first, so each is an activity of its own</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">slow</span></code></p></td>
-<td><p>the costmap, the planner, the part of the localizer that corrects with the map</p></td>
+<tr class="row-even"><td><p>chain <code class="docutils literal notranslate"><span class="pre">slow</span></code></p></td>
+<td><p>the costmap, the planner, the part of the localizer that corrects with the map, and
+the recovery system that looks at them</p></td>
 <td><p>its steps take long. In a thread of its own, with another priority, a slow plan
 never delays a command or a goal</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>Why loops, and not seven activities.</strong> Chapter 5 gave the rule: when the order between two
-steps matters, they go in a loop. In <code class="docutils literal notranslate"><span class="pre">rt</span></code> it does: the controller must compute with the
-pose the localizer found <strong>in that very cycle</strong>, from the readings the sensors took in that
-very cycle. In a loop each stage takes the picture of its inputs right before its own step,
+<p><strong>Why chains, and not one activity per step.</strong> Chapter 5 gave the rule: when the order between
+two steps matters, they go in a chain. In <code class="docutils literal notranslate"><span class="pre">rt</span></code> it does: the controller must compute with
+the pose the localizer found <strong>in that very cycle</strong>, from the readings the sensors took in
+that very cycle. In a chain each step takes the picture of its inputs right before it runs,
 so the data crosses the whole chain in one cycle, and the order never depends on which
-thread woke up first. The same holds in <code class="docutils literal notranslate"><span class="pre">slow</span></code>: the planner plans on the costmap of that
-cycle, and the recovery system, last, looks at what the cycle just produced.</p>
-<p><strong>Why the same component in two loops.</strong> <code class="docutils literal notranslate"><span class="pre">localizer_node</span></code> is in <code class="docutils literal notranslate"><span class="pre">rt</span></code> (it predicts where
+thread woke up first. The same holds in <code class="docutils literal notranslate"><span class="pre">slow</span></code>, and that is why it stays a chain: the
+planner plans on the costmap of that cycle, and the recovery system, last, must see what the
+steps before it just made. Where the order does not matter (supervision, goals, the points
+for people), the work is an activity, the simplest thing that runs at a rate.</p>
+<p><strong>Why the same component in two chains.</strong> <code class="docutils literal notranslate"><span class="pre">localizer_node</span></code> is in <code class="docutils literal notranslate"><span class="pre">rt</span></code> (it predicts where
 the robot is, 50 times per second) and in <code class="docutils literal notranslate"><span class="pre">slow</span></code> (it corrects that with the map, 5 times
 per second). They are two kinds of cycles of one component, each with its name
-(<code class="docutils literal notranslate"><span class="pre">/localizer_node:rt</span></code> and <code class="docutils literal notranslate"><span class="pre">/localizer_node</span></code>), which is what <code class="docutils literal notranslate"><span class="pre">cycle(name)</span></code> on a stage
+(<code class="docutils literal notranslate"><span class="pre">/localizer_node:rt</span></code> and <code class="docutils literal notranslate"><span class="pre">/localizer_node</span></code>), which is what <code class="docutils literal notranslate"><span class="pre">cycle(name)</span></code> on a step
 is for. The sensors and the recovery system are split the same way, and the controller
-has two stages in <code class="docutils literal notranslate"><span class="pre">rt</span></code>: one that computes and one that sends.</p>
+has two steps in <code class="docutils literal notranslate"><span class="pre">rt</span></code>: one that computes and one that sends.</p>
 </section>
 <section id="why-these-rates">
 <h3>Why these rates<a class="headerlink" href="#why-these-rates" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>The loop is the fastest thing in it.</strong> <code class="docutils literal notranslate"><span class="pre">rt</span></code> runs at 200 Hz (<code class="docutils literal notranslate"><span class="pre">rt_freq</span></code> of
-<code class="docutils literal notranslate"><span class="pre">system_node</span></code>), <code class="docutils literal notranslate"><span class="pre">main</span></code> at 200 Hz (<code class="docutils literal notranslate"><span class="pre">freq</span></code>) and <code class="docutils literal notranslate"><span class="pre">slow</span></code> at 10 Hz (<code class="docutils literal notranslate"><span class="pre">slow_freq</span></code>).</p></li>
-<li><p><strong>Each stage goes at the rate of its plugin</strong>, kept without drift: the MPC controller
+<li><p><strong>The chain is the fastest thing in it.</strong> <code class="docutils literal notranslate"><span class="pre">rt</span></code> runs at 200 Hz (<code class="docutils literal notranslate"><span class="pre">rt_freq</span></code> of
+<code class="docutils literal notranslate"><span class="pre">system_node</span></code>), the activities at 200 Hz (<code class="docutils literal notranslate"><span class="pre">freq</span></code>) and <code class="docutils literal notranslate"><span class="pre">slow</span></code> at 10 Hz
+(<code class="docutils literal notranslate"><span class="pre">slow_freq</span></code>).</p></li>
+<li><p><strong>Each step goes at the rate of its plugin</strong>, kept without drift: the MPC controller
 computes at 30 Hz, the localizer predicts at 50 Hz. A plugin says how often it needs to
 work, and no faster.</p></li>
-<li><p><strong>A stage cannot be faster than its loop.</strong> EasyNav checks it before anything runs and
+<li><p><strong>A step cannot be faster than its chain.</strong> EasyNav checks it before anything runs and
 refuses to start, naming the parameter.</p></li>
 <li><p><strong>The command goes out every cycle.</strong> The controller computes 30 times per second, but
-the stage that selects, smooths and sends <code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code> runs at 200 Hz. So a brake, or an
-override of the recovery system, goes out in the next cycle of the loop, 5 ms later at
+the step that selects, smooths and sends <code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code> runs at 200 Hz. So a brake, or an
+override of the recovery system, goes out in the next cycle of the chain, 5 ms later at
 most, not at the next computation of the MPC.</p></li>
+<li><p><strong>New data runs a step at once.</strong> Besides its rate, the localizer runs when the sensors
+raise <code class="docutils literal notranslate"><span class="pre">perceptions</span></code>, the controller when they do or the localizer raises <code class="docutils literal notranslate"><span class="pre">pose</span></code>, and
+the planner when the goals change: in the same cycle and in order, never as a callback.
+The step of the sensors itself runs as soon as one of their inputs has data, also between
+cycles: a trigger on the inputs, not on topic names, so a sensor remapped while EasyNav
+runs still wakes it. The inputs exist once the sensors configure, so the trigger is given
+them then, and the new ones after each reconfiguration (<code class="docutils literal notranslate"><span class="pre">watch</span></code>).</p></li>
 </ul>
-<p>The real-time loop asks for real time <em>if permitted</em> (chapter 13; <code class="docutils literal notranslate"><span class="pre">use_real_time:</span> <span class="pre">false</span></code>
+<p>The real-time chain asks for real time <em>if permitted</em> (chapter 13; <code class="docutils literal notranslate"><span class="pre">use_real_time:</span> <span class="pre">false</span></code>
 turns it off), so EasyNav also runs on a laptop or in a container, and it says at the end
 whether it had it. Its priority follows from its 5 ms period: 73.</p>
 </section>
-<section id="between-the-loops-without-locks">
-<h3>Between the loops, without locks<a class="headerlink" href="#between-the-loops-without-locks" title="Link to this heading">#</a></h3>
-<p>When the recovery system decides to abort the mission, from the real-time loop or the slow
-one, it sends a notice through a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (chapter 5) to the goals stage, the only one
-that touches the mission. Sending never waits, so the real-time loop can do it; and since
-one stage owns the mission, nothing else has to be protected. And because no step runs while
-a transition is made, what only changes in transitions — the plugins, the robot limits, the
-frames — is read without locks.</p>
-<p>Nothing runs because a message arrived: every stage runs when the schedule says, and <code class="docutils literal notranslate"><span class="pre">crom</span>
+<section id="between-the-chains-and-the-activities-without-locks">
+<h3>Between the chains and the activities, without locks<a class="headerlink" href="#between-the-chains-and-the-activities-without-locks" title="Link to this heading">#</a></h3>
+<p>When the recovery system decides to abort the mission, from the real-time chain or the slow
+one, it sends a notice through a <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code> (chapter 5) to the <code class="docutils literal notranslate"><span class="pre">goals</span></code> activity, the only
+one that touches the mission. Sending never waits, so the real-time chain can do it; and
+since one activity owns the mission, nothing else has to be protected. And because no step
+runs while a transition is made, what only changes in transitions — the plugins, the robot
+limits, the frames — is read without locks.</p>
+<p>Nothing runs because a message arrived: every step runs when the schedule says, and <code class="docutils literal notranslate"><span class="pre">crom</span>
 <span class="pre">ps</span></code> shows the schedule EasyNav really keeps.</p>
 </section>
 </section>
@@ -351,7 +367,7 @@ frames — is read without locks.</p>
 <h2>Contracts that keep the robot safe<a class="headerlink" href="#contracts-that-keep-the-robot-safe" title="Link to this heading">#</a></h2>
 <p>A controller that computes with an old pose drives the robot from where it <em>was</em>. One that
 computes without recent obstacles drives it blind. Neither fails loudly: the command looks
-as good as any other. So the controller stage declares two <strong>freshness contracts</strong>
+as good as any other. So the controller step declares two <strong>freshness contracts</strong>
 (chapter 3), and CROM does not run its step unless both hold:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
@@ -382,11 +398,11 @@ as good as any other. So the controller stage declares two <strong>freshness con
 <ol class="arabic simple">
 <li><p>The input gets older than its limit. The cycles of <code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code> are <strong>held</strong>:
 its step does not run, and nobody proposes a command.</p></li>
-<li><p>The stage that sends <code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code>, which runs every cycle, sees that the controller it
+<li><p>The step that sends <code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code>, which runs every cycle, sees that the controller it
 was following stopped computing (two of its periods without a step), and <strong>brakes the
 robot</strong>, within its deceleration limits. It does not wait for <code class="docutils literal notranslate"><span class="pre">cmd_timeout</span></code>; that
 timeout is for any other command nobody renews.</p></li>
-<li><p>It is said: a stage of the real-time loop held for 15 cycles in a row says which input it
+<li><p>It is said: a step of the real-time chain held for 15 cycles in a row says which input it
 waits for (<code class="docutils literal notranslate"><span class="pre">on_stale</span></code>).</p></li>
 <li><p>When the data is fresh again, the step runs again. Nothing has to be restarted.</p></li>
 </ol>
@@ -413,7 +429,7 @@ until everything it needs is there.</p></li>
 <li><p><strong>Going down</strong>: the other way round, once no step of EasyNav is running. <strong>The controller
 first</strong>, so the robot is stopped before anything else is touched.</p></li>
 </ul>
-<p>However the loops end (Ctrl-C, a request of the recovery system, an exception), EasyNav
+<p>However the chains and activities end (Ctrl-C, a request of the recovery system, an exception), EasyNav
 shuts the group down, and the controller leaves the robot stopped.</p>
 </section>
 <section id="topics-with-the-usual-names">
@@ -445,7 +461,7 @@ blackboard became topics, with the names a ROS 2 user expects:</p>
 <td><p>the map, and the costmap with its exact costs, which the planner reads</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">goals</span></code>, <code class="docutils literal notranslate"><span class="pre">navigation_state</span></code></p></td>
-<td><p>the goals of the mission and how it is going, from the goals stage</p></td>
+<td><p>the goals of the mission and how it is going, from the goals activity</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plan</span></code></p></td>
 <td><p>the path, from the planner</p></td>
@@ -506,9 +522,10 @@ daemon makes one graph of them and EasyNav (chapter 14).</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code></p></td>
-<td><p>one line per stage, with <code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code>, <code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">main]</span></code> or <code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">slow]</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">/system_node</span></code> with <code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code>. Each stage at its rate; the
-real-time ones with their priority after the state. <code class="docutils literal notranslate"><span class="pre">held</span></code> on
+<td><p>one line per step, with <code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">rt]</span></code> or <code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">slow]</span></code>, one line per activity
+(<code class="docutils literal notranslate"><span class="pre">/system_node:supervise</span></code>, <code class="docutils literal notranslate"><span class="pre">/system_node:goals</span></code>, <code class="docutils literal notranslate"><span class="pre">/sensors_node:sense</span></code>), and
+the line marked <code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code>. Each at its rate; the real-time ones
+with their priority after the state. <code class="docutils literal notranslate"><span class="pre">held</span></code> on
 <code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code> is a contract at work</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code></p></td>
@@ -520,15 +537,15 @@ between them</p></td>
 held</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">sim</span></code>: the daemon follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> of the simulator, and every stage runs in
+<td><p><code class="docutils literal notranslate"><span class="pre">sim</span></code>: the daemon follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> of the simulator, and every step runs in
 that time (chapter 11)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code></p></td>
-<td><p>how long each stage takes, and how regular it is. The marks of the plugins are there
+<td><p>how long each step takes, and how regular it is. The marks of the plugins are there
 as stretches of their own</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">gantt</span> <span class="pre">--seconds</span> <span class="pre">0.5</span></code></p></td>
-<td><p>the three loops along time: the stages of <code class="docutils literal notranslate"><span class="pre">rt</span></code> one after the other in every cycle,
+<td><p>the chains and the activities along time: the steps of <code class="docutils literal notranslate"><span class="pre">rt</span></code> one after the other in every cycle,
 and the long steps of <code class="docutils literal notranslate"><span class="pre">slow</span></code> next to them, not in their way</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">set</span> <span class="pre">/system_node</span> <span class="pre">deactivate</span></code></p></td>
@@ -552,7 +569,8 @@ EasyNav with <code class="docutils literal notranslate"><span class="pre">CROM_F
 <span class="pre">/perceptions/points</span> <span class="pre">stop</span> <span class="pre">3s</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> counts held cycles on <code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code>
 while the robot brakes, and it goes on by itself when the three seconds are over.</p>
 <p><strong>What you learned:</strong> what a real system looks like on CROM, and why it is built that way:
-one component per job in one process; three loops, for the three kinds of work; stages at
+one component per job in one process; two chains where order matters and activities where
+it does not; steps at
 the rate of their plugins, and the command sent every cycle; freshness contracts that stop
 the robot when the pose or the obstacles are old; one life cycle for all, the controller
 last up and first down; topics instead of a blackboard. Everything in it is something you

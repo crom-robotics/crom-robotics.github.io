@@ -885,6 +885,19 @@ the chain); without it, as many runs for data as the chain has cycles. In the st
 since its last run. The topics are watched without reading them: a watcher in the slot’s
 table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p><strong>On inputs, not names</strong> (D-162): a trigger on the inputs themselves follows them when they
+move to another topic (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>, or the program), and does not own them: they go on
+being read wherever the program keeps them. It may be made with none and be given them
+later, from any thread, with <code class="docutils literal notranslate"><span class="pre">watch</span></code>: for inputs made when a component configures, given
+them then, other ones after a new configuration, and none when they go. Its chain takes
+their topics between its cycles; the places of <code class="docutils literal notranslate"><span class="pre">has_new</span></code> are those of the last list.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">sensor_data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rt</span><span class="p">.</span><span class="n">trigger_on_ports</span><span class="p">(</span><span class="s">"sensor_data"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[])</span><span class="o">?</span><span class="p">;</span><span class="w">    </span><span class="c1">// none yet</span>
+</span><span data-line="2"><span class="c1">// when the inputs are made (configure):</span>
+</span><span data-line="3"><span class="n">sensor_data</span><span class="p">.</span><span class="n">watch</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="o">&amp;</span><span class="n">scan</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">imu</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="4"><span class="c1">// before they go (cleanup):</span>
+</span><span data-line="5"><span class="n">sensor_data</span><span class="p">.</span><span class="n">watch</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[])</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
 </section>
 <section id="configuring-again-without-ending-the-run">
 <h3>Configuring again without ending the run<a class="headerlink" href="#configuring-again-without-ending-the-run" title="Link to this heading">#</a></h3>

@@ -877,7 +877,7 @@ a generic kernel, real time with priority 80, 5 s, nothing else running), in mic
 <p>The late start of a cycle is the latency of the machine: CROM adds nothing measurable to
 it. Idle is worse than loaded because idle cores sleep deep and wake late; a robot that
 needs less limits the sleep states of its processor (<code class="docutils literal notranslate"><span class="pre">intel_idle.max_cstate=1</span></code>, or
-<code class="docutils literal notranslate"><span class="pre">/dev/cpu_dma_latency</span></code>) and keeps the cores of its loops for them (<code class="docutils literal notranslate"><span class="pre">isolcpus</span></code>). What counts
+<code class="docutils literal notranslate"><span class="pre">/dev/cpu_dma_latency</span></code>) and keeps the cores of its real-time activities for them (<code class="docutils literal notranslate"><span class="pre">isolcpus</span></code>). What counts
 in the end is the figure on the robot itself, with its own load: <code class="docutils literal notranslate"><span class="pre">crom_bench_wcet</span> <span class="pre">rt</span> <span class="pre">60</span></code>
 there.</p>
 <p>A measure can be kept and checked. <code class="docutils literal notranslate"><span class="pre">--save</span> <span class="pre">DIR</span></code> writes it as a CSV file: the processor,
@@ -1034,7 +1034,7 @@ said before anything runs (a stage that listens to what nobody before it raises,
 nobody raises), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> marks each cycle run for a trigger (<code class="docutils literal notranslate"><span class="pre">triggered</span></code>) and each
 trigger that had to wait (<code class="docutils literal notranslate"><span class="pre">deferred</span></code>).
 What a program declares about them is in its description (<code class="docutils literal notranslate"><span class="pre">--crom-describe</span></code>: <code class="docutils literal notranslate"><span class="pre">raises</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code>
-and <code class="docutils literal notranslate"><span class="pre">at_most</span></code> of each cycle), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> needs nothing more for its timing: a loop is
+and <code class="docutils literal notranslate"><span class="pre">at_most</span></code> of each cycle), and <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> needs nothing more for its timing: a chain is
 counted with every stage in every one of its cycles, which a stage run for a trigger never
 exceeds.</p>
 <p>Several components of a process can share one life cycle: one of them is taken through it
@@ -1045,7 +1045,7 @@ going down, in reverse order, once no step of the group is in progress, and whoe
 the group goes down. In every language.</p>
 <p>A program configures itself again without ending its run: it asks for work to be done with no
 step of the group in progress (<code class="docutils literal notranslate"><span class="pre">when_quiet</span></code>), and in it goes down, changes its parameters and
-comes up, while its loops and threads stay as they were. A rate that is part of the
+comes up, while its activities, chains and threads stay as they were. A rate that is part of the
 configuration is given as a function and asked again each time the component becomes active.
 What is asked from outside meanwhile waits, and is not lost. In Rust, C, C++, Python and Ada
 (the example <code class="docutils literal notranslate"><span class="pre">reconfigure</span></code>).</p>
@@ -1076,7 +1076,7 @@ step must not allocate: with the allocator of CROM (Rust, one line) or <code cla
 the schedule may make it fault or stop the run (<code class="docutils literal notranslate"><span class="pre">on_alloc</span></code>).</p>
 <p>Every step is traced without asking, in a ring of shared memory that costs the component
 a few words per step and no system call; a step can mark stretches of its own with a name.
-A chain of a run is traced as a whole besides its stages (<code class="docutils literal notranslate"><span class="pre">/system:loop.rt</span></code>): how long each
+A chain of a run is traced as a whole besides its stages (<code class="docutils literal notranslate"><span class="pre">/system:chain.rt</span></code>): how long each
 of its cycles takes from the first stage to the last, and how late it starts.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span></code> turns that into figures, a picture along time and histograms, and records it
 in the format of YAETS or for Perfetto.</p>
@@ -1130,7 +1130,7 @@ apart from whatever the program prints; a directory ending in <code class="docut
 </div>
 <p>(<code class="docutils literal notranslate"><span class="pre">program:</span></code> under <code class="docutils literal notranslate"><span class="pre">crom__describe</span></code> names the executable, <code class="docutils literal notranslate"><span class="pre">python3.12</span></code> for Python.)</p>
 <p>An activity, or a stage of a chain, says under its cycle what is its own and where it
-runs: <code class="docutils literal notranslate"><span class="pre">owns:</span> <span class="pre">[&quot;output</span> <span class="pre">/wheels/command&quot;,</span> <span class="pre">&quot;shared</span> <span class="pre">reader</span> <span class="pre">speed&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">loop:</span> <span class="pre">&quot;rt&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> judges the freshness of an input by the cycle that owns the output it reads, not by
+runs: <code class="docutils literal notranslate"><span class="pre">owns:</span> <span class="pre">[&quot;output</span> <span class="pre">/wheels/command&quot;,</span> <span class="pre">&quot;shared</span> <span class="pre">reader</span> <span class="pre">speed&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">chain:</span> <span class="pre">&quot;rt&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> judges the freshness of an input by the cycle that owns the output it reads, not by
 the fastest of its component.</p>
 <p>The program runs as far as its cycles, in a domain of its own: nothing of the real domain is
 touched and no daemon starts. No step runs. Once every cycle it made has started and nothing

@@ -382,9 +382,9 @@ be late behind a long step of more priority. That is why each ``R`` is worked ou
      - the least: it is what happened, not what can happen. Used only when there is no
        budget
 
-A loop counts as **one** task with all its stages: its cost is the sum of theirs, at the
-rate of its fastest stage and the deadline of its strictest. So every stage of a real-time
-loop needs its budget.
+A chain counts as **one** task with all its steps: its cost is the sum of theirs, at the
+rate of its fastest step and the deadline of its strictest. So every step of a real-time
+chain needs its budget.
 
 **What "not guaranteed" means.** ``crom check`` says it when it cannot prove, which is not
 the same as saying it will fail:

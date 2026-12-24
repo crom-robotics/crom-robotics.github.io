@@ -421,11 +421,11 @@ what happened so far.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">allocated</span> <span class="pre">in</span> <span class="pre">steps</span></code></p></td>
 <td><p>allocations made inside real-time steps, only where the process watches them (<code class="docutils literal notranslate"><span class="pre">crom::rt::Watching</span></code>, <code class="docutils literal notranslate"><span class="pre">libcrom_watch</span></code>); a real-time step must make none</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[loop</span> <span class="pre">rt]</span></code></p></td>
-<td><p>at the end: the cycles are a stage of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, which runs in a thread of CROM next to the other loops and activities of a run</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">rt]</span></code></p></td>
+<td><p>at the end: the cycles are a step of the chain <code class="docutils literal notranslate"><span class="pre">rt</span></code>, which runs in a thread of CROM next to the other chains and activities of a run</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code></p></td>
-<td><p>at the end: the cycles of a run of activities and loops that make its transitions, with no step of any of them in progress</p></td>
+<td><p>at the end: the cycles of a run of activities and chains that make its transitions, with no step of any of them in progress</p></td>
 </tr>
 </tbody>
 </table>
@@ -433,7 +433,7 @@ what happened so far.</p>
 <p>The component writes these figures in shared memory as it goes, without system calls;
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> reads them without the component noticing. <code class="docutils literal notranslate"><span class="pre">--json</span></code> has them under <code class="docutils literal notranslate"><span class="pre">cycle</span></code>, in
 seconds, with <code class="docutils literal notranslate"><span class="pre">last_late</span></code> and <code class="docutils literal notranslate"><span class="pre">max_late</span></code> (how late a cycle started) besides, <code class="docutils literal notranslate"><span class="pre">role</span></code>
-(<code class="docutils literal notranslate"><span class="pre">loop</span> <span class="pre">rt</span></code>, <code class="docutils literal notranslate"><span class="pre">drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle</span></code>, or <code class="docutils literal notranslate"><span class="pre">null</span></code>), and <code class="docutils literal notranslate"><span class="pre">allocations</span></code> (<code class="docutils literal notranslate"><span class="pre">null</span></code> where the process
+(<code class="docutils literal notranslate"><span class="pre">chain</span> <span class="pre">rt</span></code>, <code class="docutils literal notranslate"><span class="pre">drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle</span></code>, or <code class="docutils literal notranslate"><span class="pre">null</span></code>), and <code class="docutils literal notranslate"><span class="pre">allocations</span></code> (<code class="docutils literal notranslate"><span class="pre">null</span></code> where the process
 does not watch them).</p>
 </section>
 <section id="crom-top">
@@ -948,7 +948,7 @@ the command line of a component: <code class="docutils literal notranslate"><spa
 text. <code class="docutils literal notranslate"><span class="pre">set</span></code> is refused, with the reason the node gives, if the value breaks what the node
 declared (another type, out of its range, a parameter that is read only). <code class="docutils literal notranslate"><span class="pre">--timeout</span> <span class="pre">S</span></code>
 (5 by default) is how long to wait for a node that does not answer. A component answers
-between its cycles; one whose cycles are all stages of loops, with no main cycle of its own, is
+between its cycles; one whose cycles are all steps of chains, with no main cycle of its own, is
 answered for by the component that leads its life cycle, never from a real-time loop.
 <code class="docutils literal notranslate"><span class="pre">describe</span></code> without names describes every parameter; with <code class="docutils literal notranslate"><span class="pre">--json</span></code>, every one with its value,
 type, description, read only and range (<code class="docutils literal notranslate"><span class="pre">ParamDescribeAnswer</span></code>), as a tool gets it through a
@@ -1183,8 +1183,8 @@ it marks inside its steps. <code class="docutils literal notranslate"><span clas
 </table>
 </div>
 <p>A step is named after its component (<code class="docutils literal notranslate"><span class="pre">/relay</span></code>), a stretch inside it <code class="docutils literal notranslate"><span class="pre">/relay:work</span></code>, and a
-cycle that was held <code class="docutils literal notranslate"><span class="pre">/relay:held</span></code>. A loop of a run is there as a whole too, under the
-component that runs it: <code class="docutils literal notranslate"><span class="pre">/system:loop.rt</span></code> is each cycle of the loop <code class="docutils literal notranslate"><span class="pre">rt</span></code>, from its first
+cycle that was held <code class="docutils literal notranslate"><span class="pre">/relay:held</span></code>. A chain of a run is there as a whole too, under the
+component that runs it: <code class="docutils literal notranslate"><span class="pre">/system:chain.rt</span></code> is each cycle of the chain <code class="docutils literal notranslate"><span class="pre">rt</span></code>, from its first
 stage to its last, next to the steps of its stages. <code class="docutils literal notranslate"><span class="pre">--seconds</span> <span class="pre">S</span></code> keeps the last <code class="docutils literal notranslate"><span class="pre">S</span></code> seconds. <code class="docutils literal notranslate"><span class="pre">--file</span></code>
 analyses a trace recorded before, in the format of YAETS (<code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">start</span> <span class="pre">end</span></code> per line, in
 nanoseconds), whoever wrote it. <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">--format</span> <span class="pre">perfetto</span></code> writes JSON trace events for

@@ -706,8 +706,8 @@ What needs either is not offered, by design:</p>
 of a TypeScript component in a critical chain.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">Guarded</span></code>, <code class="docutils literal notranslate"><span class="pre">Shared</span></code>, <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code></strong>: activities of one component share plain variables;
 their steps never run at once.</p></li>
-<li><p><strong>Loops and sequences</strong> (<code class="docutils literal notranslate"><span class="pre">Loop</span></code>, <code class="docutils literal notranslate"><span class="pre">Sequence</span></code>): their stages are called one after another
-by a thread of CROM. In TypeScript each stage is a run of its own (<code class="docutils literal notranslate"><span class="pre">two_rates_ts</span></code>), and an
+<li><p><strong>Chains</strong> (<code class="docutils literal notranslate"><span class="pre">crom::Activity</span></code> with steps in C++, <code class="docutils literal notranslate"><span class="pre">Chain</span></code> in Rust and Python): their steps are called one after another
+by a thread of CROM. In TypeScript each step is a run of its own (<code class="docutils literal notranslate"><span class="pre">two_rates_ts</span></code>), and an
 order between components is declared in the system file (<code class="docutils literal notranslate"><span class="pre">ordered_ts</span></code>). The <code class="docutils literal notranslate"><span class="pre">pipeline</span></code>
 example has no TypeScript version.
 So neither are their triggers nor the rates given as a function (<code class="docutils literal notranslate"><span class="pre">hz</span></code>, <code class="docutils literal notranslate"><span class="pre">at_most</span></code>).</p></li>

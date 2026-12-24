@@ -132,7 +132,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#what-the-order-does-to-the-age-of-the-data">What the order does to the age of the data</a></li>
 <li><a class="reference internal" href="#what-a-chain-shares-and-what-each-component-keeps">What a chain shares, and what each component keeps</a></li>
 <li><a class="reference internal" href="#a-stage-at-its-own-rate">A stage at its own rate</a></li>
-<li><a class="reference internal" href="#a-fast-loop-and-a-slow-one">A fast loop and a slow one</a></li>
+<li><a class="reference internal" href="#a-fast-chain-and-a-slow-one">A fast chain and a slow one</a></li>
 <li><a class="reference internal" href="#an-order-the-integrator-declares">An order the integrator declares</a></li>
 <li><a class="reference internal" href="#which-one-to-use">Which one to use</a></li>
 </ul>
@@ -819,8 +819,8 @@ stages after it read what it last wrote, which may be several cycles old: up to 
 period. That is the right thing for a filter at 10 Hz in front of a controller at 50 Hz:
 the controller always has the newest filtered value there is, and never waits for one.</p>
 </section>
-<section id="a-fast-loop-and-a-slow-one">
-<h2>A fast loop and a slow one<a class="headerlink" href="#a-fast-loop-and-a-slow-one" title="Link to this heading">#</a></h2>
+<section id="a-fast-chain-and-a-slow-one">
+<h2>A fast chain and a slow one<a class="headerlink" href="#a-fast-chain-and-a-slow-one" title="Link to this heading">#</a></h2>
 <p>Real systems mix rates that do not fit in one thread: a planner that takes 80 ms cannot
 be a stage of a chain at 100 Hz. A component can have <strong>cycles with a name</strong> besides its
 main ones, each with its rate, its thread and its line in <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code>
