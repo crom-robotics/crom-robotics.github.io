@@ -99,8 +99,9 @@ chose (one, five or ten minutes); a dashed line is the second thing the card nam
 pointer over a chart and every chart shows the same instant. A value that cannot be read (a
 machine without a temperature sensor, a component that just started) is a gap in the line,
 never a zero. Each component has a border by its health (green; amber and dashed; red and
-double), and those with trouble come first. Nothing is kept: the charts hold what was seen
-while the page was open, and nothing is read while it is closed.
+double), and those with trouble come first. The charts hold the last ten minutes seen while the
+page was open, also while you look at another view, so coming back to the Dashboard shows what
+happened meanwhile. Nothing else keeps them, and nothing is read while the page is closed.
 
 **Open** on a component shows it large: its CPU, memory, involuntary switches and faults, and,
 for each of its cycles, how long its steps take (average and largest, with the 99th
