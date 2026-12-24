@@ -343,16 +343,29 @@ The executor of ``rclcpp`` is not spun by a thread of yours. It is the step of a
 
    rclcpp::executors::SingleThreadedExecutor executor;
    executor.add_node(node);
-   crom::Activity ros("ros", crom::Schedule::hz(100.0));
-   ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
+   crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
+
+and the three are run together, with the code for the life cycle of the process given
+first:
+
+.. code-block:: cpp
+
+   crom::set_on_transition(
+     [&](crom::Transition t) {
+       if (t == crom::Transition::Deactivate || t == crom::Transition::Shutdown) {
+         speed = 0.0;
+       }
+       return true;
+     });
+   const auto reports_of = crom::run(control, ros, report);
 
 The threads of this program
 ---------------------------
 
 This is the part worth understanding well, because it is where a ROS 2 program with a fast
 loop usually gets hard: who runs what, and what may touch what. Here nobody writes a
-thread. ``crom::run({&control, &ros, &report}, ...)`` makes one per activity, and the
-thread that calls it stays inside until all of them end.
+thread. ``crom::run(control, ros, report)`` makes one per activity, and the thread that
+calls it stays inside until all of them end.
 
 .. list-table::
    :header-rows: 1
@@ -375,9 +388,9 @@ thread that calls it stays inside until all of them end.
      - the report step, 10 times per second: it calls ``velocity->publish``
    * - the one that calls ``crom::run`` (``main``)
      - the program
-     - no step. It looks after the life cycle: it runs the code given for the transitions
-       (here, the motor is set to zero on ``deactivate`` and ``shutdown``), with no step of
-       any activity in progress
+     - no step. It looks after the life cycle: it runs the code given with
+       ``crom::set_on_transition`` (here, the motor is set to zero on ``deactivate`` and
+       ``shutdown``), with no step of any activity in progress
 
 What follows from that:
 
@@ -390,9 +403,10 @@ What follows from that:
   of what else the process does. For a teleop order that is plenty; the loop that must be
   fast does not go through the executor at all.
 - **The two sides meet in one place.** The callback writes the order into a ``Shared``; the
-  control step reads the latest one. Nobody waits and there is no lock. The writer was
-  given to ``ros`` and the reader to ``control`` (``crom::Ports(...)``): each end has one
-  owner, written in the code (chapter 5).
+  control step reads the latest one. Nobody waits and there is no lock. The writer is named
+  by the schedule of ``ros`` (``outputs(order_writer)``) and the reader by that of
+  ``control`` (``inputs(order_reader)``): each end has one owner, written in the code
+  (chapter 5).
 - **The age of the order is judged, not assumed.** The callback stamps the order when it
   arrives, and the control step brakes when that stamp is older than 0.2 s. A teleop that
   died never leaves a stale order driving the motor.
@@ -414,9 +428,8 @@ started. Its life cycle is driven with ``crom lifecycle``; ``ros2 lifecycle`` do
 it, since it is not in the ROS 2 graph.
 
 When the node later needs topics in shared memory, freshness contracts or a place in a
-sequence, its loops become activities of a component (``component.activity``, chapter 5).
-The activities of the process and those of a component are run by different calls of
-``crom::run``, and mixing them is refused.
+fixed order, its loops become activities of a component (``component.activity``, chapter
+5), or steps of a chain, and ``crom::run(component)`` runs them.
 
 **What you learned:** how CROM and ROS 2 share a graph: the daemon, Zenoh, what stays in
 shared memory and what travels, and what to set; names, namespaces and remapping, also

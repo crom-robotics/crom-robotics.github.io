@@ -27,16 +27,17 @@ another activity, a slower one, which reads the state from a ``Shared``:
          auto state_reader = state.reader();
          auto velocity = node->create_publisher<geometry_msgs::msg::TwistStamped>("/motor/velocity", 10);
 
-         // In the step of control:  state_writer.write().twist.linear.x = speed;  state_writer.publish();
+         // control names it:  crom::every(2ms).inputs(order_reader).outputs(state_writer)
+         // and in its step:    state_writer.write().twist.linear.x = speed;  state_writer.publish();
 
-         crom::Activity report("report", crom::Schedule::hz(10.0));
-         report.step(crom::Ports(state_reader), [&](crom::Cycle &) {
-           if (const auto * now_state = state_reader.get()) {
-             velocity->publish(crom::to_ros(*now_state));
-           }
-         });
+         crom::Activity report(
+           "report", crom::hz(10.0).inputs(state_reader), [&](crom::Cycle &) {
+             if (const auto * now_state = state_reader.get()) {
+               velocity->publish(crom::to_ros(*now_state));
+             }
+           });
 
-         const auto reports = crom::run({&control, &ros, &report});
+         const auto reports = crom::run(control, ros, report);
 
    .. tab-item:: Python
       :sync: python
@@ -47,7 +48,8 @@ another activity, a slower one, which reads the state from a ``Shared``:
          state_writer, state_reader = state.writer(), state.reader()
          velocity = node.create_publisher(TwistStamped, '/motor/velocity', 10)
 
-         # In the step of control:  state_writer.publish(now_state)
+         # control names it:  outputs=[state_writer]
+         # and in its step:    state_writer.publish(now_state)
 
          def report_step(cycle):
              now_state = state_reader.get()
@@ -57,10 +59,13 @@ another activity, a slower one, which reads the state from a ``Shared``:
                  velocity.publish(told)
 
          report = crom.activity('report', report_step, hz=10.0, inputs=[state_reader])
-         reports = crom.run([control, ros, report])
+         reports = crom.run(control, ros, report)
 
 ``run`` runs the three until one ends (the others end with it) or until Ctrl-C. Each one
-in its thread, none of them yours. The loop does not publish through ROS 2 itself:
+in its thread, none of them yours. The schedule of each activity also names its ports:
+``inputs`` for what it reads, ``outputs`` for what it writes (``inputs=[...]`` and
+``outputs=[...]`` in Python). They are known before anything runs, and from then on they
+belong to that activity (chapter 5). The loop does not publish through ROS 2 itself:
 publishing allocates memory and may take long, and in chapter 7 the loop is going to run
 in real time.
 
@@ -185,9 +190,9 @@ both are due.
 Three consequences of splitting that are easy to forget:
 
 - **What crosses takes time.** A value published in a ``Shared`` is seen by the other
-  activity when its next cycle begins: up to one period of the reader later. A chain of
-  three activities is not three steps in a row. It is three loops that each look at what
-  the one before left.
+  activity when its next cycle begins: up to one period of the reader later. Data that
+  goes through three activities is not three steps in a row. It is three loops that each
+  look at what the one before left.
 - **What crosses is the latest.** Through a ``Shared`` the slower one sees some values and
   not others. If every value counts, it is a ``Mailbox``, or it is one activity.
 - **A deadline belongs to one activity.** It says nothing about the whole way of a piece
@@ -199,21 +204,24 @@ that runs callbacks of unknown length and one that publishes through ROS 2. The 
 the command of chapter 4 are the opposite case: same rate, one after the other, one step.
 
 When the pieces *are* different parts of the system and still have to run in a fixed order
-in every cycle, the answer is not more activities but a sequence of components, which is
-chapter 12.
+in every cycle, the answer is not more activities but a **chain**: one activity whose steps
+are of several components, run in order in one thread. That is chapter 12.
 
 Large state between activities
 ==============================
 
 If ``control`` and another activity need the same map, do not copy it: use
-``crom::Guarded`` (chapter 5) and say which activities use it:
+``crom::Guarded`` (chapter 5). In C++ it belongs to a component (chapter 11), and every
+activity of that component may use it:
 
 .. code-block:: cpp
 
-   crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
+   auto costmap = base.guarded("costmap", Costmap(2000, 2000));
 
-Only those activities can touch it while they run; before and after, any thread. From
-anywhere else it is an error, not a race. A ``with`` inside another one is an error too:
+You do not list who uses it. When the run starts, CROM shares it among the activities of
+``base`` and the chains with a step of ``base``. In Rust and Ada you still name its users
+when you make it. Only those activities can touch it while they run; before and after, any
+thread. From anywhere else it is an error, not a race. A ``with`` inside another one is an error too:
 two guarded states never lock each other.
 
 A ``Guarded`` is the one piece of chapter 5 where an activity may wait, so CROM measures

@@ -76,8 +76,10 @@ A heater, driven from outside
 .. example:: heater
 
 By default the transitions that lead to *active* are made when the run starts, with the
-code of the component, like any other. The heater asks for something else: its schedule
-says the state it starts in (``start_in``; ``start`` in Python and TypeScript). It starts
+code of the component, like any other. The heater asks for something else: the component
+says the state it starts in before it runs, ``component.start_in(state)`` (``start`` of
+``run`` in TypeScript), the same for ``node.run`` and for activities run with ``crom::run``
+(chapter 5); ``crom::start_in(state)`` for the activities of the process. The heater starts
 **unconfigured** and does nothing until it is told:
 
 .. code-block:: console
@@ -121,11 +123,11 @@ the cycles of a component share one life cycle:
    * - The main cycles (``run``)
      - They keep their pace and their step does not run. They are the ones that attend the
        transitions asked for
-   * - A stage of a sequence or of a loop
-     - It sits its cycles out. The other stages of the sequence run as usual
+   * - A step of a chain
+     - It sits its cycles out. The other steps of the chain run as usual
    * - Cycles with a name, and activities
-     - They follow the main ones: they run while the component is active, and end when it
-       is shut down
+     - They follow the life cycle of their component: they run while it is active, and end
+       when it is shut down
    * - The cycles of a follower of a group
      - They follow the leader of the group (below)
 
@@ -136,13 +138,14 @@ Where the code of a transition runs
 ===================================
 
 A request for a transition is not attended when it arrives. It waits, and the thread that
-runs the main cycles of the component looks at it **between two cycles**, at least twenty
+drives the life cycle looks at it **between two cycles**: the one that runs the main cycles
+(``node.run``), or the one that called ``crom::run``. It looks at least twenty
 times per second, however slow the rate of the component is. The code of the transition
 runs there, in that thread.
 
 That is why it needs no lock. The step and the code of the transitions are run by the same
 thread, one after the other, so they never run at the same time. When the component has
-activities or loops in other threads, the transition also waits until no step of any of
+activities or chains in other threads, the transition also waits until no step of any of
 them is in progress, and none starts until it is done (chapter 5). ``configure`` can fill
 the tables the step reads, and ``cleanup`` can close the device the step uses: nothing
 reads them meanwhile.
@@ -190,27 +193,34 @@ its own way:
      - Refusing
      - Failing
    * - Rust
-     - ``run_managed``, which gives the step and the transitions as events (and makes the
-       component managed by itself)
+     - ``component.on_transition(code)``
      - returning ``Err(crom::refuse("why"))``
      - any other ``Err``, or a panic: refused, and the run ends with that error
    * - C++
-     - the last argument of ``run`` (``run(schedule, step, on_transition)``, inputs
-       optional)
+     - ``component.set_on_transition(code)``, or the virtual ``on_transition`` of the class
      - returning ``false``
      - an exception, which leaves ``run`` as it was thrown
    * - Python
-     - ``on_transition`` of ``run``
+     - the ``on_transition`` method (or attribute) of the component
      - returning ``False``
      - an exception, which leaves ``run``
    * - Ada
-     - a ``Transition_Handler`` with ``On_Transition``, for groups and transitions by hand
+     - ``Crom.Set_On_Transition (Component, Handler)``, a ``Transition_Handler`` with
+       ``On_Transition``
      - returning ``False``
      - an exception
    * - TypeScript
      - ``onTransition`` of ``run`` (it may be ``async``)
      - returning ``false``
      - what it throws
+
+The code is the component's, given before the run (D-161), and it is the same for
+``node.run`` and for ``crom::run`` with activities (chapter 5): the thread that drives the
+life cycle runs it, with no step in progress. Where it starts is the component's too:
+``start_in``. For the activities of the process it is ``crom::set_on_transition`` and
+``crom::start_in`` (``crom.set_on_transition``, ``crom.start_in``;
+``Crom.Activities.Set_On_Transition``, ``Crom.Activities.Start_In``). TypeScript has no
+activities yet: its ``run`` keeps ``onTransition`` and ``start``.
 
 ``crom lifecycle`` and ``ros2 lifecycle``
 =========================================

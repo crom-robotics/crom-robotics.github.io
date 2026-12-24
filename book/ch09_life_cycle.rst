@@ -7,7 +7,7 @@ and ``shutdown``. In ROS 2 it is a class of its own (``LifecycleNode``), and wha
 state means for your code is yours to write: stopping the timer of an inactive node, for
 instance, is a line in ``on_deactivate``.
 
-The loops of CROM have that same life cycle, with the same states and transitions, and
+The activities of CROM have that same life cycle, with the same states and transitions, and
 **it is enforced**: a step only runs while the program is active.
 
 The states and the transitions
@@ -46,7 +46,7 @@ What "enforced" means
 While the program is not active:
 
 - **No step of any activity starts.** That is decided by CROM before the step is called,
-  not by an ``if`` in your code. There is no way to forget it in one of the loops.
+  not by an ``if`` in your code. There is no way to forget it in one of the activities.
 - **The threads are still there**, waiting, and the program is still in ``crom ps``, which
   says ``inactive`` (or ``unconfigured``) where it said ``running``.
 - **Nothing is owed.** When the program is activated again the schedule starts afresh at
@@ -62,8 +62,8 @@ receiving. We come back to this below.
 Code for the transitions
 ========================
 
-``run`` takes, after the activities, the state the program starts in and a function for
-the transitions:
+You give the function for the transitions before the run. For the activities of the
+program it is one call, and ``run`` uses it:
 
 .. tab-set::
    :sync-group: language
@@ -73,44 +73,41 @@ the transitions:
 
       .. code-block:: cpp
 
-         const auto reports = crom::run(
-           {&control, &ros, &report}, crom::State::Active,
+         crom::set_on_transition(
            [&](crom::Transition t) {
              if (t == crom::Transition::Deactivate || t == crom::Transition::Shutdown) {
                speed = 0.0;   // out of work, the motor braked
              }
              return true;     // false: refuse it
            });
+         const auto reports = crom::run(control, ros, report);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
+         @crom.set_on_transition
          def on_transition(transition):
              nonlocal speed
              if transition in ('deactivate', 'shutdown'):
                  speed = 0.0   # out of work, the motor braked
              return True       # False: refuse it
 
-         reports = crom.run([control, ros, report], start='active', on_transition=on_transition)
+         reports = crom.run(control, ros, report)
 
    .. tab-item:: Rust
       :sync: rust
 
       .. code-block:: rust
 
-         let done = crom::run_managed(
-             me,
-             State::Active,
-             move |transition| {
-                 if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
-                     braked.store(0f64.to_bits(), Ordering::Relaxed);   // out of work, the motor braked
-                 }
-                 Ok(())   // Err(crom::refuse("why")) refuses it; any other Err is a failure
-             },
-             vec![control, teleop, report],
-         )?;
+         me.on_transition(move |transition| {
+             if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
+                 braked.store(0f64.to_bits(), Ordering::Relaxed);   // out of work, the motor braked
+             }
+             Ok(())   // Err(crom::refuse("why")) refuses it; any other Err is a failure
+         });
+         let done = crom::run(&[me], vec![control, teleop, report], vec![])?;
 
    .. tab-item:: Ada
       :sync: ada
@@ -127,9 +124,13 @@ the transitions:
             return True;       --  False: refuse it
          end On_Transition;
 
+         Brakes : aliased Braking;
+         ...
+         Crom.Activities.Set_On_Transition (Brakes'Access);
          Crom.Activities.Run
-           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done,
-            Start => Crom.Active, On_Transition => Brakes'Access);
+           (Crom.Activities.Activity_List'
+              (Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access),
+            Done);
 
    .. tab-item:: TypeScript
       :sync: ts
@@ -148,6 +149,11 @@ the transitions:
          );
 
       The run without a name is the main one of the process: it drives its life cycle.
+      TypeScript has no activities yet, so here the code goes with that run.
+
+A component (chapter 11) has its own function: its ``on_transition`` (in C++ a virtual to
+override, or code given with ``component.set_on_transition``). All its activities follow
+its life cycle.
 
 With no function, a transition is simply made when it is asked for. With one, the function
 decides, and there are three outcomes:
@@ -243,6 +249,9 @@ CROM component (chapter 11).
 Starting without activating
 ===========================
 
+The state to start in is said before the run, with ``start_in``. For the activities of the
+program it is one call, as the code for the transitions was:
+
 .. tab-set::
    :sync-group: language
 
@@ -251,30 +260,35 @@ Starting without activating
 
       .. code-block:: cpp
 
-         crom::run({&control, &ros, &report}, crom::State::Unconfigured, on_transition);
+         crom::start_in(crom::State::Unconfigured);
+         crom::run(control, ros, report);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         crom.run([control, ros, report], start='unconfigured', on_transition=on_transition)
+         crom.start_in('unconfigured')
+         crom.run(control, ros, report)
 
    .. tab-item:: Rust
       :sync: rust
 
       .. code-block:: rust
 
-         crom::run_managed(me, State::Unconfigured, on_transition, vec![control, teleop, report])?;
+         me.start_in(State::Unconfigured);   // the component of the process
+         crom::run(&[me], vec![control, teleop, report], vec![])?;
 
    .. tab-item:: Ada
       :sync: ada
 
       .. code-block:: ada
 
+         Crom.Activities.Start_In (Crom.Unconfigured);
          Crom.Activities.Run
-           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done,
-            Start => Crom.Unconfigured, On_Transition => Brakes'Access);
+           (Crom.Activities.Activity_List'
+              (Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access),
+            Done);
 
    .. tab-item:: TypeScript
       :sync: ts
@@ -286,6 +300,11 @@ Starting without activating
 The program starts, is seen in ``crom ps`` and does nothing until somebody configures it
 and activates it. That is what you want for a driver that must only move when the rest of
 the system is ready.
+
+It can start ``unconfigured``, ``inactive`` or ``active`` (the default); ``finalized`` is
+refused. A component (chapter 11) says it the same way, as a method of its own:
+``driver.start_in(crom::State::Unconfigured)`` in C++, ``driver.start_in('unconfigured')`` in
+Python, ``Crom.Start_In (Driver, Crom.Unconfigured)`` in Ada.
 
 .. note::
 
@@ -349,6 +368,6 @@ In Python they are ``crom.Stop.FINALIZED``, ``SHUTDOWN``, ``STEP``, ``MAX_CYCLES
 program is in.
 
 **What you learned:** the states and transitions of managed nodes, and what it means that
-CROM enforces them; the code of the transitions in ``run``, where it runs and why it needs
-no lock; a refusal and a failure; asking for transitions with ``crom lifecycle`` and what
+CROM enforces them; the code of the transitions, given before ``run``, where it runs and why
+it needs no lock; a refusal and a failure; asking for transitions with ``crom lifecycle`` and what
 it answers; starting without activating; the reactions that use it; and how a run ends.

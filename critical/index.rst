@@ -60,8 +60,9 @@ and a *schedule*, and CROM runs the step in a thread it makes.
 
 .. code-block:: cpp
 
-   crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
-   control.step(crom::Ports(order_reader), [&](crom::Cycle & cycle) {/* ... */});
+   crom::Activity control(
+     "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_reader),
+     [&](crom::Cycle & cycle) {/* ... */});
 
 That one line of schedule carries most of what follows.
 
@@ -264,7 +265,7 @@ Freshness contracts
    scan.set_max_age(150ms);
 
    const auto report = component.run(
-     crom::Schedule::hz(100.0), crom::Inputs(scan), [&](crom::Cycle & cycle) {
+     crom::hz(100.0), crom::Inputs(scan), [&](crom::Cycle & cycle) {
        const auto * reading = scan.get();      // never null here: the contract says so
        cmd.set(compute(*reading, cycle.now()));
      });
@@ -331,7 +332,7 @@ Components in a fixed order
 ---------------------------
 
 - **What it is.** Several components of a process run one after the other, in the order
-  the program gives, in every cycle (a ``Sequence``).
+  the program gives, in every cycle: a chain, one activity with a step of each.
 - **Why.** Each one takes the picture of its inputs right before its own step, so data
   crosses the whole chain sensor → filter → controller in one cycle. The order never
   depends on which thread wakes up first. Each component can still go at a rate of its

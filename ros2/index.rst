@@ -29,23 +29,23 @@ on time, as an **activity**: a step and a schedule.
 
       .. code-block:: cpp
 
-         crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
-         control.step(crom::Ports(order_reader), [&](crom::Cycle & cycle) {/* ... */});
-         crom::Activity ros("ros", crom::Schedule::hz(100.0));
-         ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
-         const auto reports = crom::run({&control, &ros});
+         crom::Activity control(
+           "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_reader),
+           [&](crom::Cycle & cycle) {/* ... */});
+         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
+         const auto reports = crom::run(control, ros);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         ros = crom.activity('ros', ros_step, hz=100.0)
-         control = crom.activity('control', control_step, period=0.002)
-         reports = crom.run([control, ros])
+         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
+         control = crom.activity('control', control_step, period=0.002, deadline=0.001, inputs=[order_reader])
+         reports = crom.run(control, ros)
 
-There are two activities here. ``control`` is the loop: it runs every 2 ms, in a thread
-CROM makes, with a deadline that is watched. ``ros`` spins the executor of ROS 2, so the
+There are two activities here, each a step and a schedule. ``control`` is the loop: it
+runs every 2 ms, in a thread CROM makes, with a deadline that is watched. ``ros`` spins the executor of ROS 2, so the
 callbacks of the node run in its steps, as they always did, a hundred times per second. A
 slow callback delays ``ros`` and not ``control``.
 
@@ -111,7 +111,10 @@ writes its topics through CROM, and it is a node of the ROS 2 graph.
 
 When to use each: start with activities, in the node you already have. Write a component
 when a loop needs its inputs fresh by contract, when several steps must run in a fixed
-order on the same data, or when a failure has to be reproduced from a recording. Both live
+order on the same data (a chain), or when a failure has to be reproduced from a recording.
+A component has activities too, made with ``component.activity(...)``, and
+``crom::run(component)`` runs them all; the simplest one, ``node.run(schedule)``, is the
+timer of a ROS 2 node. Both live
 in the same system, and in the same graph. The second part of the Book starts at
 :doc:`../book/ch11_component`.
 
@@ -284,5 +287,5 @@ Nothing has to change at once.
 You can stop at any step, and what you have is still a ROS 2 system.
 
 That is how EasyNav runs on CROM: the same algorithms, plugins and parameters, its
-components in CROM loops, while RViz, the ROS 2 command line, Gazebo and its own terminal
+components in CROM chains, while RViz, the ROS 2 command line, Gazebo and its own terminal
 UI keep working with it. See :doc:`../book/ch14_system`.

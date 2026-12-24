@@ -14,58 +14,70 @@ How code runs in CROM: the whole picture
 ========================================
 
 Chapters 3 and 4 ran code in the thread that called ``run``. This chapter adds the
-ways that run it in threads CROM makes. All of them share one idea: you write a **step**,
-and a **schedule** says when it runs. What changes is how many components a thread runs,
-who makes that thread, and who drives the life cycle.
+ways that run it in threads CROM makes. CROM has one model for all of them, with three
+ideas:
+
+- A **component** has names, ports, parameters and one life cycle. It runs nothing by
+  itself.
+- An **activity** is a step (a method or a lambda) and **when** it runs, its schedule. The
+  component keeps every activity it made, and each runs in a thread CROM makes. A
+  **chain** is an activity with steps of several components, run in order in one thread.
+- **crom::run** runs them, until one ends or until Ctrl-C. The thread that calls it drives
+  the life cycles.
 
 .. list-table::
    :header-rows: 1
-   :widths: 24 26 14 36
+   :widths: 26 26 14 34
 
    * - Primitive
      - What it runs
      - Thread
      - Use it for
-   * - ``component.run(schedule, inputs, step)``
-       (chapter 3; in C++ the inputs may be left out)
+   * - ``node.run(schedule)`` (chapter 3)
      - one component, one step per cycle
      - the caller's
-     - a component that does one thing at one rate: a driver, a relay, a monitor
-   * - ``Sequence`` + ``add`` + ``run(schedule)``
-       (chapter 4)
-     - several components, one after the other, in an order you give, in every cycle
-     - the caller's
-     - a pipeline whose order matters: sensor, filter, controller
-   * - ``component.activity(name, schedule)`` + ``step(ports, step)``
-     - one component, one step per cycle
+     - a component that does one thing at one rate: a driver, a relay, a monitor. It is
+       the timer of a ROS 2 node
+   * - A chain run alone (chapter 4): ``chain.run_alone()`` in Rust and Python,
+       ``crom::run(chain)`` in C++
+     - several components, in an order you give, in every cycle
+     - the caller's with ``run_alone``
+     - a pipeline whose order matters, and nothing next to it
+   * - ``component.activity(name, schedule, step)``
+     - one step, by its clock, on new data, on a request or on a trigger
      - one CROM makes
      - one more way the *same* component runs, at a pace of its own: control at 500 Hz
        and planning at 10 Hz
-   * - ``Loop(name, schedule)`` + ``add(component, ports, step)``
-     - a sequence: several components in a fixed order
+   * - A chain: ``crom::Activity(name, schedule)`` + ``add(component, ports, step)``
+     - several components in a fixed order, in every cycle
      - one CROM makes
-     - a pipeline that runs next to other work: EasyNav's real-time loop of sensors,
+     - a pipeline that runs next to other work: EasyNav's real-time chain of sensors,
        localizer and controller
-   * - ``crom::run(component, activities, loops)``
-     - all the activities and loops given, together
-     - one per activity and per loop; the caller's drives the life cycle
+   * - ``crom::run(components, activities, chains)``
+     - every activity of each component given, and the activities of the process and the
+       chains given
+     - one per activity and per chain; the caller's drives the life cycles
      - starting them, stopping them as one, and making transitions with no step in
        progress
 
-**Activity or loop?** An activity is *one* component doing *one* thing in its own thread.
-A loop is *several* components (or several kinds of cycles of one) that must run **in
-order** in the same thread, so that what one writes, the next reads in the same cycle.
-If the order between two steps matters, put them in a loop; if they only need to run at
-their own pace and exchange data, make them activities and let them talk through a
+A chain is ``crom::Activity`` with ``add`` in C++, ``crom.Chain`` in Python, ``crom::Chain``
+in Rust and ``Sequence`` in Ada (``loop`` is a word of Ada).
+
+**One step or a chain?** An activity of one step is *one* component doing *one* thing in its
+own thread. A chain is *several* components (or several kinds of cycles of one) that must
+run **in order** in the same thread, so that what one writes, the next reads in the same
+cycle. If the order between two steps matters, put them in a chain; if they only need to
+run at their own pace and exchange data, make them activities and let them talk through a
 ``Shared`` or a ``Mailbox``.
 
-**The run of a component, or crom::run?** ``component.run`` (and ``Sequence::run``)
-runs in your thread and returns when the run ends; it is the simplest thing, and
-enough for a component that does one thing. ``crom::run`` (``crom.run`` in Python,
-``crom::run_all`` in Rust when there are loops, ``Crom.Activities.Run`` in Ada) starts
-every activity and loop in a thread of its own, keeps your thread for the life cycle,
-and returns when all of them stopped: when one ends — a ``stop()``, an exception, Ctrl-C
-— the others end with it (``Together`` in their reports).
+**The run of a component, or crom::run?** ``node.run(schedule)`` (and ``chain.run_alone()``)
+runs in your thread and returns when the run ends; it is the simplest thing, and enough for
+a component that does one thing. ``crom::run`` (``crom.run`` in Python; in Rust
+``crom::run(&[&c], activities, chains)``, three lists, since Rust has no variadic functions;
+``Crom.Activities.Run`` in Ada) takes components, activities of the process and chains, in
+any number. It starts every activity in a thread of its own, keeps your thread for the life
+cycles, and returns when all of them stopped: when one ends — a ``stop()``, an exception,
+Ctrl-C — the others end with it (``Together`` in their reports).
 
 The threads CROM makes, and what yours does
 ===========================================
@@ -80,7 +92,7 @@ may wait for what:
    * - Thread
      - Who makes it
      - What it does
-   * - The one that calls ``component.run`` or ``Sequence::run``
+   * - The one that calls ``node.run`` or ``chain.run_alone()``
      - You (it is yours)
      - It runs the cycles, and between two cycles it makes the transitions of the life
        cycle and applies the changes of parameters. ``run`` returns when the run ends
@@ -88,20 +100,23 @@ may wait for what:
      - CROM, in ``crom::run``
      - It runs the cycles of that activity, with its schedule: its rate, its deadline, its
        real-time priority and its processor, if it asked for them (chapter 13)
-   * - One per **loop**
+   * - One per **chain**
      - CROM, in ``crom::run``
-     - It runs the stages of the loop, one after the other, in every cycle
+     - It runs the steps of the chain, one after the other, in every cycle
    * - The one that calls ``crom::run``
      - You
-     - It looks after the life cycle and the parameters of the component (the line
-       ``[drives the life cycle]`` of ``crom ps``), and runs no step of yours.
-       ``crom::run`` returns when every activity and loop has stopped
+     - It looks after the life cycle and the parameters of each component (the line
+       ``[drives the life cycle]`` of ``crom ps``), and runs no step of yours, with two
+       exceptions: a run of a single activity runs it here, and so does the one activity
+       whose schedule says ``in_calling_thread()`` (two that say it are refused before
+       anything runs). Then the transitions are made between its steps. ``crom::run``
+       returns when every activity and chain has stopped
    * - One watcher per process
      - CROM, with the first component
      - It finds the steps that do not end (chapter 3). It runs under ordinary scheduling,
        and does not wake while there are no cycles to watch
 
-So a program with two activities and a loop has three threads that run your steps, and
+So a program with two activities and a chain has three threads that run your steps, and
 yours, which runs none of them. That last one matters: transitions and parameters are handled away from
 the threads that have a pace to keep.
 
@@ -111,11 +126,10 @@ others, lets the cycles in progress finish, waits for all of them and only then 
 The reports say how each one ended: the others say ``Together``. What a step throws leaves
 ``crom::run`` once everything has stopped, so an error never leaves a thread behind.
 
-**What you may do from each thread.** A port given to an activity is used from its step
-only (below). Anything else that two activities both touch must be one of the three
-channels of this chapter. A plain variable written by one step and read by another is a
-data race, as in any program with threads; the examples use an atomic counter only to
-count.
+**What you may do from each thread.** A port of an activity is used from its step only
+(below). Anything else that two activities both touch must be one of the three channels of
+this chapter. A plain variable written by one step and read by another is a data race, as
+in any program with threads; the examples use an atomic counter only to count.
 
 Two languages are different, and say so:
 
@@ -124,30 +138,43 @@ Two languages are different, and say so:
 - **TypeScript** has one thread of JavaScript. A thread of CROM keeps the rate and the
   deadline of each activity, and the steps run in the thread of Node, one after another.
   What one step decides and another uses is then a plain variable, with no lock and no
-  mailbox, and an activity is ``run({ hz, name: 'plan' }, step)``. There is no real time
-  there either.
+  mailbox. TypeScript has no activities yet: what stands for one is a run with a name,
+  ``run({ hz, name: 'plan' }, step)``. There is no real time there either.
 
 Stages and schedules
 ====================
 
-What each ``add`` of a sequence or a loop gives back is a **stage**, which can be told:
+What each ``add`` of a chain gives back is a **stage**, a step of the chain, which can be
+told:
 
-- ``hz(n)`` / ``every(period)``: a rate of its own, slower than the loop's. It runs in
-  the first cycle of the loop at or after each of its instants, without drift: 30 Hz in a
-  loop at 100 Hz is 30 Hz.
+- ``hz(n)`` / ``every(period)``: a rate of its own, slower than the chain's. It runs in
+  the first cycle of the chain at or after each of its instants, without drift: 30 Hz in a
+  chain at 100 Hz is 30 Hz.
 - ``cycle(name)``: not the main cycles of the component but others with this name, so
   that the same component can also run elsewhere (``/controller:fast`` in ``crom ps``).
-- ``deadline(d)``: how long after the start of the loop's cycle it may end.
+- ``deadline(d)``: how long after the start of the chain's cycle it may end.
 - ``start_in(state)``: the state it starts in.
+- ``raises(t)``, ``on(t)``, ``at_most(n)``, ``on_new_data()``: a trigger it raises, one
+  that also makes it run in that same cycle, how often at most, and running on new data
+  of its own inputs (chapter 4).
 
 And the **schedule**, the same for all of them, says:
 
 .. list-table::
    :widths: 30 70
 
-   * - ``hz(n)``, ``every(period)``
+   * - ``crom::hz(n)``, ``crom::every(period)``
      - how often. The instants are fixed: a late cycle does not move the next ones, and a
        cycle that cannot start at all is *skipped*
+   * - ``crom::on_new_data(inputs...)``, ``crom::on_request(servers...)``, ``crom::on(trigger)``
+     - no clock: it runs as soon as one of those inputs has new data, one of its servers is
+       asked, or another activity of its component raises the trigger, in any thread. Each
+       can also be added to a clock: ``crom::hz(20.0).on(path_ready).at_most(50.0)``
+   * - ``inputs(...)``, ``outputs(...)``
+     - the ports of the activity: the inputs whose picture each cycle takes when it begins,
+       and the outputs it writes (below)
+   * - ``in_calling_thread()``
+     - it runs in the thread that calls ``crom::run``, not in one of CROM
    * - ``deadline(d)``
      - how long a cycle may take from its instant before it counts as *late* (by
        default, the period); also its real-time priority (chapter 13)
@@ -166,7 +193,8 @@ And the **schedule**, the same for all of them, says:
    * - ``realtime(...)``, ``cpu(n)``
      - real-time scheduling, memory locked in RAM, tied to a processor (chapter 13)
    * - ``start_in(state)``
-     - the life-cycle state it starts in (chapter 6)
+     - for ``node.run``, the life-cycle state it starts in (chapter 6). With
+       ``crom::run`` the component says it: ``component.start_in(state)``
    * - ``max_cycles(n)``, ``handle_signals(b)``
      - stop after *n* cycles; whether Ctrl-C stops it in order
 
@@ -194,14 +222,20 @@ at 10 Hz is one component with two activities.
    Plan 5: 201 commands so far
    Stopped: 5 plans, 201 commands
 
-``run`` runs them until one ends — here plan, after five plans — and **the others end with
-it**: their report says ``Together``. ``crom ps`` shows ``/base``, ``/base:control`` and
-``/base:plan``, each with its rate.
+The base makes its two activities with ``base.activity(...)`` and keeps them; nobody has to
+hold them. ``crom::run(base)`` runs every activity the base made until one ends — here
+plan, after five plans — and **the others end with it**: their report says ``Together``.
+``crom ps`` shows ``/base``, ``/base:control`` and ``/base:plan``, each with its rate.
 
-What is given to an activity is its own
-=======================================
+The ports of an activity are its own
+====================================
 
-The ports given to an activity become **its own** while it runs:
+The ports an activity names in its schedule (``inputs``, ``outputs``, ``on_new_data``,
+``on_request``) become **its own** while it runs; in Rust, those given to its step, and in
+Ada, its ``Port_Set``. They are known before anything runs, so a real-time activity prepares them all first
+and ``crom check`` judges what each one reads and writes. A component with a single activity
+names nothing: every port of the component is that activity's. With several, writing an
+output no activity named is an error, which says which activity should name it. Once owned:
 
 - its outputs are written from its step only; writing ``/wheels/command`` from plan, or from
   anywhere else, is an error (``Activity``) instead of a race;
@@ -234,7 +268,8 @@ channels instead. Each fits one kind of data, and each says exactly who waits fo
    * - Who writes
      - One writer, which belongs to one activity
      - Anybody: senders go anywhere
-     - The activities and loops named when it is made
+     - The activities and chains of its component (C++), or those named when it is made
+       (Rust, Ada)
    * - Who reads
      - Up to 16 readers
      - One receiver, which belongs to one activity
@@ -313,10 +348,10 @@ a free one and a reader never sees a value half written. That is why nobody wait
 
 - The writer changes **its own copy** (``write``) and makes it seen with ``publish``.
   Until it publishes, no reader sees anything of what it is changing.
-- A reader given to a step takes its value **when the cycle begins**, like an input: plan
+- A reader among the inputs of an activity takes its value **when the cycle begins**, like an input: plan
   may publish ten times during a control step, and control works on one value from start
   to end.
-- The writer given to a step belongs to that activity: writing from another one is an
+- The writer among the outputs of an activity belongs to it: writing from another one is an
   error (``Activity``) while it runs. Readers go anywhere.
 - It takes room for the largest message of its type, once, when it is made. A type
   without a largest message (a string, an unbounded sequence) needs a capacity
@@ -367,7 +402,7 @@ to see both, in that order. A ``Mailbox`` is a bounded queue for that.
   When it is full, ``send`` returns ``false``: nothing is lost in silence, and the sender
   chooses (try again in the next cycle, count it, stop). In ``activities``, plan prints
   ``no room for the notice``.
-- **One receiver.** It belongs to the activity whose step it was given to, which takes
+- **One receiver.** It belongs to the activity that names it among its inputs, which takes
   the notices with ``drain`` at the pace of its own cycles. A mailbox that fills up means
   that the receiver is too slow for what it is sent, or the mailbox too small.
 - **Anybody sends**, from any activity.
@@ -402,7 +437,7 @@ one of the three where somebody waits, so it is built to make that wait short an
 
       .. code-block:: cpp
 
-         crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
+         auto costmap = base.guarded("costmap", Costmap(2000, 2000));          // used by the activities of base
          costmap.max_hold(1ms);                                               // the most any with() holds it
          costmap.with([&](Costmap & c) {c.paint(cell);});                     // in map's step
          const double cost = costmap.with([&](Costmap & c) {return c.at(cell);});  // in control's
@@ -424,7 +459,9 @@ one of the three where somebody waits, so it is built to make that wait short an
   paints, map runs at the priority of control until it lets go. So control waits for the
   painting and for nothing else: not for whatever other thread would have got in front of
   map. This is the classic problem of priority inversion, solved once, in CROM.
-- **Its users are declared.** Only the activities and loops named when it is made may use
+- **Its users are known.** In C++ it is made with its component, and when the run starts
+  CROM shares it among the activities of that component and the chains with a step of it:
+  you list nobody. In Rust and Ada its users are named when it is made. Only those may use
   it while they run; from anywhere else it is an error (``Activity``). Before the run and
   after it, any thread may, to prepare the state or to read what is left.
 - **No** ``with`` **inside another**, of this state or of any other: it is refused. Two
@@ -452,16 +489,27 @@ second, and ``control`` looks at the cell under the robot a hundred times per se
 
 .. example:: costmap_guard
 
-Loops: sequences in threads CROM makes
-======================================
+Chains: several components in one activity
+===========================================
 
-A **loop** is a sequence (chapter 4) with a name and a schedule that ``run`` runs next to
-the activities, in a thread of its own, with the same life and the same end. EasyNav runs
-on three of them: a real-time loop with the sensors, the localizer's prediction and the
-controller; a main loop with supervision and goals; and a slow loop with mapping and
-planning (chapter 15).
+A **chain** of chapter 4 can also run next to the other activities: given to
+``crom::run`` with them, its steps run in order in a thread of its own, with the same life
+and the same end. In C++ it is a ``crom::Activity`` made with no step,
+to which ``add`` gives them:
 
-``two_rates`` mixes both: a loop ``fast`` at 100 Hz with a sensor and the controller's
+.. code-block:: cpp
+
+   crom::Activity rt("rt", crom::every(10ms).deadline(5ms).realtime(crom::Realtime::Required));
+   rt.add(sensors, &Sensors::read);
+   rt.add(localizer, &Localizer::predict).cycle("rt");         // not its main cycles
+   rt.add(controller, &Controller::compute).on_new_data();     // also on new data
+   crom::run(sensors, localizer, controller, rt);
+
+EasyNav runs on three of them: a real-time chain with the sensors, the localizer's
+prediction and the controller; a main chain with supervision and goals; and a slow chain
+with mapping and planning (chapter 15).
+
+``two_rates`` mixes both: a chain ``fast`` at 100 Hz with a sensor and the controller's
 ``fast`` cycles at 50 Hz, and an activity ``plan`` of the controller at 5 Hz.
 
 .. example:: two_rates
@@ -473,7 +521,8 @@ planning (chapter 15).
    /controller:plan  running: 5.0 Hz, 10 steps, ...
    /sensor           running: 100 Hz, 200 steps, ...  [loop fast]
 
-``crom ps`` tells which loop each stage belongs to, and which cycles drive the life cycle.
+``crom ps`` tells which chain each step belongs to (it still writes ``loop``), and which
+cycles drive the life cycle.
 In EasyNav:
 
 .. code-block:: console
@@ -485,9 +534,9 @@ In EasyNav:
 One life, no step during a transition
 =====================================
 
-The thread that calls ``run`` drives the life cycle of the component (chapter 6). When a
-transition is made — configure, activate, deactivate — **no step of any activity or loop is
-in progress**: a step that would start meanwhile is held, counted in ``held``, and the
+The thread that calls ``run`` drives the life cycle of each component (chapter 6). When a
+transition is made — configure, activate, deactivate — **no step of any activity or chain
+of that component is in progress**: a step that would start meanwhile is held, counted in ``held``, and the
 transition goes on. A real-time activity never waits for a transition, and the code of a
 transition never sees half a step. That is what lets a component change its configuration
 without a lock: nothing reads it while it changes.
@@ -502,12 +551,13 @@ activities without making a component:
 
 .. code-block:: cpp
 
-   crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
-   control.step(crom::Ports(order_reader), [&](crom::Cycle & cycle) {/* ... */});
-   crom::Activity ros("ros", crom::Schedule::hz(100.0));
-   ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
-   const auto reports = crom::run({&control, &ros});   // optional: start state, on_transition
-   const crom::Time now = crom::now();                  // the clock of the domain, outside a step
+   crom::Activity control(
+     "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_reader),
+     [&](crom::Cycle & cycle) {/* ... */});
+   crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
+   crom::set_on_transition([&](crom::Transition t) {/* ... */ return true;});   // optional
+   const auto reports = crom::run(control, ros);
+   const crom::Time now = crom::now();             // the clock of the domain, outside a step
 
 These activities belong to **the component of the process**:
 
@@ -526,18 +576,21 @@ These activities belong to **the component of the process**:
    * - What ROS 2 sees
      - Nothing of it. It offers no services and no topics: the program has its own nodes
        for that
-   * - What it cannot do
-     - Run together with the activities of a component you made: one ``crom::run`` is of
-       the process or of a component, and mixing them is refused
+   * - Its life cycle
+     - Driven by the thread that calls ``crom::run``, with the code of
+       ``crom::set_on_transition``. It starts active
 
 In the fragment above the two halves of the program meet in a ``Shared``: the activity
 that spins the ROS 2 executor writes the last order it received, and the control activity
 reads it, in real time, without a lock. The control loop keeps its 2 ms whatever the
 callbacks of the ROS 2 side take.
 
-The other languages have the same thing: ``crom::process::component()`` in Rust,
-``crom.activity(...)`` and ``crom.run([...])`` in Python, ``Create`` without a node in
-Ada, and ``run({ hz }, step)`` imported from ``@crom/node`` in TypeScript.
+The other languages have the same thing: ``crom::process::component()`` in Rust (a
+component you hold, so ``start_in`` and ``on_transition`` are its own),
+``crom.activity(...)``, ``crom.set_on_transition`` and ``crom.run(control, ros)`` in Python,
+``Create`` without a node, ``Set_On_Transition`` and ``Run`` of an ``Activity_List`` in Ada.
+TypeScript has no activities yet: there, ``run({ hz }, step)`` imported from ``@crom/node``
+gives a run of the process.
 
 Use it when CROM comes to a program that already exists and is going to stay a ROS 2
 program. When you write something new, make a component: it has a name of its own in the
@@ -547,7 +600,7 @@ and looks at the border between the two sides.
 **What you learned:** the ways of running code and when to use each; which threads CROM
 makes and what the calling thread does; ports owned by their activity; ``Shared`` for the
 latest value, ``Mailbox`` for notices and ``Guarded`` for large state in place, with who
-waits in each; loops; no step runs during a transition; activities of the component of
+waits in each; chains; no step runs during a transition; activities of the component of
 the process, for a program without a component.
 
 .. container:: crom-dark-nav

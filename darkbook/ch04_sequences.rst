@@ -1,17 +1,61 @@
 :nosearch:
 
-4. Sequences: components in a fixed order
-#########################################
+4. Chains: components in a fixed order
+######################################
 
 A robot is rarely one component. A sensor reads, a filter cleans, a controller decides.
 If each one runs in its own process, on its own schedule, the age of what the controller
-sees depends on who woke up first. A **sequence** removes that question: several
-components run **one after the other, in an order you give**, in every cycle.
+sees depends on who woke up first. A **chain** removes that question: several components
+run **one after the other, in an order you give**, in every cycle.
 
 A pipeline
 ==========
 
-A sensor, a filter and a controller in one process, ten times per second.
+A sensor, a filter and a controller in one process, ten times per second. A chain is an
+activity (chapter 5) with a name, a schedule and several steps, one per component, in the
+order they are added:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let mut chain = Chain::new("pipeline", Schedule::hz(10.0));
+         chain.add(&sensor, &mut raw, read)?;
+         chain.add(&filter, (&mut raw_in, &mut filtered), pass)?;
+         chain.add(&controller, &mut filtered_in, decide)?;
+         let report = chain.run_alone()?;
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Activity chain("pipeline", crom::hz(10.0));
+         chain.add(sensor, read);
+         chain.add(filter, crom::Inputs(raw_in), pass);
+         chain.add(controller, crom::Inputs(filtered_in), decide);
+         const auto report = crom::run(chain).chains.at(0);
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         chain = crom.Chain('pipeline', hz=10.0)
+         chain.add(sensor, read)
+         chain.add(filter_, pass_on, inputs=[raw_in])
+         chain.add(controller, decide, inputs=[filtered_in])
+         whole, stages = chain.run_alone()
+
+In C++ a chain is a ``crom::Activity`` made without a step; Rust and Python call it
+``Chain``, and Ada keeps the name ``Sequence`` (``loop`` is a word of Ada). This program runs
+nothing else, so the chain runs alone: ``run_alone()`` in Rust and Python,
+``crom::run(chain)`` in C++. Next to other activities it is given to ``crom::run`` with them
+(chapter 5).
 
 .. example:: pipeline
 
@@ -38,7 +82,7 @@ What the order does to the age of the data
 ==========================================
 
 The rule behind both results is one sentence: **each component takes the picture of its
-inputs right before its own step**, not when the cycle of the sequence begins. So a
+inputs right before its own step**, not when the cycle of the chain begins. So a
 component sees what the ones before it wrote in this same cycle, and what the ones after
 it wrote in the cycle before.
 
@@ -72,24 +116,24 @@ Now think of the same three components in three processes, each with its own loo
 10 Hz and nothing that orders them. Every link costs between nothing and one period,
 depending on which process happened to start first, and it can change every time the
 system starts. The reading is of any age up to two periods. That is the question a
-sequence removes: the age is a decision you make and can read in the code, not an
+chain removes: the age is a decision you make and can read in the code, not an
 accident of the scheduler.
 
 The order should follow the flow of the data: who writes before who reads. When the data
 goes round in a loop (the controller commands the driver, the driver feeds the sensors),
 one link has to go against the order, and you choose which one.
 
-What a sequence shares, and what each component keeps
-=====================================================
+What a chain shares, and what each component keeps
+==================================================
 
-A sequence is one thread that runs several components. Some things belong to the
-sequence, and the rest stays with each component:
+A chain is one thread that runs several components. Some things belong to the chain, and
+the rest stays with each component:
 
 .. list-table::
    :header-rows: 1
    :widths: 50 50
 
-   * - Of the sequence
+   * - Of the chain
      - Of each component
    * - The thread, and its real-time scheduling
      - Its name, and its node in the ROS 2 graph
@@ -103,7 +147,7 @@ sequence, and the rest stays with each component:
 When the contract of one component does not hold, **only its step is held**: the others
 still run. A filter without data does not stop the sensor before it or the watchdog after
 it. And the deadline counts for every component **from the start of the cycle of the
-sequence**: the third component is late if it ends after the deadline, also when the
+chain**: the third component is late if it ends after the deadline, also when the
 time went in the first two.
 
 .. code-block:: console
@@ -131,24 +175,24 @@ Not everything in a pipeline has to run in every cycle. What ``add`` gives back 
 
       .. code-block:: rust
 
-         sequence.add(&controller, &mut scan, command)?.hz(30.0);                     // its own rate
-         sequence.add(&planner, &mut map, plan)?.every(HALF_A_SECOND).deadline(SOON);
+         chain.add(&controller, &mut scan, command)?.hz(30.0);                     // its own rate
+         chain.add(&planner, &mut map, plan)?.every(HALF_A_SECOND).deadline(SOON);
 
    .. tab-item:: C++
       :sync: cpp
 
       .. code-block:: cpp
 
-         sequence.add(controller, crom::Inputs(scan), command).hz(30.0);          // its own rate
-         sequence.add(planner, crom::Inputs(map), plan).every(500ms).deadline(200ms);
+         chain.add(controller, crom::Inputs(scan), command).hz(30.0);          // its own rate
+         chain.add(planner, crom::Inputs(map), plan).every(500ms).deadline(200ms);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         sequence.add(controller, command, inputs=[scan], hz=30.0)             # its own rate
-         sequence.add(planner, plan, inputs=[map_], period=0.5, deadline=0.2)
+         chain.add(controller, command, inputs=[scan], hz=30.0)             # its own rate
+         chain.add(planner, plan, inputs=[map_], period=0.5, deadline=0.2)
 
 .. list-table::
    :header-rows: 1
@@ -157,11 +201,11 @@ Not everything in a pipeline has to run in every cycle. What ``add`` gives back 
    * - A stage says
      - What it means
    * - ``hz(n)``, ``every(period)``
-     - A rate of its own, slower than the sequence's. The stage has its own fixed
-       instants, and runs in the first cycle of the sequence at or after each of them
+     - A rate of its own, slower than the chain's. The stage has its own fixed
+       instants, and runs in the first cycle of the chain at or after each of them
    * - ``deadline(d)``
-     - How long after the start of the cycle of the sequence it may end. By default, the
-       deadline of the sequence
+     - How long after the start of the cycle of the chain it may end. By default, the
+       deadline of the chain
    * - ``cycle(name)``
      - These are not the main cycles of the component but others with this name, so that
        the same component can also run somewhere else (the next section)
@@ -169,9 +213,9 @@ Not everything in a pipeline has to run in every cycle. What ``add`` gives back 
      - The life-cycle state it starts in, and what it does in each transition (chapter 6)
 
 **The rate is kept without drift**, whatever the two rates are. Thirty times per second in
-a sequence at fifty is thirty times per second: the stage runs in three cycles out of
+a chain at fifty is thirty times per second: the stage runs in three cycles out of
 five, not "every other cycle", which would be twenty-five. A stage cannot be more often
-than its sequence, and ``run`` says so. ``crom ps`` shows each stage at its own rate.
+than its chain, and ``run`` says so. ``crom ps`` shows each stage at its own rate.
 
 **What it does to the age.** A slower stage still takes its picture right before its own
 step, so in the cycles where it runs it sees what the stages before it just wrote. The
@@ -183,14 +227,13 @@ A fast loop and a slow one
 ==========================
 
 Real systems mix rates that do not fit in one thread: a planner that takes 80 ms cannot
-be a stage of a loop at 100 Hz. A component can have **cycles with a name** besides its
+be a stage of a chain at 100 Hz. A component can have **cycles with a name** besides its
 main ones, each with its rate, its thread and its line in ``crom ps``
 (``/controller:fast``).
 
-Two sequences at two rates need two threads, and CROM makes them: the next chapter
-runs ``two_rates``, with a fast **loop** (the sensor, and the controller's ``fast``
-cycles at 50 Hz) and a slow **activity** of the controller, and one life and one end for
-all of it.
+Two chains at two rates need two threads, and CROM makes them: the next chapter runs
+``two_rates``, with a fast **chain** (the sensor, and the controller's ``fast`` cycles at
+50 Hz) and a slow **activity** of the controller, and one life and one end for all of it.
 
 The cycles of a component share one life cycle (chapter 6): the main ones take the
 component through it, and the named ones follow. They only run while the component is
@@ -199,7 +242,7 @@ active.
 An order the integrator declares
 ================================
 
-A sequence puts its order in the code of one program. Often the components are in
+A chain puts its order in the code of one program. Often the components are in
 different processes, written by others, in other languages, and the order is the business
 of whoever puts the robot together. The system file says it, and no component changes:
 
@@ -277,8 +320,8 @@ Which one to use
    * - You have
      - Use
    * - Components of one program whose order matters
-     - A ``Sequence``: the order is in the code, data crosses the pipeline in the same
-       cycle, and there is one thread to schedule
+     - A chain: the order is in the code, data crosses the pipeline in the same cycle,
+       and there is one thread to schedule
    * - Components in several processes or languages, on one machine, whose order matters
      - An ``order`` in the system file: nobody's code changes, and the data is as old as
        the offsets say
@@ -286,11 +329,11 @@ Which one to use
      - Nothing: each runs at its rate, and a freshness contract (chapter 3) says how old
        its data may be
 
-Chapter 5 compares sequences with the other ways of running code: activities, loops and
-``crom::run``.
+Chapter 5 compares chains with the other ways of running code: activities of one step,
+``node.run`` and ``crom::run``.
 
-**What you learned:** ``Sequence``; each component takes its picture right before its own
-step, so the order decides the age of the data; what a sequence shares and what each
+**What you learned:** chains, and running one alone; each component takes its picture right before its own
+step, so the order decides the age of the data; what a chain shares and what each
 component keeps; stages with a rate of their own; cycles with a name; the order declared
 in the system file, with offsets taken from the deadlines.
 

@@ -47,20 +47,17 @@ The program
 
            // The executor, on a schedule: a hundred times per second
            // it serves what waits.
-           crom::Activity ros("ros", crom::Schedule::hz(100.0));
-           ros.step([&](crom::Cycle &) {
-             executor.spin_some(0ms);
-           });
+           crom::Activity ros("ros", crom::hz(100.0), [&] {executor.spin_some(0ms);});
 
            // The control loop, every 2 ms.
            double speed = 0.0;
-           crom::Activity control("control", crom::Schedule::every(2ms));
-           control.step([&](crom::Cycle &) {
-             const double most = 2.0 * 0.002;  // at most 2 m/s²
-             speed += std::clamp(wanted.load() - speed, -most, most);
-           });
+           crom::Activity control(
+             "control", crom::every(2ms), [&](crom::Cycle &) {
+               const double most = 2.0 * 0.002;  // at most 2 m/s²
+               speed += std::clamp(wanted.load() - speed, -most, most);
+             });
 
-           const auto reports = crom::run({&control, &ros});
+           const auto reports = crom::run(control, ros);
            rclcpp::shutdown();
            const auto & r = reports.activities[0];
            std::cout << r.steps << " steps, " << r.skipped << " skipped, "
@@ -114,7 +111,7 @@ The program
 
              ros = crom.activity('ros', ros_step, hz=100.0)
              control = crom.activity('control', control_step, period=0.002)
-             reports = crom.run([control, ros])
+             reports = crom.run(control, ros)
              rclpy.shutdown()
              r = reports.activities[0]
              print(f'{r.steps} steps, {r.skipped} skipped')
@@ -129,12 +126,14 @@ program before anything else, so that every activity stops in order.
 
 Two things are new:
 
-- **Activities.** An activity is one way of running: a *step*, which CROM calls according
-  to a *schedule*. You do not write the thread, the loop or the wait. There are two here:
-  ``control``, the loop, and ``ros``, which spins the executor of ROS 2.
-- **run.** ``crom::run`` (``crom.run`` in Python) runs the activities until one of them
-  ends (the others end with it) or until Ctrl-C. When it returns, it gives a report of
-  each activity, in the order you gave them.
+- **Activities.** An activity is a *step* plus *when* it runs: its *schedule*. CROM calls
+  the step, each time in a thread it makes for that activity. You do not write the thread,
+  the loop or the wait. There are two here: ``control``, the loop, and ``ros``, which
+  spins the executor of ROS 2. The step is a lambda (a function in Python), and
+  ``crom::hz(100.0)`` and ``crom::every(2ms)`` are the two ways of saying a rate.
+- **run.** ``crom::run(control, ros)`` (``crom.run`` in Python) runs the activities it is
+  given until one of them ends (the others end with it) or until Ctrl-C. When it returns,
+  it gives a report of each activity, in the order you gave them.
 
 What matters about the ``ros`` activity is that the callbacks of your node run **in it**,
 at its rate. If a callback takes 30 ms, ``ros`` is late. ``control`` is not, because it
@@ -165,7 +164,8 @@ CROM differ:
        starts, wakes it at each instant of its schedule, and stops and joins it when the
        run ends. In chapter 7, CROM also gives it its real-time priority.
    * - The thread that calls ``run`` (your ``main``)
-     - It stays inside ``run`` until the run ends, and it runs no step. A hundred times
+     - It stays inside ``run`` until the run ends, and it runs no step (unless the run has
+       a single activity, or one asks for it: chapter 12). A hundred times
        per second it looks at what is asked of the program from outside (chapter 9: its
        life cycle), and it runs your code for those changes, if you give any. It also
        takes Ctrl-C. It never has real-time priority.
@@ -208,9 +208,9 @@ extra nodes in ``ros2 node list``.
 What the schedule guarantees
 ============================
 
-``crom::Schedule::every(2ms)`` (``period=0.002`` in Python) means that the first cycle
-starts at once and the next ones at **fixed instants**: 0, 2, 4, 6 ms…
-``crom::Schedule::hz(500.0)`` (``hz=500.0``) is the same thing said in hertz.
+``crom::every(2ms)`` (``period=0.002`` in Python) means that the first cycle starts at once
+and the next ones at **fixed instants**: 0, 2, 4, 6 ms… ``crom::hz(500.0)`` (``hz=500.0``)
+is the same thing said in hertz.
 
 **Fixed instants, not a pause between steps.** The loop most of us write first is "do the
 work, then sleep 2 ms". Its period is the pause *plus* the work: with a step of 0.3 ms it
@@ -397,7 +397,8 @@ show it in Rust and Ada too, and in TypeScript where it has it:
          let every = Schedule::every(Duration::from_millis(2));
          let mut control = me.activity("control", every)?;
          control.step(ports, |ctx, ports| { /* the step */ Ok(()) })?;
-         let done = crom::run(me, vec![control, teleop, report])?;
+         // The components, the activities, the chains: Rust takes three lists.
+         let done = crom::run(&[me], vec![control, teleop, report], vec![])?;
 
    .. tab-item:: Ada
       :sync: ada
@@ -407,7 +408,9 @@ show it in Rust and Ada too, and in TypeScript where it has it:
          --  The step is the On_Step of a Crom.Activities.Step_Handler.
          Control.Create ("control", (Period => 0.002, others => <>), To_Control, Controlling'Access);
          Crom.Activities.Run
-           ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done);
+           (Crom.Activities.Activity_List'
+              (Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access),
+            Done);
 
       Each activity runs in a task CROM makes.
 
@@ -421,8 +424,9 @@ show it in Rust and Ada too, and in TypeScript where it has it:
          const control = run({ hz: 500 }, (cycle) => { /* the step */ });
          const report = run({ hz: 10, name: 'report' }, (cycle) => { /* the step */ });
 
-      A thread of CROM keeps each rate, and every step runs in the thread of Node, one
-      after another. There is no real time in TypeScript, as in Python.
+      TypeScript has no activities yet. It has runs with a name: a thread of CROM keeps
+      each rate, and every step runs in the thread of Node, one after another. There is no
+      real time in TypeScript, as in Python.
 
 Chapter 6 has the whole program in the five languages.
 
