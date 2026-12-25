@@ -112,9 +112,11 @@ writes its topics through CROM, and it is a node of the ROS 2 graph.
 When to use each: start with activities, in the node you already have. Write a component
 when a loop needs its inputs fresh by contract, when several steps must run in a fixed
 order on the same data (a chain), or when a failure has to be reproduced from a recording.
-A component has activities too, made with ``component.activity(...)``, and
-``crom::run(component)`` runs them all; the simplest one, ``node.run(schedule)``, is the
-timer of a ROS 2 node. Both live
+A component that runs in one way overrides ``step()`` and says how in its constructor,
+``schedule(crom::hz(10.0))`` or ``schedule(crom::on_new_data(scan_))``, and ``node.run()``
+runs it, as the timer or the subscription of a ROS 2 node; one with several ways of running
+has activities, made with ``component.activity(...)``, and ``crom::run(component)`` runs them
+all. Both live
 in the same system, and in the same graph. The second part of the Book starts at
 :doc:`../book/ch11_component`.
 
@@ -906,7 +908,7 @@ Output (C++):
 A node that subscribes to a topic
 ---------------------------------
 
-In CROM there is no subscription callback: the input is read in the step. The activity has no clock (``on_new_data``): its thread sleeps until data comes, and then ``drain`` hands over every new message. Run with the publisher of the previous example.
+In CROM there is no subscription callback: the input is read in the step. The component runs without a clock (``on_new_data``): its thread sleeps until data comes, and then ``drain`` hands over every new message. Run with the publisher of the previous example.
 
 .. rubric:: ROS 2
 
@@ -1006,7 +1008,7 @@ Output (C++):
 
 .. rubric:: CROM
 
-An activity here: the step runs when ``/chatter`` brings data, without a clock. ``run()`` of a class takes a rate only in Python, and in C++ the schedule that names its own input (``crom::on_new_data(chatter_)``) cannot be given from outside the class: the activity declares it inside.
+The step runs when ``/chatter`` brings data, without a clock: the component says so in its constructor, ``schedule(crom::on_new_data(chatter_))`` (in Python ``self.schedule(on_new_data=self.chatter)``), because only the component knows its input. ``run()`` runs that schedule until Ctrl-C. It is exactly an activity with the component's name: ``crom ps`` and ``crom check`` see it as one.
 
 .. tab-set::
    :sync-group: language
@@ -1028,12 +1030,10 @@ An activity here: the step runs when ``/chatter`` brings data, without a clock. 
            : crom::Component("listener")
            {
              chatter_ = connect_in<String>("/chatter");
-             // No clock: it runs when /chatter has new data.
-             activity("listen", crom::on_new_data(chatter_), &Listener::listen);
+             schedule(crom::on_new_data(chatter_));  // no clock: it runs when /chatter has new data
            }
 
-         private:
-           void listen(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              chatter_.drain(
                [this](const String & message, const crom::SampleInfo &) {
@@ -1041,6 +1041,7 @@ An activity here: the step runs when ``/chatter`` brings data, without a clock. 
                });
            }
 
+         private:
            crom::In<String> chatter_;
          };
 
@@ -1048,7 +1049,7 @@ An activity here: the step runs when ``/chatter`` brings data, without a clock. 
          {
            crom::init(argc, argv);
            Listener listener;
-           crom::run(listener);
+           listener.run();  // until Ctrl-C
            return 0;
          }
 
@@ -1068,17 +1069,16 @@ An activity here: the step runs when ``/chatter`` brings data, without a clock. 
              def __init__(self):
                  super().__init__('listener')
                  self.chatter = self.connect_in(String, '/chatter')
-                 # No clock: it runs when /chatter has new data.
-                 self.activity('listen', self.listen, on_new_data=[self.chatter])
+                 self.schedule(on_new_data=self.chatter)  # no clock: it runs when /chatter has new data
 
-             def listen(self, cycle):
+             def step(self, cycle):
                  for message, _info in self.chatter.drain():
                      self.info(f"I heard: '{message.data}'")
 
 
          if __name__ == '__main__':
              crom.init()
-             crom.run(Listener())
+             Listener().run()  # until Ctrl-C
 
 
 Run:
@@ -1092,16 +1092,16 @@ Output (Python):
 
 .. code-block:: text
 
-   [INFO] [1798190943.115788258] [listener]: I heard: 'Hello World: 2'
-   [INFO] [1798190943.117865827] [listener]: I heard: 'Hello World: 3'
-   [INFO] [1798190943.618288208] [listener]: I heard: 'Hello World: 4'
-   [INFO] [1798190944.118224167] [listener]: I heard: 'Hello World: 5'
+   [INFO] [1798198970.648728112] [listener]: I heard: 'Hello World: 3'
+   [INFO] [1798198971.147492735] [listener]: I heard: 'Hello World: 4'
+   [INFO] [1798198971.647278995] [listener]: I heard: 'Hello World: 5'
+   [INFO] [1798198972.147421699] [listener]: I heard: 'Hello World: 6'
    ...
 
 A service server and client
 ---------------------------
 
-The CROM server has no callback: its activity wakes with each request (``on_request``) and ``serve`` answers all that came. The CROM client, once per second, takes the answer to the previous request (``answer()``) and asks again (``call()``); a step never waits, so the answer is seen in the next cycle. (A program without cycles waits for the answer in one call: ``ask(request)``.)
+The CROM server has no callback: it wakes with each request (``on_request``) and ``serve`` answers all that came. The CROM client, once per second, takes the answer to the previous request (``answer()``) and asks again (``call()``); a step never waits, so the answer is seen in the next cycle. (A program without cycles waits for the answer in one call: ``ask(request)``.)
 
 .. rubric:: ROS 2
 
@@ -1320,7 +1320,7 @@ Output (Python, client):
 
 .. rubric:: CROM
 
-The client has one way of running, once per second: ``step()`` and ``run(crom::hz(1.0))``. The server keeps an activity, for the reason of the subscriber above: it runs when a request comes (``crom::on_request(service_)``), without a clock.
+Both have one way of running. The client, once per second: ``step()`` and ``run(crom::hz(1.0))``. The server runs when a request comes, without a clock: it says so in its constructor, ``schedule(crom::on_request(service_))`` (in Python ``self.schedule(on_request=self.service)``), and ``run()`` runs it.
 
 **Server**
 
@@ -1344,12 +1344,10 @@ The client has one way of running, once per second: ``step()`` and ``run(crom::h
            : crom::Component("adder")
            {
              service_ = serve<AddTwoInts>("/add_two_ints");
-             // No clock: it runs when a request comes.
-             activity("answer", crom::on_request(service_), &Adder::answer);
+             schedule(crom::on_request(service_));  // no clock: it runs when a request comes
            }
 
-         private:
-           void answer(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              service_.serve(
                [this](const AddTwoInts::Request & request) {
@@ -1360,6 +1358,7 @@ The client has one way of running, once per second: ``step()`` and ``run(crom::h
                });
            }
 
+         private:
            crom::Server<AddTwoInts> service_;
          };
 
@@ -1367,7 +1366,7 @@ The client has one way of running, once per second: ``step()`` and ``run(crom::h
          {
            crom::init(argc, argv);
            Adder adder;
-           crom::run(adder);
+           adder.run();  // until Ctrl-C
            return 0;
          }
 
@@ -1387,10 +1386,9 @@ The client has one way of running, once per second: ``step()`` and ``run(crom::h
              def __init__(self):
                  super().__init__('adder')
                  self.service = self.serve(AddTwoInts, '/add_two_ints')
-                 # No clock: it runs when a request comes.
-                 self.activity('answer', self.answer, on_request=[self.service])
+                 self.schedule(on_request=self.service)  # no clock: it runs when a request comes
 
-             def answer(self, cycle):
+             def step(self, cycle):
                  self.service.serve(self.add)
 
              def add(self, request):
@@ -1401,7 +1399,7 @@ The client has one way of running, once per second: ``step()`` and ``run(crom::h
 
          if __name__ == '__main__':
              crom.init()
-             crom.run(Adder())
+             Adder().run()  # until Ctrl-C
 
 
 **Client**
@@ -1503,17 +1501,17 @@ Output (C++, server):
 
 .. code-block:: text
 
-   [INFO] [1798194794.422894211] [adder]: 1 + 10 = 11
-   [INFO] [1798194795.422030190] [adder]: 2 + 10 = 12
-   [INFO] [1798194796.421885193] [adder]: 3 + 10 = 13
+   [INFO] [1798198994.578885326] [adder]: 1 + 10 = 11
+   [INFO] [1798198995.578131541] [adder]: 2 + 10 = 12
+   [INFO] [1798198996.578153150] [adder]: 3 + 10 = 13
 
 Output (C++, client):
 
 .. code-block:: text
 
-   [INFO] [1798194793.421857413] [asker]: Waiting for the server
-   [INFO] [1798194795.421906364] [asker]: The sum is 11
-   [INFO] [1798194796.421745731] [asker]: The sum is 12
+   [INFO] [1798198993.578192317] [asker]: Waiting for the server
+   [INFO] [1798198995.578009752] [asker]: The sum is 11
+   [INFO] [1798198996.577997863] [asker]: The sum is 12
 
 An action server and client
 ---------------------------
@@ -2072,7 +2070,7 @@ Output (Python, client):
 Several nodes, each at its own rate
 -----------------------------------
 
-Three nodes at 1, 2 and 5 Hz in one program. In ROS 2 they share a single-threaded executor: a slow callback delays the others. In CROM each activity has its own thread and its own schedule (``/slow:tick``, ``/medium:tick`` and ``/fast:tick`` in ``crom ps``). The three start together and stay in phase.
+Three nodes at 1, 2 and 5 Hz in one program. In ROS 2 they share a single-threaded executor: a slow callback delays the others. In CROM each component has its own thread and its own schedule (``/slow:slow``, ``/medium:medium`` and ``/fast:fast`` in ``crom ps``). The three start together and stay in phase.
 
 .. rubric:: ROS 2
 
@@ -2185,7 +2183,7 @@ Output (C++):
 
 .. rubric:: CROM
 
-Activities, because these are several components in one process, each at its own rate: ``run()`` of a component runs that component alone, and ``crom::run(slow, medium, fast)`` runs the activities of all of them, each in its own thread.
+Each component says its rate in its constructor, ``schedule(crom::hz(hz))``, and ``crom::run(slow, medium, fast)`` runs them together in one process, each with its schedule in its own thread. No activities: each has one way of running.
 
 .. tab-set::
    :sync-group: language
@@ -2206,12 +2204,12 @@ Activities, because these are several components in one process, each at its own
            Ticker(const std::string & name, double hz)
            : crom::Component(name)
            {
-             activity("tick", crom::hz(hz), &Ticker::tick);
+             schedule(crom::hz(hz));
            }
 
-         private:
-           void tick(crom::Cycle &) {info("Tick %d", ++count_);}
+           void step(crom::Cycle &) override {info("Tick %d", ++count_);}
 
+         private:
            int count_ = 0;
          };
 
@@ -2221,7 +2219,7 @@ Activities, because these are several components in one process, each at its own
            Ticker slow("slow", 1.0);
            Ticker medium("medium", 2.0);
            Ticker fast("fast", 5.0);
-           crom::run(slow, medium, fast);  // each activity in its own thread
+           crom::run(slow, medium, fast);  // each at its rate, in its own thread
            return 0;
          }
 
@@ -2240,15 +2238,16 @@ Activities, because these are several components in one process, each at its own
              def __init__(self, name, hz):
                  super().__init__(name)
                  self.count = 0
-                 self.activity('tick', self.tick, hz=hz)
+                 self.schedule(hz=hz)
 
-             def tick(self, cycle):
+             def step(self, cycle):
                  self.count += 1
                  self.info(f'Tick {self.count}')
 
 
          if __name__ == '__main__':
              crom.init()
+             # Each at its rate, in its own thread.
              crom.run(Ticker('slow', 1.0), Ticker('medium', 2.0), Ticker('fast', 5.0))
 
 
@@ -2262,20 +2261,20 @@ Output (C++):
 
 .. code-block:: text
 
-   [INFO] [1798191036.761698287] [slow]: Tick 1
-   [INFO] [1798191036.761709989] [fast]: Tick 1
-   [INFO] [1798191036.761712399] [medium]: Tick 1
-   [INFO] [1798191036.961544415] [fast]: Tick 2
-   [INFO] [1798191037.161476313] [fast]: Tick 3
-   [INFO] [1798191037.261419075] [medium]: Tick 2
-   [INFO] [1798191037.361530162] [fast]: Tick 4
-   [INFO] [1798191037.561514245] [fast]: Tick 5
+   [INFO] [1798199119.628114759] [slow]: Tick 1
+   [INFO] [1798199119.628114745] [fast]: Tick 1
+   [INFO] [1798199119.628119358] [medium]: Tick 1
+   [INFO] [1798199119.827443227] [fast]: Tick 2
+   [INFO] [1798199120.027462114] [fast]: Tick 3
+   [INFO] [1798199120.127456032] [medium]: Tick 2
+   [INFO] [1798199120.227439822] [fast]: Tick 4
+   [INFO] [1798199120.427476321] [fast]: Tick 5
    ...
 
 Three nodes in a chain
 ----------------------
 
-The producer publishes on ``/numbers`` at 10 Hz, the second node doubles it and publishes on ``/doubled``, the third prints it. In ROS 2 with a ``MultiThreadedExecutor``. In CROM the producer is an activity with a clock and the other two are woken by their data (``on_new_data``): each sleeps in its own thread until a message comes, and between the components of one machine the data goes through shared memory.
+The producer publishes on ``/numbers`` at 10 Hz, the second node doubles it and publishes on ``/doubled``, the third prints it. In ROS 2 with a ``MultiThreadedExecutor``. In CROM the producer runs by its clock and the other two are woken by their data (``on_new_data``): each sleeps in its own thread until a message comes, and between the components of one machine the data goes through shared memory.
 
 .. rubric:: ROS 2
 
@@ -2465,7 +2464,7 @@ Output (C++):
 
 .. rubric:: CROM
 
-Activities, because these are three components in one process, the first with a clock and the others woken by their data: ``crom::run(producer, doubler, printer)`` runs them together, each in its own thread.
+Three components in one process, each with its schedule in its constructor: the first by its clock, ``schedule(crom::hz(10.0))``, and the others woken by their data, ``schedule(crom::on_new_data(numbers_))``. ``crom::run(producer, doubler, printer)`` runs them together, each in its own thread.
 
 .. tab-set::
    :sync-group: language
@@ -2488,17 +2487,17 @@ Activities, because these are three components in one process, the first with a 
            : crom::Component("producer")
            {
              numbers_ = connect_out<Int32>("/numbers");
-             activity("produce", crom::hz(10.0), &Producer::produce);
+             schedule(crom::hz(10.0));
            }
 
-         private:
-           void produce(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              Int32 message;
              message.data = ++count_;
              numbers_.set(message);
            }
 
+         private:
            crom::Out<Int32> numbers_;
            int count_ = 0;
          };
@@ -2512,11 +2511,10 @@ Activities, because these are three components in one process, the first with a 
            {
              numbers_ = connect_in<Int32>("/numbers");
              doubled_ = connect_out<Int32>("/doubled");
-             activity("double", crom::on_new_data(numbers_), &Doubler::double_it);
+             schedule(crom::on_new_data(numbers_));
            }
 
-         private:
-           void double_it(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              numbers_.drain(
                [this](const Int32 & number, const crom::SampleInfo &) {
@@ -2526,6 +2524,7 @@ Activities, because these are three components in one process, the first with a 
                });
            }
 
+         private:
            crom::In<Int32> numbers_;
            crom::Out<Int32> doubled_;
          };
@@ -2538,16 +2537,16 @@ Activities, because these are three components in one process, the first with a 
            : crom::Component("printer")
            {
              doubled_ = connect_in<Int32>("/doubled");
-             activity("show", crom::on_new_data(doubled_), &Printer::show);
+             schedule(crom::on_new_data(doubled_));
            }
 
-         private:
-           void show(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              doubled_.drain(
                [this](const Int32 & doubled, const crom::SampleInfo &) {info("Got %d", doubled.data);});
            }
 
+         private:
            crom::In<Int32> doubled_;
          };
 
@@ -2579,9 +2578,9 @@ Activities, because these are three components in one process, the first with a 
                  super().__init__('producer')
                  self.numbers = self.connect_out(Int32, '/numbers')
                  self.count = 0
-                 self.activity('produce', self.produce, hz=10.0)
+                 self.schedule(hz=10.0)
 
-             def produce(self, cycle):
+             def step(self, cycle):
                  self.count += 1
                  self.numbers.set(Int32(data=self.count))
 
@@ -2593,9 +2592,9 @@ Activities, because these are three components in one process, the first with a 
                  super().__init__('doubler')
                  self.numbers = self.connect_in(Int32, '/numbers')
                  self.doubled = self.connect_out(Int32, '/doubled')
-                 self.activity('double', self.double, on_new_data=[self.numbers])
+                 self.schedule(on_new_data=self.numbers)
 
-             def double(self, cycle):
+             def step(self, cycle):
                  for number, _info in self.numbers.drain():
                      self.doubled.set(Int32(data=2 * number.data))
 
@@ -2606,9 +2605,9 @@ Activities, because these are three components in one process, the first with a 
              def __init__(self):
                  super().__init__('printer')
                  self.doubled = self.connect_in(Int32, '/doubled')
-                 self.activity('show', self.show, on_new_data=[self.doubled])
+                 self.schedule(on_new_data=self.doubled)
 
-             def show(self, cycle):
+             def step(self, cycle):
                  for doubled, _info in self.doubled.drain():
                      self.info(f'Got {doubled.data}')
 
@@ -2628,17 +2627,17 @@ Output (C++):
 
 .. code-block:: text
 
-   [INFO] [1798191368.087961007] [printer]: Got 2
-   [INFO] [1798191368.187608393] [printer]: Got 4
-   [INFO] [1798191368.287506629] [printer]: Got 6
-   [INFO] [1798191368.387465441] [printer]: Got 8
-   [INFO] [1798191368.487588652] [printer]: Got 10
+   [INFO] [1798199038.036831030] [printer]: Got 2
+   [INFO] [1798199038.136026071] [printer]: Got 4
+   [INFO] [1798199038.236861575] [printer]: Got 6
+   [INFO] [1798199038.336023008] [printer]: Got 8
+   [INFO] [1798199038.436102920] [printer]: Got 10
    ...
 
 Publishing a transform at 100 Hz and reading it once per second
 ---------------------------------------------------------------
 
-One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz, and another asks every second. In CROM there is no listener to keep and no exception to catch: ``tf.latest()`` (or ``tf.at(..., cycle.now())``) gives an optional, and ``why()`` says what is missing; a lookup never waits.
+One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz, and another asks every second, and also says where a point one metre ahead of the robot is in ``world``. In CROM there is no listener to keep and no exception to catch: ``tf.latest()`` (or ``tf.at(..., cycle.now())``) gives an optional, and ``why()`` says what is missing; a lookup never waits. Transforms are operated as in tf2: ``transform * point`` (and ``*`` between transforms and with the messages of ``geometry_msgs``, and ``tf.transform(msg, target)`` for one with a header).
 
 .. rubric:: ROS 2
 
@@ -2655,10 +2654,12 @@ One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz
          #include <functional>
          #include <memory>
 
+         #include "geometry_msgs/msg/point_stamped.hpp"
          #include "geometry_msgs/msg/transform_stamped.hpp"
          #include "rclcpp/rclcpp.hpp"
          #include "tf2/LinearMath/Quaternion.hpp"
          #include "tf2/exceptions.hpp"
+         #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
          #include "tf2_ros/buffer.hpp"
          #include "tf2_ros/transform_broadcaster.hpp"
          #include "tf2_ros/transform_listener.hpp"
@@ -2719,9 +2720,13 @@ One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz
            {
              try {
                const auto t = buffer_->lookupTransform("world", "robot", tf2::TimePointZero);
+               // A point one metre ahead of the robot, in world.
+               geometry_msgs::msg::PointStamped ahead, seen;
+               ahead.point.x = 1.0;
+               tf2::doTransform(ahead, seen, t);
                RCLCPP_INFO(
-                 get_logger(), "robot at (%.2f, %.2f) in world",
-                 t.transform.translation.x, t.transform.translation.y);
+                 get_logger(), "robot at (%.2f, %.2f) in world, looking at (%.2f, %.2f)",
+                 t.transform.translation.x, t.transform.translation.y, seen.point.x, seen.point.y);
              } catch (const tf2::TransformException & e) {
                RCLCPP_INFO(get_logger(), "Not yet: %s", e.what());
              }
@@ -2753,11 +2758,12 @@ One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz
          #!/usr/bin/env python3
          import math
 
-         from geometry_msgs.msg import TransformStamped
+         from geometry_msgs.msg import PointStamped, TransformStamped
          import rclpy
          from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
          from rclpy.node import Node
          from rclpy.time import Time
+         from tf2_geometry_msgs import do_transform_point
          from tf2_ros import Buffer, TransformBroadcaster, TransformException, TransformListener
 
 
@@ -2797,7 +2803,11 @@ One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz
                  try:
                      t = self.buffer.lookup_transform('world', 'robot', Time())
                      p = t.transform.translation
-                     self.get_logger().info(f'robot at ({p.x:.2f}, {p.y:.2f}) in world')
+                     ahead = PointStamped()
+                     ahead.point.x = 1.0  # a point one metre ahead of the robot, in world
+                     seen = do_transform_point(ahead, t).point
+                     self.get_logger().info(
+                         f'robot at ({p.x:.2f}, {p.y:.2f}) in world, looking at ({seen.x:.2f}, {seen.y:.2f})')
                  except TransformException as e:
                      self.get_logger().info(f'Not yet: {e}')
 
@@ -2827,14 +2837,16 @@ Output (C++):
 
 .. code-block:: text
 
-   [INFO] [1798190667.782068392] [tf_reader]: robot at (1.76, 0.96) in world
-   [INFO] [1798190668.782041252] [tf_reader]: robot at (1.08, 1.68) in world
-   [INFO] [1798190669.782059433] [tf_reader]: robot at (0.14, 2.00) in world
-   [INFO] [1798190670.741262132] [rclcpp]: signal_handler(signum=2)
+   [INFO] [1798199221.524010090] [tf_reader]: robot at (1.76, 0.96) in world, looking at (2.63, 1.44)
+   [INFO] [1798199222.523501417] [tf_reader]: robot at (1.08, 1.68) in world, looking at (1.62, 2.52)
+   [INFO] [1798199223.523482540] [tf_reader]: robot at (0.14, 1.99) in world, looking at (0.21, 2.99)
+   [INFO] [1798199224.523446377] [tf_reader]: robot at (-0.83, 1.82) in world, looking at (-1.25, 2.73)
+   [INFO] [1798199225.523564145] [tf_reader]: robot at (-1.60, 1.20) in world, looking at (-2.40, 1.80)
+   [INFO] [1798199225.918964737] [rclcpp]: signal_handler(signum=2)
 
 .. rubric:: CROM
 
-Activities, because these are two components in one process, each at its own rate (100 Hz and 1 Hz), as the ROS 2 executor with two nodes. An activity takes the transforms in when its cycle begins: nothing to update by hand.
+Two components in one process, each with its rate in its constructor (``schedule(crom::hz(100.0))`` and ``schedule(crom::hz(1.0))``), as the ROS 2 executor with two nodes; ``crom::run(publisher, reader)`` runs them together. Each cycle takes the transforms in when it begins and sees them still for its whole step: nothing to update by hand. The first lookup of the reader may come before the first transform is told (the first line of the output).
 
 .. tab-set::
    :sync-group: language
@@ -2844,6 +2856,7 @@ Activities, because these are two components in one process, each at its own rat
 
       .. code-block:: cpp
 
+         #include <array>
          #include <cmath>
          #include <optional>
 
@@ -2857,11 +2870,10 @@ Activities, because these are two components in one process, each at its own rat
            : crom::Component("tf_publisher")
            {
              tf_ = tf_broadcaster();
-             activity("publish", crom::hz(100.0), &TfPublisher::publish);
+             schedule(crom::hz(100.0));
            }
 
-         private:
-           void publish(crom::Cycle & cycle)
+           void step(crom::Cycle & cycle) override
            {
              if (!start_) {
                start_ = cycle.now();
@@ -2872,6 +2884,7 @@ Activities, because these are two components in one process, each at its own rat
                crom::Transform::from_xy_yaw(2.0 * std::cos(angle), 2.0 * std::sin(angle), angle));
            }
 
+         private:
            crom::TfBroadcaster tf_;
            std::optional<crom::Time> start_;
          };
@@ -2884,20 +2897,22 @@ Activities, because these are two components in one process, each at its own rat
            : crom::Component("tf_reader")
            {
              tf_ = tf();
-             activity("read", crom::hz(1.0), &TfReader::read);
+             schedule(crom::hz(1.0));
            }
 
-         private:
-           void read(crom::Cycle &)
+           void step(crom::Cycle &) override
            {
              if (const auto found = tf_.latest("world", "robot")) {
                const auto & p = found->transform.translation;
-               info("robot at (%.2f, %.2f) in world", p[0], p[1]);
+               // A point one metre ahead of the robot, in world: transform * point, as in tf2.
+               const auto ahead = found->transform * std::array<double, 3>{1.0, 0.0, 0.0};
+               info("robot at (%.2f, %.2f) in world, looking at (%.2f, %.2f)", p[0], p[1], ahead[0], ahead[1]);
              } else {
                info("Not yet: %s", tf_.why().c_str());  // a lookup never waits
              }
            }
 
+         private:
            crom::Tf tf_;
          };
 
@@ -2928,9 +2943,9 @@ Activities, because these are two components in one process, each at its own rat
                  super().__init__('tf_publisher')
                  self.broadcaster = self.tf_broadcaster()
                  self.start = None
-                 self.activity('publish', self.publish, hz=100.0)
+                 self.schedule(hz=100.0)
 
-             def publish(self, cycle):
+             def step(self, cycle):
                  if self.start is None:
                      self.start = cycle.now
                  angle = 0.5 * (cycle.now - self.start).seconds
@@ -2944,15 +2959,16 @@ Activities, because these are two components in one process, each at its own rat
              def __init__(self):
                  super().__init__('tf_reader')
                  self.buffer = self.tf()
-                 self.activity('read', self.read, hz=1.0)
+                 self.schedule(hz=1.0)
 
-             def read(self, cycle):
+             def step(self, cycle):
                  found = self.buffer.latest('world', 'robot')
                  if found is None:
                      self.info(f'Not yet: {self.buffer.why}')  # a lookup never waits
                      return
                  x, y, _ = found.transform.translation
-                 self.info(f'robot at ({x:.2f}, {y:.2f}) in world')
+                 ax, ay, _ = found.transform * (1.0, 0.0, 0.0)  # one metre ahead of the robot, as in tf2
+                 self.info(f'robot at ({x:.2f}, {y:.2f}) in world, looking at ({ax:.2f}, {ay:.2f})')
 
 
          if __name__ == '__main__':
@@ -2970,21 +2986,23 @@ Output (C++):
 
 .. code-block:: text
 
-   [INFO] [1798194841.971528331] [tf_reader]: robot at (2.00, 0.00) in world
-   [INFO] [1798194842.971430028] [tf_reader]: robot at (1.76, 0.96) in world
-   [INFO] [1798194843.971383238] [tf_reader]: robot at (1.08, 1.68) in world
-   [INFO] [1798194844.971308111] [tf_reader]: robot at (0.15, 1.99) in world
-   [WARN] [1798194845.621303473] [/tf_publisher:publish]: the daemon of the domain is gone for 3s: no modes, restarts or network until it is back
-   [INFO] [1798194845.971382313] [tf_reader]: robot at (-0.83, 1.82) in world
+   [INFO] [1798199242.608992876] [tf_reader]: Not yet: frame 'world' does not exist
+   [INFO] [1798199243.608963991] [tf_reader]: robot at (1.76, 0.95) in world, looking at (2.64, 1.43)
+   [INFO] [1798199244.608964012] [tf_reader]: robot at (1.09, 1.68) in world, looking at (1.63, 2.52)
+   [INFO] [1798199245.608900335] [tf_reader]: robot at (0.16, 1.99) in world, looking at (0.24, 2.99)
+   [INFO] [1798199246.608863047] [tf_reader]: robot at (-0.81, 1.83) in world, looking at (-1.22, 2.74)
+   [INFO] [1798199247.608894363] [tf_reader]: robot at (-1.59, 1.21) in world, looking at (-2.39, 1.82)
 
 Output (Python):
 
 .. code-block:: text
 
-   [INFO] [1798194851.441022545] [tf_reader]: robot at (2.00, 0.04) in world
-   [INFO] [1798194852.440865512] [tf_reader]: robot at (1.73, 1.00) in world
-   [INFO] [1798194853.440757430] [tf_reader]: robot at (1.04, 1.71) in world
-   [INFO] [1798194854.440717755] [tf_reader]: robot at (0.09, 2.00) in world
+   [INFO] [1798199253.761599967] [tf_reader]: Not yet: frame 'world' does not exist
+   [INFO] [1798199254.761937692] [tf_reader]: robot at (1.76, 0.95) in world, looking at (2.64, 1.43)
+   [INFO] [1798199255.761682799] [tf_reader]: robot at (1.09, 1.68) in world, looking at (1.63, 2.52)
+   [INFO] [1798199256.761661895] [tf_reader]: robot at (0.15, 1.99) in world, looking at (0.23, 2.99)
+   [INFO] [1798199257.761887277] [tf_reader]: robot at (-0.82, 1.82) in world, looking at (-1.23, 2.73)
+   [INFO] [1798199258.761689723] [tf_reader]: robot at (-1.60, 1.20) in world, looking at (-2.39, 1.81)
 
 A node with a life cycle
 ------------------------
