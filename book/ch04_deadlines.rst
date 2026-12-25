@@ -255,7 +255,7 @@ before the next one starts.
 **What CROM uses the budget for:**
 
 - **Proving, before anything runs,** that all the real-time activities of each processor
-  meet their deadlines. For each one ``crom check`` works out the worst response time
+  meet their deadlines, if their steps keep the budgets declared. For each one ``crom check`` works out the worst response time
   ``R``: its budget plus what those of higher priority can take from it. And it checks
   that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
   output (chapter 14). Without a budget, ``crom check`` says "not guaranteed": it cannot

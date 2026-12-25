@@ -515,11 +515,14 @@ grave event. A component only writes to shared memory, with no system call in it
 the daemon puts it on disk. With the modes and the restarts, it is what answers "why did
 the robot stop last night": ``crom blackbox incidents`` and ``crom blackbox show``.
 
-A sealed system: only what was verified runs
-============================================
+A sealed system
+===============
 
 ``crom check`` verifies what the file describes. On a robot, the next question is whether
-what runs **is** what was verified. A system that declares ``closed: true`` answers it:
+what runs **is** what was verified. A system that declares ``closed: true`` answers it for
+the components, their ports and types, and their contracts; the signed release covers the
+files. A process of the same user that means harm can go around the library
+(:doc:`../critical/threat-model`):
 
 .. code-block:: console
 

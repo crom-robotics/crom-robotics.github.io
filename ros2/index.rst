@@ -104,7 +104,7 @@ writes its topics through CROM, and it is a node of the ROS 2 graph.
      - In shared memory, with large messages read in place
    * - Replaying a recording
      - The loops repeat; the callbacks arrive when they arrive
-     - The same run, bit by bit, in lockstep
+     - The same run, in lockstep, for components whose own code is deterministic
    * - In ``ros2 node list``
      - The nodes the program had
      - One node per component
