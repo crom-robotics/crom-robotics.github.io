@@ -572,7 +572,7 @@ answering them; a client sends a request and takes the answer when it is there. 
 request is served is decided by the schedule of the server, not by its clients. Every
 request is served once, in order, and every client gets its own answers. A server does not
 do what was asked before it started, and an answer is not lost because the server that
-gave it has left. In Rust, C++, Python and C.</p>
+gave it has left. In Rust, C++, Python, Ada, TypeScript and C.</p>
 <p>They are meant to be easy to write. A server is one line in its step (<code class="docutils literal notranslate"><span class="pre">serve</span></code>, with what
 answers a request). A client is one call (<code class="docutils literal notranslate"><span class="pre">ask</span></code>): it waits for the server if it is not
 there yet, sends the request and returns the answer, or says what was missing. Nothing to
@@ -599,8 +599,8 @@ ones it pursues are going, and how they end; it learns in the same step that one
 asked to stop. Several goals are pursued side by side by one loop, at the pace the
 schedule of the component sets, without a thread per goal. A client sends a goal and looks
 later at what happened to it. An action is what it is in ROS 2 (three services and two
-topics, with the same messages), so the two worlds ask each other. In Rust, C++, Python
-and C.</p>
+topics, with the same messages), so the two worlds ask each other. In Rust, C++, Python,
+Ada, TypeScript and C.</p>
 <p>The usual server pursues one goal at a time, and for it there is nothing to keep track
 of: its step asks for the goal to work on (<code class="docutils literal notranslate"><span class="pre">goal()</span></code>), and says how it is going
 (<code class="docutils literal notranslate"><span class="pre">feedback</span></code>) or how it ended (<code class="docutils literal notranslate"><span class="pre">succeed</span></code>, <code class="docutils literal notranslate"><span class="pre">abort</span></code>, <code class="docutils literal notranslate"><span class="pre">canceled</span></code>). A newer goal replaces the
@@ -1012,7 +1012,8 @@ makes and follows the life cycle of its component. <code class="docutils literal
 components it is given, until Ctrl-C or until one of them ends, while the calling thread
 drives the life cycles; one activity may ask to run in that thread instead (a graphics
 toolkit). A component that only wants one step at a rate still has <code class="docutils literal notranslate"><span class="pre">run</span></code> with a schedule,
-like a ROS 2 timer. In Rust, C++, Python, Ada and C; not yet in TypeScript.</p>
+like a ROS 2 timer. In Rust, C++, Python, Ada, TypeScript and C (in TypeScript every step
+runs in the thread of Node, handed over by the core; no chains).</p>
 <p>Several components can share a process and run one after the other, in an order the
 program gives, in every cycle: a <strong>chain</strong>, an activity with steps of several components in
 one thread. A component takes the picture of its inputs right before its own step, so data
@@ -1048,7 +1049,7 @@ step of the group in progress (<code class="docutils literal notranslate"><span 
 comes up, while its activities, chains and threads stay as they were. A rate that is part of the
 configuration is given as a function and asked again each time the component becomes active.
 What is asked from outside meanwhile waits, and is not lost. In Rust, C, C++, Python and Ada
-(the example <code class="docutils literal notranslate"><span class="pre">reconfigure</span></code>).</p>
+(the example <code class="docutils literal notranslate"><span class="pre">run_reconfigure</span></code>).</p>
 <p>A step knows how its cycles went so far: how many ended late and how many never started. A
 program lowers its own load before the schedule has to stop it.</p>
 <p>A component can have a fast part and a slow one: several activities, or a step in a chain

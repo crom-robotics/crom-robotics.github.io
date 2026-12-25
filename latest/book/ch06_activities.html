@@ -605,7 +605,7 @@ for two seconds and then goes silent, as a teleop that died would.</p>
 <label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-4">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <div class="literal-block-wrapper docutils container" id="id3">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/motor.rs">src/bin/motor.rs</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/run_process.rs">src/bin/run_process.rs</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Mailbox</span><span class="p">,</span><span class="w"> </span><span class="n">Realtime</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">,</span><span class="w"> </span><span class="n">Shared</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">};</span>
 </span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">example_interfaces</span><span class="p">::</span><span class="n">msg</span><span class="p">;</span>
 </span><span data-line="3"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">atomic</span><span class="p">::{</span><span class="n">AtomicU64</span><span class="p">,</span><span class="w"> </span><span class="n">Ordering</span><span class="p">};</span>
@@ -694,7 +694,7 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-5">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <div class="literal-block-wrapper docutils container" id="id4">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/motor.cpp">cpp/motor.cpp</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/run_process.cpp">cpp/run_process.cpp</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;algorithm&gt;</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;chrono&gt;</span>
 </span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
@@ -791,7 +791,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 </span><span data-line="94"><span class="w">        </span><span class="p">}</span>
 </span><span data-line="95"><span class="w">      </span><span class="p">});</span>
 </span><span data-line="96">
-</span><span data-line="97"><span class="w">    </span><span class="c1">// The life cycle of the process (`crom lifecycle set /motor_cpp ...`): out of work, braked.</span>
+</span><span data-line="97"><span class="w">    </span><span class="c1">// The life cycle of the process (`crom lifecycle set /run_process_cpp ...`): out of work, braked.</span>
 </span><span data-line="98"><span class="w">    </span><span class="n">crom</span><span class="o">::</span><span class="n">set_on_transition</span><span class="p">(</span>
 </span><span data-line="99"><span class="w">      </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="w"> </span><span class="n">transition</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="100"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">transition</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Deactivate</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">transition</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">crom</span><span class="o">::</span><span class="n">Transition</span><span class="o">::</span><span class="n">Shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -817,7 +817,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-6">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <div class="literal-block-wrapper docutils container" id="id5">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/motor.py">py/motor.py</a></span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/run_process.py">py/run_process.py</a></span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
@@ -880,7 +880,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 </span><span data-line="60">    <span class="n">teleop</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'teleop'</span><span class="p">,</span> <span class="n">teleop_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">outputs</span><span class="o">=</span><span class="p">[</span><span class="n">sender</span><span class="p">])</span>
 </span><span data-line="61">    <span class="n">report</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s1">'report'</span><span class="p">,</span> <span class="n">report_step</span><span class="p">,</span> <span class="n">hz</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">state_reader</span><span class="p">])</span>
 </span><span data-line="62">
-</span><span data-line="63">    <span class="c1"># The life cycle of the process (`crom lifecycle set /motor_py ...`): out of work, braked.</span>
+</span><span data-line="63">    <span class="c1"># The life cycle of the process (`crom lifecycle set /run_process_py ...`): out of work, braked.</span>
 </span><span data-line="64">    <span class="nd">@crom</span><span class="o">.</span><span class="n">set_on_transition</span>
 </span><span data-line="65">    <span class="k">def</span><span class="w"> </span><span class="nf">on_transition</span><span class="p">(</span><span class="n">transition</span><span class="p">):</span>
 </span><span data-line="66">        <span class="k">nonlocal</span> <span class="n">speed</span>
@@ -904,7 +904,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-7">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <div class="literal-block-wrapper docutils container" id="id6">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/motor.adb">ada/motor.adb</a></span><a class="headerlink" href="#id6" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/run_process.adb">ada/run_process.adb</a></span><a class="headerlink" href="#id6" title="Link to this code">#</a></div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
 </span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
 </span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Long_Float_Text_IO</span><span class="p">;</span>
@@ -916,7 +916,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 </span><span data-line="9"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
 </span><span data-line="10"><span class="kn">with</span> <span class="n">Interfaces</span><span class="p">;</span>
 </span><span data-line="11">
-</span><span data-line="12"><span class="kd">procedure</span> <span class="nf">Motor</span> <span class="kr">is</span>
+</span><span data-line="12"><span class="kd">procedure</span> <span class="nf">Run_Process</span> <span class="kr">is</span>
 </span><span data-line="13">
 </span><span data-line="14">   <span class="kn">use</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
 </span><span data-line="15">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">;</span>
@@ -1026,7 +1026,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 </span><span data-line="119">      <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>
 </span><span data-line="120">   <span class="kr">end</span> <span class="nf">On_Step</span><span class="p">;</span>
 </span><span data-line="121">
-</span><span data-line="122">   <span class="c1">--  The life cycle of the process (`crom lifecycle set /motor_ada ...`): out of work, braked.</span>
+</span><span data-line="122">   <span class="c1">--  The life cycle of the process (`crom lifecycle set /run_process_ada ...`): out of work, braked.</span>
 </span><span data-line="123">   <span class="kd">type</span> <span class="kt">Braking</span> <span class="kr">is</span> <span class="kr">new</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Transition_Handler</span> <span class="kr">with</span> <span class="kr">null record</span><span class="p">;</span>
 </span><span data-line="124">   <span class="kr">overriding</span> <span class="kd">function</span> <span class="nf">On_Transition</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Braking</span><span class="p">;</span> <span class="nv">T</span> <span class="p">: </span><span class="nv">Crom</span><span class="p">.</span><span class="nv">Transition</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">Boolean</span><span class="p">;</span>
 </span><span data-line="125">   <span class="kr">overriding</span> <span class="kd">function</span> <span class="nf">On_Transition</span> <span class="p">(</span><span class="nv">H</span> <span class="p">: </span><span class="nv">in</span> <span class="nv">out</span> <span class="nv">Braking</span><span class="p">;</span> <span class="nv">T</span> <span class="p">: </span><span class="nv">Crom</span><span class="p">.</span><span class="nv">Transition</span><span class="p">)</span> <span class="kr">return</span> <span class="kt">Boolean</span> <span class="kr">is</span>
@@ -1087,9 +1087,9 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 </span><span data-line="180"><span class="kr">exception</span>
 </span><span data-line="181">   <span class="kr">when</span> <span class="n">Error</span> <span class="p">:</span> <span class="kr">others</span> <span class="p">=&gt;</span>
 </span><span data-line="182">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
-</span><span data-line="183">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"motor: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
+</span><span data-line="183">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"run_process: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
 </span><span data-line="184">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
-</span><span data-line="185"><span class="kr">end</span> <span class="nf">Motor</span><span class="p">;</span>
+</span><span data-line="185"><span class="kr">end</span> <span class="nf">Run_Process</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
@@ -1098,7 +1098,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ts" for="sd-tab-item-8">
 TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <div class="literal-block-wrapper docutils container" id="id7">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ts/motor.ts">ts/motor.ts</a></span><a class="headerlink" href="#id7" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ts/run_process.ts">ts/run_process.ts</a></span><a class="headerlink" href="#id7" title="Link to this code">#</a></div>
 <div class="highlight-typescript notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">init</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@crom/node'</span><span class="p">;</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
@@ -1112,7 +1112,7 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content
 </span><span data-line="11"><span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">ended</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
 </span><span data-line="12">
 </span><span data-line="13"><span class="w">  </span><span class="c1">// The control loop: the main run of the process, which also drives its life cycle</span>
-</span><span data-line="14"><span class="w">  </span><span class="c1">// (`crom lifecycle set /motor_ts ...`): out of work, braked.</span>
+</span><span data-line="14"><span class="w">  </span><span class="c1">// (`crom lifecycle set /run_process_ts ...`): out of work, braked.</span>
 </span><span data-line="15"><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">control</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">run</span><span class="p">(</span>
 </span><span data-line="16"><span class="w">    </span><span class="p">{</span>
 </span><span data-line="17"><span class="w">      </span><span class="nx">hz</span><span class="o">:</span><span class="w"> </span><span class="kt">500</span><span class="p">,</span>
@@ -1161,7 +1161,7 @@ TypeScript</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content
 </div>
 </div>
 </div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>motor<span class="w"> </span><span class="m">30</span><span class="w">        </span><span class="c1"># or motor_cpp, motor_py, motor_ada, motor_ts</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>run_process<span class="w"> </span><span class="m">30</span><span class="w">   </span><span class="c1"># or run_process_cpp, _py, _ada, _ts</span>
 </span><span data-line="2"><span class="go">Report 2: speed 0.20 m/s</span>
 </span><span data-line="3"><span class="go">Report 3: speed 0.40 m/s</span>
 </span><span data-line="4"><span class="go">Report 4: speed 0.50 m/s</span>

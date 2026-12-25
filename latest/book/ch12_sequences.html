@@ -271,7 +271,7 @@ one part for the whole chain and one per step. Next to other activities, it is g
 <label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-2">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <div class="literal-block-wrapper docutils container" id="id1">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/pipeline.rs">src/bin/pipeline.rs</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/chain_pipeline.rs">src/bin/chain_pipeline.rs</a></span><a class="headerlink" href="#id1" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Chain</span><span class="p">,</span><span class="w"> </span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">};</span>
 </span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">example_interfaces</span><span class="p">::</span><span class="n">msg</span><span class="p">;</span>
 </span><span data-line="3">
@@ -347,7 +347,7 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-3">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <div class="literal-block-wrapper docutils container" id="id2">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/pipeline.cpp">cpp/pipeline.cpp</a></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/chain_pipeline.cpp">cpp/chain_pipeline.cpp</a></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdlib&gt;</span>
 </span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;functional&gt;</span>
@@ -425,7 +425,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-4">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <div class="literal-block-wrapper docutils container" id="id3">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/pipeline.py">py/pipeline.py</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/chain_pipeline.py">py/chain_pipeline.py</a></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
@@ -481,7 +481,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-5">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <div class="literal-block-wrapper docutils container" id="id4">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/pipeline.adb">ada/pipeline.adb</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/chain_pipeline.adb">ada/chain_pipeline.adb</a></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
 </span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
 </span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
@@ -492,7 +492,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 </span><span data-line="8"><span class="kn">with</span> <span class="n">Example_Interfaces.String_Msg.Topics</span><span class="p">;</span>
 </span><span data-line="9"><span class="kn">with</span> <span class="n">Interfaces</span><span class="p">;</span>
 </span><span data-line="10">
-</span><span data-line="11"><span class="kd">procedure</span> <span class="nf">Pipeline</span> <span class="kr">is</span>
+</span><span data-line="11"><span class="kd">procedure</span> <span class="nf">Chain_Pipeline</span> <span class="kr">is</span>
 </span><span data-line="12">
 </span><span data-line="13">   <span class="kn">use</span> <span class="n">Ada.Strings.Unbounded</span><span class="p">;</span>
 </span><span data-line="14">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">;</span>
@@ -627,7 +627,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 </span><span data-line="143">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
 </span><span data-line="144">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"pipeline: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
 </span><span data-line="145">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
-</span><span data-line="146"><span class="kr">end</span> <span class="nf">Pipeline</span><span class="p">;</span>
+</span><span data-line="146"><span class="kr">end</span> <span class="nf">Chain_Pipeline</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
@@ -637,9 +637,9 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 thread. Each component takes the picture of its inputs just before its own step: it works
 on what the ones before published <strong>in this same cycle</strong>. The whole chain takes one
 cycle, and always in the same order.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>pipeline
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>chain_pipeline
 </span><span data-line="2"><span class="go">Cycle 5: the controller works on reading 5 (0 cycles old)</span>
-</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>pipeline<span class="w"> </span>reverse
+</span><span data-line="3"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>chain_pipeline<span class="w"> </span>reverse
 </span><span data-line="4"><span class="go">Cycle 5: the controller works on reading 3 (2 cycles old)</span>
 </span></pre></div>
 </div>
@@ -737,7 +737,7 @@ run in that same cycle:</p>
 <label aria-controls="sd-tab-item-8-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-8">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <div class="literal-block-wrapper docutils container" id="id5">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/on_new_data.rs">src/bin/on_new_data.rs</a></span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/chain_triggers.rs">src/bin/chain_triggers.rs</a></span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Chain</span><span class="p">,</span><span class="w"> </span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">};</span>
 </span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">atomic</span><span class="p">::{</span><span class="n">AtomicU64</span><span class="p">,</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">Relaxed</span><span class="p">};</span>
 </span><span data-line="3"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">Arc</span><span class="p">;</span>
@@ -800,7 +800,7 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-9">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <div class="literal-block-wrapper docutils container" id="id6">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/on_new_data.cpp">cpp/on_new_data.cpp</a></span><a class="headerlink" href="#id6" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/chain_triggers.cpp">cpp/chain_triggers.cpp</a></span><a class="headerlink" href="#id6" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdlib&gt;</span>
 </span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
@@ -852,7 +852,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-10">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
 <div class="literal-block-wrapper docutils container" id="id7">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/on_new_data.py">py/on_new_data.py</a></span><a class="headerlink" href="#id7" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/chain_triggers.py">py/chain_triggers.py</a></span><a class="headerlink" href="#id7" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
@@ -901,7 +901,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
 <label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-11">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 <div class="literal-block-wrapper docutils container" id="id8">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/on_new_data.adb">ada/on_new_data.adb</a></span><a class="headerlink" href="#id8" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/chain_triggers.adb">ada/chain_triggers.adb</a></span><a class="headerlink" href="#id8" title="Link to this code">#</a></div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
 </span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
 </span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
@@ -909,7 +909,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 </span><span data-line="5"><span class="kn">with</span> <span class="n">Crom.Activities</span><span class="p">;</span>
 </span><span data-line="6"><span class="kn">with</span> <span class="n">Interfaces</span><span class="p">;</span>
 </span><span data-line="7">
-</span><span data-line="8"><span class="kd">procedure</span> <span class="nf">On_New_Data</span> <span class="kr">is</span>
+</span><span data-line="8"><span class="kd">procedure</span> <span class="nf">Chain_Triggers</span> <span class="kr">is</span>
 </span><span data-line="9">
 </span><span data-line="10">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">;</span>
 </span><span data-line="11">
@@ -986,7 +986,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 </span><span data-line="82">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
 </span><span data-line="83">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"on_new_data: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
 </span><span data-line="84">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
-</span><span data-line="85"><span class="kr">end</span> <span class="nf">On_New_Data</span><span class="p">;</span>
+</span><span data-line="85"><span class="kr">end</span> <span class="nf">Chain_Triggers</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
@@ -1002,7 +1002,7 @@ order of the chain. It keeps its own rate as well.</p></li>
 too soon is not lost: it waits for the first cycle in which the step may run. A fast sensor
 cannot drag a slow step to its rate.</p></li>
 </ul>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>on_new_data<span class="w"> </span><span class="m">100</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>chain_triggers<span class="w"> </span><span class="m">100</span>
 </span><span data-line="2"><span class="gp">$ </span>crom<span class="w"> </span>trace<span class="w"> </span>stats
 </span></pre></div>
 </div>
@@ -1391,7 +1391,7 @@ both of its rates, with no step in progress while it happens.</p>
 <h2>What wakes an activity<a class="headerlink" href="#what-wakes-an-activity" title="Link to this heading">#</a></h2>
 <p>A clock is one way to wake an activity. Its schedule can also wake it on new data of its
 inputs, on a request to a server it owns, or on a trigger that another activity of the
-same component raises in its own thread. In <code class="docutils literal notranslate"><span class="pre">trigger_between</span></code> the planner plans ten times
+same component raises in its own thread. In <code class="docutils literal notranslate"><span class="pre">run_trigger_between</span></code> the planner plans ten times
 per second and, when it has a new path, the follower runs at once:</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-19" name="sd-tab-set-6" type="radio">
@@ -1443,7 +1443,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-20-content">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom::hz(30.0).in_calling_thread()</span></code>; <code class="docutils literal notranslate"><span class="pre">in_calling_thread=True</span></code></p></td>
 <td><p>in the thread that calls <code class="docutils literal notranslate"><span class="pre">run</span></code> and not in one of CROM, for a library that wants
-the main thread (<code class="docutils literal notranslate"><span class="pre">calling_thread</span></code>). At most one activity of a run says so; a run
+the main thread (<code class="docutils literal notranslate"><span class="pre">run_calling_thread</span></code>). At most one activity of a run says so; a run
 of a single activity runs it there anyway</p></td>
 </tr>
 </tbody>
@@ -1919,7 +1919,7 @@ progress</strong>. It never waits, so a step can ask for it:</p>
 <label aria-controls="sd-tab-item-28-content" class="sd-tab-label" data-sync-group="language" data-sync-id="rust" for="sd-tab-item-28">
 Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-28-content">
 <div class="literal-block-wrapper docutils container" id="id19">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/reconfigure.rs">src/bin/reconfigure.rs</a></span><a class="headerlink" href="#id19" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/src/bin/run_reconfigure.rs">src/bin/run_reconfigure.rs</a></span><a class="headerlink" href="#id19" title="Link to this code">#</a></div>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">crom</span><span class="p">::{</span><span class="n">Chain</span><span class="p">,</span><span class="w"> </span><span class="n">Component</span><span class="p">,</span><span class="w"> </span><span class="n">Schedule</span><span class="p">,</span><span class="w"> </span><span class="n">Transition</span><span class="p">};</span>
 </span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">atomic</span><span class="p">::{</span><span class="n">AtomicU64</span><span class="p">,</span><span class="w"> </span><span class="n">Ordering</span><span class="p">::</span><span class="n">SeqCst</span><span class="p">};</span>
 </span><span data-line="3"><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::{</span><span class="n">Arc</span><span class="p">,</span><span class="w"> </span><span class="n">Mutex</span><span class="p">};</span>
@@ -1984,7 +1984,7 @@ Rust</label><div class="sd-tab-content docutils" id="sd-tab-item-28-content">
 <label aria-controls="sd-tab-item-29-content" class="sd-tab-label" data-sync-group="language" data-sync-id="cpp" for="sd-tab-item-29">
 C++</label><div class="sd-tab-content docutils" id="sd-tab-item-29-content">
 <div class="literal-block-wrapper docutils container" id="id20">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/reconfigure.cpp">cpp/reconfigure.cpp</a></span><a class="headerlink" href="#id20" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/cpp/run_reconfigure.cpp">cpp/run_reconfigure.cpp</a></span><a class="headerlink" href="#id20" title="Link to this code">#</a></div>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;atomic&gt;</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdint&gt;</span>
 </span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdlib&gt;</span>
@@ -2042,7 +2042,7 @@ C++</label><div class="sd-tab-content docutils" id="sd-tab-item-29-content">
 <label aria-controls="sd-tab-item-30-content" class="sd-tab-label" data-sync-group="language" data-sync-id="python" for="sd-tab-item-30">
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-30-content">
 <div class="literal-block-wrapper docutils container" id="id21">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/reconfigure.py">py/reconfigure.py</a></span><a class="headerlink" href="#id21" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/py/run_reconfigure.py">py/run_reconfigure.py</a></span><a class="headerlink" href="#id21" title="Link to this code">#</a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">crom</span>
@@ -2096,7 +2096,7 @@ Python</label><div class="sd-tab-content docutils" id="sd-tab-item-30-content">
 <label aria-controls="sd-tab-item-31-content" class="sd-tab-label" data-sync-group="language" data-sync-id="ada" for="sd-tab-item-31">
 Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-31-content">
 <div class="literal-block-wrapper docutils container" id="id22">
-<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/reconfigure.adb">ada/reconfigure.adb</a></span><a class="headerlink" href="#id22" title="Link to this code">#</a></div>
+<div class="code-block-caption"><span class="caption-text"><a class="extlink-example reference external" href="https://github.com/crom-robotics/crom_examples/blob/main/ada/run_reconfigure.adb">ada/run_reconfigure.adb</a></span><a class="headerlink" href="#id22" title="Link to this code">#</a></div>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">with</span> <span class="n">Ada.Command_Line</span><span class="p">;</span>
 </span><span data-line="2"><span class="kn">with</span> <span class="n">Ada.Exceptions</span><span class="p">;</span>
 </span><span data-line="3"><span class="kn">with</span> <span class="n">Ada.Strings.Fixed</span><span class="p">;</span>
@@ -2105,7 +2105,7 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-31-content">
 </span><span data-line="6"><span class="kn">with</span> <span class="n">Crom.Parameters</span><span class="p">;</span>
 </span><span data-line="7"><span class="kn">with</span> <span class="n">Interfaces</span><span class="p">;</span>
 </span><span data-line="8">
-</span><span data-line="9"><span class="kd">procedure</span> <span class="nf">Reconfigure</span> <span class="kr">is</span>
+</span><span data-line="9"><span class="kd">procedure</span> <span class="nf">Run_Reconfigure</span> <span class="kr">is</span>
 </span><span data-line="10">
 </span><span data-line="11">   <span class="kn">use</span> <span class="n">type</span> <span class="n">Interfaces</span><span class="p">.</span><span class="n">Unsigned_64</span><span class="p">;</span>
 </span><span data-line="12">
@@ -2213,13 +2213,13 @@ Ada</label><div class="sd-tab-content docutils" id="sd-tab-item-31-content">
 </span><span data-line="114">      <span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Put_Line</span>
 </span><span data-line="115">        <span class="p">(</span><span class="n">Ada</span><span class="p">.</span><span class="n">Text_IO</span><span class="p">.</span><span class="n">Standard_Error</span><span class="p">,</span> <span class="s">"reconfigure: "</span> <span class="o">&amp;</span> <span class="n">Ada</span><span class="p">.</span><span class="n">Exceptions</span><span class="p">.</span><span class="n">Exception_Message</span> <span class="p">(</span><span class="n">Error</span><span class="p">));</span>
 </span><span data-line="116">      <span class="n">Ada</span><span class="p">.</span><span class="n">Command_Line</span><span class="p">.</span><span class="n">Set_Exit_Status</span> <span class="p">(</span><span class="mi">1</span><span class="p">);</span>
-</span><span data-line="117"><span class="kr">end</span> <span class="nf">Reconfigure</span><span class="p">;</span>
+</span><span data-line="117"><span class="kr">end</span> <span class="nf">Run_Reconfigure</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
 </div>
 </div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>reconfigure<span class="w"> </span><span class="m">200</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>ros2<span class="w"> </span>run<span class="w"> </span>crom_examples<span class="w"> </span>run_reconfigure<span class="w"> </span><span class="m">200</span>
 </span></pre></div>
 </div>
 <ul class="simple">

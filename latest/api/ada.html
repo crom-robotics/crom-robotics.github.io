@@ -445,6 +445,8 @@ carry infinities and not-a-number as they come. A <code class="docutils literal 
 </span><span data-line="2"><span class="n">Crom</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="n">Component</span><span class="p">,</span> <span class="s">"planner"</span><span class="p">,</span> <span class="s">"/robot1"</span><span class="p">);</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Name</span> <span class="pre">(Component)</span></code> and <code class="docutils literal notranslate"><span class="pre">Crom.Namespace</span> <span class="pre">(Component)</span></code> say what they are once the
+arguments of the program are applied (<code class="docutils literal notranslate"><span class="pre">--ros-args</span> <span class="pre">-r</span> <span class="pre">__node:=...</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code> is the generic of a message type; <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">generate</span> <span class="pre">ada</span></code> (and
 <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>) gives it already instantiated for each type asked, as
 <code class="docutils literal notranslate"><span class="pre">&lt;Package&gt;.&lt;Type&gt;.Topics</span></code>. It gives <code class="docutils literal notranslate"><span class="pre">Input</span></code> and <code class="docutils literal notranslate"><span class="pre">Output</span></code>, and both are connected through a
@@ -529,7 +531,10 @@ takes it as none, and <code class="docutils literal notranslate"><span class="pr
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Capacity</span> <span class="pre">(O)</span></code></p></td>
 <td><p>largest message it accepts</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Remap</span> <span class="pre">(O,</span> <span class="pre">Topic)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Readers</span> <span class="pre">(O)</span></code></p></td>
+<td><p>how many inputs read it now (one for the gateway while somebody outside asks for it)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Remap</span> <span class="pre">(O,</span> <span class="pre">Topic)</span></code></p></td>
 <td><p>move the output to another topic</p></td>
 </tr>
 </tbody>
@@ -539,7 +544,7 @@ takes it as none, and <code class="docutils literal notranslate"><span class="pr
 <p>A component can be a type of its own: <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">My_Node</span> <span class="pre">is</span> <span class="pre">new</span> <span class="pre">Crom.Component</span> <span class="pre">with</span> <span class="pre">record</span> <span class="pre">...</span></code>,
 with its methods as primitives in a package and <code class="docutils literal notranslate"><span class="pre">Node.Log_Info</span> <span class="pre">(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">Node.Create</span> <span class="pre">(...)</span></code> in
 prefix notation; the step given to <code class="docutils literal notranslate"><span class="pre">Run</span></code> and the handlers of activities and transitions call
-them (<code class="docutils literal notranslate"><span class="pre">inheritance_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_activities_ada</span></code> in
+them (<code class="docutils literal notranslate"><span class="pre">run_timer_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">run_activities_ada</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code>).</p>
 </section>
 <section id="a-cycle-crom-run">
@@ -566,11 +571,12 @@ loop. It is a generic procedure, instantiated with the step:</p>
 <ul class="simple">
 <li><p><strong>A picture of the inputs.</strong> What each input of the set held when the cycle began is
 what <code class="docutils literal notranslate"><span class="pre">Get</span></code> gives during the whole step, whatever is published meanwhile. (<code class="docutils literal notranslate"><span class="pre">Drain</span></code> still
-looks at the topic.) A set holds at most 32 inputs, which must outlive it.</p></li>
+looks at the topic.) A set holds at most 64 inputs, which must outlive it.</p></li>
 <li><p><strong>Freshness as a contract.</strong> An input with <code class="docutils literal notranslate"><span class="pre">Set_Max_Age</span></code> must have a value that recent,
 or the step does not run in that cycle: the cycle is <em>held</em> and counted.</p></li>
-<li><p><strong>A fixed schedule.</strong> <code class="docutils literal notranslate"><span class="pre">Crom.Hz</span> <span class="pre">(Rate)</span></code>, <code class="docutils literal notranslate"><span class="pre">Crom.Every</span> <span class="pre">(Period)</span></code>, or a <code class="docutils literal notranslate"><span class="pre">Crom.Schedule</span></code> aggregate with <code class="docutils literal notranslate"><span class="pre">Period</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Deadline</span></code>, <code class="docutils literal notranslate"><span class="pre">Max_Cycles</span></code> and <code class="docutils literal notranslate"><span class="pre">Handle_Signals</span></code>. The first cycle starts at once and the
+<li><p><strong>A fixed schedule.</strong> <code class="docutils literal notranslate"><span class="pre">Crom.Hz</span> <span class="pre">(Rate)</span></code>, <code class="docutils literal notranslate"><span class="pre">Crom.Every</span> <span class="pre">(Period)</span></code> (both checked by the core:
+<code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code> for a period that is not more than zero and at most a day), or a
+<code class="docutils literal notranslate"><span class="pre">Crom.Schedule</span></code> aggregate with <code class="docutils literal notranslate"><span class="pre">Period</span></code>, <code class="docutils literal notranslate"><span class="pre">Deadline</span></code>, <code class="docutils literal notranslate"><span class="pre">Max_Cycles</span></code> and <code class="docutils literal notranslate"><span class="pre">Handle_Signals</span></code>. The first cycle starts at once and the
 next ones at fixed instants, without drift. Cycles that a long step ran over are
 skipped, not replayed.</p></li>
 <li><p><strong>Monitors.</strong> The <code class="docutils literal notranslate"><span class="pre">Run_Report</span></code> has <code class="docutils literal notranslate"><span class="pre">Reason</span></code>, <code class="docutils literal notranslate"><span class="pre">Steps</span></code>, <code class="docutils literal notranslate"><span class="pre">Held</span></code>, <code class="docutils literal notranslate"><span class="pre">Deadline_Misses</span></code>,
@@ -707,12 +713,12 @@ and <code class="docutils literal notranslate"><span class="pre">At_Most</span><
 <p>Only a step made with the trigger in <code class="docutils literal notranslate"><span class="pre">Raises</span></code> raises it (<code class="docutils literal notranslate"><span class="pre">Crom.Argument_Error</span></code> anywhere
 else); <code class="docutils literal notranslate"><span class="pre">Run</span></code> refuses a trigger that nobody raises or nobody runs on. A component of a chain
 can raise a trigger of its component too (<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">...</span> <span class="pre">Raises</span></code>), and an activity run on it.
-<code class="docutils literal notranslate"><span class="pre">listener_class_trigger_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">trigger_between_ada</span></code> in
+<code class="docutils literal notranslate"><span class="pre">listener_ada</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">run_trigger_between_ada</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 <p><strong>In the calling task.</strong> <code class="docutils literal notranslate"><span class="pre">In_Calling_Thread</span> <span class="pre">=&gt;</span> <span class="pre">True</span></code> in the schedule runs the activity in
 the task that calls <code class="docutils literal notranslate"><span class="pre">Run</span></code>, which makes the transitions between its steps: for a step that
 must run there. A run of a single activity runs it there without asking; two that say it
-are refused (<code class="docutils literal notranslate"><span class="pre">calling_thread_ada</span></code>).</p>
+are refused (<code class="docutils literal notranslate"><span class="pre">run_calling_thread_ada</span></code>).</p>
 <p><strong>Chains.</strong> A chain runs steps of several components one after the other in every cycle, in
 one task; its type keeps the name <code class="docutils literal notranslate"><span class="pre">Sequence</span></code> (<code class="docutils literal notranslate"><span class="pre">loop</span></code> is a word of Ada):</p>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Fast</span> <span class="p">:</span> <span class="kr">aliased</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Activities</span><span class="p">.</span><span class="n">Sequence</span><span class="p">;</span>
@@ -729,7 +735,7 @@ with a name (<code class="docutils literal notranslate"><span class="pre">Cycle_
 of the component of the process, <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">(Activity_List'(Control'Unchecked_Access,</span> <span class="pre">Ros'Unchecked_Access),</span> <span class="pre">Reports)</span></code> runs them, <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Set_On_Transition</span> <span class="pre">(Handler'Access)</span></code> is the code of that
 component for its transitions, <code class="docutils literal notranslate"><span class="pre">Crom.Activities.Start_In</span> <span class="pre">(Crom.Inactive)</span></code> (before the run;
 <code class="docutils literal notranslate"><span class="pre">Finalized</span></code> is refused) the state it starts in, and <code class="docutils literal notranslate"><span class="pre">Crom.Now</span></code> is the clock of the domain. That component is
-one per process, called as the program; CROM sees it, ROS 2 does not (<code class="docutils literal notranslate"><span class="pre">motor_ada</span></code>).</p>
+one per process, called as the program; CROM sees it, ROS 2 does not (<code class="docutils literal notranslate"><span class="pre">run_process_ada</span></code>).</p>
 <section id="a-component-of-a-chain-that-also-runs-when-another-one-asks-triggers">
 <h3>A component of a chain that also runs when another one asks: triggers<a class="headerlink" href="#a-component-of-a-chain-that-also-runs-when-another-one-asks-triggers" title="Link to this heading">#</a></h3>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Fast</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"fast"</span><span class="p">,</span> <span class="n">Crom</span><span class="p">.</span><span class="n">Hz</span> <span class="p">(</span><span class="mf">200.0</span><span class="p">));</span>
@@ -762,7 +768,7 @@ that listen; the others wait for the clock, whose instants stay where they were.
 the chain); without it, as many runs for data as the chain has cycles. In the step,
 <code class="docutils literal notranslate"><span class="pre">Fired</span></code> and <code class="docutils literal notranslate"><span class="pre">Has_New</span></code> say whether, and on which topic, there is data the stage has not had
 since its last run. The topics are watched without reading them: a watcher in the slot’s
-table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
+table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">chain_on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p><strong>On inputs, not names</strong> (D-162): a trigger on the inputs themselves follows them when they
 move to another topic (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>, or the program), and does not own them: they go on
@@ -801,6 +807,9 @@ the run ends. A rate that is part of the configuration is a <code class="docutil
 asked each time the component becomes active, before its first step: <code class="docutils literal notranslate"><span class="pre">Hz_From</span></code> instead of
 <code class="docutils literal notranslate"><span class="pre">Period</span></code>, and <code class="docutils literal notranslate"><span class="pre">At_Most_From</span></code> (in hertz) instead of <code class="docutils literal notranslate"><span class="pre">At_Most</span></code>. One that cannot be ends the run.
 The rate of a chain itself does not change while it runs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">At_Most</span></code> is a duration; <code class="docutils literal notranslate"><span class="pre">Crom.At_Most_Hz</span> <span class="pre">(Crom.On_New_Data,</span> <span class="pre">200.0)</span></code> gives it from a rate,
+checked by the core. A schedule without a clock (<code class="docutils literal notranslate"><span class="pre">On_New_Data</span></code>, <code class="docutils literal notranslate"><span class="pre">On_Request</span></code>, <code class="docutils literal notranslate"><span class="pre">On_Trigger</span></code>)
+has a period of zero: the core keeps its own pace between wake-ups.</p>
 <p>Between activities, without locks, in every instance of <code class="docutils literal notranslate"><span class="pre">Crom.Topics</span></code>: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> (<code class="docutils literal notranslate"><span class="pre">Create</span></code>,
 as large as the largest message of the type, or with a capacity in bytes for a type without
 one; one <code class="docutils literal notranslate"><span class="pre">Shared_Writer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Publish</span></code> never waits; up to 16
@@ -808,6 +817,21 @@ one; one <code class="docutils literal notranslate"><span class="pre">Shared_Wri
 how many messages, and of how many bytes when the type has no largest message; any <code class="docutils literal notranslate"><span class="pre">Mailbox_Sender</span></code>, whose <code class="docutils literal notranslate"><span class="pre">Send</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code> when it is
 full; one <code class="docutils literal notranslate"><span class="pre">Mailbox_Receiver</span></code>, drained with <code class="docutils literal notranslate"><span class="pre">Drain_Mailbox</span></code>). A message that does not fit is
 <code class="docutils literal notranslate"><span class="pre">Crom.Too_Large_Error</span></code>.</p>
+<p>The same of any Ada type, never encoded, in <code class="docutils literal notranslate"><span class="pre">Crom.Values</span></code> (D-145): the values stay in the
+program as they are and the core only says which one is the latest, which ones are being
+looked at and which cell holds the next notice.</p>
+<div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">package</span> <span class="nc">Poses</span> <span class="kr">is new</span> <span class="nc">Crom.Values</span> <span class="p">(</span>Pose<span class="p">);</span>
+</span><span data-line="2"><span class="n">Target</span> <span class="p">:</span> <span class="n">Poses</span><span class="p">.</span><span class="n">Shared</span><span class="p">;</span>
+</span><span data-line="3"><span class="n">Target</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"target"</span><span class="p">);</span>
+</span><span data-line="4"><span class="n">Target</span><span class="p">.</span><span class="n">Writer</span> <span class="p">(</span><span class="n">W</span><span class="p">);</span>  <span class="n">Target</span><span class="p">.</span><span class="n">Reader</span> <span class="p">(</span><span class="n">R</span><span class="p">);</span>
+</span><span data-line="5"><span class="n">Poses</span><span class="p">.</span><span class="n">Publish</span> <span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">P</span><span class="p">);</span>                    <span class="c1">--  or Publish_In_Place (W, Seq) with a Fill procedure</span>
+</span><span data-line="6"><span class="n">Poses</span><span class="p">.</span><span class="n">Get</span> <span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>             <span class="c1">--  or Read (R, Available) with a Look procedure, in place</span>
+</span><span data-line="7"><span class="n">Box</span><span class="p">.</span><span class="n">Create</span> <span class="p">(</span><span class="s">"notices"</span><span class="p">,</span> <span class="mi">8</span><span class="p">);</span>  <span class="n">Box</span><span class="p">.</span><span class="n">Sender</span> <span class="p">(</span><span class="n">S</span><span class="p">);</span>  <span class="n">Box</span><span class="p">.</span><span class="n">Receiver</span> <span class="p">(</span><span class="n">Rx</span><span class="p">);</span>
+</span><span data-line="8"><span class="kr">if</span> <span class="ow">not</span> <span class="n">Notices</span><span class="p">.</span><span class="n">Send</span> <span class="p">(</span><span class="n">S</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span> <span class="kr">then</span> <span class="p">...</span> <span class="kr">end</span> <span class="kr">if</span><span class="p">;</span>   <span class="c1">--  full</span>
+</span><span data-line="9"><span class="n">Notices</span><span class="p">.</span><span class="n">Take</span> <span class="p">(</span><span class="n">Rx</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>             <span class="c1">--  or Drain (Rx, Count) with a Receive procedure</span>
+</span></pre></div>
+</div>
+<p>The ends may outlive what made them: the values go with the last of them.</p>
 <p>State too large to copy in every cycle, that one activity changes in parts and another looks
 at, is guarded:</p>
 <div class="highlight-ada notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">package</span> <span class="nc">Costmaps</span> <span class="kr">is new</span> <span class="nc">Crom.Activities.Guarded_States</span> <span class="p">(</span>Costmap<span class="p">);</span>
@@ -888,13 +912,20 @@ already instantiated as <code class="docutils literal notranslate"><span class="
 </span></pre></div>
 </div>
 <p>There are no callbacks. <code class="docutils literal notranslate"><span class="pre">Take</span></code> and <code class="docutils literal notranslate"><span class="pre">Reply</span></code> answer one request at a time (the <code class="docutils literal notranslate"><span class="pre">Ticket</span></code> of a
-request goes with its answer); <code class="docutils literal notranslate"><span class="pre">Answer_All</span></code> answers all, in order; a server with no rate of its own waits for its requests
+request goes with its answer); <code class="docutils literal notranslate"><span class="pre">Answer_All</span></code> answers all, in order, through the core
+(<code class="docutils literal notranslate"><span class="pre">crom_server_serve</span></code>): a request that cannot be read, or on which the code raises, is not
+answered, the others are, and the first exception is raised at the end; an error of the
+library is raised at once. A server with no rate of its own waits for its requests
 with <code class="docutils literal notranslate"><span class="pre">Wait</span> <span class="pre">(Server,</span> <span class="pre">1.0)</span></code> (<code class="docutils literal notranslate"><span class="pre">True</span></code> when one is there), and an activity that owns the server
 (<code class="docutils literal notranslate"><span class="pre">Own</span> <span class="pre">(Ports,</span> <span class="pre">Service)</span></code>) with <code class="docutils literal notranslate"><span class="pre">Crom.On_Request</span></code> as its schedule runs as soon as it is asked
-(<code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_ada</span></code>). <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
+(<code class="docutils literal notranslate"><span class="pre">add_two_ints_server_ada</span></code>). <code class="docutils literal notranslate"><span class="pre">Ready</span></code> says whether a
 server is there. <code class="docutils literal notranslate"><span class="pre">Ask</span></code> waits for a server and for the answer, at most <code class="docutils literal notranslate"><span class="pre">Timeout</span></code>
-(<code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code> after) and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Would_Block_Error</span></code>): a step uses
-<code class="docutils literal notranslate"><span class="pre">Call</span></code> and <code class="docutils literal notranslate"><span class="pre">Answer</span></code>. With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the parts of the service in <code class="docutils literal notranslate"><span class="pre">TYPES</span></code>
+(<code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code> after; zero does not wait, a negative one is <code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code>) and is
+refused inside a step (<code class="docutils literal notranslate"><span class="pre">Would_Block_Error</span></code>): a step uses <code class="docutils literal notranslate"><span class="pre">Call</span></code> and <code class="docutils literal notranslate"><span class="pre">Answer</span></code>. Outside a step,
+<code class="docutils literal notranslate"><span class="pre">Call</span> <span class="pre">(Client,</span> <span class="pre">R,</span> <span class="pre">Seq)</span></code> gives the number of the request, <code class="docutils literal notranslate"><span class="pre">Take</span> <span class="pre">(Client,</span> <span class="pre">A,</span> <span class="pre">Seq,</span> <span class="pre">Available)</span></code>
+the next answer that arrived with the number of the request it answers, <code class="docutils literal notranslate"><span class="pre">Wait</span> <span class="pre">(Client,</span> <span class="pre">Timeout)</span></code> sleeps until one may have, and <code class="docutils literal notranslate"><span class="pre">Call_Wait</span> <span class="pre">(Client,</span> <span class="pre">R,</span> <span class="pre">Timeout,</span> <span class="pre">A,</span> <span class="pre">Available)</span></code> sends
+and waits for the answer (<code class="docutils literal notranslate"><span class="pre">Available</span></code> false if it did not come in time: <code class="docutils literal notranslate"><span class="pre">Take</span></code> hands it out
+if it comes later). With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the parts of the service in <code class="docutils literal notranslate"><span class="pre">TYPES</span></code>
 (<code class="docutils literal notranslate"><span class="pre">example_interfaces/srv/AddTwoInts_Request</span> <span class="pre">example_interfaces/srv/AddTwoInts_Response</span></code>).
 <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">add_two_ints_client_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete
 programs; they serve and ask the programs of every other language, and ROS 2 nodes.</p>
@@ -929,7 +960,8 @@ map of <code class="docutils literal notranslate"><span class="pre">Param_Value<
 sign it. <code class="docutils literal notranslate"><span class="pre">Freeze_Parameters</span> <span class="pre">(Component,</span> <span class="pre">Reason)</span></code> refuses from then on every change, from
 outside or from inside, saying <code class="docutils literal notranslate"><span class="pre">Reason</span></code> (parameters are still read, and new ones declared),
 until <code class="docutils literal notranslate"><span class="pre">Unfreeze_Parameters</span> <span class="pre">(Component)</span></code>: what a system whose configuration was checked does
-before it moves. <code class="docutils literal notranslate"><span class="pre">cruise_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
+before it moves. The cycles of a component answer what is asked about its parameters from
+outside between steps; a component that runs a loop of its own calls <code class="docutils literal notranslate"><span class="pre">Serve_Parameters</span> <span class="pre">(Component)</span></code> there. <code class="docutils literal notranslate"><span class="pre">cruise_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
 complete program.</p>
 </section>
 <section id="actions-crom-actions">
@@ -955,11 +987,21 @@ given already instantiated as <code class="docutils literal notranslate"><span c
 </span><span data-line="17"><span class="n">Fibonacci</span><span class="p">.</span><span class="n">Outcome</span> <span class="p">(</span><span class="n">Client</span><span class="p">,</span> <span class="n">Status</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">Available</span><span class="p">);</span>
 </span></pre></div>
 </div>
-<p>There are no callbacks and no task per goal. <code class="docutils literal notranslate"><span class="pre">Stop_Requested</span></code> says whether the goal being
+<p>There are no callbacks and no task per goal. <code class="docutils literal notranslate"><span class="pre">Decide_All</span></code> polls and lets the core decide on
+the goals asked for, oldest first, until one is taken (<code class="docutils literal notranslate"><span class="pre">crom_action_server_accept</span></code>): a goal
+that cannot be read, or on which the filter raises, is refused, and the first exception is
+raised at the end. <code class="docutils literal notranslate"><span class="pre">Accept_Next</span> <span class="pre">(Server)</span></code> takes the first goal without reading it.
+<code class="docutils literal notranslate"><span class="pre">Stop_Requested</span></code> says whether the goal being
 pursued was asked to stop, by its client or by a newer goal (<code class="docutils literal notranslate"><span class="pre">Set_When_Busy</span></code>: <code class="docutils literal notranslate"><span class="pre">Replace</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Queue</span></code> or <code class="docutils literal notranslate"><span class="pre">Reject</span></code>). <code class="docutils literal notranslate"><span class="pre">Wait</span></code> waits for something to happen to the goal, outside a step;
 <code class="docutils literal notranslate"><span class="pre">Ask</span></code> sends a goal and waits until it ends, at most <code class="docutils literal notranslate"><span class="pre">Timeout</span></code> (<code class="docutils literal notranslate"><span class="pre">Unanswered_Error</span></code> if nobody
-serves it, it is rejected or it takes too long). With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the
+serves it, it is rejected or it takes too long; zero does not wait, a negative one is
+<code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code>).</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Goals_Server</span></code> pursues several goals at once, each by its <code class="docutils literal notranslate"><span class="pre">Goal_Id</span></code>: <code class="docutils literal notranslate"><span class="pre">Serve</span></code>, then in each
+step <code class="docutils literal notranslate"><span class="pre">Poll</span></code>, <code class="docutils literal notranslate"><span class="pre">Take_Goal</span> <span class="pre">(S,</span> <span class="pre">Id,</span> <span class="pre">G,</span> <span class="pre">Available)</span></code> and <code class="docutils literal notranslate"><span class="pre">Decide</span> <span class="pre">(S,</span> <span class="pre">Id,</span> <span class="pre">Take)</span></code> for each goal asked
+for (one that cannot be decoded is rejected, and its exception raised), <code class="docutils literal notranslate"><span class="pre">Take_Cancel</span> <span class="pre">(S,</span> <span class="pre">Id,</span> <span class="pre">Available)</span></code> for each one asked to stop, <code class="docutils literal notranslate"><span class="pre">Send_Feedback</span> <span class="pre">(S,</span> <span class="pre">Id,</span> <span class="pre">F)</span></code> and <code class="docutils literal notranslate"><span class="pre">Finish</span> <span class="pre">(S,</span> <span class="pre">Id,</span> <span class="pre">Status,</span> <span class="pre">R)</span></code>; <code class="docutils literal notranslate"><span class="pre">Status</span> <span class="pre">(S,</span> <span class="pre">Id)</span></code> says where a goal is (<code class="docutils literal notranslate"><span class="pre">Unknown</span></code>, <code class="docutils literal notranslate"><span class="pre">Accepted</span></code>, <code class="docutils literal notranslate"><span class="pre">Executing</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Canceling</span></code>) and <code class="docutils literal notranslate"><span class="pre">Pursued</span> <span class="pre">(S)</span></code> lists the ones pursued. It is a port: an activity that owns it
+runs as soon as it is asked, with <code class="docutils literal notranslate"><span class="pre">Crom.On_Request</span></code>. With <code class="docutils literal notranslate"><span class="pre">crom_ada_add_executable</span></code>, give the
 three parts in <code class="docutils literal notranslate"><span class="pre">TYPES</span></code> (<code class="docutils literal notranslate"><span class="pre">example_interfaces/action/Fibonacci_Goal</span></code>, <code class="docutils literal notranslate"><span class="pre">_Result</span></code>,
 <code class="docutils literal notranslate"><span class="pre">_Feedback</span></code>). <code class="docutils literal notranslate"><span class="pre">fibonacci_action_server_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">fibonacci_action_client_ada</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs, tested against every other language and ROS 2.</p>
@@ -986,8 +1028,8 @@ makes the buffer of a named cycle of the component (an activity), which updates 
 <code class="docutils literal notranslate"><span class="pre">Update</span></code> takes in what arrived, for a program without cycles. <code class="docutils literal notranslate"><span class="pre">Set</span></code> tells this buffer alone
 where a frame is (<code class="docutils literal notranslate"><span class="pre">Fixed</span></code> for every instant). <code class="docutils literal notranslate"><span class="pre">Set_Future_Extrapolation</span></code> says how far ahead
 of the latest transform a lookup is still answered (50 ms by default; zero turns it off),
-and <code class="docutils literal notranslate"><span class="pre">Set_Cache</span></code> how long transforms are kept (10 s). Unlike the other languages there is no
-window of past instants to extrapolate from. <code class="docutils literal notranslate"><span class="pre">tf_broadcaster_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener_ada</span></code> in
+<code class="docutils literal notranslate"><span class="pre">Set_Extrapolation_Window</span></code> the stretch of the past the speed of the frames is measured over
+(50 ms), and <code class="docutils literal notranslate"><span class="pre">Set_Cache</span></code> how long transforms are kept (10 s). <code class="docutils literal notranslate"><span class="pre">tf_broadcaster_ada</span></code> and <code class="docutils literal notranslate"><span class="pre">tf_listener_ada</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
 <section id="rewiring-from-outside-crom-remote">
@@ -1033,7 +1075,8 @@ step after the system reached another mode; <code class="docutils literal notran
 </div>
 <p>For a bridge or a recorder: any type installed, without a package generated for it; the
 messages are CDR bytes with their header. <code class="docutils literal notranslate"><span class="pre">Set</span></code> refuses bytes that do not start with a
-little-endian CDR header (<code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code>). <code class="docutils literal notranslate"><span class="pre">Wait</span></code> sleeps until something new is there,
+little-endian CDR header (<code class="docutils literal notranslate"><span class="pre">Argument_Error</span></code>, from the core), and <code class="docutils literal notranslate"><span class="pre">Readers</span></code> says how many read
+the output. <code class="docutils literal notranslate"><span class="pre">Wait</span></code> sleeps until something new is there,
 outside a step. <code class="docutils literal notranslate"><span class="pre">raw_relay_ada</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Generic_Topics.Type_Definition</span> <span class="pre">(&quot;sensor_msgs/msg/LaserScan&quot;)</span></code> is the text of an
 installed type with the types it contains, as ROS 2 bags keep it (<code class="docutils literal notranslate"><span class="pre">Type_Error</span></code> if it is not
@@ -1063,8 +1106,9 @@ rate of a topic without subscribing. Both outside a step. A <code class="docutil
 before the component runs) asks a transition without waiting: <code class="docutils literal notranslate"><span class="pre">M.Transition</span> <span class="pre">(&quot;/pilot&quot;,</span> <span class="pre">Crom.Deactivate,</span> <span class="pre">Asked)</span></code>, then <code class="docutils literal notranslate"><span class="pre">Asked.Get_Outcome</span></code> (<code class="docutils literal notranslate"><span class="pre">Ended</span></code>, <code class="docutils literal notranslate"><span class="pre">Done</span></code>, or <code class="docutils literal notranslate"><span class="pre">How</span></code> and <code class="docutils literal notranslate"><span class="pre">Why</span></code>);
 <code class="docutils literal notranslate"><span class="pre">Asked.Wait</span> <span class="pre">(Timeout)</span></code> outside a step. <code class="docutils literal notranslate"><span class="pre">M.System_View</span> <span class="pre">(&quot;graph&quot;,</span> <span class="pre">Asked)</span></code> (or <code class="docutils literal notranslate"><span class="pre">M.System_View</span> <span class="pre">(&quot;topic</span> <span class="pre">info&quot;,</span> <span class="pre">Asked,</span> <span class="pre">&quot;/scan&quot;)</span></code>) asks what the function <code class="docutils literal notranslate"><span class="pre">System_View</span></code> says without waiting
 either (D-151): a step that watches the system asks in one cycle and looks at the text, in
-<code class="docutils literal notranslate"><span class="pre">Told</span></code> of the outcome, in a later one. Parameters of other components come with the
-parameters of Ada.</p>
+<code class="docutils literal notranslate"><span class="pre">Told</span></code> of the outcome, in a later one. <code class="docutils literal notranslate"><span class="pre">M.Set_Parameters</span> <span class="pre">(&quot;/pilot&quot;,</span> <span class="pre">Values,</span> <span class="pre">Asked)</span></code> gives a
+component parameters in one request (<code class="docutils literal notranslate"><span class="pre">Values</span></code> is a <code class="docutils literal notranslate"><span class="pre">Crom.Parameters.Value_Maps.Map</span></code>, by
+name), judged by it as when given any other way.</p>
 </section>
 <section id="exceptions">
 <h2>Exceptions<a class="headerlink" href="#exceptions" title="Link to this heading">#</a></h2>
@@ -1087,8 +1131,9 @@ executable stack.</p>
 </section>
 <section id="crom-rate">
 <span id="cromrate"></span><h2><code class="docutils literal notranslate"><span class="pre">Crom.Rate</span></code><a class="headerlink" href="#crom-rate" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">Crom.Start</span> <span class="pre">(Rate,</span> <span class="pre">100.0)</span></code> (hertz). <code class="docutils literal notranslate"><span class="pre">Crom.Sleep</span> <span class="pre">(Rate)</span></code> waits until the next tick without
-drift; <code class="docutils literal notranslate"><span class="pre">Crom.Missed</span> <span class="pre">(Rate)</span></code> counts the ticks it could not keep.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Crom.Start</span> <span class="pre">(Rate,</span> <span class="pre">100.0)</span></code> (hertz) or <code class="docutils literal notranslate"><span class="pre">Crom.Start_Every</span> <span class="pre">(Rate,</span> <span class="pre">0.01)</span></code> (a period).
+<code class="docutils literal notranslate"><span class="pre">Crom.Sleep</span> <span class="pre">(Rate)</span></code> waits until the next tick without drift; <code class="docutils literal notranslate"><span class="pre">Crom.Missed</span> <span class="pre">(Rate)</span></code> counts the
+ticks it could not keep, and <code class="docutils literal notranslate"><span class="pre">Crom.Period</span> <span class="pre">(Rate)</span></code> is its period.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Crom.Throttle</span></code> lets something through at most once per period (<code class="docutils literal notranslate"><span class="pre">Start</span> <span class="pre">(T,</span> <span class="pre">2.0)</span></code>, then
 <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">Allow</span> <span class="pre">(T)</span> <span class="pre">then</span> <span class="pre">...</span></code>): for a message a step would otherwise repeat in every cycle.</p>
 </section>

@@ -631,8 +631,8 @@ node for ROS 2 as well: <code class="docutils literal notranslate"><span class="
 </div>
 <p>A class always takes part in its transitions, and offers the services of a ROS 2 managed
 node only with <code class="docutils literal notranslate"><span class="pre">lifecycle_services=True</span></code> or a <code class="docutils literal notranslate"><span class="pre">start</span></code> other than <code class="docutils literal notranslate"><span class="pre">'active'</span></code>, as in C++. One
-without <code class="docutils literal notranslate"><span class="pre">step</span></code> is told so. <code class="docutils literal notranslate"><span class="pre">inheritance_py</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_py</span></code> and
-<code class="docutils literal notranslate"><span class="pre">inheritance_activities_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+without <code class="docutils literal notranslate"><span class="pre">step</span></code> is told so. <code class="docutils literal notranslate"><span class="pre">run_timer_py</span></code>, <code class="docutils literal notranslate"><span class="pre">inheritance_lifecycle_py</span></code> and
+<code class="docutils literal notranslate"><span class="pre">run_activities_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 <p>Several components of one process can have <strong>one life cycle</strong>: <code class="docutils literal notranslate"><span class="pre">sensors.follow(system)</span></code>,
 before <code class="docutils literal notranslate"><span class="pre">sensors</span></code> has any cycle, makes the life cycle of <code class="docutils literal notranslate"><span class="pre">system</span></code> its own. Every cycle of
 <code class="docutils literal notranslate"><span class="pre">sensors</span></code> then follows where the main cycles of <code class="docutils literal notranslate"><span class="pre">system</span></code> take it, and it is <code class="docutils literal notranslate"><span class="pre">system</span></code> that
@@ -741,14 +741,15 @@ happens. Its thread sleeps until then:</p>
 </span><span data-line="13">        <span class="o">...</span>
 </span></pre></div>
 </div>
-<p>With no <code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>, an activity runs only for what wakes it; with one, also by its
-clock, whose instants stay where they were. Only a step that names a trigger in <code class="docutils literal notranslate"><span class="pre">raises</span></code>
+<p>With no <code class="docutils literal notranslate"><span class="pre">hz</span></code> or <code class="docutils literal notranslate"><span class="pre">period</span></code>, an activity runs only for what wakes it (it has no period: the
+core looks between wake-ups at a pace of its own); with one, also by its clock, whose
+instants stay where they were. Only a step that names a trigger in <code class="docutils literal notranslate"><span class="pre">raises</span></code>
 raises it (<code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code> anywhere else); the run refuses a trigger that nobody
 raises or nobody runs on. A step of a chain can raise a trigger of its component too
 (<code class="docutils literal notranslate"><span class="pre">raises=[...]</span></code> of <code class="docutils literal notranslate"><span class="pre">Chain.add</span></code>), and an activity run on it. <code class="docutils literal notranslate"><span class="pre">at_most</span></code> (hertz) is the most
-runs per second for what wakes it, besides those of the clock: what comes sooner waits, and
-several that wait are one run. <code class="docutils literal notranslate"><span class="pre">listener_class_trigger_py</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_class_py</span></code>
-and <code class="docutils literal notranslate"><span class="pre">trigger_between_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
+runs per second for what wakes it, besides those of the clock (turned into a time and checked
+by the core: from one a day to 1e9): what comes sooner waits, and several that wait are one run. <code class="docutils literal notranslate"><span class="pre">listener_py</span></code>, <code class="docutils literal notranslate"><span class="pre">add_two_ints_server_py</span></code>
+and <code class="docutils literal notranslate"><span class="pre">run_trigger_between_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs.</p>
 </section>
 <section id="in-the-calling-thread">
 <h3>In the calling thread<a class="headerlink" href="#in-the-calling-thread" title="Link to this heading">#</a></h3>
@@ -759,7 +760,7 @@ and <code class="docutils literal notranslate"><span class="pre">trigger_between
 </div>
 <p>The thread that calls <code class="docutils literal notranslate"><span class="pre">crom.run</span></code> then runs its steps, and makes the transitions between
 them. A run of a single activity runs it there without asking. At most one activity or chain
-of a run says it: two are refused before anything runs. <code class="docutils literal notranslate"><span class="pre">calling_thread_py</span></code> in
+of a run says it: two are refused before anything runs. <code class="docutils literal notranslate"><span class="pre">run_calling_thread_py</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
 <section id="chains-steps-of-several-components-in-one-thread">
@@ -838,7 +839,7 @@ that listen; the others wait for the clock, whose instants stay where they were.
 the chain); without it, as many runs for data as the chain has cycles. In the step,
 <code class="docutils literal notranslate"><span class="pre">fired</span></code> and <code class="docutils literal notranslate"><span class="pre">has_new</span></code> say whether, and on which topic, there is data the step has not had
 since its last run. The topics are watched without reading them: a watcher in the slot’s
-table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
+table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">chain_on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p><strong>On inputs, not names</strong> (D-162): a trigger on the inputs themselves follows them when they
 move to another topic (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>, or the program), and does not own them: they go on
@@ -930,12 +931,21 @@ time, so <code class="docutils literal notranslate"><span class="pre">on_alloc</
 </span><span data-line="7"><span class="n">news</span> <span class="o">=</span> <span class="n">fibonacci</span><span class="o">.</span><span class="n">feedback</span><span class="p">()</span>          <span class="c1"># the latest news, or None</span>
 </span><span data-line="8"><span class="n">outcome</span> <span class="o">=</span> <span class="n">fibonacci</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>         <span class="c1"># how it ended, or None until it has</span>
 </span><span data-line="9"><span class="n">fibonacci</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>                     <span class="c1"># ask the server to stop</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="c1"># In a program without a cycle that follows the goal itself: sleep until something happens.</span>
+</span><span data-line="12"><span class="n">fibonacci</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">Fibonacci</span><span class="o">.</span><span class="n">Goal</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">10</span><span class="p">))</span>
+</span><span data-line="13"><span class="k">while</span> <span class="p">(</span><span class="n">outcome</span> <span class="o">:=</span> <span class="n">fibonacci</span><span class="o">.</span><span class="n">result</span><span class="p">())</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="14">    <span class="n">fibonacci</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>              <span class="c1"># True if news or the end may have come</span>
 </span></pre></div>
 </div>
 <p>There is nothing to keep track of: no goal handles, no callbacks, no thread. <code class="docutils literal notranslate"><span class="pre">goal()</span></code> is
 also what attends whoever asks for results or asks to stop: call it in every step.
 <code class="docutils literal notranslate"><span class="pre">when_busy</span></code> is what happens to a goal that arrives while another is pursued: <code class="docutils literal notranslate"><span class="pre">'replace'</span></code>
-(the default: <code class="docutils literal notranslate"><span class="pre">stop_requested()</span></code> tells), <code class="docutils literal notranslate"><span class="pre">'queue'</span></code> or <code class="docutils literal notranslate"><span class="pre">'reject'</span></code>. <code class="docutils literal notranslate"><span class="pre">outcome.status</span></code> is
+(the default: <code class="docutils literal notranslate"><span class="pre">stop_requested()</span></code> tells), <code class="docutils literal notranslate"><span class="pre">'queue'</span></code> or <code class="docutils literal notranslate"><span class="pre">'reject'</span></code>. The core offers the goals
+asked for to <code class="docutils literal notranslate"><span class="pre">accept</span></code>: a goal it cannot read, or on which <code class="docutils literal notranslate"><span class="pre">accept</span></code> raises, is refused, the
+next ones are still judged, and the first exception is raised by <code class="docutils literal notranslate"><span class="pre">goal()</span></code> (a goal taken
+meanwhile comes with the next <code class="docutils literal notranslate"><span class="pre">goal()</span></code>, <code class="docutils literal notranslate"><span class="pre">started</span></code> true). A client’s <code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code> is one
+wait of the core, outside a step (<code class="docutils literal notranslate"><span class="pre">Status.WOULD_BLOCK</span></code> inside one). <code class="docutils literal notranslate"><span class="pre">outcome.status</span></code> is
 <code class="docutils literal notranslate"><span class="pre">'succeeded'</span></code>, <code class="docutils literal notranslate"><span class="pre">'canceled'</span></code> or <code class="docutils literal notranslate"><span class="pre">'aborted'</span></code>. <code class="docutils literal notranslate"><span class="pre">ask</span></code> raises a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code>
 (<code class="docutils literal notranslate"><span class="pre">Status.UNANSWERED</span></code>) if nobody serves, the goal is not taken, or it does not end in time,
 and is refused inside a step (<code class="docutils literal notranslate"><span class="pre">Status.WOULD_BLOCK</span></code>). <code class="docutils literal notranslate"><span class="pre">fibonacci_action_server.py</span></code> and
@@ -1074,8 +1084,11 @@ nothing is sent: a step has a pace to keep, and a slow server must not take it a
 <p><code class="docutils literal notranslate"><span class="pre">crom.service()</span></code> gives the type of a service, with its <code class="docutils literal notranslate"><span class="pre">Request</span></code> and <code class="docutils literal notranslate"><span class="pre">Response</span></code> classes.</p>
 <p>There are no callbacks. <code class="docutils literal notranslate"><span class="pre">Server.serve</span></code> answers every request that arrived, in order;
 <code class="docutils literal notranslate"><span class="pre">take</span></code> and <code class="docutils literal notranslate"><span class="pre">reply</span></code> do it one at a time, for a server that answers later (the <code class="docutils literal notranslate"><span class="pre">crom.Ticket</span></code>
-of a request goes with its answer). If the answer of one request raises, that request gets
-no answer, the others are answered, and the exception is raised at the end.
+of a request goes with its answer). <code class="docutils literal notranslate"><span class="pre">serve</span></code> hands the requests to the core, which answers
+them with what the code returns: if the answer of one request raises, or a request cannot
+be read, that request gets no answer, the others are answered, and at the end the first
+exception of the code is raised, or else a <code class="docutils literal notranslate"><span class="pre">crom.Error</span></code> (<code class="docutils literal notranslate"><span class="pre">Status.MESSAGE</span></code>) for a request
+that could not be read. The code must not use its own server (<code class="docutils literal notranslate"><span class="pre">Status.WOULD_BLOCK</span></code>).
 <code class="docutils literal notranslate"><span class="pre">Client.server_ready()</span></code> tells whether somebody serves: a request made while nobody does is
 asked to nobody, and a server does not do what was asked before it started. Every client
 gets only its own answers. <code class="docutils literal notranslate"><span class="pre">Options.capacity</span></code> is the largest request and the largest
@@ -1131,7 +1144,8 @@ with <code class="docutils literal notranslate"><span class="pre">crom.Status.MO
 </span></pre></div>
 </div>
 <p>For a bridge or a recorder: any type installed, without a class for it. <code class="docutils literal notranslate"><span class="pre">set</span></code> refuses bytes that
-do not start with a little-endian CDR header. <code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code> sleeps until something new is
+do not start with a little-endian CDR header (<code class="docutils literal notranslate"><span class="pre">crom.Status.ARGUMENT</span></code>, said by the core, as in
+every language) and publishes nothing. <code class="docutils literal notranslate"><span class="pre">wait(timeout)</span></code> sleeps until something new is
 there, outside a step. <code class="docutils literal notranslate"><span class="pre">raw_relay_py</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">text</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">type_definition</span><span class="p">(</span><span class="s1">'sensor_msgs/msg/LaserScan'</span><span class="p">)</span>   <span class="c1"># as ROS 2 bags keep it</span>
 </span><span data-line="2"><span class="n">installed</span> <span class="o">=</span> <span class="n">crom</span><span class="o">.</span><span class="n">installed_types</span><span class="p">()</span>   <span class="c1"># {'version': 1, 'interfaces': [...], 'types': [...]}</span>

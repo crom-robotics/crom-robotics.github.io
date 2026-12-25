@@ -738,7 +738,7 @@ component says the state it starts in and its code for the transitions before th
 </div>
 <p>An error from that code refuses the transition (<code class="docutils literal notranslate"><span class="pre">crom::refuse</span></code>) or fails it, as above. Several components run in one <code class="docutils literal notranslate"><span class="pre">crom::run</span></code>: each with its own life cycle,
 or one for all of them with <code class="docutils literal notranslate"><span class="pre">follow</span></code> (the leader must be in the run too). An activity
-given to the run must be of one of its components. <code class="docutils literal notranslate"><span class="pre">motor.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
+given to the run must be of one of its components. <code class="docutils literal notranslate"><span class="pre">run_process.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a
 complete program.</p>
 <p><code class="docutils literal notranslate"><span class="pre">crom::process::component()</span></code> is the component of the process: one per process, made
 the first time, called as the program and out of the graph of ROS 2 (it offers nothing to
@@ -825,9 +825,9 @@ component says otherwise. What a chain is given becomes its own, as with an acti
 in a thread of its own next to the activities (or in the calling thread, with
 <code class="docutils literal notranslate"><span class="pre">in_calling_thread()</span></code> in its schedule), with the same life cycles and the same end. The run
 drives the main cycles of the components it is given, so a step of one of them in a chain
-runs in cycles with a name (<code class="docutils literal notranslate"><span class="pre">.cycle(&quot;rt&quot;)</span></code>, below). <code class="docutils literal notranslate"><span class="pre">pipeline.rs</span></code> (a chain run alone),
-<code class="docutils literal notranslate"><span class="pre">two_rates.rs</span></code> and <code class="docutils literal notranslate"><span class="pre">reconfigure.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs, and EasyNav runs on three chains (real time, main and
-slow).</p>
+runs in cycles with a name (<code class="docutils literal notranslate"><span class="pre">.cycle(&quot;rt&quot;)</span></code>, below). <code class="docutils literal notranslate"><span class="pre">chain_pipeline.rs</span></code> (a chain run
+alone), <code class="docutils literal notranslate"><span class="pre">two_rates.rs</span></code> and <code class="docutils literal notranslate"><span class="pre">run_reconfigure.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> are complete programs, and
+EasyNav runs on two chains (real time and slow) and three activities.</p>
 <p>What <code class="docutils literal notranslate"><span class="pre">add</span></code> returns says more about a step (<code class="docutils literal notranslate"><span class="pre">StageSetup</span></code>):</p>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">chain</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">controller</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">scan</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">hz</span><span class="p">(</span><span class="mf">30.0</span><span class="p">);</span><span class="w">                     </span><span class="c1">// its own rate</span>
 </span><span data-line="2"><span class="n">chain</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">planner</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="n">plan</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">every</span><span class="p">(</span><span class="n">HALF_A_SECOND</span><span class="p">).</span><span class="n">deadline</span><span class="p">(</span><span class="n">SOON</span><span class="p">);</span>
@@ -883,7 +883,7 @@ that listen; the others wait for the clock, whose instants stay where they were.
 the chain); without it, as many runs for data as the chain has cycles. In the step,
 <code class="docutils literal notranslate"><span class="pre">fired</span></code> and <code class="docutils literal notranslate"><span class="pre">has_new</span></code> say whether, and on which topic, there is data the step has not had
 since its last run. The topics are watched without reading them: a watcher in the slot’s
-table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">on_data</span></code> in
+table of readers, which the writer wakes and nobody counts as a reader. <code class="docutils literal notranslate"><span class="pre">chain_on_data</span></code> in
 <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 <p><strong>On inputs, not names</strong> (D-162): a trigger on the inputs themselves follows them when they
 move to another topic (<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">remap</span></code>, or the program), and does not own them: they go on
@@ -918,7 +918,7 @@ runs. A step sees what its chain has counted so far in <code class="docutils lit
 </span><span data-line="6"><span class="p">});</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">reconfigure.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
+<p><code class="docutils literal notranslate"><span class="pre">run_reconfigure.rs</span></code> in <code class="docutils literal notranslate"><span class="pre">crom_examples</span></code> is a complete program.</p>
 </section>
 <section id="cooperation-without-locks-shared-and-mailbox">
 <h3>Cooperation without locks: <code class="docutils literal notranslate"><span class="pre">Shared</span></code> and <code class="docutils literal notranslate"><span class="pre">Mailbox</span></code><a class="headerlink" href="#cooperation-without-locks-shared-and-mailbox" title="Link to this heading">#</a></h3>

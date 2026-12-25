@@ -134,9 +134,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#between-the-chains-and-the-activities-without-locks">Between the chains and the activities, without locks</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#contracts-that-keep-the-robot-safe">Contracts that keep the robot safe</a></li>
+<li><a class="reference internal" href="#checks-that-keep-the-robot-safe">Checks that keep the robot safe</a></li>
 <li><a class="reference internal" href="#one-life-cycle">One life cycle</a></li>
-<li><a class="reference internal" href="#topics-with-the-usual-names">Topics with the usual names</a></li>
+<li><a class="reference internal" href="#one-navigation-state-and-topics-at-its-edges">One navigation state, and topics at its edges</a></li>
 <li><a class="reference internal" href="#run-it">Run it</a></li>
 <li><a class="reference internal" href="#what-each-tool-shows">What each tool shows</a></li>
 </ul>
@@ -363,12 +363,13 @@ limits, the frames — is read without locks.</p>
 <span class="pre">ps</span></code> shows the schedule EasyNav really keeps.</p>
 </section>
 </section>
-<section id="contracts-that-keep-the-robot-safe">
-<h2>Contracts that keep the robot safe<a class="headerlink" href="#contracts-that-keep-the-robot-safe" title="Link to this heading">#</a></h2>
+<section id="checks-that-keep-the-robot-safe">
+<h2>Checks that keep the robot safe<a class="headerlink" href="#checks-that-keep-the-robot-safe" title="Link to this heading">#</a></h2>
 <p>A controller that computes with an old pose drives the robot from where it <em>was</em>. One that
 computes without recent obstacles drives it blind. Neither fails loudly: the command looks
-as good as any other. So the controller step declares two <strong>freshness contracts</strong>
-(chapter 3), and CROM does not run its step unless both hold:</p>
+as good as any other. The pose and the obstacles are not topics but values of the
+navigation state (see below), so their age is checked by EasyNav itself, in the real-time
+chain, against the stamp of each value:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -378,43 +379,46 @@ as good as any other. So the controller step declares two <strong>freshness cont
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Input</p></th>
-<th class="head"><p>At most</p></th>
+<th class="head"><p>At most, checked by</p></th>
 <th class="head"><p>It protects from</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">odometry/filtered</span></code>, the robot pose</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pose_max_age</span></code>, 0.5 s by default</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">robot_pose</span></code>, the robot pose</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">system_node</span></code> <code class="docutils literal notranslate"><span class="pre">safety.max_pose_age</span></code>, 1 s by default (0 is off), in the
+<code class="docutils literal notranslate"><span class="pre">safety</span></code> step, the first of every cycle</p></td>
 <td><p>no localizer, or one that is stuck</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">perceptions/points</span></code>, the obstacles</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">perceptions_max_age</span></code>, 0.5 s here (0 is no contract)</p></td>
+<tr class="row-odd"><td><p>the point perceptions, the obstacles</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">controller_node</span></code> <code class="docutils literal notranslate"><span class="pre">perceptions_max_age</span></code>, 0.5 s here (0, the default, is no
+check), before the controller computes</p></td>
 <td><p>a laser that went silent</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>What happens when one breaks, step by step:</p>
+<p>What happens when the perceptions get old, step by step:</p>
 <ol class="arabic simple">
-<li><p>The input gets older than its limit. The cycles of <code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code> are <strong>held</strong>:
-its step does not run, and nobody proposes a command.</p></li>
+<li><p>The newest valid perception is older than <code class="docutils literal notranslate"><span class="pre">perceptions_max_age</span></code>, or there is none. The
+controller step still runs, but does not call the plugin, and nobody proposes a command.
+It says once why it does not compute (<code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">controller</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">compute:</span> <span class="pre">its</span> <span class="pre">perceptions</span>
+<span class="pre">are</span> <span class="pre">too</span> <span class="pre">old</span></code>).</p></li>
 <li><p>The step that sends <code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code>, which runs every cycle, sees that the controller it
-was following stopped computing (two of its periods without a step), and <strong>brakes the
-robot</strong>, within its deceleration limits. It does not wait for <code class="docutils literal notranslate"><span class="pre">cmd_timeout</span></code>; that
-timeout is for any other command nobody renews.</p></li>
-<li><p>It is said: a step of the real-time chain held for 15 cycles in a row says which input it
-waits for (<code class="docutils literal notranslate"><span class="pre">on_stale</span></code>).</p></li>
-<li><p>When the data is fresh again, the step runs again. Nothing has to be restarted.</p></li>
+was following does not compute, and <strong>brakes the robot</strong> at once, within its
+deceleration limits. It does not wait for <code class="docutils literal notranslate"><span class="pre">cmd_timeout</span></code>; that timeout is for any other
+command nobody renews.</p></li>
+<li><p>When the data is fresh again, the controller computes again. Nothing has to be restarted.</p></li>
 </ol>
+<p>A controller with no <code class="docutils literal notranslate"><span class="pre">robot_pose</span></code> at all is held the same way. A pose that is there but
+old is the job of the <code class="docutils literal notranslate"><span class="pre">safety</span></code> step: it is an ERROR (<code class="docutils literal notranslate"><span class="pre">diagnostics.robot_pose</span></code>:
+<code class="docutils literal notranslate"><span class="pre">robot_pose</span> <span class="pre">is</span> <span class="pre">...</span> <span class="pre">s</span> <span class="pre">old</span></code>), and in safety mode (<code class="docutils literal notranslate"><span class="pre">safety.mode</span></code>) it also inhibits motion,
+so the robot brakes to zero until the pose is usable again.</p>
 <p>The same chain starts at the sensor: the laser is declared <code class="docutils literal notranslate"><span class="pre">required</span></code>, so with no recent
-scan no perception is published, the contract on <code class="docutils literal notranslate"><span class="pre">perceptions/points</span></code> breaks, and the
-robot brakes.</p>
-<p><strong>Why a contract, and not a check in the controller.</strong> The limit is declared once, where the
-input is connected, and CROM enforces it for every cycle. The plugin has no code for it and
-cannot forget it. And because it is declared, it is visible: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> counts the held
-cycles, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">odometry/filtered</span></code> says who writes the pose and when it last did, and
-<code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">check</span></code> can say before the robot moves whether the writer is fast enough for the age
-asked.</p>
+scan no new perception is set and the ones there are left as not valid, the check of the
+controller fails, and the robot brakes.</p>
+<p><strong>Why the limit is a parameter, and not code in each plugin.</strong> The age is checked once, by
+the node that runs the plugin, for every controller plugin. The plugin has no code for it
+and cannot forget it.</p>
 </section>
 <section id="one-life-cycle">
 <h2>One life cycle<a class="headerlink" href="#one-life-cycle" title="Link to this heading">#</a></h2>
@@ -432,18 +436,34 @@ first</strong>, so the robot is stopped before anything else is touched.</p></li
 <p>However the chains and activities end (Ctrl-C, a request of the recovery system, an exception), EasyNav
 shuts the group down, and the controller leaves the robot stopped.</p>
 </section>
-<section id="topics-with-the-usual-names">
-<h2>Topics with the usual names<a class="headerlink" href="#topics-with-the-usual-names" title="Link to this heading">#</a></h2>
-<p>On ROS 2, EasyNav kept what its nodes know in a shared blackboard inside the process. It
-existed for a good reason there: to avoid communication between nodes that live in the same
-process. On CROM that reason is gone, because a topic between two components of a machine
-<em>is</em> shared memory, and leaves the machine only while somebody outside reads it. So the
-blackboard became topics, with the names a ROS 2 user expects:</p>
+<section id="one-navigation-state-and-topics-at-its-edges">
+<h2>One navigation state, and topics at its edges<a class="headerlink" href="#one-navigation-state-and-topics-at-its-edges" title="Link to this heading">#</a></h2>
+<p>On ROS 2, EasyNav keeps what its nodes know in a shared blackboard inside the process, the
+<strong>navigation state</strong> (<code class="docutils literal notranslate"><span class="pre">NavState</span></code>): values of any type by key, such as <code class="docutils literal notranslate"><span class="pre">robot_pose</span></code>, the
+point perceptions, the maps, the goals and the path. On CROM it is still there, with the
+same keys and the same <code class="docutils literal notranslate"><span class="pre">get</span></code>, <code class="docutils literal notranslate"><span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">has</span></code> for the plugins. <code class="docutils literal notranslate"><span class="pre">system_node</span></code> makes
+it and gives it to the other six components. What changed is underneath: each key is a
+<code class="docutils literal notranslate"><span class="pre">crom::Shared</span></code> (chapter 5), a value shared without locks.</p>
+<p><strong>Why a shared state, and not topics, between the components.</strong></p>
+<ul class="simple">
+<li><p><strong>Any type, no message.</strong> A key holds any C++ value: a costmap, a list of perceptions. Nothing is converted to a message and back, and the plugins keep the
+interface they have on ROS 2.</p></li>
+<li><p><strong>Reading never waits and never copies.</strong> A real-time step that reads the map never waits
+for the slow step that writes it, and a writer in a real-time step allocates nothing once
+its key is warm.</p></li>
+<li><p><strong>One coherent picture per cycle.</strong> Each step keeps still, for its whole cycle, the values
+it has read, whatever other threads write meanwhile.</p></li>
+<li><p><strong>One writer per key.</strong> The first component that sets a key owns it; another one that
+tries throws, unless the key was opened for several writers (the few that are orders
+given by several parts).</p></li>
+</ul>
+<p>What is still a topic is what crosses the edge of EasyNav, or what a person looks at. In the
+Kobuki playground:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 34.0%" />
-<col style="width: 66.0%" />
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Topic</p></th>
@@ -451,42 +471,55 @@ blackboard became topics, with the names a ROS 2 user expects:</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">perceptions/points</span></code></p></td>
-<td><p>what the sensors see, filtered and fused</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scan_raw</span></code>, <code class="docutils literal notranslate"><span class="pre">odom</span></code></p></td>
+<td><p>read: the laser (the <code class="docutils literal notranslate"><span class="pre">topic</span></code> of each sensor) and the odometry, which AMCL reads</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">odometry/filtered</span></code></p></td>
-<td><p>the robot pose, from the localizer</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">goal_pose</span></code>, <code class="docutils literal notranslate"><span class="pre">initialpose</span></code></p></td>
+<td><p>read: a goal and an initial pose, as RViz sends them</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">map</span></code>, <code class="docutils literal notranslate"><span class="pre">global_costmap/costmap_raw</span></code></p></td>
-<td><p>the map, and the costmap with its exact costs, which the planner reads</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">goals</span></code>, <code class="docutils literal notranslate"><span class="pre">navigation_state</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">easynav_control</span></code>, <code class="docutils literal notranslate"><span class="pre">easynav_manager_info</span></code></p></td>
 <td><p>the goals of the mission and how it is going, from the goals activity</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plan</span></code></p></td>
-<td><p>the path, from the planner</p></td>
-</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cmd_vel</span></code></p></td>
-<td><p>the command, from the controller</p></td>
+<td><p>the command (<code class="docutils literal notranslate"><span class="pre">cmd_vel_stamped</span></code> with <code class="docutils literal notranslate"><span class="pre">use_cmd_vel_stamped</span></code>)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">diagnostics</span></code></p></td>
-<td><p>what each component says about itself</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">diagnostics</span></code>, <code class="docutils literal notranslate"><span class="pre">mitigation</span></code></p></td>
+<td><p>what each component says about itself, and what the mitigations of the recovery
+system do</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sensors_node/perceptions</span></code></p></td>
+<td><p>the points of every sensor together, while somebody reads them</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">maps_manager_node/costmap/map</span></code>, <code class="docutils literal notranslate"><span class="pre">maps_manager_node/costmap/dynamic_map</span></code></p></td>
+<td><p>the base map, latched, and the costmap, while somebody reads it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">localizer_node/costmap/pose</span></code>, <code class="docutils literal notranslate"><span class="pre">localizer_node/costmap/particles</span></code></p></td>
+<td><p>the estimate of AMCL and its particles</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">planner_node/astar/path</span></code></p></td>
+<td><p>the path, while somebody reads it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">controller_node/mpc/predicted</span></code>, <code class="docutils literal notranslate"><span class="pre">.../reference</span></code>, <code class="docutils literal notranslate"><span class="pre">.../obstacles</span></code></p></td>
+<td><p>what the MPC predicts, follows and avoids</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">easynav_navstate</span></code></p></td>
+<td><p>the whole navigation state as text</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>What is gained by that:</p>
+<p>A plugin names its topics <code class="docutils literal notranslate"><span class="pre">&lt;component&gt;/&lt;plugin&gt;/&lt;name&gt;</span></code>, so two plugins never collide.
+The safety layer adds <code class="docutils literal notranslate"><span class="pre">easynav_configuration</span></code>, the parameters of the run, latched, and
+<code class="docutils literal notranslate"><span class="pre">easynav_heartbeat</span></code> and <code class="docutils literal notranslate"><span class="pre">easynav_safety_status</span></code> when they are configured.</p>
+<p>What the tools see:</p>
 <ul class="simple">
-<li><p><strong>Every tool sees it.</strong> A blackboard is visible only to code written for it. A topic is
-visible to <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, RViz and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">echo</span></code>, with
-no publisher written for debugging.</p></li>
-<li><p><strong>Contracts apply.</strong> The freshness contracts above are on topics. A value in a blackboard
-has no age anybody enforces.</p></li>
-<li><p><strong>It costs nothing when nobody looks.</strong> <code class="docutils literal notranslate"><span class="pre">global_costmap/costmap</span></code> is an occupancy grid
-for people, made only while somebody reads it. Most topics have a <code class="docutils literal notranslate"><span class="pre">&lt;topic&gt;/stringview</span></code>
-with their text, written only while somebody reads it (5 Hz, <code class="docutils literal notranslate"><span class="pre">stringview_freq</span></code>; 0 is
-none). The EasyNav terminal UI shows them all, and its time statistics come from <code class="docutils literal notranslate"><span class="pre">crom</span>
-<span class="pre">trace</span> <span class="pre">stats</span></code>.</p></li>
+<li><p><strong>Every topic</strong>, as any other: <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span></code>, <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code>, RViz and <code class="docutils literal notranslate"><span class="pre">ros2</span>
+<span class="pre">topic</span> <span class="pre">echo</span></code>.</p></li>
+<li><p><strong>The navigation state</strong>, as text on <code class="docutils literal notranslate"><span class="pre">easynav_navstate</span></code>: every key with its value. A
+<code class="docutils literal notranslate"><span class="pre">nav_state</span></code> step at the end of the slow chain writes it, 5 times per second
+(<code class="docutils literal notranslate"><span class="pre">nav_state_freq</span></code>; 0 is never), and only while somebody reads it, because making the
+text is not free. The EasyNav terminal UI and <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">easynav</span> <span class="pre">nav_state</span></code> read it, and the
+time statistics of the terminal UI come from <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">trace</span> <span class="pre">stats</span></code>.</p></li>
 </ul>
 <p>All the names are relative: <code class="docutils literal notranslate"><span class="pre">-r</span> <span class="pre">__ns:=/robot1</span></code> moves the whole stack (chapter 14).</p>
 </section>
@@ -525,16 +558,15 @@ daemon makes one graph of them and EasyNav (chapter 14).</p>
 <td><p>one line per step, with <code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">rt]</span></code> or <code class="docutils literal notranslate"><span class="pre">[chain</span> <span class="pre">slow]</span></code>, one line per activity
 (<code class="docutils literal notranslate"><span class="pre">/system_node:supervise</span></code>, <code class="docutils literal notranslate"><span class="pre">/system_node:goals</span></code>, <code class="docutils literal notranslate"><span class="pre">/sensors_node:sense</span></code>), and
 the line marked <code class="docutils literal notranslate"><span class="pre">[drives</span> <span class="pre">the</span> <span class="pre">life</span> <span class="pre">cycle]</span></code>. Each at its rate; the real-time ones
-with their priority after the state. <code class="docutils literal notranslate"><span class="pre">held</span></code> on
-<code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code> is a contract at work</p></td>
+with their priority after the state</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">graph</span></code></p></td>
 <td><p>the simulator and RViz as ROS 2 nodes, the seven components, and the topics above
 between them</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">odometry/filtered</span></code></p></td>
-<td><p>who writes the pose and when it last did: the first question when the controller is
-held</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">why</span> <span class="pre">scan_raw</span></code></p></td>
+<td><p>who writes the laser and when it last did: the first question when the controller
+says it does not compute because its perceptions are too old</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">clock</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sim</span></code>: the daemon follows <code class="docutils literal notranslate"><span class="pre">/clock</span></code> of the simulator, and every step runs in
@@ -564,16 +596,24 @@ brings it back</p></td>
 </span><span data-line="7"><span class="gp">$ </span>crom<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>/system_node<span class="w"> </span>activate
 </span></pre></div>
 </div>
-<p>To see a contract at work, make the perceptions stop on purpose (chapter 12): start
-EasyNav with <code class="docutils literal notranslate"><span class="pre">CROM_FAULTS=1</span></code> in its environment, send a goal, and run <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span>
-<span class="pre">/perceptions/points</span> <span class="pre">stop</span> <span class="pre">3s</span></code>. <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">ps</span></code> counts held cycles on <code class="docutils literal notranslate"><span class="pre">/controller_node:rt</span></code>
-while the robot brakes, and it goes on by itself when the three seconds are over.</p>
+<p>To see the check at work, cut the laser while the robot follows a path: stop whatever
+publishes <code class="docutils literal notranslate"><span class="pre">scan_raw</span></code> in the simulator. Half a second after the last scan (<code class="docutils literal notranslate"><span class="pre">forget_time</span></code>
+and <code class="docutils literal notranslate"><span class="pre">perceptions_max_age</span></code> are both 0.5 s here) the sensors say
+<code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">data</span> <span class="pre">for</span> <span class="pre">more</span> <span class="pre">than</span> <span class="pre">0.500000</span> <span class="pre">s</span> <span class="pre">from:</span> <span class="pre">laser1</span></code> (a WARN in <code class="docutils literal notranslate"><span class="pre">diagnostics.sensors</span></code>), the
+controller logs <code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">controller</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">compute:</span> <span class="pre">its</span> <span class="pre">perceptions</span> <span class="pre">are</span> <span class="pre">too</span> <span class="pre">old</span></code> and
+<code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">controller</span> <span class="pre">is</span> <span class="pre">held</span> <span class="pre">(...):</span> <span class="pre">stopping</span> <span class="pre">the</span> <span class="pre">robot</span></code>, and the robot brakes. When scans
+arrive again the controller logs <code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">controller</span> <span class="pre">computes</span> <span class="pre">again</span></code>, and the robot goes on
+by itself.</p>
+<p><code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">fault</span> <span class="pre">scan_raw</span> <span class="pre">stop</span> <span class="pre">3s</span></code> (chapter 12) does not do it here: a <code class="docutils literal notranslate"><span class="pre">stop</span></code> is applied by
+the writer of the topic, if it accepts faults, and <code class="docutils literal notranslate"><span class="pre">scan_raw</span></code> comes from a ROS 2 program
+through the daemon, which applies none.</p>
 <p><strong>What you learned:</strong> what a real system looks like on CROM, and why it is built that way:
 one component per job in one process; two chains where order matters and activities where
 it does not; steps at
-the rate of their plugins, and the command sent every cycle; freshness contracts that stop
-the robot when the pose or the obstacles are old; one life cycle for all, the controller
-last up and first down; topics instead of a blackboard. Everything in it is something you
+the rate of their plugins, and the command sent every cycle; a controller that does not
+compute with old obstacles, and a robot that brakes meanwhile; one life cycle for all, the
+controller last up and first down; one navigation state shared in the process without
+locks, and topics only at its edges. Everything in it is something you
 already know.</p>
 <div class="crom-dark-nav docutils container">
 <p><a class="reference internal" href="ch14_ros2.html"><span class="doc">← Before</span></a> · <a class="reference internal" href="index.html"><span class="doc">The Dark Book</span></a> · <a class="reference internal" href="ch16_deploying.html"><span class="doc">Next →</span></a></p>

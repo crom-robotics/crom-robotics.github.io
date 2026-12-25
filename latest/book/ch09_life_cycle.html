@@ -456,8 +456,8 @@ transition can be made, not even <code class="docutils literal notranslate"><spa
 </span><span data-line="8"><span class="go">/ros2_with_crom: inactive -&gt; active</span>
 </span></pre></div>
 </div>
-<p>The Python program is <code class="docutils literal notranslate"><span class="pre">/ros2_with_crom_py</span></code>, and those of <code class="docutils literal notranslate"><span class="pre">motor</span></code> are <code class="docutils literal notranslate"><span class="pre">/motor</span></code>,
-<code class="docutils literal notranslate"><span class="pre">/motor_cpp</span></code> and so on: CROM names the program as its executable.</p>
+<p>The Python program is <code class="docutils literal notranslate"><span class="pre">/ros2_with_crom_py</span></code>, and those of <code class="docutils literal notranslate"><span class="pre">run_process</span></code> are
+<code class="docutils literal notranslate"><span class="pre">/run_process</span></code>, <code class="docutils literal notranslate"><span class="pre">/run_process_cpp</span></code> and so on: CROM names the program as its executable.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> the loop stops with the motor braked, and with <code class="docutils literal notranslate"><span class="pre">activate</span></code> it goes on.
 <code class="docutils literal notranslate"><span class="pre">crom</span> <span class="pre">lifecycle</span> <span class="pre">list</span></code> shows every program with a life cycle and its state.</p>
 <p><code class="docutils literal notranslate"><span class="pre">set</span></code> leaves the request in the shared memory of the program, and the thread that called
