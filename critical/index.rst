@@ -367,15 +367,16 @@ One clock for the whole system
   forgotten.
 - **How you see it.** ``crom clock`` says who gives the time.
 
-Replays that are the same, bit by bit
--------------------------------------
+Replays that repeat, in lockstep
+--------------------------------
 
 - **What it is.** In *lockstep*, the source of time advances instant by instant and waits
   for the components. The cycles due at an instant run one at a time, in the order of the
   names of their components, and time goes on only when all of them have ended.
-- **Why.** What a component computes then depends on what it is given and on nothing
-  else: not the load of the machine, not which process woke up first. A failure seen once
-  can be seen again, figure by figure.
+- **Why.** What a component computes then depends on what it is given, not on the load of
+  the machine or on which process woke up first, as long as its own code is deterministic
+  (no threads, random seeds or wall clock of its own). A failure seen once can be seen
+  again, for reproducible testing.
 - **How.** ``crom bag play --lockstep`` plays a recording that way, as fast as the
   components can follow or as slowly as they need. ``crom clock pin gazebo`` drives a
   world of Gazebo the same way: simulated time never gets ahead of the cycles, however
@@ -385,12 +386,15 @@ Replays that are the same, bit by bit
 - **Who takes part.** The components that hand their loop to CROM. A program with a loop
   of its own still goes by itself.
 
-Isolation and failures
-======================
+Fault containment and failures
+==============================
 
-- **Each writer owns its memory**, and readers map it read-only. The memory of a topic is
-  sealed by its writer when it is made: the kernel lets no other process write it or
-  change its size. A component cannot corrupt the data of another one.
+- **Each writer owns its memory**, and readers map it read-only. On Linux 5.1 or newer the
+  memory of a topic is sealed by its writer when it is made: the kernel lets no other
+  process write it or change its size. A mistake in one component cannot corrupt the data
+  of another one. Containment stops at what the processes share: the user (a hostile
+  process of the same user can do anything that user can), the kernel, memory and
+  processors (:doc:`guarantees`).
 - **A reader never blocks a writer.** A slow or stopped reader does not make anybody wait.
 - **A crash stays where it happened.** When a component dies, even with ``kill -9``, the
   daemon removes it from the graph, frees what it held and deletes its records within a
@@ -624,8 +628,9 @@ From the desk to the robot
 What runs on the robot should be what was checked on the desk.
 
 - **Deploying.** ``crom deploy`` takes the workspace to the computer of the robot, runs it
-  there as services of systemd, and goes back to the release before if the new one does
-  not come up. The robot needs neither ROS 2 nor CROM installed.
+  there as services of systemd, checks that the new release comes up, and goes back to the
+  release before when it does not. A switch cut by a lost connection or a reboot is finished
+  or undone from its journal; when the result cannot be known, it says so. The robot needs neither ROS 2 nor CROM installed.
 - **Signed releases.** Each release carries the SHA-256 of every file and a signature. The
   robot checks it before the release starts, and each time its daemon starts: a file
   changed by hand stops it, in a system that declares rigor.
@@ -693,9 +698,16 @@ checked, with IEC 61508-3 as the reference and SIL 2 as the target of the eviden
   reason.
 - **A threat model** for what crosses the network: :doc:`threat-model`.
 
+CROM is the middleware of nominal control, not the safety path: a safety function stays
+outside it, and the safety manual says how to integrate one. :doc:`guarantees` sums up what
+CROM guarantees, under which conditions, and what it does not provide, and
+:doc:`maturity` what is stable in each language.
+
 .. toctree::
    :hidden:
 
+   guarantees
+   maturity
    safety-manual
    safety-analysis
    threat-model

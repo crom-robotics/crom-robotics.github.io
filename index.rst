@@ -15,9 +15,9 @@ CROM
 
 .. rst-class:: lead
 
-   An extension of ROS 2 for robots that cannot fail. Give the loops of the nodes you
-   already have a fixed rate, a deadline and real time, and see what they really do. Keep
-   every node, tool and package you use.
+   An extension of ROS 2 for robots where timing, fault detection and controlled
+   deployment matter. Give the loops of the nodes you already have a fixed rate, a deadline
+   and real time, and see what they really do. Keep every node, tool and package you use.
 
 .. container:: buttons
 
@@ -33,8 +33,10 @@ CROM
 ROS 2 gave robotics a common language: messages, tools, simulators and thousands of
 packages that work together. CROM is built on that language. It adds what a robot needs
 when a late cycle, a stale reading or a crashed process is not an inconvenience but a
-failure: **time made explicit and checked, data that is fresh or not used, and processes
-that cannot harm each other**.
+failure: **control loops scheduled with explicit timing, data used only within its
+declared age, and memory owned by its writer, so that a fault stays in its process**. You
+choose the process boundaries, and you validate the resulting system on your robot:
+:doc:`critical/guarantees` says what each property holds under.
 
 .. container:: crom-claim
 
@@ -62,7 +64,7 @@ that cannot harm each other**.
       :link-type: doc
 
       Priorities derived from deadlines, memory locked, cycles counted when late or
-      skipped, and every step traced in shared memory without a system call.
+      skipped, and every step traced in shared memory, with no system call in steady state.
 
    .. grid-item-card:: :octicon:`clock` Cycles with a contract
       :link: critical/index
@@ -77,9 +79,10 @@ that cannot harm each other**.
       :link-type: doc
 
       ``crom check`` asks every program what it declares and says whether they fit: writers,
-      types, freshness, and real-time loops that meet their deadlines, with the blocking,
-      jitter and switches they pay. Modes say what the system does when a part fails, and
-      the evidence for certification is written down and checked.
+      types, freshness, and whether real-time loops meet their deadlines under their
+      declared budgets, with the blocking, jitter and switches they pay; what it cannot
+      prove, it says. Modes say what the system does when a part fails, and the safety
+      evidence is written down and checked.
 
    .. grid-item-card:: :octicon:`book` The Book of CROM
       :link: book/index
@@ -101,7 +104,8 @@ that cannot harm each other**.
 CROM and ROS 2, side by side
 ----------------------------
 
-CROM is not another ROS: it brings to ROS 2 what a robot that cannot fail needs. It speaks
+CROM is not another ROS: it brings to ROS 2 what a robot needs where timing and faults
+matter. It speaks
 the protocol of ROS 2 over Zenoh, so its components are nodes for ``ros2 topic``, ``ros2
 service``, ``ros2 lifecycle``, ``ros2 bag``, RViz and Nav2, and it uses the same ``.msg``,
 ``.srv`` and ``.action`` types. It lives with ROS 2 nodes in the same system, and even in the
@@ -121,7 +125,8 @@ same program.
    * - **Moving data**
      - One graph of topics, services and actions, across machines and vendors.
      - Shared memory between the components of a machine, with no allocation and no system
-       call, while they stay in that same graph through ``cromd``.
+       call on the fast path in steady state, while they stay in that same graph through
+       ``cromd``.
    * - **Time**
      - Timers and QoS profiles.
      - Period, deadline and budget of each step, how fresh each input must be
@@ -131,21 +136,25 @@ same program.
 What CROM adds to ROS 2:
 
 #. **Determinism and real time.** Real-time priority derived from the deadline and memory
-   locked in RAM; a data path with no allocation and no system call, and a watch on the
-   allocations of your own real-time steps; an order of execution declared between
-   components, across processes too, and replays repeatable bit by bit.
+   locked in RAM; a fast path that allocates nothing under fixed resources (the exceptions
+   documented and measured), and a watch on the allocations of your own real-time steps; an
+   order of execution declared between components, across processes too, and lockstep
+   replay for reproducible testing of deterministic components.
    :doc:`More <book/ch07_real_time>`.
 #. **Faults that are seen, with a declared reaction.** A missed deadline, a stale input, a
    step that does not end, a daemon that is gone or an allocation in real time is counted
    and said, and can deactivate the component, put it in fault or stop it, with no
    watchdog code of yours. :doc:`More <critical/index>`.
-#. **Checked before it runs.** ``crom check`` reads the declared system and says whether
-   the cycles fit in the processors of each machine: response times with the blocking of
-   shared state, the jitter of activations and the cost of switches. ``--live`` compares
-   it with what is measured. :doc:`More <book/ch14_system>`.
-#. **Functional safety as a goal.** Hazard and failure analysis, requirements traced to the
-   code and the tests, confidence in the tools, with IEC 61508-3 SIL 2 as the target of the
-   evidence. :doc:`More <critical/index>`.
+#. **Checked before it runs.** ``crom check`` reads the declared system and analyses
+   whether the cycles fit in the processors of each machine, for the task models it
+   supports: response times with the blocking of shared state, the jitter of activations
+   and the cost of switches, and what it cannot prove reported as such. ``--live``
+   compares it with what is measured. :doc:`More <book/ch14_system>`.
+#. **Safety-oriented mechanisms and evidence.** Hazard and failure analysis, requirements
+   traced to the code and the tests, confidence in the tools, assumptions of use with how
+   each one is covered, and how to integrate a safety function that stays outside CROM.
+   IEC 61508-3 SIL 2 is the target of the evidence; CROM is not certified.
+   :doc:`More <critical/guarantees>`.
 #. **Tools that see more.** ``crom ps``, ``top``, ``why`` and ``trace`` read shared memory
    without disturbing anyone: lateness, waits for locks, who blocked whom, a trace of every
    step. Also a black box, supervised restart, modes of the system and deployment to the
@@ -161,8 +170,8 @@ and TypeScript are never real time.
 .. container:: crom-claim
 
    Keep ROS 2 for its whole ecosystem. Use CROM in the components where it matters when the
-   code runs and how long it takes: control, real-time perception, safety. There you get
-   behaviour that is predictable, checked before it runs and watched while it runs, and the
+   code runs and how long it takes: control, real-time perception, supervision. There you
+   get timing that is declared, checked before it runs and watched while it runs, and the
    component is still a ROS 2 node for the rest of the system.
 
 A navigation stack on CROM
@@ -180,7 +189,7 @@ UI see it as they always did. It closes the last chapter of
 
    CROM is in its first steps: interfaces will still change, and it is not ready for
    production yet. It targets ROS 2 Rolling, Lyrical and Jazzy on Linux, with APIs in Rust,
-   C++, Python, Ada and TypeScript.
+   C++, Python, Ada and TypeScript: :doc:`critical/maturity` says what is stable in each.
 
 .. toctree::
    :hidden:
