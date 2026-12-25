@@ -270,6 +270,3000 @@ What CROM adds to a ROS 2 system
 
 :doc:`../critical/index` explains each guarantee in detail.
 
+Code examples
+=============
+
+Ten programs of growing complexity, each written for ROS 2 and then for CROM, in C++ and in Python. The CROM version is not a literal translation: it uses what CROM has (a step and its rate, inputs read in the step, servers without callbacks, activities where a component runs in several ways or several components run together). Every program here was built and run as it is shown, on ROS 2 Rolling; the output is the real one, cut with ``...`` where it was long.
+
+A node that exists and does nothing
+-----------------------------------
+
+The program lives until Ctrl-C. In ROS 2 ``spin`` keeps it alive; in CROM, ``crom::run`` of a component with nothing to run: it stays alive, as one more node (serving its parameter services), until it is asked to stop. ``crom::init`` takes Ctrl-C and SIGTERM for an orderly end.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto node = std::make_shared<rclcpp::Node>("idle");
+           rclcpp::spin(node);  // until Ctrl-C
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     node = rclpy.create_node('idle')
+                     rclpy.spin(node)  # until Ctrl-C
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex01_idle        # Ctrl-C to end
+   ros2 run ros2_web_py ex01_idle.py
+
+Output (C++, on Ctrl-C):
+
+.. code-block:: text
+
+   [INFO] [1798190510.868233701] [rclcpp]: signal_handler(signum=2)
+
+.. rubric:: CROM
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           crom::Component node("idle");
+           crom::run(node);  // no activity: alive until Ctrl-C
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(crom.Component('idle'))  # no activity: alive until Ctrl-C
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex01_idle
+   ros2 run crom_web_py ex01_idle.py
+
+CROM writes nothing on Ctrl-C: the process stays alive meanwhile and ends with code 0.
+
+A message every half second
+---------------------------
+
+Two variants: with a loop of its own, and with a timer. ``RCLCPP_INFO`` / ``get_logger().info()`` is ``component.info()`` in CROM: the same format on the console, and to ``/rosout`` too. In C++ ``info()`` takes a printf-like format.
+
+.. rubric:: ROS 2, with a loop
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto node = std::make_shared<rclcpp::Node>("hello");
+
+           rclcpp::Rate rate(2.0);  // 2 Hz: every half second
+           int count = 0;
+           while (rclcpp::ok()) {
+             RCLCPP_INFO(node->get_logger(), "Hello %d", ++count);
+             rate.sleep();
+           }
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import time
+
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     node = rclpy.create_node('hello')
+                     count = 0
+                     while rclpy.ok():
+                         count += 1
+                         node.get_logger().info(f'Hello {count}')
+                         time.sleep(0.5)
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex02_loop
+   ros2 run ros2_web_py ex02_loop.py
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190525.573614824] [hello]: Hello 1
+   [INFO] [1798190526.073682774] [hello]: Hello 2
+   [INFO] [1798190526.573822517] [hello]: Hello 3
+   [INFO] [1798190527.073747690] [hello]: Hello 4
+   ...
+
+.. rubric:: ROS 2, with a timer
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+
+         using namespace std::chrono_literals;
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto node = std::make_shared<rclcpp::Node>("hello");
+
+           int count = 0;
+           auto timer = node->create_wall_timer(
+             500ms, [&]() {RCLCPP_INFO(node->get_logger(), "Hello %d", ++count);});
+
+           rclcpp::spin(node);
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     node = rclpy.create_node('hello')
+                     count = 0
+
+                     def say_hello():
+                         nonlocal count
+                         count += 1
+                         node.get_logger().info(f'Hello {count}')
+
+                     node.create_timer(0.5, say_hello)
+                     rclpy.spin(node)
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex02_timer
+   ros2 run ros2_web_py ex02_timer.py
+
+Output (Python):
+
+.. code-block:: text
+
+   [INFO] [1798190551.304761109] [hello]: Hello 1
+   [INFO] [1798190551.800868923] [hello]: Hello 2
+   [INFO] [1798190552.301131423] [hello]: Hello 3
+   [INFO] [1798190552.800686044] [hello]: Hello 4
+   ...
+
+.. rubric:: CROM, with a loop
+
+``crom::Rate`` sleeps until the next fixed instant, without drift, and ``crom::ok()`` turns false with Ctrl-C (the wait wakes at once).
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           crom::Component node("hello");
+
+           crom::Rate rate(2.0);  // 2 Hz: every half second, without drift
+           int count = 0;
+           while (crom::ok()) {
+             node.info("Hello %d", ++count);
+             rate.sleep();
+           }
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+
+         def main():
+             node = crom.Component('hello')
+             rate = crom.Rate(2.0)  # 2 Hz: every half second, without drift
+             count = 0
+             while crom.ok():
+                 count += 1
+                 node.info(f'Hello {count}')
+                 rate.sleep()
+
+
+         if __name__ == '__main__':
+             crom.init()
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex02_loop
+   ros2 run crom_web_py ex02_loop.py
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190890.197157032] [hello]: Hello 1
+   [INFO] [1798190890.695481910] [hello]: Hello 2
+   [INFO] [1798190891.195156652] [hello]: Hello 3
+   [INFO] [1798190891.695230701] [hello]: Hello 4
+   ...
+
+.. rubric:: CROM, with a timer
+
+The timer of CROM is a cycle: the class overrides ``step()``, and ``run`` calls it at 2 Hz at fixed instants, counts late and skipped cycles, and ``crom ps`` shows them.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+
+         class Hello : public crom::Component
+         {
+         public:
+           Hello()
+           : crom::Component("hello") {}
+
+           // Its step: what it does in each cycle of run().
+           void step(crom::Cycle &) override {info("Hello %d", ++count_);}
+
+         private:
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Hello node;
+           node.run(crom::hz(2.0));  // until Ctrl-C
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+
+         class Hello(crom.Component):
+
+             def __init__(self):
+                 super().__init__('hello')
+                 self.count = 0
+
+             def step(self, cycle):
+                 """What it does in each cycle of run()."""
+                 self.count += 1
+                 self.info(f'Hello {self.count}')
+
+
+         if __name__ == '__main__':
+             crom.init()
+             Hello().run(hz=2.0)  # until Ctrl-C
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex02_timer
+   ros2 run crom_web_py ex02_timer.py
+
+Output (Python):
+
+.. code-block:: text
+
+   [INFO] [1798194756.974221332] [hello]: Hello 1
+   [INFO] [1798194757.474111619] [hello]: Hello 2
+   [INFO] [1798194757.974107824] [hello]: Hello 3
+   [INFO] [1798194758.474075502] [hello]: Hello 4
+   [INFO] [1798194758.974151585] [hello]: Hello 5
+   [INFO] [1798194759.474112644] [hello]: Hello 6
+   ...
+   [INFO] [1798194760.474093772] [hello]: Hello 8
+
+A node that publishes with a timer
+----------------------------------
+
+In CROM the class derives from ``crom::Component``, the output is a member connected in the constructor (as the ``SharedPtr`` of the publisher in ROS 2), and the timer is its **step**: ``step()``, which ``run(crom::hz(2.0))`` calls at 2 Hz.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <memory>
+         #include <string>
+
+         #include "rclcpp/rclcpp.hpp"
+         #include "std_msgs/msg/string.hpp"
+
+         using namespace std::chrono_literals;
+
+         class Talker : public rclcpp::Node
+         {
+         public:
+           Talker()
+           : Node("talker")
+           {
+             publisher_ = create_publisher<std_msgs::msg::String>("chatter", 10);
+             timer_ = create_wall_timer(500ms, std::bind(&Talker::publish, this));
+           }
+
+         private:
+           void publish()
+           {
+             std_msgs::msg::String message;
+             message.data = "Hello World: " + std::to_string(++count_);
+             RCLCPP_INFO(get_logger(), "Publishing: '%s'", message.data.c_str());
+             publisher_->publish(message);
+           }
+
+           rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher_;
+           rclcpp::TimerBase::SharedPtr timer_;
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::spin(std::make_shared<Talker>());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+         from std_msgs.msg import String
+
+
+         class Talker(Node):
+
+             def __init__(self):
+                 super().__init__('talker')
+                 self.publisher = self.create_publisher(String, 'chatter', 10)
+                 self.timer = self.create_timer(0.5, self.publish)
+                 self.count = 0
+
+             def publish(self):
+                 self.count += 1
+                 message = String(data=f'Hello World: {self.count}')
+                 self.get_logger().info(f"Publishing: '{message.data}'")
+                 self.publisher.publish(message)
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     rclpy.spin(Talker())
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex03_publisher
+   ros2 run ros2_web_py ex03_publisher.py
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190563.761944650] [talker]: Publishing: 'Hello World: 1'
+   [INFO] [1798190564.261957929] [talker]: Publishing: 'Hello World: 2'
+   [INFO] [1798190564.761917414] [talker]: Publishing: 'Hello World: 3'
+   [INFO] [1798190565.261922422] [talker]: Publishing: 'Hello World: 4'
+   ...
+
+.. rubric:: CROM
+
+One way of running: the class overrides ``step()`` and ``run(crom::hz(2.0))`` calls it at 2 Hz at fixed instants, with no timer and no callback.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <string>
+
+         #include "crom/crom.hpp"
+         #include "crom/std_msgs/msg/string.hpp"
+
+         using crom::std_msgs::msg::String;
+
+         class Talker : public crom::Component
+         {
+         public:
+           Talker()
+           : crom::Component("talker")
+           {
+             chatter_ = connect_out<String>("/chatter");
+           }
+
+           // Its step: what it does in each cycle of run().
+           void step(crom::Cycle &) override
+           {
+             String message;
+             message.data = "Hello World: " + std::to_string(++count_);
+             info("Publishing: '%s'", message.data.c_str());
+             chatter_.set(message);
+           }
+
+         private:
+           crom::Out<String> chatter_;
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Talker talker;
+           talker.run(crom::hz(2.0));  // until Ctrl-C
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         String = crom.message('std_msgs/msg/String')
+
+
+         class Talker(crom.Component):
+
+             def __init__(self):
+                 super().__init__('talker')
+                 self.chatter = self.connect_out(String, '/chatter')
+                 self.count = 0
+
+             def step(self, cycle):
+                 """What it does in each cycle of run()."""
+                 self.count += 1
+                 message = String(data=f'Hello World: {self.count}')
+                 self.info(f"Publishing: '{message.data}'")
+                 self.chatter.set(message)
+
+
+         if __name__ == '__main__':
+             crom.init()
+             Talker().run(hz=2.0)  # until Ctrl-C
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex03_publisher
+   ros2 run crom_web_py ex03_publisher.py
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798194773.643614966] [talker]: Publishing: 'Hello World: 1'
+   [INFO] [1798194774.143472727] [talker]: Publishing: 'Hello World: 2'
+   [INFO] [1798194774.643544961] [talker]: Publishing: 'Hello World: 3'
+   [INFO] [1798194775.143448934] [talker]: Publishing: 'Hello World: 4'
+   [INFO] [1798194775.643489222] [talker]: Publishing: 'Hello World: 5'
+   [INFO] [1798194776.143450497] [talker]: Publishing: 'Hello World: 6'
+   ...
+   [INFO] [1798194777.643489866] [talker]: Publishing: 'Hello World: 9'
+
+A node that subscribes to a topic
+---------------------------------
+
+In CROM there is no subscription callback: the input is read in the step. The activity has no clock (``on_new_data``): its thread sleeps until data comes, and then ``drain`` hands over every new message. Run with the publisher of the previous example.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <functional>
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+         #include "std_msgs/msg/string.hpp"
+
+         using std::placeholders::_1;
+
+         class Listener : public rclcpp::Node
+         {
+         public:
+           Listener()
+           : Node("listener")
+           {
+             subscription_ = create_subscription<std_msgs::msg::String>(
+               "chatter", 10, std::bind(&Listener::on_message, this, _1));
+           }
+
+         private:
+           void on_message(const std_msgs::msg::String & message)
+           {
+             RCLCPP_INFO(get_logger(), "I heard: '%s'", message.data.c_str());
+           }
+
+           rclcpp::Subscription<std_msgs::msg::String>::SharedPtr subscription_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::spin(std::make_shared<Listener>());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+         from std_msgs.msg import String
+
+
+         class Listener(Node):
+
+             def __init__(self):
+                 super().__init__('listener')
+                 self.subscription = self.create_subscription(String, 'chatter', self.on_message, 10)
+
+             def on_message(self, message):
+                 self.get_logger().info(f"I heard: '{message.data}'")
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     rclpy.spin(Listener())
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex03_publisher &
+   ros2 run ros2_web_cpp ex04_subscriber
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190564.762323090] [listener]: I heard: 'Hello World: 3'
+   [INFO] [1798190565.262373888] [listener]: I heard: 'Hello World: 4'
+   [INFO] [1798190565.762285046] [listener]: I heard: 'Hello World: 5'
+   [INFO] [1798190566.262361864] [listener]: I heard: 'Hello World: 6'
+   ...
+
+.. rubric:: CROM
+
+An activity here: the step runs when ``/chatter`` brings data, without a clock. ``run()`` of a class takes a rate only in Python, and in C++ the schedule that names its own input (``crom::on_new_data(chatter_)``) cannot be given from outside the class: the activity declares it inside.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+         #include "crom/std_msgs/msg/string.hpp"
+
+         using crom::std_msgs::msg::String;
+
+         class Listener : public crom::Component
+         {
+         public:
+           Listener()
+           : crom::Component("listener")
+           {
+             chatter_ = connect_in<String>("/chatter");
+             // No clock: it runs when /chatter has new data.
+             activity("listen", crom::on_new_data(chatter_), &Listener::listen);
+           }
+
+         private:
+           void listen(crom::Cycle &)
+           {
+             chatter_.drain(
+               [this](const String & message, const crom::SampleInfo &) {
+                 info("I heard: '%s'", message.data.c_str());
+               });
+           }
+
+           crom::In<String> chatter_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Listener listener;
+           crom::run(listener);
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         String = crom.message('std_msgs/msg/String')
+
+
+         class Listener(crom.Component):
+
+             def __init__(self):
+                 super().__init__('listener')
+                 self.chatter = self.connect_in(String, '/chatter')
+                 # No clock: it runs when /chatter has new data.
+                 self.activity('listen', self.listen, on_new_data=[self.chatter])
+
+             def listen(self, cycle):
+                 for message, _info in self.chatter.drain():
+                     self.info(f"I heard: '{message.data}'")
+
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(Listener())
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex03_publisher &
+   ros2 run crom_web_cpp ex04_subscriber
+
+Output (Python):
+
+.. code-block:: text
+
+   [INFO] [1798190943.115788258] [listener]: I heard: 'Hello World: 2'
+   [INFO] [1798190943.117865827] [listener]: I heard: 'Hello World: 3'
+   [INFO] [1798190943.618288208] [listener]: I heard: 'Hello World: 4'
+   [INFO] [1798190944.118224167] [listener]: I heard: 'Hello World: 5'
+   ...
+
+A service server and client
+---------------------------
+
+The CROM server has no callback: its activity wakes with each request (``on_request``) and ``serve`` answers all that came. The CROM client, once per second, takes the answer to the previous request (``answer()``) and asks again (``call()``); a step never waits, so the answer is seen in the next cycle. (A program without cycles waits for the answer in one call: ``ask(request)``.)
+
+.. rubric:: ROS 2
+
+**Server**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <functional>
+         #include <memory>
+
+         #include "example_interfaces/srv/add_two_ints.hpp"
+         #include "rclcpp/rclcpp.hpp"
+
+         using example_interfaces::srv::AddTwoInts;
+         using std::placeholders::_1;
+         using std::placeholders::_2;
+
+         class Adder : public rclcpp::Node
+         {
+         public:
+           Adder()
+           : Node("adder")
+           {
+             service_ = create_service<AddTwoInts>(
+               "add_two_ints", std::bind(&Adder::add, this, _1, _2));
+           }
+
+         private:
+           void add(
+             const AddTwoInts::Request::SharedPtr request, AddTwoInts::Response::SharedPtr response)
+           {
+             response->sum = request->a + request->b;
+             RCLCPP_INFO(get_logger(), "%ld + %ld = %ld", request->a, request->b, response->sum);
+           }
+
+           rclcpp::Service<AddTwoInts>::SharedPtr service_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::spin(std::make_shared<Adder>());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         from example_interfaces.srv import AddTwoInts
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+
+
+         class Adder(Node):
+
+             def __init__(self):
+                 super().__init__('adder')
+                 self.service = self.create_service(AddTwoInts, 'add_two_ints', self.add)
+
+             def add(self, request, response):
+                 response.sum = request.a + request.b
+                 self.get_logger().info(f'{request.a} + {request.b} = {response.sum}')
+                 return response
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     rclpy.spin(Adder())
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+**Client**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <functional>
+         #include <memory>
+
+         #include "example_interfaces/srv/add_two_ints.hpp"
+         #include "rclcpp/rclcpp.hpp"
+
+         using example_interfaces::srv::AddTwoInts;
+         using namespace std::chrono_literals;
+
+         class Asker : public rclcpp::Node
+         {
+         public:
+           Asker()
+           : Node("asker")
+           {
+             client_ = create_client<AddTwoInts>("add_two_ints");
+             timer_ = create_wall_timer(1s, std::bind(&Asker::ask, this));
+           }
+
+         private:
+           // Once per second: ask, and take the answer in a callback.
+           void ask()
+           {
+             if (!client_->service_is_ready()) {
+               RCLCPP_INFO(get_logger(), "Waiting for the server");
+               return;
+             }
+             auto request = std::make_shared<AddTwoInts::Request>();
+             request->a = ++count_;
+             request->b = 10;
+             client_->async_send_request(
+               request, [this](rclcpp::Client<AddTwoInts>::SharedFuture answer) {
+                 RCLCPP_INFO(get_logger(), "The sum is %ld", answer.get()->sum);
+               });
+           }
+
+           rclcpp::Client<AddTwoInts>::SharedPtr client_;
+           rclcpp::TimerBase::SharedPtr timer_;
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::spin(std::make_shared<Asker>());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         from example_interfaces.srv import AddTwoInts
+         import rclpy
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+
+
+         class Asker(Node):
+
+             def __init__(self):
+                 super().__init__('asker')
+                 self.client = self.create_client(AddTwoInts, 'add_two_ints')
+                 self.timer = self.create_timer(1.0, self.ask)
+                 self.count = 0
+
+             # Once per second: ask, and take the answer in a callback.
+             def ask(self):
+                 if not self.client.service_is_ready():
+                     self.get_logger().info('Waiting for the server')
+                     return
+                 self.count += 1
+                 future = self.client.call_async(AddTwoInts.Request(a=self.count, b=10))
+                 future.add_done_callback(self.on_answer)
+
+             def on_answer(self, future):
+                 self.get_logger().info(f'The sum is {future.result().sum}')
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     rclpy.spin(Asker())
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex05_server &
+   ros2 run ros2_web_cpp ex05_client
+
+Output (Python, server):
+
+.. code-block:: text
+
+   [INFO] [1798190593.482720615] [adder]: 1 + 10 = 11
+   [INFO] [1798190594.478826338] [adder]: 2 + 10 = 12
+   [INFO] [1798190595.478960181] [adder]: 3 + 10 = 13
+
+Output (Python, client):
+
+.. code-block:: text
+
+   [INFO] [1798190593.486460110] [asker]: The sum is 11
+   [INFO] [1798190594.479584425] [asker]: The sum is 12
+   [INFO] [1798190595.479579326] [asker]: The sum is 13
+
+.. rubric:: CROM
+
+The client has one way of running, once per second: ``step()`` and ``run(crom::hz(1.0))``. The server keeps an activity, for the reason of the subscriber above: it runs when a request comes (``crom::on_request(service_)``), without a clock.
+
+**Server**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+         #include "crom/example_interfaces/srv/add_two_ints.hpp"
+
+         using crom::example_interfaces::srv::AddTwoInts;
+
+         class Adder : public crom::Component
+         {
+         public:
+           Adder()
+           : crom::Component("adder")
+           {
+             service_ = serve<AddTwoInts>("/add_two_ints");
+             // No clock: it runs when a request comes.
+             activity("answer", crom::on_request(service_), &Adder::answer);
+           }
+
+         private:
+           void answer(crom::Cycle &)
+           {
+             service_.serve(
+               [this](const AddTwoInts::Request & request) {
+                 AddTwoInts::Response response;
+                 response.sum = request.a + request.b;
+                 info("%ld + %ld = %ld", request.a, request.b, response.sum);
+                 return response;
+               });
+           }
+
+           crom::Server<AddTwoInts> service_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Adder adder;
+           crom::run(adder);
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         AddTwoInts = crom.service('example_interfaces/srv/AddTwoInts')
+
+
+         class Adder(crom.Component):
+
+             def __init__(self):
+                 super().__init__('adder')
+                 self.service = self.serve(AddTwoInts, '/add_two_ints')
+                 # No clock: it runs when a request comes.
+                 self.activity('answer', self.answer, on_request=[self.service])
+
+             def answer(self, cycle):
+                 self.service.serve(self.add)
+
+             def add(self, request):
+                 total = request.a + request.b
+                 self.info(f'{request.a} + {request.b} = {total}')
+                 return AddTwoInts.Response(sum=total)
+
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(Adder())
+
+
+**Client**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+         #include "crom/example_interfaces/srv/add_two_ints.hpp"
+
+         using crom::example_interfaces::srv::AddTwoInts;
+
+         class Asker : public crom::Component
+         {
+         public:
+           Asker()
+           : crom::Component("asker")
+           {
+             service_ = client<AddTwoInts>("/add_two_ints");
+           }
+
+           // Each cycle (once per second): take the answer to the last request, and ask again.
+           void step(crom::Cycle &) override
+           {
+             if (auto response = service_.answer()) {
+               info("The sum is %ld", response->sum);
+             }
+             if (!service_.server_ready()) {
+               info("Waiting for the server");
+               return;
+             }
+             AddTwoInts::Request request;
+             request.a = ++count_;
+             request.b = 10;
+             service_.call(request);  // never waits
+           }
+
+         private:
+           crom::Client<AddTwoInts> service_;
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Asker asker;
+           asker.run(crom::hz(1.0));  // until Ctrl-C
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         AddTwoInts = crom.service('example_interfaces/srv/AddTwoInts')
+
+
+         class Asker(crom.Component):
+
+             def __init__(self):
+                 super().__init__('asker')
+                 self.service = self.client(AddTwoInts, '/add_two_ints')
+                 self.count = 0
+
+             # Each cycle (once per second): take the answer to the last request, and ask again.
+             def step(self, cycle):
+                 response = self.service.answer()
+                 if response is not None:
+                     self.info(f'The sum is {response.sum}')
+                 if not self.service.server_ready():
+                     self.info('Waiting for the server')
+                     return
+                 self.count += 1
+                 self.service.call(AddTwoInts.Request(a=self.count, b=10))  # never waits
+
+
+         if __name__ == '__main__':
+             crom.init()
+             Asker().run(hz=1.0)  # until Ctrl-C
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex05_server &
+   ros2 run crom_web_cpp ex05_client
+
+Output (C++, server):
+
+.. code-block:: text
+
+   [INFO] [1798194794.422894211] [adder]: 1 + 10 = 11
+   [INFO] [1798194795.422030190] [adder]: 2 + 10 = 12
+   [INFO] [1798194796.421885193] [adder]: 3 + 10 = 13
+
+Output (C++, client):
+
+.. code-block:: text
+
+   [INFO] [1798194793.421857413] [asker]: Waiting for the server
+   [INFO] [1798194795.421906364] [asker]: The sum is 11
+   [INFO] [1798194796.421745731] [asker]: The sum is 12
+
+An action server and client
+---------------------------
+
+The ROS 2 server needs three callbacks and a thread per goal not to block its executor. The CROM server is a component whose step runs at 2 Hz: in each step it takes the goal in progress (``goal()``), moves it one number forward and says how it goes (``feedback``, ``succeed``, ``canceled``). No goal handles, no callbacks, no threads. The CROM client is another component, with its step at 10 Hz: it sends the goal once the server is there, looks at the feedback and the result in the next cycles, and ends with ``cycle.stop()``. Fibonacci of order 8 everywhere.
+
+.. rubric:: ROS 2
+
+**Server**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <functional>
+         #include <memory>
+         #include <thread>
+
+         #include "example_interfaces/action/fibonacci.hpp"
+         #include "rclcpp/rclcpp.hpp"
+         #include "rclcpp_action/rclcpp_action.hpp"
+
+         using Fibonacci = example_interfaces::action::Fibonacci;
+         using GoalHandle = rclcpp_action::ServerGoalHandle<Fibonacci>;
+         using namespace std::placeholders;
+         using namespace std::chrono_literals;
+
+         class FibonacciServer : public rclcpp::Node
+         {
+         public:
+           FibonacciServer()
+           : Node("fibonacci_server")
+           {
+             server_ = rclcpp_action::create_server<Fibonacci>(
+               this, "fibonacci",
+               std::bind(&FibonacciServer::on_goal, this, _1, _2),
+               std::bind(&FibonacciServer::on_cancel, this, _1),
+               std::bind(&FibonacciServer::on_accepted, this, _1));
+           }
+
+         private:
+           rclcpp_action::GoalResponse on_goal(
+             const rclcpp_action::GoalUUID &, std::shared_ptr<const Fibonacci::Goal> goal)
+           {
+             RCLCPP_INFO(get_logger(), "Goal: order %d", goal->order);
+             return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+           }
+
+           rclcpp_action::CancelResponse on_cancel(const std::shared_ptr<GoalHandle>)
+           {
+             return rclcpp_action::CancelResponse::ACCEPT;
+           }
+
+           // The work must not block the executor: a thread per goal.
+           void on_accepted(const std::shared_ptr<GoalHandle> goal_handle)
+           {
+             std::thread{std::bind(&FibonacciServer::execute, this, _1), goal_handle}.detach();
+           }
+
+           void execute(const std::shared_ptr<GoalHandle> goal_handle)
+           {
+             const auto goal = goal_handle->get_goal();
+             auto feedback = std::make_shared<Fibonacci::Feedback>();
+             auto result = std::make_shared<Fibonacci::Result>();
+             feedback->sequence = {0, 1};
+             rclcpp::Rate rate(2.0);  // one number every half second
+             for (int i = 1; i < goal->order && rclcpp::ok(); ++i) {
+               if (goal_handle->is_canceling()) {
+                 result->sequence = feedback->sequence;
+                 goal_handle->canceled(result);
+                 return;
+               }
+               auto & s = feedback->sequence;
+               s.push_back(s[s.size() - 1] + s[s.size() - 2]);
+               goal_handle->publish_feedback(feedback);
+               rate.sleep();
+             }
+             if (rclcpp::ok()) {
+               result->sequence = feedback->sequence;
+               goal_handle->succeed(result);
+               RCLCPP_INFO(get_logger(), "Goal succeeded");
+             }
+           }
+
+           rclcpp_action::Server<Fibonacci>::SharedPtr server_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::spin(std::make_shared<FibonacciServer>());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import time
+
+         from example_interfaces.action import Fibonacci
+         import rclpy
+         from rclpy.action import ActionServer
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+
+
+         class FibonacciServer(Node):
+
+             def __init__(self):
+                 super().__init__('fibonacci_server')
+                 self.server = ActionServer(self, Fibonacci, 'fibonacci', self.execute)
+
+             def execute(self, goal_handle):
+                 self.get_logger().info(f'Goal: order {goal_handle.request.order}')
+                 feedback = Fibonacci.Feedback(sequence=[0, 1])
+                 for _ in range(1, goal_handle.request.order):
+                     s = feedback.sequence
+                     s.append(s[-1] + s[-2])
+                     goal_handle.publish_feedback(feedback)
+                     time.sleep(0.5)  # one number every half second
+                 goal_handle.succeed()
+                 self.get_logger().info('Goal succeeded')
+                 return Fibonacci.Result(sequence=feedback.sequence)
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     rclpy.spin(FibonacciServer())
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+**Client**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <memory>
+         #include <string>
+
+         #include "example_interfaces/action/fibonacci.hpp"
+         #include "rclcpp/rclcpp.hpp"
+         #include "rclcpp_action/rclcpp_action.hpp"
+
+         using Fibonacci = example_interfaces::action::Fibonacci;
+         using GoalHandle = rclcpp_action::ClientGoalHandle<Fibonacci>;
+         using namespace std::chrono_literals;
+
+         std::string text(const std::vector<int32_t> & sequence)
+         {
+           std::string out;
+           for (auto n : sequence) {
+             out += std::to_string(n) + " ";
+           }
+           return out;
+         }
+
+         class FibonacciClient : public rclcpp::Node
+         {
+         public:
+           FibonacciClient()
+           : Node("fibonacci_client")
+           {
+             client_ = rclcpp_action::create_client<Fibonacci>(this, "fibonacci");
+           }
+
+           void send_goal(int order)
+           {
+             if (!client_->wait_for_action_server(10s)) {
+               RCLCPP_ERROR(get_logger(), "No server");
+               rclcpp::shutdown();
+               return;
+             }
+             Fibonacci::Goal goal;
+             goal.order = order;
+             rclcpp_action::Client<Fibonacci>::SendGoalOptions options;
+             options.feedback_callback =
+               [this](GoalHandle::SharedPtr, const std::shared_ptr<const Fibonacci::Feedback> feedback) {
+                 RCLCPP_INFO(get_logger(), "Feedback: %s", text(feedback->sequence).c_str());
+               };
+             options.result_callback = [this](const GoalHandle::WrappedResult & result) {
+                 RCLCPP_INFO(get_logger(), "Result: %s", text(result.result->sequence).c_str());
+                 rclcpp::shutdown();  // done: end the program
+               };
+             RCLCPP_INFO(get_logger(), "Sending goal: order %d", order);
+             client_->async_send_goal(goal, options);
+           }
+
+         private:
+           rclcpp_action::Client<Fibonacci>::SharedPtr client_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto node = std::make_shared<FibonacciClient>();
+           node->send_goal(8);
+           rclcpp::spin(node);
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         from example_interfaces.action import Fibonacci
+         import rclpy
+         from rclpy.action import ActionClient
+         from rclpy.executors import ExternalShutdownException
+         from rclpy.node import Node
+
+
+         class FibonacciClient(Node):
+
+             def __init__(self):
+                 super().__init__('fibonacci_client')
+                 self.client = ActionClient(self, Fibonacci, 'fibonacci')
+                 self.done = False
+
+             def send_goal(self, order):
+                 self.client.wait_for_server()
+                 self.get_logger().info(f'Sending goal: order {order}')
+                 sent = self.client.send_goal_async(
+                     Fibonacci.Goal(order=order), feedback_callback=self.on_feedback)
+                 sent.add_done_callback(self.on_accepted)
+
+             def on_feedback(self, message):
+                 self.get_logger().info(f'Feedback: {list(message.feedback.sequence)}')
+
+             def on_accepted(self, future):
+                 future.result().get_result_async().add_done_callback(self.on_result)
+
+             def on_result(self, future):
+                 self.get_logger().info(f'Result: {list(future.result().result.sequence)}')
+                 self.done = True
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     node = FibonacciClient()
+                     node.send_goal(8)
+                     while not node.done:
+                         rclpy.spin_once(node)
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex06_action_server &
+   ros2 run ros2_web_cpp ex06_action_client
+
+Output (C++, server):
+
+.. code-block:: text
+
+   [INFO] [1798190606.387615939] [fibonacci_server]: Goal: order 8
+   [INFO] [1798190609.888112288] [fibonacci_server]: Goal succeeded
+   [INFO] [1798190612.254771438] [rclcpp]: signal_handler(signum=2)
+
+Output (C++, client):
+
+.. code-block:: text
+
+   [INFO] [1798190606.387175175] [fibonacci_client]: Sending goal: order 8
+   [INFO] [1798190606.387964746] [fibonacci_client]: Feedback: 0 1 1 
+   [INFO] [1798190606.888478105] [fibonacci_client]: Feedback: 0 1 1 2 
+   [INFO] [1798190607.388809298] [fibonacci_client]: Feedback: 0 1 1 2 3 
+   [INFO] [1798190607.888871819] [fibonacci_client]: Feedback: 0 1 1 2 3 5 
+   [INFO] [1798190608.388842708] [fibonacci_client]: Feedback: 0 1 1 2 3 5 8 
+   [INFO] [1798190608.888615148] [fibonacci_client]: Feedback: 0 1 1 2 3 5 8 13 
+   [INFO] [1798190609.388527530] [fibonacci_client]: Feedback: 0 1 1 2 3 5 8 13 21 
+   [INFO] [1798190609.888362521] [fibonacci_client]: Result: 0 1 1 2 3 5 8 13 21 
+
+.. rubric:: CROM
+
+Server and client have one way of running each: ``step()`` and ``run()`` with its rate (the server at 2 Hz, a number every half second; the client at 10 Hz, stopping with ``cycle.stop()`` once it has the result).
+
+**Server**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <cstdint>
+         #include <vector>
+
+         #include "crom/crom.hpp"
+         #include "crom/example_interfaces/action/fibonacci.hpp"
+
+         using crom::example_interfaces::action::Fibonacci;
+
+         class FibonacciServer : public crom::Component
+         {
+         public:
+           FibonacciServer()
+           : crom::Component("fibonacci_server")
+           {
+             fibonacci_ = serve_action<Fibonacci>("/fibonacci");
+           }
+
+           // No thread and no callbacks: each step moves the goal one number forward.
+           void step(crom::Cycle &) override
+           {
+             const auto * goal = fibonacci_.goal();
+             if (goal == nullptr) {
+               return;
+             }
+             if (fibonacci_.started()) {
+               info("Goal: order %d", goal->order);
+               sequence_ = {0, 1};
+             }
+             Fibonacci::Result result;
+             result.sequence = sequence_;
+             if (fibonacci_.stop_requested()) {
+               fibonacci_.canceled(result);
+             } else if (sequence_.size() > static_cast<std::size_t>(goal->order)) {
+               fibonacci_.succeed(result);
+               info("Goal succeeded");
+             } else {
+               sequence_.push_back(sequence_[sequence_.size() - 1] + sequence_[sequence_.size() - 2]);
+               Fibonacci::Feedback feedback;
+               feedback.sequence = sequence_;
+               fibonacci_.feedback(feedback);
+             }
+           }
+
+         private:
+           crom::ActionServer<Fibonacci> fibonacci_;
+           std::vector<std::int32_t> sequence_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           FibonacciServer server;
+           server.run(crom::hz(2.0));  // one number every half second, until Ctrl-C
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         Fibonacci = crom.action('example_interfaces/action/Fibonacci')
+
+
+         class FibonacciServer(crom.Component):
+
+             def __init__(self):
+                 super().__init__('fibonacci_server')
+                 self.fibonacci = self.serve_action(Fibonacci, '/fibonacci')
+                 self.sequence = []
+
+             # No thread and no callbacks: each step moves the goal one number forward.
+             def step(self, cycle):
+                 goal = self.fibonacci.goal()
+                 if goal is None:
+                     return
+                 if self.fibonacci.started:
+                     self.info(f'Goal: order {goal.order}')
+                     self.sequence = [0, 1]
+                 if self.fibonacci.stop_requested():
+                     self.fibonacci.canceled(Fibonacci.Result(sequence=self.sequence))
+                 elif len(self.sequence) > goal.order:
+                     self.fibonacci.succeed(Fibonacci.Result(sequence=self.sequence))
+                     self.info('Goal succeeded')
+                 else:
+                     self.sequence.append(self.sequence[-1] + self.sequence[-2])
+                     self.fibonacci.feedback(Fibonacci.Feedback(sequence=self.sequence))
+
+
+         if __name__ == '__main__':
+             crom.init()
+             FibonacciServer().run(hz=2.0)  # one number every half second, until Ctrl-C
+
+
+**Client**
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <cstdint>
+         #include <string>
+         #include <vector>
+
+         #include "crom/crom.hpp"
+         #include "crom/example_interfaces/action/fibonacci.hpp"
+
+         using crom::example_interfaces::action::Fibonacci;
+
+         std::string text(const std::vector<std::int32_t> & sequence)
+         {
+           std::string out;
+           for (auto n : sequence) {
+             out += std::to_string(n) + " ";
+           }
+           return out;
+         }
+
+         class FibonacciClient : public crom::Component
+         {
+         public:
+           explicit FibonacciClient(int order)
+           : crom::Component("fibonacci_client"), order_(order)
+           {
+             fibonacci_ = action_client<Fibonacci>("/fibonacci");
+           }
+
+           // Send the goal once the server is there, then look at how it goes: never waits.
+           void step(crom::Cycle & cycle) override
+           {
+             if (!sent_) {
+               if (fibonacci_.server_ready()) {
+                 Fibonacci::Goal goal;
+                 goal.order = order_;
+                 info("Sending goal: order %d", order_);
+                 fibonacci_.send(goal);
+                 sent_ = true;
+               }
+               return;
+             }
+             if (auto feedback = fibonacci_.feedback()) {
+               info("Feedback: %s", text(feedback->sequence).c_str());
+             }
+             if (auto outcome = fibonacci_.result()) {
+               info("Result: %s", text(outcome->result.sequence).c_str());
+               cycle.stop();  // done: the run ends
+             }
+           }
+
+         private:
+           crom::ActionClient<Fibonacci> fibonacci_;
+           int order_;
+           bool sent_ = false;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           FibonacciClient client(8);
+           client.run(crom::hz(10.0));  // until the result comes
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         Fibonacci = crom.action('example_interfaces/action/Fibonacci')
+
+
+         class FibonacciClient(crom.Component):
+
+             def __init__(self, order):
+                 super().__init__('fibonacci_client')
+                 self.fibonacci = self.action_client(Fibonacci, '/fibonacci')
+                 self.order = order
+                 self.sent = False
+
+             # Send the goal once the server is there, then look at how it goes: never waits.
+             def step(self, cycle):
+                 if not self.sent:
+                     if self.fibonacci.server_ready():
+                         self.info(f'Sending goal: order {self.order}')
+                         self.fibonacci.send(Fibonacci.Goal(order=self.order))
+                         self.sent = True
+                     return
+                 feedback = self.fibonacci.feedback()
+                 if feedback is not None:
+                     self.info(f'Feedback: {list(feedback.sequence)}')
+                 outcome = self.fibonacci.result()
+                 if outcome is not None:
+                     self.info(f'Result: {list(outcome.result.sequence)}')
+                     cycle.stop()  # done: the run ends
+
+
+         if __name__ == '__main__':
+             crom.init()
+             FibonacciClient(8).run(hz=10.0)  # until the result comes
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_py ex06_action_server.py &
+   ros2 run crom_web_py ex06_action_client.py
+
+Output (Python, server):
+
+.. code-block:: text
+
+   [INFO] [1798194829.620687263] [fibonacci_server]: Goal: order 8
+   [INFO] [1798194833.120040994] [fibonacci_server]: Goal succeeded
+
+Output (Python, client):
+
+.. code-block:: text
+
+   [INFO] [1798194829.126175072] [fibonacci_client]: Sending goal: order 8
+   [INFO] [1798194829.625774274] [fibonacci_client]: Feedback: [0, 1, 1]
+   [INFO] [1798194830.125669866] [fibonacci_client]: Feedback: [0, 1, 1, 2]
+   [INFO] [1798194830.625676639] [fibonacci_client]: Feedback: [0, 1, 1, 2, 3]
+   [INFO] [1798194831.125681810] [fibonacci_client]: Feedback: [0, 1, 1, 2, 3, 5]
+   [INFO] [1798194831.625682347] [fibonacci_client]: Feedback: [0, 1, 1, 2, 3, 5, 8]
+   [INFO] [1798194832.125696570] [fibonacci_client]: Feedback: [0, 1, 1, 2, 3, 5, 8, 13]
+   [INFO] [1798194832.625649101] [fibonacci_client]: Feedback: [0, 1, 1, 2, 3, 5, 8, 13, 21]
+   [INFO] [1798194833.125636582] [fibonacci_client]: Result: [0, 1, 1, 2, 3, 5, 8, 13, 21]
+
+Several nodes, each at its own rate
+-----------------------------------
+
+Three nodes at 1, 2 and 5 Hz in one program. In ROS 2 they share a single-threaded executor: a slow callback delays the others. In CROM each activity has its own thread and its own schedule (``/slow:tick``, ``/medium:tick`` and ``/fast:tick`` in ``crom ps``). The three start together and stay in phase.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <memory>
+         #include <string>
+
+         #include "rclcpp/rclcpp.hpp"
+
+         using namespace std::chrono_literals;
+
+         // A node that says hello at its own rate.
+         class Ticker : public rclcpp::Node
+         {
+         public:
+           Ticker(const std::string & name, std::chrono::milliseconds period)
+           : Node(name)
+           {
+             timer_ = create_wall_timer(period, [this]() {RCLCPP_INFO(get_logger(), "Tick %d", ++count_);});
+           }
+
+         private:
+           rclcpp::TimerBase::SharedPtr timer_;
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto slow = std::make_shared<Ticker>("slow", 1000ms);   // 1 Hz
+           auto medium = std::make_shared<Ticker>("medium", 500ms);  // 2 Hz
+           auto fast = std::make_shared<Ticker>("fast", 200ms);    // 5 Hz
+
+           rclcpp::executors::SingleThreadedExecutor executor;
+           executor.add_node(slow);
+           executor.add_node(medium);
+           executor.add_node(fast);
+           executor.spin();
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+         from rclpy.node import Node
+
+
+         class Ticker(Node):
+             """A node that says hello at its own rate."""
+
+             def __init__(self, name, period):
+                 super().__init__(name)
+                 self.timer = self.create_timer(period, self.tick)
+                 self.count = 0
+
+             def tick(self):
+                 self.count += 1
+                 self.get_logger().info(f'Tick {self.count}')
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     executor = SingleThreadedExecutor()
+                     executor.add_node(Ticker('slow', 1.0))    # 1 Hz
+                     executor.add_node(Ticker('medium', 0.5))  # 2 Hz
+                     executor.add_node(Ticker('fast', 0.2))    # 5 Hz
+                     executor.spin()
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex07_rates
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190630.179138307] [fast]: Tick 1
+   [INFO] [1798190630.379174543] [fast]: Tick 2
+   [INFO] [1798190630.477807295] [medium]: Tick 1
+   [INFO] [1798190630.579113770] [fast]: Tick 3
+   [INFO] [1798190630.779103823] [fast]: Tick 4
+   [INFO] [1798190630.976467052] [slow]: Tick 1
+   [INFO] [1798190630.977767005] [medium]: Tick 2
+   [INFO] [1798190630.979039038] [fast]: Tick 5
+   ...
+
+.. rubric:: CROM
+
+Activities, because these are several components in one process, each at its own rate: ``run()`` of a component runs that component alone, and ``crom::run(slow, medium, fast)`` runs the activities of all of them, each in its own thread.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <string>
+
+         #include "crom/crom.hpp"
+
+         // A component that says hello at its own rate.
+         class Ticker : public crom::Component
+         {
+         public:
+           Ticker(const std::string & name, double hz)
+           : crom::Component(name)
+           {
+             activity("tick", crom::hz(hz), &Ticker::tick);
+           }
+
+         private:
+           void tick(crom::Cycle &) {info("Tick %d", ++count_);}
+
+           int count_ = 0;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Ticker slow("slow", 1.0);
+           Ticker medium("medium", 2.0);
+           Ticker fast("fast", 5.0);
+           crom::run(slow, medium, fast);  // each activity in its own thread
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+
+         class Ticker(crom.Component):
+             """A component that says hello at its own rate."""
+
+             def __init__(self, name, hz):
+                 super().__init__(name)
+                 self.count = 0
+                 self.activity('tick', self.tick, hz=hz)
+
+             def tick(self, cycle):
+                 self.count += 1
+                 self.info(f'Tick {self.count}')
+
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(Ticker('slow', 1.0), Ticker('medium', 2.0), Ticker('fast', 5.0))
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex07_rates
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798191036.761698287] [slow]: Tick 1
+   [INFO] [1798191036.761709989] [fast]: Tick 1
+   [INFO] [1798191036.761712399] [medium]: Tick 1
+   [INFO] [1798191036.961544415] [fast]: Tick 2
+   [INFO] [1798191037.161476313] [fast]: Tick 3
+   [INFO] [1798191037.261419075] [medium]: Tick 2
+   [INFO] [1798191037.361530162] [fast]: Tick 4
+   [INFO] [1798191037.561514245] [fast]: Tick 5
+   ...
+
+Three nodes in a chain
+----------------------
+
+The producer publishes on ``/numbers`` at 10 Hz, the second node doubles it and publishes on ``/doubled``, the third prints it. In ROS 2 with a ``MultiThreadedExecutor``. In CROM the producer is an activity with a clock and the other two are woken by their data (``on_new_data``): each sleeps in its own thread until a message comes, and between the components of one machine the data goes through shared memory.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <functional>
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+         #include "std_msgs/msg/int32.hpp"
+
+         using std_msgs::msg::Int32;
+         using std::placeholders::_1;
+         using namespace std::chrono_literals;
+
+         // 10 Hz: publishes a count on /numbers.
+         class Producer : public rclcpp::Node
+         {
+         public:
+           Producer()
+           : Node("producer")
+           {
+             publisher_ = create_publisher<Int32>("numbers", 10);
+             timer_ = create_wall_timer(100ms, std::bind(&Producer::produce, this));
+           }
+
+         private:
+           void produce()
+           {
+             Int32 message;
+             message.data = ++count_;
+             publisher_->publish(message);
+           }
+
+           rclcpp::Publisher<Int32>::SharedPtr publisher_;
+           rclcpp::TimerBase::SharedPtr timer_;
+           int count_ = 0;
+         };
+
+         // Takes /numbers, publishes the double on /doubled.
+         class Doubler : public rclcpp::Node
+         {
+         public:
+           Doubler()
+           : Node("doubler")
+           {
+             publisher_ = create_publisher<Int32>("doubled", 10);
+             subscription_ = create_subscription<Int32>(
+               "numbers", 10, std::bind(&Doubler::on_number, this, _1));
+           }
+
+         private:
+           void on_number(const Int32 & number)
+           {
+             Int32 doubled;
+             doubled.data = 2 * number.data;
+             publisher_->publish(doubled);
+           }
+
+           rclcpp::Publisher<Int32>::SharedPtr publisher_;
+           rclcpp::Subscription<Int32>::SharedPtr subscription_;
+         };
+
+         // Takes /doubled and prints it.
+         class Printer : public rclcpp::Node
+         {
+         public:
+           Printer()
+           : Node("printer")
+           {
+             subscription_ = create_subscription<Int32>(
+               "doubled", 10, std::bind(&Printer::on_doubled, this, _1));
+           }
+
+         private:
+           void on_doubled(const Int32 & doubled)
+           {
+             RCLCPP_INFO(get_logger(), "Got %d", doubled.data);
+           }
+
+           rclcpp::Subscription<Int32>::SharedPtr subscription_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           rclcpp::executors::MultiThreadedExecutor executor;
+           auto producer = std::make_shared<Producer>();
+           auto doubler = std::make_shared<Doubler>();
+           auto printer = std::make_shared<Printer>();
+           executor.add_node(producer);
+           executor.add_node(doubler);
+           executor.add_node(printer);
+           executor.spin();
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
+         from rclpy.node import Node
+         from std_msgs.msg import Int32
+
+
+         class Producer(Node):
+             """10 Hz: publishes a count on /numbers."""
+
+             def __init__(self):
+                 super().__init__('producer')
+                 self.publisher = self.create_publisher(Int32, 'numbers', 10)
+                 self.timer = self.create_timer(0.1, self.produce)
+                 self.count = 0
+
+             def produce(self):
+                 self.count += 1
+                 self.publisher.publish(Int32(data=self.count))
+
+
+         class Doubler(Node):
+             """Takes /numbers, publishes the double on /doubled."""
+
+             def __init__(self):
+                 super().__init__('doubler')
+                 self.publisher = self.create_publisher(Int32, 'doubled', 10)
+                 self.subscription = self.create_subscription(Int32, 'numbers', self.on_number, 10)
+
+             def on_number(self, number):
+                 self.publisher.publish(Int32(data=2 * number.data))
+
+
+         class Printer(Node):
+             """Takes /doubled and prints it."""
+
+             def __init__(self):
+                 super().__init__('printer')
+                 self.subscription = self.create_subscription(Int32, 'doubled', self.on_doubled, 10)
+
+             def on_doubled(self, doubled):
+                 self.get_logger().info(f'Got {doubled.data}')
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     executor = MultiThreadedExecutor()
+                     executor.add_node(Producer())
+                     executor.add_node(Doubler())
+                     executor.add_node(Printer())
+                     executor.spin()
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex08_pipeline
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190652.167681624] [printer]: Got 2
+   [INFO] [1798190652.267249397] [printer]: Got 4
+   [INFO] [1798190652.367463617] [printer]: Got 6
+   [INFO] [1798190652.467168257] [printer]: Got 8
+   [INFO] [1798190652.567171717] [printer]: Got 10
+   ...
+
+.. rubric:: CROM
+
+Activities, because these are three components in one process, the first with a clock and the others woken by their data: ``crom::run(producer, doubler, printer)`` runs them together, each in its own thread.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+         #include "crom/std_msgs/msg/int32.hpp"
+
+         using crom::std_msgs::msg::Int32;
+
+         // 10 Hz: publishes a count on /numbers.
+         class Producer : public crom::Component
+         {
+         public:
+           Producer()
+           : crom::Component("producer")
+           {
+             numbers_ = connect_out<Int32>("/numbers");
+             activity("produce", crom::hz(10.0), &Producer::produce);
+           }
+
+         private:
+           void produce(crom::Cycle &)
+           {
+             Int32 message;
+             message.data = ++count_;
+             numbers_.set(message);
+           }
+
+           crom::Out<Int32> numbers_;
+           int count_ = 0;
+         };
+
+         // Runs when /numbers has data: publishes the double on /doubled.
+         class Doubler : public crom::Component
+         {
+         public:
+           Doubler()
+           : crom::Component("doubler")
+           {
+             numbers_ = connect_in<Int32>("/numbers");
+             doubled_ = connect_out<Int32>("/doubled");
+             activity("double", crom::on_new_data(numbers_), &Doubler::double_it);
+           }
+
+         private:
+           void double_it(crom::Cycle &)
+           {
+             numbers_.drain(
+               [this](const Int32 & number, const crom::SampleInfo &) {
+                 Int32 doubled;
+                 doubled.data = 2 * number.data;
+                 doubled_.set(doubled);
+               });
+           }
+
+           crom::In<Int32> numbers_;
+           crom::Out<Int32> doubled_;
+         };
+
+         // Runs when /doubled has data: prints it.
+         class Printer : public crom::Component
+         {
+         public:
+           Printer()
+           : crom::Component("printer")
+           {
+             doubled_ = connect_in<Int32>("/doubled");
+             activity("show", crom::on_new_data(doubled_), &Printer::show);
+           }
+
+         private:
+           void show(crom::Cycle &)
+           {
+             doubled_.drain(
+               [this](const Int32 & doubled, const crom::SampleInfo &) {info("Got %d", doubled.data);});
+           }
+
+           crom::In<Int32> doubled_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Producer producer;
+           Doubler doubler;
+           Printer printer;
+           crom::run(producer, doubler, printer);  // three threads; doubler and printer sleep until data
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+         Int32 = crom.message('std_msgs/msg/Int32')
+
+
+         class Producer(crom.Component):
+             """10 Hz: publishes a count on /numbers."""
+
+             def __init__(self):
+                 super().__init__('producer')
+                 self.numbers = self.connect_out(Int32, '/numbers')
+                 self.count = 0
+                 self.activity('produce', self.produce, hz=10.0)
+
+             def produce(self, cycle):
+                 self.count += 1
+                 self.numbers.set(Int32(data=self.count))
+
+
+         class Doubler(crom.Component):
+             """Runs when /numbers has data: publishes the double on /doubled."""
+
+             def __init__(self):
+                 super().__init__('doubler')
+                 self.numbers = self.connect_in(Int32, '/numbers')
+                 self.doubled = self.connect_out(Int32, '/doubled')
+                 self.activity('double', self.double, on_new_data=[self.numbers])
+
+             def double(self, cycle):
+                 for number, _info in self.numbers.drain():
+                     self.doubled.set(Int32(data=2 * number.data))
+
+
+         class Printer(crom.Component):
+             """Runs when /doubled has data: prints it."""
+
+             def __init__(self):
+                 super().__init__('printer')
+                 self.doubled = self.connect_in(Int32, '/doubled')
+                 self.activity('show', self.show, on_new_data=[self.doubled])
+
+             def show(self, cycle):
+                 for doubled, _info in self.doubled.drain():
+                     self.info(f'Got {doubled.data}')
+
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(Producer(), Doubler(), Printer())
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex08_pipeline
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798191368.087961007] [printer]: Got 2
+   [INFO] [1798191368.187608393] [printer]: Got 4
+   [INFO] [1798191368.287506629] [printer]: Got 6
+   [INFO] [1798191368.387465441] [printer]: Got 8
+   [INFO] [1798191368.487588652] [printer]: Got 10
+   ...
+
+Publishing a transform at 100 Hz and reading it once per second
+---------------------------------------------------------------
+
+One node says where ``robot`` is in ``world`` (going round the origin) at 100 Hz, and another asks every second. In CROM there is no listener to keep and no exception to catch: ``tf.latest()`` (or ``tf.at(..., cycle.now())``) gives an optional, and ``why()`` says what is missing; a lookup never waits.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <cmath>
+         #include <functional>
+         #include <memory>
+
+         #include "geometry_msgs/msg/transform_stamped.hpp"
+         #include "rclcpp/rclcpp.hpp"
+         #include "tf2/LinearMath/Quaternion.hpp"
+         #include "tf2/exceptions.hpp"
+         #include "tf2_ros/buffer.hpp"
+         #include "tf2_ros/transform_broadcaster.hpp"
+         #include "tf2_ros/transform_listener.hpp"
+
+         using namespace std::chrono_literals;
+
+         // 100 Hz: the robot goes round the origin of world.
+         class TfPublisher : public rclcpp::Node
+         {
+         public:
+           TfPublisher()
+           : Node("tf_publisher")
+           {
+             broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+             start_ = now();
+             timer_ = create_wall_timer(10ms, std::bind(&TfPublisher::publish, this));
+           }
+
+         private:
+           void publish()
+           {
+             const auto stamp = now();
+             const double angle = 0.5 * (stamp - start_).seconds();
+             geometry_msgs::msg::TransformStamped t;
+             t.header.stamp = stamp;
+             t.header.frame_id = "world";
+             t.child_frame_id = "robot";
+             t.transform.translation.x = 2.0 * std::cos(angle);
+             t.transform.translation.y = 2.0 * std::sin(angle);
+             tf2::Quaternion q;
+             q.setRPY(0.0, 0.0, angle);
+             t.transform.rotation.x = q.x();
+             t.transform.rotation.y = q.y();
+             t.transform.rotation.z = q.z();
+             t.transform.rotation.w = q.w();
+             broadcaster_->sendTransform(t);
+           }
+
+           std::unique_ptr<tf2_ros::TransformBroadcaster> broadcaster_;
+           rclcpp::Time start_;
+           rclcpp::TimerBase::SharedPtr timer_;
+         };
+
+         // 1 Hz: where is the robot in world?
+         class TfReader : public rclcpp::Node
+         {
+         public:
+           TfReader()
+           : Node("tf_reader")
+           {
+             buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
+             listener_ = std::make_shared<tf2_ros::TransformListener>(*buffer_);
+             timer_ = create_wall_timer(1s, std::bind(&TfReader::read, this));
+           }
+
+         private:
+           void read()
+           {
+             try {
+               const auto t = buffer_->lookupTransform("world", "robot", tf2::TimePointZero);
+               RCLCPP_INFO(
+                 get_logger(), "robot at (%.2f, %.2f) in world",
+                 t.transform.translation.x, t.transform.translation.y);
+             } catch (const tf2::TransformException & e) {
+               RCLCPP_INFO(get_logger(), "Not yet: %s", e.what());
+             }
+           }
+
+           std::unique_ptr<tf2_ros::Buffer> buffer_;
+           std::shared_ptr<tf2_ros::TransformListener> listener_;
+           rclcpp::TimerBase::SharedPtr timer_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto publisher = std::make_shared<TfPublisher>();
+           auto reader = std::make_shared<TfReader>();
+           rclcpp::executors::SingleThreadedExecutor executor;
+           executor.add_node(publisher);
+           executor.add_node(reader);
+           executor.spin();
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import math
+
+         from geometry_msgs.msg import TransformStamped
+         import rclpy
+         from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+         from rclpy.node import Node
+         from rclpy.time import Time
+         from tf2_ros import Buffer, TransformBroadcaster, TransformException, TransformListener
+
+
+         class TfPublisher(Node):
+             """100 Hz: the robot goes round the origin of world."""
+
+             def __init__(self):
+                 super().__init__('tf_publisher')
+                 self.broadcaster = TransformBroadcaster(self)
+                 self.start = self.get_clock().now()
+                 self.timer = self.create_timer(0.01, self.publish)
+
+             def publish(self):
+                 stamp = self.get_clock().now()
+                 angle = 0.5 * (stamp - self.start).nanoseconds / 1e9
+                 t = TransformStamped()
+                 t.header.stamp = stamp.to_msg()
+                 t.header.frame_id = 'world'
+                 t.child_frame_id = 'robot'
+                 t.transform.translation.x = 2.0 * math.cos(angle)
+                 t.transform.translation.y = 2.0 * math.sin(angle)
+                 t.transform.rotation.z = math.sin(angle / 2)
+                 t.transform.rotation.w = math.cos(angle / 2)
+                 self.broadcaster.sendTransform(t)
+
+
+         class TfReader(Node):
+             """1 Hz: where is the robot in world?"""
+
+             def __init__(self):
+                 super().__init__('tf_reader')
+                 self.buffer = Buffer()
+                 self.listener = TransformListener(self.buffer, self)
+                 self.timer = self.create_timer(1.0, self.read)
+
+             def read(self):
+                 try:
+                     t = self.buffer.lookup_transform('world', 'robot', Time())
+                     p = t.transform.translation
+                     self.get_logger().info(f'robot at ({p.x:.2f}, {p.y:.2f}) in world')
+                 except TransformException as e:
+                     self.get_logger().info(f'Not yet: {e}')
+
+
+         def main():
+             try:
+                 with rclpy.init():
+                     executor = SingleThreadedExecutor()
+                     executor.add_node(TfPublisher())
+                     executor.add_node(TfReader())
+                     executor.spin()
+             except (KeyboardInterrupt, ExternalShutdownException):
+                 pass
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex09_tf
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190667.782068392] [tf_reader]: robot at (1.76, 0.96) in world
+   [INFO] [1798190668.782041252] [tf_reader]: robot at (1.08, 1.68) in world
+   [INFO] [1798190669.782059433] [tf_reader]: robot at (0.14, 2.00) in world
+   [INFO] [1798190670.741262132] [rclcpp]: signal_handler(signum=2)
+
+.. rubric:: CROM
+
+Activities, because these are two components in one process, each at its own rate (100 Hz and 1 Hz), as the ROS 2 executor with two nodes. An activity takes the transforms in when its cycle begins: nothing to update by hand.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <cmath>
+         #include <optional>
+
+         #include "crom/crom.hpp"
+
+         // 100 Hz: the robot goes round the origin of world.
+         class TfPublisher : public crom::Component
+         {
+         public:
+           TfPublisher()
+           : crom::Component("tf_publisher")
+           {
+             tf_ = tf_broadcaster();
+             activity("publish", crom::hz(100.0), &TfPublisher::publish);
+           }
+
+         private:
+           void publish(crom::Cycle & cycle)
+           {
+             if (!start_) {
+               start_ = cycle.now();
+             }
+             const double angle = 0.5 * (cycle.now() - *start_).seconds();
+             tf_.send(
+               "world", "robot", cycle.now(),
+               crom::Transform::from_xy_yaw(2.0 * std::cos(angle), 2.0 * std::sin(angle), angle));
+           }
+
+           crom::TfBroadcaster tf_;
+           std::optional<crom::Time> start_;
+         };
+
+         // 1 Hz: where is the robot in world?
+         class TfReader : public crom::Component
+         {
+         public:
+           TfReader()
+           : crom::Component("tf_reader")
+           {
+             tf_ = tf();
+             activity("read", crom::hz(1.0), &TfReader::read);
+           }
+
+         private:
+           void read(crom::Cycle &)
+           {
+             if (const auto found = tf_.latest("world", "robot")) {
+               const auto & p = found->transform.translation;
+               info("robot at (%.2f, %.2f) in world", p[0], p[1]);
+             } else {
+               info("Not yet: %s", tf_.why().c_str());  // a lookup never waits
+             }
+           }
+
+           crom::Tf tf_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           TfPublisher publisher;
+           TfReader reader;
+           crom::run(publisher, reader);
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import math
+
+         import crom
+
+
+         class TfPublisher(crom.Component):
+             """100 Hz: the robot goes round the origin of world."""
+
+             def __init__(self):
+                 super().__init__('tf_publisher')
+                 self.broadcaster = self.tf_broadcaster()
+                 self.start = None
+                 self.activity('publish', self.publish, hz=100.0)
+
+             def publish(self, cycle):
+                 if self.start is None:
+                     self.start = cycle.now
+                 angle = 0.5 * (cycle.now - self.start).seconds
+                 self.broadcaster.send('world', 'robot', cycle.now, crom.Transform.from_xy_yaw(
+                     2.0 * math.cos(angle), 2.0 * math.sin(angle), angle))
+
+
+         class TfReader(crom.Component):
+             """1 Hz: where is the robot in world?"""
+
+             def __init__(self):
+                 super().__init__('tf_reader')
+                 self.buffer = self.tf()
+                 self.activity('read', self.read, hz=1.0)
+
+             def read(self, cycle):
+                 found = self.buffer.latest('world', 'robot')
+                 if found is None:
+                     self.info(f'Not yet: {self.buffer.why}')  # a lookup never waits
+                     return
+                 x, y, _ = found.transform.translation
+                 self.info(f'robot at ({x:.2f}, {y:.2f}) in world')
+
+
+         if __name__ == '__main__':
+             crom.init()
+             crom.run(TfPublisher(), TfReader())
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex09_tf
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798194841.971528331] [tf_reader]: robot at (2.00, 0.00) in world
+   [INFO] [1798194842.971430028] [tf_reader]: robot at (1.76, 0.96) in world
+   [INFO] [1798194843.971383238] [tf_reader]: robot at (1.08, 1.68) in world
+   [INFO] [1798194844.971308111] [tf_reader]: robot at (0.15, 1.99) in world
+   [WARN] [1798194845.621303473] [/tf_publisher:publish]: the daemon of the domain is gone for 3s: no modes, restarts or network until it is back
+   [INFO] [1798194845.971382313] [tf_reader]: robot at (-0.83, 1.82) in world
+
+Output (Python):
+
+.. code-block:: text
+
+   [INFO] [1798194851.441022545] [tf_reader]: robot at (2.00, 0.04) in world
+   [INFO] [1798194852.440865512] [tf_reader]: robot at (1.73, 1.00) in world
+   [INFO] [1798194853.440757430] [tf_reader]: robot at (1.04, 1.71) in world
+   [INFO] [1798194854.440717755] [tf_reader]: robot at (0.09, 2.00) in world
+
+A node with a life cycle
+------------------------
+
+It starts unconfigured, the program itself takes it to configured and active, while active it writes a message at 1 Hz, and with Ctrl-C it goes to *finalized* before it ends. In ROS 2 the orderly stop after Ctrl-C has to be built by hand (a pre-shutdown callback in C++, catching ``KeyboardInterrupt`` without the handlers of rclpy in Python). In CROM every component has the life cycle of a managed node: ``start_in`` says where it starts, ``on_transition`` is its code, the step only runs while it is active, and ``crom lifecycle`` / ``ros2 lifecycle`` manage it from outside.
+
+.. rubric:: ROS 2
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include <chrono>
+         #include <memory>
+
+         #include "rclcpp/rclcpp.hpp"
+         #include "rclcpp_lifecycle/lifecycle_node.hpp"
+
+         using namespace std::chrono_literals;
+         using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
+
+         class Blinker : public rclcpp_lifecycle::LifecycleNode
+         {
+         public:
+           Blinker()
+           : LifecycleNode("blinker") {}
+
+           CallbackReturn on_configure(const rclcpp_lifecycle::State &) override
+           {
+             RCLCPP_INFO(get_logger(), "on_configure");
+             return CallbackReturn::SUCCESS;
+           }
+
+           CallbackReturn on_activate(const rclcpp_lifecycle::State &) override
+           {
+             RCLCPP_INFO(get_logger(), "on_activate");
+             timer_ = create_wall_timer(1s, [this]() {RCLCPP_INFO(get_logger(), "Active");});
+             return CallbackReturn::SUCCESS;
+           }
+
+           CallbackReturn on_deactivate(const rclcpp_lifecycle::State &) override
+           {
+             RCLCPP_INFO(get_logger(), "on_deactivate");
+             timer_.reset();
+             return CallbackReturn::SUCCESS;
+           }
+
+           CallbackReturn on_shutdown(const rclcpp_lifecycle::State & from) override
+           {
+             RCLCPP_INFO(get_logger(), "on_shutdown (from %s)", from.label().c_str());
+             timer_.reset();
+             return CallbackReturn::SUCCESS;
+           }
+
+         private:
+           rclcpp::TimerBase::SharedPtr timer_;
+         };
+
+         int main(int argc, char ** argv)
+         {
+           rclcpp::init(argc, argv);
+           auto node = std::make_shared<Blinker>();
+
+           // Ctrl-C: to Finalized while the context is still valid.
+           rclcpp::contexts::get_global_default_context()->add_pre_shutdown_callback(
+             [node]() {
+               node->deactivate();
+               node->shutdown();
+               RCLCPP_INFO(node->get_logger(), "State: %s", node->get_current_state().label().c_str());
+             });
+
+           RCLCPP_INFO(node->get_logger(), "State: %s", node->get_current_state().label().c_str());
+           node->configure();
+           node->activate();
+           RCLCPP_INFO(node->get_logger(), "State: %s", node->get_current_state().label().c_str());
+
+           rclcpp::spin(node->get_node_base_interface());
+           rclcpp::shutdown();
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import rclpy
+         from rclpy.lifecycle import Node, TransitionCallbackReturn
+         from rclpy.signals import SignalHandlerOptions
+
+
+         class Blinker(Node):
+
+             def __init__(self):
+                 super().__init__('blinker')
+                 self.timer = None
+
+             def on_configure(self, state):
+                 self.get_logger().info('on_configure')
+                 return TransitionCallbackReturn.SUCCESS
+
+             def on_activate(self, state):
+                 self.get_logger().info('on_activate')
+                 self.timer = self.create_timer(1.0, lambda: self.get_logger().info('Active'))
+                 return TransitionCallbackReturn.SUCCESS
+
+             def on_deactivate(self, state):
+                 self.get_logger().info('on_deactivate')
+                 self.destroy_timer(self.timer)
+                 return TransitionCallbackReturn.SUCCESS
+
+             def on_shutdown(self, state):
+                 self.get_logger().info(f'on_shutdown (from {state.label})')
+                 return TransitionCallbackReturn.SUCCESS
+
+
+         def main():
+             # Ctrl-C is a KeyboardInterrupt: the context stays valid for the last transitions.
+             rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+             node = Blinker()
+             node.trigger_configure()
+             node.trigger_activate()
+             try:
+                 rclpy.spin(node)
+             except KeyboardInterrupt:
+                 node.trigger_deactivate()
+                 node.trigger_shutdown()
+             node.destroy_node()
+             rclpy.shutdown()
+
+
+         if __name__ == '__main__':
+             main()
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run ros2_web_cpp ex10_lifecycle        # Ctrl-C to end
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798190716.531501632] [blinker]: State: unconfigured
+   [INFO] [1798190716.531592120] [blinker]: on_configure
+   [INFO] [1798190716.531602105] [blinker]: on_activate
+   [INFO] [1798190716.531620315] [blinker]: State: active
+   [INFO] [1798190717.532064620] [blinker]: Active
+   [INFO] [1798190718.532140016] [blinker]: Active
+   [INFO] [1798190719.532135031] [blinker]: Active
+   [INFO] [1798190720.010466903] [rclcpp]: signal_handler(signum=2)
+   ...
+
+.. rubric:: CROM
+
+One way of running: ``step()`` and ``run(crom::hz(1.0))``. The program takes itself through its life cycle, as in ROS 2: ``configure`` and ``activate`` before ``run``, ``deactivate`` and ``shutdown`` after, each with its ``on_transition()``; ``transition(t)`` uses the class's own ``on_transition()``, and ``crom::to_string`` gives the word of a state or a transition.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         #include "crom/crom.hpp"
+
+         class Blinker : public crom::Component
+         {
+         public:
+           Blinker()
+           : crom::Component("blinker")
+           {
+             start_in(crom::State::Unconfigured);
+           }
+
+           // The step: runs only while active.
+           void step(crom::Cycle &) override {info("Active");}
+
+           // Its code for each transition: transition() and the run call it.
+           bool on_transition(crom::Transition transition) override
+           {
+             info("on_%s", crom::to_string(transition).c_str());
+             return true;
+           }
+         };
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           Blinker node;
+           node.transition(crom::Transition::Configure);
+           node.transition(crom::Transition::Activate);
+
+           node.run(crom::hz(1.0));  // goes on from active, until Ctrl-C
+
+           node.transition(crom::Transition::Deactivate);
+           node.transition(crom::Transition::Shutdown);
+           node.info("State: %s", crom::to_string(node.state()).c_str());
+           return 0;
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         #!/usr/bin/env python3
+         import crom
+
+
+         class Blinker(crom.Component):
+
+             def __init__(self):
+                 super().__init__('blinker')
+                 self.start_in('unconfigured')
+
+             def step(self, cycle):
+                 """Runs only while active."""
+                 self.info('Active')
+
+             def on_transition(self, name):
+                 """Its code for each transition: transition() and the run call it."""
+                 self.info(f'on_{name}')
+                 return True
+
+
+         if __name__ == '__main__':
+             crom.init()
+             node = Blinker()
+             node.transition('configure')
+             node.transition('activate')
+             node.run(hz=1.0)  # goes on from active, until Ctrl-C
+             node.transition('deactivate')
+             node.transition('shutdown')
+             node.info(f'State: {node.state}')
+
+
+Run:
+
+.. code-block:: bash
+
+   ros2 run crom_web_cpp ex10_lifecycle
+
+Output (C++):
+
+.. code-block:: text
+
+   [INFO] [1798194860.749938648] [blinker]: on_configure
+   [INFO] [1798194860.749981413] [blinker]: on_activate
+   [INFO] [1798194860.751318406] [blinker]: Active
+   [INFO] [1798194861.751459168] [blinker]: Active
+   [INFO] [1798194862.751452168] [blinker]: Active
+   [INFO] [1798194863.751452329] [blinker]: Active
+   [INFO] [1798194864.751463172] [blinker]: on_deactivate
+   [INFO] [1798194864.751493693] [blinker]: on_shutdown
+   [INFO] [1798194864.751498968] [blinker]: State: finalized
+
+Output (Python):
+
+.. code-block:: text
+
+   [INFO] [1798194870.195294753] [blinker]: on_configure
+   [INFO] [1798194870.195366400] [blinker]: on_activate
+   [INFO] [1798194870.196629766] [blinker]: Active
+   [INFO] [1798194871.196912102] [blinker]: Active
+   [INFO] [1798194872.196766753] [blinker]: Active
+   [INFO] [1798194873.196865201] [blinker]: Active
+   [INFO] [1798194874.163666589] [blinker]: on_deactivate
+   [INFO] [1798194874.163705787] [blinker]: on_shutdown
+   [INFO] [1798194874.163726087] [blinker]: State: finalized
+
 Adopting CROM, one loop at a time
 =================================
 
