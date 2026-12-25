@@ -63,7 +63,7 @@ types. The interface is designed to be safe to bind:
   transition, for instance) must not let exceptions cross either: the bindings catch them;
 - **a handle is used by one thread at a time**; different handles may be used from
   different threads;
-- **it has a version**: ``CROM_ABI_MAJOR`` and ``CROM_ABI_MINOR`` in the header (1.1
+- **it has a version**: ``CROM_ABI_MAJOR`` and ``CROM_ABI_MINOR`` in the header (1.14
   today), and ``crom_abi_major()`` and ``crom_abi_minor()`` for the library in use. A
   binding refuses a library of another major, or of an older minor, and says which;
 - the header is written by hand, and a test checks that it declares everything exported.
@@ -95,6 +95,18 @@ What a binding must do
    language, destroying each once.
 #. Encode and decode messages (CDR), generating types from ``.msg`` definitions or building
    them at run time from the description the core gives.
+#. Keep no state of an input of its own. A value is accepted whole by the core, or not at
+   all: ``crom_in_take`` (or ``crom_in_latest``) hands out a candidate, and the binding ends
+   it with ``crom_in_settle``, refusing it when it does not decode, which leaves the input
+   with what it had, its age and its expiry. ``crom_in_drain_each`` drains with a decoder
+   (``crom_decode_fn``) that accepts or refuses each event before the user's code sees it.
+   The binding keeps only its decoded copy, keyed by the generation, writer and sequence
+   the core gives (``crom_sample_info_t.generation``), and drops it when the generation
+   moves (a remap, a reconnection). Information, age, freshness, expiry, refusals
+   (``crom_in_refused``), invalid times (``crom_in_invalid_times``) and losses
+   (``crom_in_lost``, ``crom_sample_info_t.lost``) are asked of the core, never counted by
+   the binding. Every duration crosses with one conversion, ``crom_duration_ns``, which
+   refuses a value that rounds to zero, a negative one, NaN and infinity.
 #. Drive cycles with ``crom_cycle_begin`` / ``crom_cycle_end``: the loop belongs to the
    binding, the schedule to the core. Or use the bridge, if the language cannot be called
    from a thread of CROM.
@@ -107,8 +119,9 @@ What a binding must do
 #. Take the defaults and the rules from the core, never copies of them: the time to wait
    for a service (``crom_service_timeout``, 5 s) or an action (``crom_action_timeout``,
    60 s), schedules (``crom_schedule_hz``, ``crom_schedule_every``, ``crom_schedule_check``),
-   the room of a shared state (``crom_type_room``), time (``crom_ns_*``), ``crom_init``,
-   ``crom_ok`` and ``crom_why``. A language whose steps are made through the bridge names
+   the room of a shared state (``crom_type_room``), time (``crom_ns_*``), the words of the
+   states and transitions of the life cycle (``crom_state_name``,
+   ``crom_transition_name``), ``crom_init``, ``crom_ok`` and ``crom_why``. A language whose steps are made through the bridge names
    their stretches with ``crom_bridge_trace``; one with its own allocator tells the core of
    each allocation with ``crom_alloc_note``, so that real-time steps are watched.
 #. Test against the same corpus of messages serialised by ROS 2 that the other bindings are

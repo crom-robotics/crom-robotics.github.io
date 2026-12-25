@@ -32,6 +32,18 @@ The languages differ in a few things:
      - yes
      - yes
      - yes
+   * - A component that says how it runs (``step()`` and ``schedule``), or activities
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
+   * - Values accepted whole, refusals and losses counted (``refused()``, ``lost()``)
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
    * - Real-time scheduling
      - yes
      - yes
@@ -42,6 +54,12 @@ The languages differ in a few things:
      - yes
      - yes
      - yes
+     - yes
+     - no
+   * - Large state shared between activities with a lock (``Guarded``)
+     - yes
+     - yes
+     - no
      - yes
      - no
    * - Large messages read in place (``view()``)

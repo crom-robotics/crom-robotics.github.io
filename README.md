@@ -14,14 +14,17 @@ both are cloned into `_external/` when the site is built (or taken from local ch
 | `book/` | The Book of CROM: a tutorial, from a ROS 2 node to a checked system |
 | `api/` | The reference of each language and of the `crom` command |
 | `developer/` | How CROM is built, and how to contribute |
-| `_ext/` | The Sphinx extension for the examples |
+| `_ext/` | The Sphinx extensions: the examples, and the links between the included documents of CROM |
+| `scripts/check_links.py` | Checks every internal link and anchor of the built site (no network) |
 | `scripts/build_site.py` | Builds every version of `versions.json` |
 
-The build treats warnings as errors.
+The build treats warnings as errors (`-W`), and CI checks every internal link and anchor
+of the built site.
 
 ```bash
 pip install -r requirements.txt
 python3 scripts/build_site.py        # every version of versions.json, in _site/
+python3 scripts/check_links.py _site # internal links and anchors
 python3 -m http.server -d _site      # http://localhost:8000
 ```
 

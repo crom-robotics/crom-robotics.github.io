@@ -207,7 +207,11 @@ A CROM component offers what a ROS 2 node offers, and the tools of ROS 2 work on
        ``ros2 lifecycle nodes|get|list|set`` and the lifecycle managers of ROS 2 work on it.
    * - TF
      - Transforms told by a component are seen by ``tf2_echo``, RViz and every node, and a
-       component asks for the transforms ROS 2 nodes tell, ``/tf_static`` included.
+       component asks for the transforms ROS 2 nodes tell, ``/tf_static`` included. As in
+       ``tf2``: interpolation, ``*`` between transforms and with the values of
+       ``geometry_msgs``, ``tf.transform(msg, target)`` for a stamped message, and
+       ``lookup_velocity``, checked against the answers of ``tf2`` itself. A lookup never
+       waits, and each cycle sees the tree as it was when it began.
    * - Logging
      - To the console in the ROS 2 format and to ``/rosout``: ``rqt_console`` shows it.
    * - Recordings
@@ -244,6 +248,10 @@ Three things to know when you come from a ROS 2 subscription:
 - **Services and actions have no callbacks.** A server looks at the requests in its step
   and answers them; a client asks with one call. When each request is served is decided by
   the schedule of the server.
+- **Nothing is lost in silence.** Where a history overflows, the reader is told how many
+  messages it lost (``SampleInfo.lost``, ``lost()``, the ``LOST`` column of ``crom ps``),
+  and a value that does not decode is refused and counted, never taken in place of the one
+  before.
 - **A clock that comes from another machine is handled.** A ROS 2 node stamps with the
   clock of its own machine. When that clock is off, the daemon measures by how much and
   moves the stamps of the headers, so that ages and TF mean what they say. ``crom clock``
@@ -275,7 +283,7 @@ What CROM adds to a ROS 2 system
 Code examples
 =============
 
-Ten programs of growing complexity, each written for ROS 2 and then for CROM, in C++ and in Python. The CROM version is not a literal translation: it uses what CROM has (a step and its rate, inputs read in the step, servers without callbacks, activities where a component runs in several ways or several components run together). Every program here was built and run as it is shown, on ROS 2 Rolling; the output is the real one, cut with ``...`` where it was long.
+Ten programs of growing complexity, each written for ROS 2 and then for CROM, in C++ and in Python. The CROM version is not a literal translation: it uses what CROM has (a step and the schedule its component declares, inputs read in the step, servers without callbacks, ``crom::run`` for several components together, and activities only where one component runs in several ways). Every program here was built and run as it is shown, on ROS 2 Rolling; the output is the real one, cut with ``...`` where it was long. Each program is one file: the ``Run`` lines call them from a package of their own, ``crom_web_cpp`` for C++ and ``crom_web_py`` for Python, which you make as in :doc:`../getting_started/index` with these files in it.
 
 A node that exists and does nothing
 -----------------------------------
@@ -1101,7 +1109,7 @@ Output (Python):
 A service server and client
 ---------------------------
 
-The CROM server has no callback: it wakes with each request (``on_request``) and ``serve`` answers all that came. The CROM client, once per second, takes the answer to the previous request (``answer()``) and asks again (``call()``); a step never waits, so the answer is seen in the next cycle. (A program without cycles waits for the answer in one call: ``ask(request)``.)
+The CROM server has no callback: it wakes with each request (``on_request``) and ``serve`` answers all that came. The CROM client, once per second, takes the answer to the previous request (``answer()``) and asks again (``call()``); a step never waits, so the answer is seen in the next cycle. (A program without cycles waits for the answer in one call: ``ask(request)``.) Each client is answered on a topic of its own, so the traffic of other clients never costs it an answer; and nothing is lost in silence: a client whose answers, or whose requests, were lost because it called more often than its history holds is told so by ``take`` (``Lost``), not left to a timeout.
 
 .. rubric:: ROS 2
 
@@ -3165,7 +3173,7 @@ Output (C++):
 
 .. rubric:: CROM
 
-One way of running: ``step()`` and ``run(crom::hz(1.0))``. The program takes itself through its life cycle, as in ROS 2: ``configure`` and ``activate`` before ``run``, ``deactivate`` and ``shutdown`` after, each with its ``on_transition()``; ``transition(t)`` uses the class's own ``on_transition()``, and ``crom::to_string`` gives the word of a state or a transition.
+One way of running: ``step()`` and ``run(crom::hz(1.0))``. The program takes itself through its life cycle, as in ROS 2: ``configure`` and ``activate`` before ``run``, ``deactivate`` and ``shutdown`` after, each with its ``on_transition()``; ``transition(t)`` uses the class's own ``on_transition()``, and ``crom::to_string`` gives the word of a state or a transition. Transitions made by hand before ``run`` are kept: the run goes on from where the program left the component, never back. Returning ``false`` refuses a transition; an exception in ``on_transition()`` is a failure, and goes where ``rclcpp_lifecycle`` sends one, the error processing: the component receives ``error``, its code decides whether it is unconfigured again or finalized for good, and the run ends with that error.
 
 .. tab-set::
    :sync-group: language

@@ -219,8 +219,18 @@ about it:
    * - take a page fault
      - The memory of the process is locked in RAM
 
-The inputs of a real-time cycle look for new writers only between cycles, never inside a
-step.
+**Who joins is prepared off the real-time thread.** Finding new writers and readers is
+the job of one discoverer thread per process (chapter 2): it reads the directory of the
+domain and maps what joined, and a port only swaps in the table it prepared, between
+cycles, with no system call. With two thousand topics in another process and a writer
+replaced every 300 ms, a 1 kHz real-time cycle reads every new writer and is not made late
+by it.
+
+**A real-time input reads writers that help it.** A writer whose topic is elastic (not
+``fixed``) gives a reader no help: a read could retry without bound. A real-time input of
+cycles that *require* real time refuses such a writer (an error when it is readied; a
+writer that comes later is not read), and says it otherwise; ``crom check`` reports the
+pair before anything runs. Writers of real-time cycles are fixed by themselves.
 
 This is what CROM guarantees about **its** part of the step. The rest of the step is your
 code, and the same rules are yours to keep there: no file, no network, no lock of your own,
@@ -268,6 +278,19 @@ thread of CROM watches the steps from outside:
   (chapter 16).
 - For the modes of a system (chapter 16), a component stuck in its step counts as **lost**:
   the rules can take the whole system to a safer mode.
+
+The watcher never fails in silence. It starts with a handshake: if its thread cannot be
+made, the run does not start (with ``Exit`` declared, or not). It sleeps until the next
+step is due, and a new step with a shorter threshold wakes it, so a short step that hangs
+is marked in time. A step that ends while it is being marked "stuck" is unmarked at once.
+The watch is armed when the cycle starts, before its inputs are taken, so a wait while
+taking them is watched too. It is an ordinary thread: under a real-time task that never
+yields on every processor it can see, it has no bound. The safety manual gives the
+detection time of each mechanism, with what it depends on.
+
+The real-time state of a thread stays on that thread. The guards that give it (tied to a
+processor, real-time priority) cannot be sent to another thread, and a cycle gives them
+back on the thread that took them, when its run ends.
 
 Which one to use: the default (say it) when nobody would start the process again; ``Exit``
 where something supervises it, as on a deployed robot. ``watchdog stuck`` (chapter 3) shows
@@ -386,24 +409,34 @@ A chain counts as **one** task with all its steps: its cost is the sum of theirs
 rate of its fastest step and the deadline of its strictest. So every step of a real-time
 chain needs its budget.
 
-**What "not guaranteed" means.** ``crom check`` says it when it cannot prove, which is not
-the same as saying it will fail:
+**What** ``UNKNOWN`` **means.** Each response gets a verdict (chapter 3): ``PASS``,
+``FAIL``, or ``UNKNOWN`` when it cannot be proven, which is not the same as saying it
+will fail. ``UNKNOWN`` always says what is missing:
 
 .. code-block:: text
 
-   ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+   ~ /x of robot: not proven: its cost is not known (Schedule::budget, budgets: in the file)
 
-- **No budget.** Without ``C`` there is nothing to add up. It is a warning, and a cycle
-  below one without budget is *not known* either.
+- **No budget.** Without ``C`` there is nothing to add up, and a cycle below one without
+  budget is not known either ("the cost of /x, which may run before it, is not known").
 - **Not tied to a processor.** Linux places a cycle without ``cpu()`` where it can, so
   there is no single processor to do the sum for. Those get the utilization of the machine
-  and a warning. Only tied cycles can be proved.
+  and ``UNKNOWN``. Only tied cycles can be proved; a cycle not tied counts against every
+  processor it may run on.
 - **A guarded state without its most held.** A real-time cycle that shares a guarded state
-  whose ``max_hold`` (or ``sections:``) is not declared waits for a time nobody said: not
-  guaranteed, and the cycles below it are not known either.
-- **Measured.** A line that says ``(measured)`` is a fact about the past. With ``--live``,
-  a real-time cycle seen starting later than the jitter declared for its machine is a
-  warning: the response times are optimistic.
+  whose ``max_hold`` (or ``sections:``) is not declared waits for a time nobody said:
+  ``UNKNOWN``. Every activity that declares the state may hold it, real-time or not.
+- **Outside the model.** A step woken by data or requests with neither ``at_most`` nor a
+  deadline (how often it comes, and when it must end, are not known), a deadline longer
+  than the period, or a guarded state shared by cycles on different processors.
+- **Measured.** A cost seen with ``--live`` is a fact about the past: ``not proven: its
+  cost is the longest step seen, not a guarantee``. A real-time cycle seen starting later
+  than the jitter declared for its machine is a warning: the response times are
+  optimistic.
+
+Without declared rigor those are advice. A cycle that requires real time, or has a
+deadline with ``on_miss``, turns its ``FAIL`` and ``UNKNOWN`` into errors that stop
+``crom deploy``.
 
 A system with no budgets and no ``cpu()`` still runs, with the right priorities. It is only
 not proved. Add them to the cycles that matter.
@@ -428,7 +461,8 @@ asked for (policy, priority from the deadline, memory locked, outputs fixed) and
 *required* and *if permitted*, and what the system must allow; what a real-time step must
 not do, and what CROM refuses or guarantees; what happens to a step that does not end; and
 how ``crom check`` proves that the cycles fit: ``C``, ``T``, ``D``, the response time ``R``,
-the utilization, the three sources of the cost, and what "not guaranteed" means.
+the utilization, the three sources of the cost, and what ``UNKNOWN`` means; who joins
+prepared off the real-time thread; a watcher that never fails in silence.
 
 .. container:: crom-dark-nav
 

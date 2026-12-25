@@ -43,6 +43,10 @@ no executor and there are no callbacks. Its step reads its inputs when its time 
 The motor, as a component
 =========================
 
+A component is written as a class. Its constructor connects its ports and says **how it
+runs**: ``schedule(...)``, with the same rates, deadlines and real time as an activity. Its
+``step`` is what runs each time. ``run()`` runs it.
+
 .. tab-set::
    :sync-group: language
 
@@ -57,30 +61,46 @@ The motor, as a component
          #include "crom/crom.hpp"
          #include "crom/geometry_msgs/msg/twist_stamped.hpp"
 
+         using crom::geometry_msgs::msg::TwistStamped;
          using namespace std::chrono_literals;
+
+         class Motor : public crom::Component
+         {
+         public:
+           Motor()
+           : crom::Component("motor")
+           {
+             order_ = connect_in<TwistStamped>("/cmd_vel");
+             velocity_ = connect_out<TwistStamped>("/motor/velocity");
+             max_accel_ = param("max_accel", 2.0);
+             // How it runs: every 2 ms, a picture of its order at each cycle.
+             schedule(crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_));
+           }
+
+           void step(crom::Cycle & cycle) override
+           {
+             const auto * asked = order_.get_fresh(200ms);   // nullptr if there is none, or it is older
+             const double wanted = asked ? asked->twist.linear.x : 0.0;
+             const double most = max_accel_.get() * 0.002;
+             speed_ += std::clamp(wanted - speed_, -most, most);
+             state_.header.stamp = cycle.now().to_msg<crom::builtin_interfaces::msg::Time>();
+             state_.twist.linear.x = speed_;
+             velocity_.set(state_);
+           }
+
+         private:
+           crom::In<TwistStamped> order_;
+           crom::Out<TwistStamped> velocity_;
+           crom::Param<double> max_accel_;
+           double speed_ = 0.0;
+           TwistStamped state_;
+         };
 
          int main(int argc, char ** argv)
          {
            crom::init(argc, argv);
-           crom::Component motor("motor");
-           auto order = motor.connect_in<crom::geometry_msgs::msg::TwistStamped>("/cmd_vel");
-           auto velocity = motor.connect_out<crom::geometry_msgs::msg::TwistStamped>("/motor/velocity");
-           auto max_accel = motor.param("max_accel", 2.0);
-
-           double speed = 0.0;
-           crom::geometry_msgs::msg::TwistStamped state;
-           const auto report = motor.run(
-             crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted),
-             crom::Inputs(order),
-             [&](crom::Cycle & cycle) {
-               const auto * asked = order.get_fresh(200ms);   // nullptr if there is none, or it is older
-               const double wanted = asked ? asked->twist.linear.x : 0.0;
-               const double most = max_accel.get() * 0.002;
-               speed += std::clamp(wanted - speed, -most, most);
-               state.header.stamp = cycle.now().to_msg<crom::builtin_interfaces::msg::Time>();
-               state.twist.linear.x = speed;
-               velocity.set(state);
-             });
+           Motor motor;
+           motor.run();
            return 0;
          }
 
@@ -91,33 +111,52 @@ The motor, as a component
 
          import crom
 
+         Order = crom.message('geometry_msgs/msg/TwistStamped')
+         Stamp = crom.message('builtin_interfaces/msg/Time')
 
-         def main():
-             Order = crom.message('geometry_msgs/msg/TwistStamped')
-             Stamp = crom.message('builtin_interfaces/msg/Time')
-             motor = crom.Component('motor')
-             order = motor.connect_in(Order, '/cmd_vel')
-             velocity = motor.connect_out(Order, '/motor/velocity')
-             max_accel = motor.param('max_accel', 2.0)
-             speed = 0.0
 
-             def step(cycle):
-                 nonlocal speed
-                 asked = order.get_fresh(0.2)   # None if there is none, or it is older
+         class Motor(crom.Component):
+
+             def __init__(self):
+                 super().__init__('motor')
+                 self.order = self.connect_in(Order, '/cmd_vel')
+                 self.velocity = self.connect_out(Order, '/motor/velocity')
+                 self.max_accel = self.param('max_accel', 2.0)
+                 self.speed = 0.0
+                 # How it runs: every 2 ms, a picture of its order at each cycle.
+                 self.schedule(period=0.002, deadline=0.001, inputs=self.order)
+
+             def step(self, cycle):
+                 asked = self.order.get_fresh(0.2)   # None if there is none, or it is older
                  wanted = asked.twist.linear.x if asked is not None else 0.0
-                 most = max_accel.get() * 0.002
-                 speed += min(max(wanted - speed, -most), most)
+                 most = self.max_accel.get() * 0.002
+                 self.speed += min(max(wanted - self.speed, -most), most)
                  state = Order()
                  state.header.stamp = cycle.now.to_msg(Stamp)
-                 state.twist.linear.x = speed
-                 velocity.set(state)
-
-             motor.run(step, period=0.002, deadline=0.001, inputs=[order])
+                 state.twist.linear.x = self.speed
+                 self.velocity.set(state)
 
 
          if __name__ == '__main__':
              crom.init()
-             main()
+             Motor().run()
+
+**One way of executing, one schedule.** A component that does one thing at one rhythm (a
+rate, or each time data or a request comes) declares it with ``schedule`` and writes its
+``step``. That is the simplest form, and the one to use first. A component with **several**
+ways of executing (a fast loop and a slow report, say) uses activities instead, one per way
+(chapter 12). Declaring a schedule and also making activities is an error at ``run``, which
+says to make the step one more activity.
+
+``schedule`` takes everything a schedule has: ``crom::hz(10.0)``, ``crom::every(2ms)``,
+``crom::on_new_data(port)`` to run each time data comes, ``crom::on_request(server)`` for
+the requests of a service (chapter 13), with ``deadline``, ``realtime``, ``cpu`` and
+``budget``. In Python they are keywords: ``hz=``, ``period=``, ``on_new_data=``,
+``on_request=``. ``crom::run(motor, sensor, logger)`` (``crom.run(...)``) runs several
+components, each with its own schedule in a thread of its own; ``motor.run()`` runs one in
+the thread that calls it. A program that wants to give the rate from outside can still
+write ``motor.run(crom::hz(10.0))`` (``motor.run(hz=10)``): it is ``schedule`` and ``run``
+in one call.
 
 Compare it with :ex:`ros2_with_crom`: there is no executor, no ``Shared`` at the border and
 no stamp put by hand. And still you can command it with ``ros2 topic pub`` and look at it
@@ -173,11 +212,25 @@ message is handed to a callback. Here nobody is called, so the step asks for wha
      - The latest value read in place, without copying it (Rust and C++)
      - Big messages: images, point clouds
    * - ``info()``
-     - The sequence number, the stamp and the writer of the value last read
-     - To notice a lost message, or to know who wrote
+     - The sequence number, the stamp and the writer of the value last read, and how many
+       messages of that writer were lost just before it (``lost``)
+     - To know who wrote, and whether something was lost on the way
+   * - ``refused()``, ``invalid_times()``, ``lost()``
+     - How many samples this input refused (they did not decode, or their check failed),
+       how many came with a stamp from the future, and how many it lost
+     - To see, from the step or from a test, what never reached the step
    * - ``has_writer()``, ``writers()``
      - Whether the topic has live writers, and how many
      - To tell "nothing yet" from "nobody writes"
+
+**A value is accepted whole, or not at all.** What an input holds (the value, its
+``info()``, how long it is good for, the topic it came from) always belongs to one sample.
+A sample that does not decode is **refused**: the input keeps the value it had, with that
+value's own expiry, and counts it in ``refused()``. A malformed message never brings an
+expired order back to life. A stamp later than now (beyond what the clocks of the domain may
+differ) is an **invalid time**: it is not taken as fresh, it is counted in
+``invalid_times()``, and for a freshness contract (below) it counts as stale. The same rules
+hold in every language, because the core decides them, not the language.
 
 On the other side there is one call: ``set(value)`` publishes. The value is encoded
 straight into shared memory, and the call returns its sequence number. The writer never
@@ -222,9 +275,12 @@ people, every message matters. An output can keep its last messages with ``histo
          events = component.connect_out(Event, '/events', crom.Options(history=32))
 
 A reader that drains the topic then gets every one of them, in order, and ``cromd``
-forwards every one of them to ROS 2. The writer still never waits: when the history is
-full the oldest messages go, and a reader can tell by the sequence numbers. ``get()``
-still gives the latest value.
+forwards every one of them to ROS 2. ``drain`` gives the messages of each writer in the
+order they were written, and never one whose ``valid_for`` is over. The writer still never
+waits: when the history is full the oldest messages go. **That loss is never silent**: each
+message a drain gives says in its ``info`` how many of its writer were lost just before it
+(``lost``), the input adds them up in ``lost()``, and ``crom ps`` shows them in its ``LOST``
+column. ``get()`` still gives the latest value, which loses nothing by its nature.
 
 The other options of a connection (``crom::Options``, ``crom.Options``) are few:
 
@@ -257,26 +313,29 @@ The other options of a connection (``crom::Options``, ``crom.Options``) are few:
        order is worth 300 ms" (``crom::Options{}.with_valid_for(300ms)``,
        ``crom.Options(valid_for=0.3)``, ``valid_for:`` in the system file), so a reader
        that forgot its own ``max_age`` still does not act on it. ROS 2 nodes see it as the
-       lifespan of the topic. The :ex:`deadman` example uses it
+       lifespan of the topic. The :ex:`deadman` example uses it. Like every duration
+       given to CROM (``max_age``, periods, deadlines), a negative one, one that is not a
+       number or infinite, or a positive one so small that it rounds to zero nanoseconds is
+       an error, in every language
    * - ``wait_free_readers``
      - How many readers reading at once the writer never waits for (a few if not given)
 
 What ``run`` gives
 ==================
 
-``motor.run(schedule, inputs, step)`` is the activity of the first part, with more:
+A component's schedule is the activity of the first part, with more:
 
-- **A picture of the inputs.** What each of the inputs given held when the cycle began is
-  what ``get()`` gives during the whole step, whoever publishes meanwhile.
+- **A picture of the inputs.** What each of the inputs of its schedule (``.inputs(...)``,
+  ``inputs=``) held when the cycle began is what ``get()`` gives during the whole step,
+  whoever publishes meanwhile.
 - **Freshness as a contract.** An input can say how old its value may be, and the step
   does not run without it.
 - Everything else from the first part: a rate without drift, the deadline, the reactions,
-  the budget, real time, the trace, and the life cycle (one more argument, with the code
-  of the transitions).
+  the budget, real time, the trace, and the life cycle (its ``on_transition``, chapter 9).
 
-The threads are those of chapter 3. With ``run`` the step runs in the thread that calls it,
-so the simplest component has no other thread at all. Chapter 12 shows components with
-several activities, each in a thread CROM makes.
+The threads are those of chapter 3. ``motor.run()`` runs the step in the thread that calls
+it, so the simplest component has no other thread at all. ``crom::run(a, b)`` gives each
+component a thread of its own. Chapter 12 shows components with several activities.
 
 The picture of the inputs
 =========================
@@ -315,30 +374,33 @@ can **declare** it:
 
       .. code-block:: cpp
 
-         auto scan = component.connect_in<crom::sensor_msgs::msg::LaserScan>("/scan");
-         auto cmd = component.connect_out<crom::geometry_msgs::msg::Twist>("/cmd_vel");
-         scan.set_max_age(150ms);
+         // In the constructor:
+         scan_ = connect_in<crom::sensor_msgs::msg::LaserScan>("/scan");
+         cmd_ = connect_out<crom::geometry_msgs::msg::Twist>("/cmd_vel");
+         scan_.set_max_age(150ms);
+         schedule(crom::hz(100.0).inputs(scan_));
 
-         const auto report = component.run(
-           crom::Schedule::hz(100.0), crom::Inputs(scan), [&](crom::Cycle & cycle) {
-             const auto * reading = scan.get();      // never null here: the contract says so
-             cmd.set(compute(*reading, cycle.now()));
-           });
+         // The step:
+         void step(crom::Cycle & cycle) override
+         {
+           const auto * reading = scan_.get();      // never null here: the contract says so
+           cmd_.set(compute(*reading, cycle.now()));
+         }
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         scan = component.connect_in('sensor_msgs/msg/LaserScan', '/scan')
-         cmd = component.connect_out('geometry_msgs/msg/Twist', '/cmd_vel')
-         scan.max_age = 0.15
+         # In __init__:
+         self.scan = self.connect_in('sensor_msgs/msg/LaserScan', '/scan')
+         self.cmd = self.connect_out('geometry_msgs/msg/Twist', '/cmd_vel')
+         self.scan.max_age = 0.15
+         self.schedule(hz=20.0, inputs=self.scan)
 
-         def step(cycle):
-             reading = scan.get()          # never None here: the contract says so
-             cmd.set(compute(reading, cycle.now))
-
-         report = component.run(step, hz=20.0, inputs=[scan])
+         def step(self, cycle):
+             reading = self.scan.get()          # never None here: the contract says so
+             self.cmd.set(compute(reading, cycle.now))
 
 An input with ``max_age`` must have a value that recent when the cycle begins, or **the
 step does not run in that cycle**. The cycle is **held**:
@@ -352,7 +414,9 @@ step does not run in that cycle**. The cycle is **held**:
   chain by itself.
 
 An input that never had a value holds the cycle too: inside the step, ``get()`` is never
-empty for an input with a contract.
+empty for an input with a contract. Freshness is judged on accepted values only: a sample
+that arrived but was refused does not make the input fresh, and one with a stamp from the
+future (``InvalidTime``) holds the cycle as a stale one does.
 
 A component that stays held may need more than waiting. ``on_stale`` in the schedule
 reacts after a number of cycles held **in a row**, with the reactions of chapter 4:

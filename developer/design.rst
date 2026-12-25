@@ -16,6 +16,7 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
                                    ▲
      cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
      crom-cli (the crom command: reads shared memory, asks cromd)
+     crom-stress (the stress bench: scenarios that take CROM to its limits)
 
 One rule shapes all of it: **everything is implemented once, in the Rust core**. The
 schedule, the life cycle, the reactions, services, actions, parameters, TF: the bindings
@@ -112,6 +113,10 @@ The crates
    * - ``crom-cli``
      - The ``crom`` command: the tools that look (``ps``, ``top``, ``graph``, ``why``,
        ``trace``), ``crom check``, ``crom deploy`` and the rest.
+   * - ``crom-stress``
+     - The stress bench (not released): scenarios of scale, faults, dynamics, duration,
+       real time under load and the network, each reproducible from its seed, that check
+       the invariants of CROM from what every process reports.
 
 The data path
 =============
@@ -122,6 +127,18 @@ value of each writer, without locks the writer would have to wait for. The daemo
 this path: two components of a machine keep talking without it. When somebody outside
 subscribes to a topic, the daemon reads it like any other reader and forwards it to Zenoh;
 what comes from outside it writes into shared memory as one more writer.
+
+Who joins is prepared off the hot paths. One thread per process, the *discoverer*, sleeps
+on the epoch of the domain (a futex) and does all the work of a change: it reads the
+directory, maps the slots of new writers and the segments of new readers, and publishes per
+port a table with a generation. Between cycles a port compares the generation and swaps
+its table: no system call, no allocation, whatever the size of the domain.
+
+A value is accepted whole, or not at all. Taking a sample gives a candidate (its bytes, its
+information, its expiry); a decode that succeeds accepts it, and the value, the information,
+the expiry and the topic are replaced together; one that fails refuses it, the port keeps
+what it had and counts the refusal. Freshness is judged on accepted values only, and a
+binding keeps no state of an input: it asks the core.
 
 The memory of a topic comes from its type. A type with a largest message takes exactly
 that. Any other starts small and grows when a message does not fit. A topic declared fixed
@@ -139,7 +156,10 @@ and, in real time, allocations) and writes the status page that
 ``crom ps`` reads and the trace ring that ``crom trace`` reads. The reactions to missed
 deadlines and stale inputs are decided there too. Between cycles it reads the beat of the
 daemon, without a system call. A thread per process watches the steps
-in progress, to say when one does not end.
+in progress, to say when one does not end. It starts with a handshake, as every thread of
+CROM that watches or decides does (each thread of an activity, the modes and the restarts
+of the daemon): it answers ready or failed before the caller goes on, and a failure is an
+error of the start, never a line in a log. Every wait has a deadline and a wake.
 
 A sequence drives several cycles from one: each stage begins right before its own step. The
 life cycle is attended at the start of a cycle, never during a step. Groups share one life
@@ -181,18 +201,34 @@ follow it by going a little faster or slower.
 What a program declares
 =======================
 
+When a cycle is made, the core builds its **execution contract** once, from its schedule
+and its ports: its identity (machine, process, component, activity), its executor (real
+time off, tried or required, processors, priority), its arrival (periodic, sporadic with its
+least gap, or both), its deadline and budget, the guarded states it may hold, the ports it
+owns and its reactions. The runtime runs from it, the description writes it, ``crom check``
+reads it into the same type, and the seal keeps it: the three never rebuild it with rules
+of their own, so they cannot disagree.
+
 Any CROM program describes itself without running (``CROM_DESCRIBE=1``): it runs as far as
-its cycles, in a domain of its own, writes as YAML the components, cycles, ports, types,
-contracts and parameters it made, and ends. No step runs.
+its cycles, in a domain of its own, writes as YAML the components, the contract of each
+cycle (description format 2), ports, types and parameters it made, and ends. No step runs.
 
 ``crom check`` is built on that. It asks every process of the system file, all at once and
 off the network, and checks that they fit: writers, types, freshness, chains, the response
 time of the real-time activities of each processor (with the blocking of guarded states,
 the jitter of activations and the cost of switches: ``sections:`` and ``timing:`` in the
-file), parameters, memory and modes. ``crom
-check --seal`` writes what it checked, and a sealed domain refuses everything else.
+file), parameters, memory and modes. Each property gets a verdict, ``PASS``, ``FAIL``,
+``UNKNOWN`` (with what is missing) or ``NA``, and the model is kept to what can be proven
+simply: what is outside it is ``UNKNOWN``, never a number. A contract that declares rigor
+turns its ``FAIL`` and ``UNKNOWN`` into errors. ``crom
+check --seal`` writes what it checked, contracts included, and a sealed domain refuses
+everything else.
 ``crom deploy`` runs the check, packs the pixi environment of the workspace for the robot,
-and installs the system there as units of systemd.
+and installs the system there as units of systemd. The switch from one release to the next
+is a transaction kept on the robot: a program outside the releases (``crom-switch``) writes
+a journal before each step, so a switch cut by a lost connection or a reboot is finished or
+undone, and a verifier outside the releases (``crom-verify``) checks the signed manifest of
+the whole release tree before anything of it runs.
 
 Principles
 ==========

@@ -298,6 +298,10 @@ What else the ``schedule:`` of a system file says:
 - ``activation: /planner: on /goals`` runs a component when its input has new data
   instead of by the clock. With none in a period it runs at its period anyway, and the
   input counts as stale.
+  ``/planner: { on: /goals, at_most: 5 }`` also says how often at most (times per second):
+  data that comes sooner waits for the least gap. ``crom check`` takes that gap as how
+  often it may come, and as its deadline when its code gives none; without it, the
+  response of such an activity is ``UNKNOWN`` (chapter 3).
 - An activity that is not the main one of its component is named ``/component:activity``.
 
 ``crom check`` (chapter 12) says whether an order fits before it is used: every component

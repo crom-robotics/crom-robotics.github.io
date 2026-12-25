@@ -320,6 +320,11 @@ What a ``Mailbox`` gives:
   the sender is told, and decides (count it, try again in its next cycle, or treat it as
   a failure). A notice larger than the size given is an error (``TooLarge``).
 
+The memory of a ``Shared`` (its value, for each of its readers and two more) and of a
+``Mailbox`` (all its notices) is taken when it is made, and it is bounded: 1 GiB at most
+(``crom::MAX_EXCHANGE_BYTES``). Asking for more, or for memory the system refuses, is an
+error that says why (``Argument``), never a crash. A larger state goes in a ``Guarded``.
+
 How many notices it must hold follows from the two rates: at most as many as the senders
 can send during one period of the receiver, plus some margin. A mailbox that is often full
 is a sign that the receiver is too slow for what it is sent, or that what is sent is not
@@ -350,6 +355,14 @@ already runs one thread at a time):
   free, taking it costs one atomic operation.
 - **A** ``with`` **inside another one is an error**: two guarded states never lock each
   other.
+- **An exception inside** ``with`` **poisons it.** The update may be half done, so the next
+  ``with`` is an error (``Poisoned``) instead of handing over a state that looks whole.
+  ``recover`` gives the state as it was left, to check it or build it again, says so in
+  the log, and from then on ``with`` works as before:
+
+  .. code-block:: cpp
+
+     costmap.recover([&](Costmap & c) {c.clear();});   // after a step threw inside with()
 
 Keep inside ``with`` only what needs the state: paint the cells, read one cell and copy it
 out. Anything slow goes before or after. We come back to it in chapter 6, when there are

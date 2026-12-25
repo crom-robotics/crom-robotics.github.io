@@ -15,10 +15,12 @@ The ROS 2 demo service, ``example_interfaces/srv/AddTwoInts``:
 
 .. example:: add_two_ints_server
 
-``wait`` sleeps until a request arrives (or the time given passes, so the loop can look at
-``ok()``), and ``serve`` takes what answers one request and answers every request that has
-arrived, once and in order. No rate to choose: the answer goes out as soon as the request
-is there.
+The server says in its constructor how it runs: ``schedule(on_request(service))``, a step
+with no clock that runs as soon as a request arrives (chapter 5). In its step ``serve``
+takes what answers one request and answers every request that has arrived, once and in
+order. No rate to choose: the answer goes out as soon as the request is there. (A program
+with a loop of its own does the same with ``wait``, which sleeps until a request arrives or
+the time given passes, and ``serve``: the TypeScript tab.)
 
 **Answering in the step.** A component with cycles answers in its step instead: ``serve``
 there answers what arrived since the step before (``wait`` is refused in a step: a step
@@ -38,9 +40,11 @@ requests wait, and the step takes them when its turn comes. Three things follow:
   beforehand.
 
 **What is guaranteed.** Every request is served once, in order, also when several arrive
-between two looks. Every client gets its own answers and only those. A server does not do
-what was asked before it started. An answer is not lost because the server that gave it
-has left.
+between two looks. Every client gets its own answers and only those: the server answers
+each client on a topic of that client alone (``<service>/_crom_reply/<client>``, opened
+when the server first sees the client), so another client's traffic can never overwrite
+its answers. A server does not do what was asked before it started. An answer is not lost
+because the server that gave it has left.
 
 A server that cannot answer in the same step (it has to wait for a device, or for another
 component) takes the requests one at a time instead: ``take`` gives the next request with
@@ -163,7 +167,38 @@ means for the robot.
 
 There is a third way, for a client that keeps several requests in flight: ``call`` returns
 the number of the request, and ``take`` gives the answers that arrive, each with the
-number of the request it answers.
+number of the request it answers, once, in whatever order they come.
+
+Nothing is lost in silence
+==========================
+
+A client that calls many times without looking, or faster than its server takes, can lose
+something. CROM never lets that be a silent timeout:
+
+- **Answers overwritten.** The topic of a client keeps as many answers as it can have
+  requests waiting. A client that made more calls than that without looking loses the
+  oldest answers, and its next ``take`` says so: an error ``Lost`` with how many, once,
+  and then the answers kept.
+- **Requests lost by the server.** A client that calls faster than its server takes loses
+  requests in its own request history. Only the server can see that, so the server
+  **tells the client which**: one message on the client's topic, in order with the
+  answers. The next ``take`` gives ``Lost`` with how many, saying that the requests were
+  lost (``requests`` in Rust).
+- **Counted.** ``lost()`` of the client counts every call it was told lost, ``lost()`` of
+  the server the requests it lost, and ``crom ps`` shows both in its ``LOST`` column.
+
+``ask``, ``call_wait`` and ``answer()`` look for the answer to the newest request, which
+only a newer one could overwrite, so they never meet a loss. The error is ``Error::Lost``
+in Rust, ``Status::Lost`` in C++, ``Status.LOST`` in Python, ``Lost_Error`` in Ada and
+``Status.Lost`` in TypeScript. :ex:`greedy_client` shows both kinds of greed, in every
+language:
+
+.. example:: greedy_client
+
+.. code-block:: console
+
+   $ ros2 run crom_examples add_two_ints_server
+   $ ros2 run crom_examples greedy_client
 
 Here and outside
 ================
@@ -228,7 +263,8 @@ what the old server still owed it.
 
 **What you learned:** servers answer in their step, at their own pace, every request once
 and in order; ``ask`` for programs without cycles, refused inside a step; ``call`` and
-``answer()`` inside a step, with ``server_ready`` and timeouts of your own; requests in
+``answer()`` inside a step, with ``server_ready`` and timeouts of your own; each client
+answered on its own topic, and every loss told (``Lost``, ``lost()``); requests in
 shared memory on one machine and through the daemon outside; services shared with ROS 2,
 and remapped as one piece.
 

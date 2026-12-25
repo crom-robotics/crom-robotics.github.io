@@ -15,16 +15,23 @@ their limits. Any program of CROM, in any language, says all of it without runni
 
 .. code-block:: console
 
-   $ CROM_DESCRIBE=1 ros2 run crom_examples relay      # or: ros2 run crom_examples relay --crom-describe
+   $ CROM_DESCRIBE=1 ros2 run crom_examples relay_cpp    # or: ros2 run crom_examples relay_cpp --crom-describe
    # What this program declares (crom --crom-describe).
    crom__describe:
-     version: 1
+     version: 2
      crom: 0.0.1
+     program: "relay_cpp"
    /relay:
      crom:
-       cycle:
-         rate: 2.0
-         deadline: 500ms
+       cycles:
+         relay:
+           period: 500ms
+           deadline: 500ms
+           realtime: try
+           priority: 53
+           cpus: [1]
+           budget: 5ms
+           owns: ["input /chatter", "output /relay"]
        inputs:
          /chatter:
            type: example_interfaces/msg/String
@@ -34,15 +41,31 @@ their limits. Any program of CROM, in any language, says all of it without runni
          /relay:
            type: example_interfaces/msg/String
            hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+           bytes: 1664
+           bytes_realtime: 7168
+       memory:
+         bytes: 1664
 
-That is the :ex:`relay` of chapter 11: twice per second, a deadline equal to its period,
-and data at most 2.5 s old. The description also has the services, the actions and the
-parameters of each component (as a ROS 2 parameter file has them, with their limits), and
-for each activity what is its own and the chain it runs in.
+That is the :ex:`relay` of chapter 11, in C++. Each cycle is said as its **execution
+contract**: twice per second (``period``), a deadline equal to its period, real time when
+the system allows it (``realtime: try``; ``required`` when it must have it), the priority
+CROM gives it from its deadline, the processor it is tied to, the budget of its step and
+the ports it owns. Its input says it accepts data at most 2.5 s old, and its output how
+much memory it takes, and how much once it is fixed for real time. A component woken by
+data (the :ex:`listener`) says ``sources: ["data"]`` instead of a period, and no deadline
+if its code gives none: CROM never invents one. The description also has the services, the
+actions and the parameters of each component (as a ROS 2 parameter file has them, with
+their limits), the guarded states each cycle may hold (``locks``), the chain an activity
+runs in, and the reactions that are not the default.
+
+This contract is built once, by the core, when the cycle is made. The runtime runs it,
+the description says it, and ``crom check`` reads it back into the same type: the three
+can never disagree about what a cycle is.
 
 The program runs as far as its cycles, in a domain of its own: nothing of the real domain
 is touched, no daemon starts and **no step runs**. Then it writes and ends. The same
-program says the same in every language.
+program says the same in every language (Python never says ``realtime``: it is never real
+time).
 
 The system file
 ===============
@@ -77,7 +100,7 @@ and on which machines. They can be programs of CROM or any ROS 2 node. This is t
        max_latency: 1500ms
 
 The machines and their processes are the heart of the file. Each of the other sections
-is optional and declares one more thing about the system. Simple is the default; rigour
+is optional and declares one more thing about the system. Simple is the default; rigor
 comes when it is declared.
 
 .. list-table::
@@ -157,6 +180,20 @@ Errors (``!``) make it fail; warnings (``~``) are said and do not. The first lin
 a misspelled topic, the kind of mistake that otherwise shows up as a robot that does
 nothing. The second is a freshness contract that only holds when the talker is on time.
 
+**A verdict per property, and what rigor does with it.** For each property it analyses (the
+response of an activity, the utilization of a processor, the latency of a chain),
+``crom check`` gives a verdict: ``PASS`` (proven), ``FAIL`` (proven not to hold),
+``UNKNOWN`` (not proven either way, with what is missing) or ``NA`` (it does not apply).
+``UNKNOWN`` is never turned into a pass, and a declared deadline is never printed as if it
+were a proven bound. What a verdict does depends on what the program declared:
+
+- **Without rigor**, a ``FAIL`` or an ``UNKNOWN`` is advice: a warning, and the system runs.
+  Simple is the default.
+- **With rigor**, it is an error: ``crom deploy`` stops, and a closed system does not
+  start. A contract declares rigor with ``realtime: Required``, a deadline with an
+  ``on_miss`` reaction, a ``chains:`` it is part of, or ``closed: true`` in the system
+  file. There is no global "strict" switch: the declaration is the switch.
+
 What it checks, from what the programs declare:
 
 .. list-table::
@@ -184,6 +221,10 @@ What it checks, from what the programs declare:
      - The longest a piece of data may take along a path, against its limit (below)
    * - Time
      - The real-time activities of each machine fit in its processors (next section)
+   * - Real-time reads
+     - A real-time cycle reading a topic whose writer gives it no help (an output whose
+       memory grows): its read could retry without bound. A warning, or an error when the
+       cycle requires real time (chapter 7)
    * - Parameters
      - What the command line and the parameter files of each process give, against what
        its components declare
@@ -192,8 +233,9 @@ What it checks, from what the programs declare:
    * - Guarded states
      - One shared by a real-time activity and one that is not, or by real-time ones with
        deadlines ten times apart, is a warning (chapter 6). The most it is held counts in
-       the response time below; without it, the activities that wait for it are not
-       guaranteed
+       the response time below; without it, the response of the activities that wait for
+       it is ``UNKNOWN``. A guarded state with no declared users has an unknown holder,
+       ``UNKNOWN`` too
    * - The rest of the file
      - The order (``schedule:``), the modes, the restarts and the checked topics are
        checked too: they name what exists, and they fit
@@ -285,7 +327,7 @@ again.
          /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
          /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
      ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
-     ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+     ~ /x of robot: not proven: its cost is not known (Schedule::budget, budgets: in the file)
 
 The first three lines are the camera and the smoother of :ex:`ordered` (chapter 12), both
 tied to processor 0 with a budget of 5 ms. They have the same deadline, so the same
@@ -300,12 +342,18 @@ error. Below 1 it may still not fit, and that is what ``R`` is for.
 
 What the proof needs, and what it says when it does not have it:
 
-- **A budget.** Without one there is no ``C``: the activity is listed as "not
-  guaranteed", a warning.
+- **A budget.** Without one there is no ``C``: the response of the activity is
+  ``UNKNOWN`` ("not proven: its cost is not known"), a warning, or an error if it declares
+  rigor.
 - **The most each guarded state it waits for is held** (``max_hold`` or ``sections:``),
   for the same reason.
 - **A processor.** Only activities tied to a processor (``cpu()`` in the schedule) can
-  be proved. The others get the utilization and a warning, because Linux places them.
+  be proved. An activity not tied to one may run on every processor, so it counts against
+  all of them, and its own response is ``UNKNOWN``.
+- **What the model covers.** A guarded state shared by activities on different processors,
+  or a deadline longer than the least time between two activations, is outside what
+  ``crom check`` can prove simply: ``UNKNOWN``, not a number. So is an activity woken by data
+  with neither ``at_most`` nor a deadline.
 - **Real time.** The proof is about activities with real-time scheduling. Python is
   never real time.
 
@@ -346,8 +394,10 @@ known it is used instead of the deadline. And in an order of ``schedule:`` (chap
 stage adds its deadline and not its period, because it does not wait for its turn: this
 is the figure that shows what declaring the order is worth.
 
-A component without cycles, or in Python, cannot be bounded, and the chain says so. A
-system that declares chains is asking for rigour: there, what ``crom check`` finds stops
+A chain's bound is built only from proven responses. A component without cycles, or in
+Python, a stage whose response is not proven, or a crossing between machines without
+``network:``, makes the chain ``UNKNOWN``, and the output says which parts are hypotheses.
+A system that declares chains is asking for rigor: there, what ``crom check`` finds stops
 a deploy.
 
 Parameters and memory
@@ -394,6 +444,7 @@ several nodes. With CROM they are declared in the system file:
      safe_stop:
        active: [/stopper]
      within: 500ms
+     on_unknown: keep        # a rule whose input cannot be read: keep (the default) or act
      when:
        lost /camera: degraded
        stale /scan 300ms: safe_stop
@@ -432,6 +483,15 @@ always a safer mode, so this always ends.
        any more, or it is stuck in its step
    * - ``stale /scan 300ms: safe_stop``
      - a topic has had nothing new for that long
+
+A rule whose input cannot be read (the status page of a component, a topic) is
+**unknown**, for that rule only: the others are still evaluated. ``on_unknown`` says what
+an unknown rule does: ``keep`` (the default) keeps the mode and says so, in the log of the
+daemon and in ``crom mode``; ``act`` acts as if its condition held. The daemon that keeps
+the modes answers ready or failed when it starts, and if it ends without being asked it
+is said and started again: the modes never stop being watched in silence. A rule that
+cannot change anything (the system is already in that mode or a safer one) does not wake
+the daemon.
 
 Rules only go **down**, towards safer modes. Going back up is never automatic: somebody
 asks for it, a person or a program, once the cause is gone. Right after a change the
@@ -536,8 +596,10 @@ files. A process of the same user that means harm can go around the library
    system (fingerprint 3f2a91c4)
 
 The seal is what ``crom check`` found to fit together: every component, the machine it
-runs on, its ports with their types and definitions, and what is outside, with a
-fingerprint. In a sealed domain:
+runs on, its ports with their types and definitions, the execution contract of each cycle
+and the freshness of each input, and what is outside, with a fingerprint. A binary whose
+period, real time, deadline, ``max_age`` or reactions changed does not match what was
+checked: its cycle is refused when it starts, saying what runs and what was checked. In a sealed domain:
 
 - a component, a port or a type that is not in the seal is refused when it is made, with
   why. A component of the seal may start again and connect its ports again;
@@ -563,10 +625,19 @@ Deploying
 
 ``crom deploy`` builds (on your laptop, for the robot), sends and starts the system the
 file describes, and runs ``crom check`` first. What the check finds is said, and the
-deploy goes on, unless the system declares rigour (``closed: true``, ``chains:`` or
-``modes:``): then an error stops it. On the robot the system runs as services that start
-at boot, and a release that does not come up gives way to the one before.
-:doc:`deploying` has all of it.
+deploy goes on, unless the system declares rigor (``closed: true``, ``chains:`` or
+``modes:``, or a contract that demands it): then an error stops it. On the robot the
+system runs as services that start at boot.
+
+Switching from one release to the next is a **transaction kept on the robot**: each step
+(stop, switch, start, verify, commit) is written in a journal of the release before it is
+taken, so a cut connection or a reboot never leaves it half done; the next ``crom deploy``,
+``crom deploy status`` or the boot finishes it. A release that does not come up gives way to
+the one before, and the outcome of that is checked and said as it is: ``restored``,
+``failed`` or ``unknown``, never assumed. Stopping is read back from the robot, too. What is
+signed is the **whole release tree** as it is on the robot (programs, libraries, scripts,
+units): before anything of a release runs, a verifier installed outside the releases checks
+it, and a changed or added file is refused, by name. :doc:`deploying` has all of it.
 
 A whole system: EasyNav
 =======================
@@ -594,7 +665,8 @@ Where to go from here
 
 **What you learned:** what a program declares; the system file and its sections; ``crom
 check`` and what it verifies, with the proof that the real-time activities fit in time
-(``C``, ``T``, ``D`` and ``R``) and the bound of a chain; the modes of the system, with
+(``C``, ``T``, ``D`` and ``R``) and the bound of a chain, each property with its verdict
+(``PASS``, ``FAIL``, ``UNKNOWN``) and what rigor makes of it; the modes of the system, with
 their rules and what happens when a change fails; restarts; the black box; sealing a
 checked system; ``crom deploy``; and a whole navigation stack running this way.
 

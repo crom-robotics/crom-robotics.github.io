@@ -162,9 +162,9 @@ the relay anything:
 .. code-block:: console
 
    $ crom ps
-   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /relay     local  872106  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker    local  872108  alive  0   1    -    0      -
+   COMPONENT  WHERE  PID     STATE  IN  OUT  SRV  RETRY  LOST  CYCLE
+   /relay     local  872106  alive  1   1    -    0      0     running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
+   /talker    local  872108  alive  0   1    -    0      0     -
 
 Now stop the talker with Ctrl-C and wait a few seconds. The last value gets older than
 2.5 s and the step stops running: the same line says ``held``. The relay is alive and on
@@ -181,7 +181,7 @@ never start:
 
 .. code-block:: text
 
-   /relay     local  872240  alive  1   1    -    0      running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
+   /relay     local  872240  alive  1   1    -    0      0     running: 2.0 Hz, 8 steps, 0 held, 8 late, 3 skipped, step 700.2 ms (max 700.2 ms)
 
 Every step is traced too, without writing anything for it:
 
@@ -191,7 +191,12 @@ Every step is traced too, without writing anything for it:
    $ crom trace gantt --seconds 2
 
 :ex:`relay_cpp`, :ex:`relay_py`, :ex:`relay_ada` and :ex:`relay_ts` are the same program in the other
-languages.
+languages. In C++ and Python it is a class: its constructor connects its ports and declares
+how it runs (``schedule``: twice per second, on a picture of ``/chatter``), and its
+``step`` is what runs each time:
+
+.. example:: relay
+   :languages: cpp python
 
 Inside a ROS 2 node
 ===================
@@ -228,11 +233,34 @@ loop that CROM keeps on time.
 Check a system before it runs
 =============================
 
-Any CROM program says what it declares, as YAML, without running:
+Any CROM program says what it declares, as YAML, without running. Each cycle is said as its
+contract: its period, deadline, real time, processor and budget, and the ports it owns:
 
 .. code-block:: console
 
-   $ CROM_DESCRIBE=1 ros2 run crom_examples relay
+   $ CROM_DESCRIBE=1 ros2 run crom_examples relay_cpp
+   # What this program declares (crom --crom-describe).
+   crom__describe:
+     version: 2
+     crom: 0.0.1
+     program: "relay_cpp"
+   /relay:
+     crom:
+       cycles:
+         relay:
+           period: 500ms
+           deadline: 500ms
+           realtime: try
+           priority: 53
+           cpus: [1]
+           budget: 5ms
+           owns: ["input /chatter", "output /relay"]
+       inputs:
+         /chatter:
+           type: example_interfaces/msg/String
+           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+           max_age: 2500ms
+   ...
 
 ``crom.system.yaml`` in ``crom_examples`` puts some of the examples together as one
 system, in three languages. ``crom check`` asks each process what it declares (none of
@@ -241,6 +269,12 @@ them runs) and says whether they fit together:
 .. code-block:: console
 
    $ crom check --file $(ros2 pkg prefix crom_examples)/share/crom_examples/crom.system.yaml
+
+Each property it analyses (the response of a real-time activity, the latency of a chain)
+gets a verdict: ``PASS``, ``FAIL``, or ``UNKNOWN`` with what is missing. By default what
+fails or is not proven is advice; what declares rigor (``closed: true`` or ``chains:`` in
+the system file, a cycle that requires real time) turns it into errors that stop a deploy. Chapter 14 of
+the Book has the whole story.
 
 Notes
 =====
