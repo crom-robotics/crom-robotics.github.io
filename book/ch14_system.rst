@@ -100,7 +100,7 @@ and on which machines. They can be programs of CROM or any ROS 2 node. This is t
        max_latency: 1500ms
 
 The machines and their processes are the heart of the file. Each of the other sections
-is optional and declares one more thing about the system. Simple is the default; rigour
+is optional and declares one more thing about the system. Simple is the default; rigor
 comes when it is declared.
 
 .. list-table::
@@ -180,17 +180,17 @@ Errors (``!``) make it fail; warnings (``~``) are said and do not. The first lin
 a misspelled topic, the kind of mistake that otherwise shows up as a robot that does
 nothing. The second is a freshness contract that only holds when the talker is on time.
 
-**A verdict per property, and what rigour does with it.** For each property it analyses (the
+**A verdict per property, and what rigor does with it.** For each property it analyses (the
 response of an activity, the utilization of a processor, the latency of a chain),
 ``crom check`` gives a verdict: ``PASS`` (proven), ``FAIL`` (proven not to hold),
 ``UNKNOWN`` (not proven either way, with what is missing) or ``NA`` (it does not apply).
 ``UNKNOWN`` is never turned into a pass, and a declared deadline is never printed as if it
 were a proven bound. What a verdict does depends on what the program declared:
 
-- **Without rigour**, a ``FAIL`` or an ``UNKNOWN`` is advice: a warning, and the system runs.
+- **Without rigor**, a ``FAIL`` or an ``UNKNOWN`` is advice: a warning, and the system runs.
   Simple is the default.
-- **With rigour**, it is an error: ``crom deploy`` stops, and a closed system does not
-  start. A contract declares rigour with ``realtime: Required``, a deadline with an
+- **With rigor**, it is an error: ``crom deploy`` stops, and a closed system does not
+  start. A contract declares rigor with ``realtime: Required``, a deadline with an
   ``on_miss`` reaction, a ``chains:`` it is part of, or ``closed: true`` in the system
   file. There is no global "strict" switch: the declaration is the switch.
 
@@ -344,7 +344,7 @@ What the proof needs, and what it says when it does not have it:
 
 - **A budget.** Without one there is no ``C``: the response of the activity is
   ``UNKNOWN`` ("not proven: its cost is not known"), a warning, or an error if it declares
-  rigour.
+  rigor.
 - **The most each guarded state it waits for is held** (``max_hold`` or ``sections:``),
   for the same reason.
 - **A processor.** Only activities tied to a processor (``cpu()`` in the schedule) can
@@ -397,7 +397,7 @@ is the figure that shows what declaring the order is worth.
 A chain's bound is built only from proven responses. A component without cycles, or in
 Python, a stage whose response is not proven, or a crossing between machines without
 ``network:``, makes the chain ``UNKNOWN``, and the output says which parts are hypotheses.
-A system that declares chains is asking for rigour: there, what ``crom check`` finds stops
+A system that declares chains is asking for rigor: there, what ``crom check`` finds stops
 a deploy.
 
 Parameters and memory
@@ -625,7 +625,7 @@ Deploying
 
 ``crom deploy`` builds (on your laptop, for the robot), sends and starts the system the
 file describes, and runs ``crom check`` first. What the check finds is said, and the
-deploy goes on, unless the system declares rigour (``closed: true``, ``chains:`` or
+deploy goes on, unless the system declares rigor (``closed: true``, ``chains:`` or
 ``modes:``, or a contract that demands it): then an error stops it. On the robot the
 system runs as services that start at boot.
 
@@ -666,7 +666,7 @@ Where to go from here
 **What you learned:** what a program declares; the system file and its sections; ``crom
 check`` and what it verifies, with the proof that the real-time activities fit in time
 (``C``, ``T``, ``D`` and ``R``) and the bound of a chain, each property with its verdict
-(``PASS``, ``FAIL``, ``UNKNOWN``) and what rigour makes of it; the modes of the system, with
+(``PASS``, ``FAIL``, ``UNKNOWN``) and what rigor makes of it; the modes of the system, with
 their rules and what happens when a change fails; restarts; the black box; sealing a
 checked system; ``crom deploy``; and a whole navigation stack running this way.
 

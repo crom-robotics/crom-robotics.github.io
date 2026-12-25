@@ -272,7 +272,7 @@ them runs) and says whether they fit together:
 
 Each property it analyses (the response of a real-time activity, the latency of a chain)
 gets a verdict: ``PASS``, ``FAIL``, or ``UNKNOWN`` with what is missing. By default what
-fails or is not proven is advice; what declares rigour (``closed: true`` or ``chains:`` in
+fails or is not proven is advice; what declares rigor (``closed: true`` or ``chains:`` in
 the system file, a cycle that requires real time) turns it into errors that stop a deploy. Chapter 14 of
 the Book has the whole story.
 
