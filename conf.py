@@ -48,6 +48,7 @@ for name, (variable, url) in SOURCES.items():
 sys.path.insert(0, str(HERE / '_ext'))
 
 extensions = [
+    'crom_doc_links',
     'crom_example',
     'myst_parser',
     'sphinx.ext.extlinks',
@@ -61,11 +62,13 @@ source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}
 master_doc = 'index'
 language = 'en'
 
-# The API pages include the documents of CROM, written for GitHub: their links to each
-# other point to files of the repository, not to pages of this site.
+# The links between the included documents of CROM become links between pages of the site
+# (_ext/crom_doc_links.py), so a missing target is an error.
 # Pygments does not lex some regular expressions of TypeScript (/^\d+$/): it shows them plainly.
-suppress_warnings = ['myst.xref_missing', 'myst.header', 'misc.highlighting_failure']
+suppress_warnings = ['myst.header', 'misc.highlighting_failure']
 myst_heading_anchors = 3
+# '- [ ]' lists (the checklists of the safety manual) as check boxes.
+myst_enable_extensions = ['tasklist']
 
 html_theme = 'shibuya'
 html_title = 'CROM'
