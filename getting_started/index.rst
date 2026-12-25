@@ -54,8 +54,8 @@ In two terminals:
    $ ros2 run crom_examples listener
 
 The listener prints what the talker publishes, through shared memory: the data never
-touches the network. These two are written in Rust. ``talker_cpp``, ``talker_py``,
-``talker_ada`` and ``talker_ts`` are the same program in C++, Python, Ada and TypeScript
+touches the network. These two are written in Rust. :ex:`talker_cpp`, :ex:`talker_py`,
+:ex:`talker_ada` and :ex:`talker_ts` are the same program in C++, Python, Ada and TypeScript
 (and so are the listeners): any of them talks to any other.
 
 The first component also started ``cromd``, the CROM daemon. Nothing is launched for it:
@@ -145,7 +145,7 @@ Break things
 A loop with a contract
 ======================
 
-``relay`` hands its loop to CROM. Twice per second it reads ``/chatter`` and writes what it
+:ex:`relay` hands its loop to CROM. Twice per second it reads ``/chatter`` and writes what it
 heard on ``/relay``, and it declares that it only works on data at most 2.5 s old:
 
 .. code-block:: console
@@ -190,13 +190,13 @@ Every step is traced too, without writing anything for it:
    $ crom trace stats
    $ crom trace gantt --seconds 2
 
-``relay_cpp``, ``relay_py``, ``relay_ada`` and ``relay_ts`` are the same program in the other
+:ex:`relay_cpp`, :ex:`relay_py`, :ex:`relay_ada` and :ex:`relay_ts` are the same program in the other
 languages.
 
 Inside a ROS 2 node
 ===================
 
-A ROS 2 node does not have to become a component to use CROM. ``ros2_with_crom`` is an
+A ROS 2 node does not have to become a component to use CROM. :ex:`ros2_with_crom` is an
 ``rclcpp`` node, with its subscription to ``/cmd_vel``, its publisher on
 ``/motor/velocity`` and its parameter ``max_accel``. In the same program a CROM activity
 drives a simulated motor at 500 Hz, in real time where the system allows it, with a

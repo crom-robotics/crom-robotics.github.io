@@ -30,9 +30,9 @@ on time, as an **activity**: a step and a schedule.
       .. code-block:: cpp
 
          crom::Activity control(
-           "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_reader),
+           "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted),
            [&](crom::Cycle & cycle) {/* ... */});
-         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
+         crom::Activity ros("ros", crom::hz(100.0), [&] {executor.spin_some(0ms);});
          const auto reports = crom::run(control, ros);
 
    .. tab-item:: Python
@@ -40,8 +40,8 @@ on time, as an **activity**: a step and a schedule.
 
       .. code-block:: python
 
-         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
-         control = crom.activity('control', control_step, period=0.002, deadline=0.001, inputs=[order_reader])
+         ros = crom.activity('ros', ros_step, hz=100.0)
+         control = crom.activity('control', control_step, period=0.002, deadline=0.001)
          reports = crom.run(control, ros)
 
 There are two activities here, each a step and a schedule. ``control`` is the loop: it
@@ -61,8 +61,8 @@ What the program gains, without becoming anything else:
 In the graph of ROS 2 nothing changes: the program still has only its own nodes. CROM sees
 the program as one more component, called as the executable; ROS 2 does not see that one.
 
-``ros2_with_crom`` in :repo:`crom_examples` is a complete program in C++ and in Python
-(``ros2_with_crom_py``, with ``rclpy``): a node that takes ``/cmd_vel``, and an activity that drives a simulated motor at 500 Hz and
+:ex:`ros2_with_crom` in :repo:`crom_examples` is a complete program in C++ and in Python
+(:ex:`ros2_with_crom_py`, with ``rclpy``): a node that takes ``/cmd_vel``, and an activity that drives a simulated motor at 500 Hz and
 brakes by itself when the last order is older than 0.2 s.
 
 .. code-block:: console

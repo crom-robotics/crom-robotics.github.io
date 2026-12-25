@@ -313,7 +313,7 @@ needed and called as the program. CROM sees it as any component, with its life c
 lines in ``crom ps`` and its trace. ROS 2 does not see it at all: it offers no services and
 no topics, because the program already has its own nodes.
 
-``ros2_with_crom`` in ``crom_examples`` (C++, and ``ros2_with_crom.py`` with ``rclpy``) is
+:ex:`ros2_with_crom` in ``crom_examples`` (C++, and :ex:`ros2_with_crom.py` with ``rclpy``) is
 an ``rclcpp`` node, ``motor_bridge``, with
 a subscription to ``/cmd_vel``, a publisher on ``/motor/velocity`` and a parameter
 ``max_accel``. In the same program, three CROM activities:

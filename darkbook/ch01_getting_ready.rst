@@ -32,8 +32,8 @@ What you got
    * - ``crom_idl``, ``crom_interfaces``
      - The message types of ROS 2 interface packages, generated once for every language.
    * - ``crom_examples``
-     - The programs of this book, each in several languages: ``talker`` is Rust,
-       ``talker_cpp`` C++, ``talker_py`` Python, ``talker_ada`` Ada, ``talker_ts``
+     - The programs of this book, each in several languages: :ex:`talker` is Rust,
+       :ex:`talker_cpp` C++, :ex:`talker_py` Python, :ex:`talker_ada` Ada, :ex:`talker_ts`
        TypeScript (the Ada ones are built only where there is an Ada compiler, the
        TypeScript ones only where Node is found).
 

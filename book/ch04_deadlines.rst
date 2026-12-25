@@ -143,7 +143,7 @@ The same reactions answer other faults the cycles see, each with its own count:
   (``crom::Stop::DaemonLost``) for a program that systemd should start again.
 - ``on_alloc``: a real-time step that allocates memory (chapter 7).
 
-The ``watchdog`` example of ``crom_examples`` shows the four reactions. It is written as a
+The :ex:`watchdog` example of ``crom_examples`` shows the four reactions. It is written as a
 component (chapter 11), but its schedule is the one you are reading about:
 
 .. code-block:: console

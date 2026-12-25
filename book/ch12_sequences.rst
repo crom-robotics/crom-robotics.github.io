@@ -224,7 +224,7 @@ activities follow it: their steps run while the component is active. What the ac
 need to tell each other goes through ``Shared``, ``Mailbox`` and ``Guarded``, as in
 chapters 5 and 6.
 
-``two_rates`` is a complete program: a controller that plans five times per second, and
+:ex:`two_rates` is a complete program: a controller that plans five times per second, and
 commands fifty times per second on what a sensor reads a hundred times per second.
 
 .. example:: two_rates
@@ -244,7 +244,7 @@ What wakes an activity
 
 A clock is one way to wake an activity. Its schedule can also wake it on new data of its
 inputs, on a request to a server it owns, or on a trigger that another activity of the
-same component raises in its own thread. In ``run_trigger_between`` the planner plans ten times
+same component raises in its own thread. In :ex:`run_trigger_between` the planner plans ten times
 per second and, when it has a new path, the follower runs at once:
 
 .. tab-set::
@@ -289,7 +289,7 @@ The other schedules are written the same way:
      - by its clock, and also on the trigger, at most fifty times per second
    * - ``crom::hz(30.0).in_calling_thread()``; ``in_calling_thread=True``
      - in the thread that calls ``run`` and not in one of CROM, for a library that wants
-       the main thread (``run_calling_thread``). At most one activity of a run says so; a run
+       the main thread (:ex:`run_calling_thread`). At most one activity of a run says so; a run
        of a single activity runs it there anyway
 
 In C++ the steps can be methods of the component (``&Planner::plan``), as here. In Ada the
@@ -327,7 +327,7 @@ differ in who makes the thread and in how many steps run in it:
 The rule of thumb: put in the **same** thread (a chain) what must happen in order, and in
 **different** threads (activities, chains) what must not wait for each other. A component
 can also be in both: a step of a fast chain and an activity of its own, as the controller
-of ``two_rates``.
+of :ex:`two_rates`.
 
 Components that live as one
 ===========================
@@ -378,7 +378,7 @@ Going up is all or nothing, because a system with half of its parts active is no
 system. Going down always ends, because stopping must not depend on the agreement of the
 part that is failing. No code for a transition runs during a step of the group.
 
-In ``group`` a robot leads, and its base and its arm follow, each with its own code,
+In :ex:`group` a robot leads, and its base and its arm follow, each with its own code,
 which says what it is asked. The program configures the group and then its cycles try to
 activate it. The arm refuses the first time, because it is not calibrated yet, so the
 robot and the base are taken back and the group starts inactive:
@@ -450,7 +450,7 @@ in the period of the machine, taken from the deadlines: the first at the beginni
 second when the deadline of the first is over, and so on. ``period`` is that of all of
 them; without it, the one they declare, which must be the same.
 
-``ordered`` in ``crom_examples`` is the pipeline again, as three processes in three
+:ex:`ordered` in ``crom_examples`` is the pipeline again, as three processes in three
 languages. Each stage declares a deadline of 20 ms:
 
 .. code-block:: console

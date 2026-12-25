@@ -232,7 +232,7 @@ main ones, each with its rate, its thread and its line in ``crom ps``
 (``/controller:fast``).
 
 Two chains at two rates need two threads, and CROM makes them: the next chapter runs
-``two_rates``, with a fast **chain** (the sensor, and the controller's ``fast`` cycles at
+:ex:`two_rates`, with a fast **chain** (the sensor, and the controller's ``fast`` cycles at
 50 Hz) and a slow **activity** of the controller, and one life and one end for all of it.
 
 The cycles of a component share one life cycle (chapter 6): the main ones take the

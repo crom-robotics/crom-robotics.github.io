@@ -18,7 +18,7 @@ All of this is seen by the usual tools, and works with any node: ``ros2 param``,
 Parameters
 ==========
 
-``cruise`` declares three parameters: one with limits, one free and one that is read
+:ex:`cruise` declares three parameters: one with limits, one free and one that is read
 only.
 
 .. example:: cruise
@@ -77,7 +77,7 @@ the first line to the last, whatever is asked meanwhile. It is the picture of th
 again (chapter 11): a step that reads ``max_speed`` twice gets the same number twice, and
 a limit never changes in the middle of a computation that uses it. ``get()`` gives the
 value, and ``updated()`` says whether it changed since the last ``get()``, for the step
-that has something to redo when it does (``cruise`` says it on the console).
+that has something to redo when it does (:ex:`cruise` says it on the console).
 
 In a component with several activities (chapter 12) the parameters are served by its
 main cycles, between their steps. A step of another activity that needs one value from

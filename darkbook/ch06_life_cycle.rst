@@ -345,7 +345,7 @@ By hand
 A program without cycles, or a test, can make a transition by hand (``transition``;
 ``transition_with`` in Rust, to give code for it; ``Make_Transition`` in Ada), with the
 code of the leader and of its followers, exactly as the cycles would, as long as no cycle
-of the group is running. The ``group`` example configures its robot this way before its
+of the group is running. The :ex:`group` example configures its robot this way before its
 cycles start, and shuts it down this way if the run ended with Ctrl-C. A run goes on from
 the state the component is in.
 
@@ -383,7 +383,7 @@ the clock of the domain is the system's: a slow simulation takes no component ou
 Use ``Deactivate`` when the component can simply wait until somebody decides (a manager,
 a person). Use ``Fault`` when it must put its hardware in a safe state by itself and start
 from scratch. The other two reactions, warning and stopping the run, do not touch the life
-cycle. The ``watchdog`` example shows them.
+cycle. The :ex:`watchdog` example shows them.
 
 **What you learned:** the four states and the transitions between them; that no step of any
 kind of cycle runs unless the component is active; transitions attended between cycles, in

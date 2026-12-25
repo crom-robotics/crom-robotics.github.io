@@ -263,7 +263,7 @@ the security and the API is in :doc:`../api/manager`.
 
 A tool of your own can do what the console does without being a component itself, in any
 language: a **system manager** acts on a domain in the name of whoever ``CROM_ACTOR`` says,
-and the audit trail keeps that name. The example ``console`` shows it:
+and the audit trail keeps that name. The example :ex:`console` shows it:
 
 .. example:: console
 

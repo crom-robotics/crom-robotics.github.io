@@ -186,7 +186,7 @@ Real time, with priorities that follow from the deadlines
   ``Realtime::IfPermitted`` goes on with ordinary scheduling and says so. It never
   pretends.
 - **How you see it.** ``crom ps`` shows ``running rt80``. ``crom doctor`` checks what the
-  machine allows. The ``metronome`` example measures how late the cycles start, with and
+  machine allows. The :ex:`metronome` example measures how late the cycles start, with and
   without real time.
 
 Real time is offered in Rust, C++, Ada and C. Python and TypeScript keep the schedule and

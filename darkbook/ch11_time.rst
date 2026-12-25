@@ -152,7 +152,7 @@ For the cases where "by itself" is not what you want, the clock can be **pinned*
      - Back to following ``/clock`` while a node publishes it
 
 A pin lasts as long as the daemon. A program can pin it too, as a supervisor or a launcher
-would: ``clock_pin`` pins the clock, says what it is pinned to and takes the pin away
+would: :ex:`clock_pin` pins the clock, says what it is pinned to and takes the pin away
 (``crom::clock::pin``, ``pinned`` and ``unpin`` in Rust; the same in every language).
 
 .. example:: clock_pin

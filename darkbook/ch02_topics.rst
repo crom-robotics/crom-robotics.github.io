@@ -229,7 +229,7 @@ much was needed and how much is left. It is never a process killed in the middle
 write. ``/dev/shm`` is half of the memory of the machine by default; in a container, give
 it room (``--shm-size``).
 
-``memory`` shows both kinds side by side. Once per second it publishes a longer note on
+:ex:`memory` shows both kinds side by side. Once per second it publishes a longer note on
 an elastic topic and on a fixed one of 2 KiB:
 
 .. example:: memory
@@ -339,9 +339,9 @@ in the system file):
      let mut cmd = component.connect_out_with::<msg::String>("/cmd", good_for)?;
 
 - ``local``: the topic never leaves the machine; ROS 2 nodes and other machines do not see
-  it (``local_talker``).
+  it (:ex:`local_talker`).
 - ``integrity``: each message carries a CRC of what it is and says, and a reader refuses
-  what does not match (``checked_talker`` and ``guarded_listener``).
+  what does not match (:ex:`checked_talker` and :ex:`guarded_listener`).
 
 Looking at topics from outside
 ==============================

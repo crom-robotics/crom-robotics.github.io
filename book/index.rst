@@ -29,7 +29,7 @@ is shown in Rust, Ada and TypeScript too, already in the first part; the second 
 every program in all five languages, where it exists in them.
 
 The complete programs come from :repo:`crom_examples`, which is built and tested every day
-against CROM. When a chapter says "this is ``ros2_with_crom`` in ``crom_examples``", you can
+against CROM. When a chapter says "this is :ex:`ros2_with_crom` in ``crom_examples``", you can
 run it as it is with ``ros2 run``.
 
 How to read it

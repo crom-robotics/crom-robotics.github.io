@@ -29,6 +29,30 @@ The program
 
          using namespace std::chrono_literals;
 
+         // What the callback and the control loop share.
+         std::atomic<double> wanted{0.0};
+         double speed = 0.0;
+         rclcpp::Executor * executor = nullptr;
+
+         // The callback of the subscription, as always.
+         void on_order(const geometry_msgs::msg::Twist & msg)
+         {
+           wanted = msg.linear.x;
+         }
+
+         // The step of ros: the executor serves what waits.
+         void ros_step(crom::Cycle &)
+         {
+           executor->spin_some(0ms);
+         }
+
+         // The step of control: one turn of the control loop.
+         void control_step(crom::Cycle &)
+         {
+           const double most = 2.0 * 0.002;  // at most 2 m/s²
+           speed += std::clamp(wanted.load() - speed, -most, most);
+         }
+
          int main(int argc, char ** argv)
          {
            crom::init(argc, argv);
@@ -38,24 +62,16 @@ The program
 
            // The node, as always.
            auto node = std::make_shared<rclcpp::Node>("motor_bridge");
-           std::atomic<double> wanted{0.0};
            auto sub = node->create_subscription<geometry_msgs::msg::Twist>(
-             "/cmd_vel", 10,
-             [&](const geometry_msgs::msg::Twist & msg) {wanted = msg.linear.x;});
-           rclcpp::executors::SingleThreadedExecutor executor;
-           executor.add_node(node);
+             "/cmd_vel", 10, on_order);
+           rclcpp::executors::SingleThreadedExecutor ros_executor;
+           ros_executor.add_node(node);
+           executor = &ros_executor;
 
-           // The executor, on a schedule: a hundred times per second
-           // it serves what waits.
-           crom::Activity ros("ros", crom::hz(100.0), [&] {executor.spin_some(0ms);});
-
+           // The executor, on a schedule: a hundred times per second.
+           crom::Activity ros("ros", crom::hz(100.0), ros_step);
            // The control loop, every 2 ms.
-           double speed = 0.0;
-           crom::Activity control(
-             "control", crom::every(2ms), [&](crom::Cycle &) {
-               const double most = 2.0 * 0.002;  // at most 2 m/s²
-               speed += std::clamp(wanted.load() - speed, -most, most);
-             });
+           crom::Activity control("control", crom::every(2ms), control_step);
 
            const auto reports = crom::run(control, ros);
            rclcpp::shutdown();
@@ -78,39 +94,47 @@ The program
          from rclpy.executors import SingleThreadedExecutor
          from rclpy.signals import SignalHandlerOptions
 
+         # What the callback and the control loop share.
+         wanted = 0.0
+         speed = 0.0
+         executor = None
+
+
+         def on_order(msg):
+             """The callback of the subscription, as always."""
+             global wanted
+             wanted = msg.linear.x
+
+
+         def ros_step(cycle):
+             """The step of ros: the executor serves what waits."""
+             executor.spin_once(timeout_sec=0.0)
+
+
+         def control_step(cycle):
+             """The step of control: one turn of the control loop."""
+             global speed
+             most = 2.0 * 0.002  # at most 2 m/s²
+             speed += min(max(wanted - speed, -most), most)
+
 
          def main():
+             global executor
              # CROM takes Ctrl-C: it stops the activities in order.
              rclpy.init(
                  args=sys.argv, signal_handler_options=SignalHandlerOptions.NO)
 
              # The node, as always.
              node = rclpy.create_node('motor_bridge')
-             wanted = 0.0
-
-             def on_order(msg):
-                 nonlocal wanted
-                 wanted = msg.linear.x
-
              sub = node.create_subscription(Twist, '/cmd_vel', on_order, 10)
              executor = SingleThreadedExecutor()
              executor.add_node(node)
 
-             # The executor, on a schedule: a hundred times per second
-             # it serves what waits.
-             def ros_step(cycle):
-                 executor.spin_once(timeout_sec=0.0)
-
-             # The control loop, every 2 ms.
-             speed = 0.0
-
-             def control_step(cycle):
-                 nonlocal speed
-                 most = 2.0 * 0.002  # at most 2 m/s²
-                 speed += min(max(wanted - speed, -most), most)
-
+             # The executor, on a schedule: a hundred times per second.
              ros = crom.activity('ros', ros_step, hz=100.0)
+             # The control loop, every 2 ms.
              control = crom.activity('control', control_step, period=0.002)
+
              reports = crom.run(control, ros)
              rclpy.shutdown()
              r = reports.activities[0]
@@ -129,7 +153,7 @@ Two things are new:
 - **Activities.** An activity is a *step* plus *when* it runs: its *schedule*. CROM calls
   the step, each time in a thread it makes for that activity. You do not write the thread,
   the loop or the wait. There are two here: ``control``, the loop, and ``ros``, which
-  spins the executor of ROS 2. The step is a lambda (a function in Python), and
+  spins the executor of ROS 2. The step is a plain function, written before ``main``, and
   ``crom::hz(100.0)`` and ``crom::every(2ms)`` are the two ways of saying a rate.
 - **run.** ``crom::run(control, ros)`` (``crom.run`` in Python) runs the activities it is
   given until one of them ends (the others end with it) or until Ctrl-C. When it returns,

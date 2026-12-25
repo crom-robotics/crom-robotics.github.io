@@ -180,7 +180,7 @@ And the **schedule**, the same for all of them, says:
        default, the period); also its real-time priority (chapter 13)
    * - ``on_miss(action, after, within)``
      - what a late cycle does when it happens too often: warn, deactivate, fault or stop
-       (``watchdog``)
+       (:ex:`watchdog`)
    * - ``on_stale(action, after)``
      - what to do when inputs break their freshness contract and cycles are *held*
    * - ``budget(d)``
@@ -357,7 +357,7 @@ a free one and a reader never sees a value half written. That is why nobody wait
   without a largest message (a string, an unbounded sequence) needs a capacity
   (``Shared::with_capacity`` in Rust, ``capacity=`` in Python, a third argument in C++),
   and the error says so. A value that does not fit is an error instead of an allocation in
-  a real-time step. In ``activities`` the speed is a text, so it declares 64 bytes.
+  a real-time step. In :ex:`activities` the speed is a text, so it declares 64 bytes.
 - Every publication copies the whole value. That is nothing for a ``Twist`` and too much
   for a costmap of 2000 x 2000 cells: for that there is ``Guarded``.
 
@@ -400,7 +400,7 @@ to see both, in that order. A ``Mailbox`` is a bounded queue for that.
 
 - **Sending never waits.** A mailbox has room for the number of notices it was made with.
   When it is full, ``send`` returns ``false``: nothing is lost in silence, and the sender
-  chooses (try again in the next cycle, count it, stop). In ``activities``, plan prints
+  chooses (try again in the next cycle, count it, stop). In :ex:`activities`, plan prints
   ``no room for the notice``.
 - **One receiver.** It belongs to the activity that names it among its inputs, which takes
   the notices with ``drain`` at the pace of its own cycles. A mailbox that fills up means
@@ -484,7 +484,7 @@ by real-time activities with deadlines ten times apart.
 
 Python has no ``Guarded``: its own lock already runs one thread at a time.
 
-``costmap_guard`` is a complete program: ``map`` paints a row of obstacles five times per
+:ex:`costmap_guard` is a complete program: ``map`` paints a row of obstacles five times per
 second, and ``control`` looks at the cell under the robot a hundred times per second.
 
 .. example:: costmap_guard
@@ -509,7 +509,7 @@ EasyNav runs on three of them: a real-time chain with the sensors, the localizer
 prediction and the controller; a main chain with supervision and goals; and a slow chain
 with mapping and planning (chapter 15).
 
-``two_rates`` mixes both: a chain ``fast`` at 100 Hz with a sensor and the controller's
+:ex:`two_rates` mixes both: a chain ``fast`` at 100 Hz with a sensor and the controller's
 ``fast`` cycles at 50 Hz, and an activity ``plan`` of the controller at 5 Hz.
 
 .. example:: two_rates
@@ -593,7 +593,7 @@ gives a run of the process.
 
 Use it when CROM comes to a program that already exists and is going to stay a ROS 2
 program. When you write something new, make a component: it has a name of its own in the
-ROS 2 graph, parameters, and topics the tools can see. Chapter 14 runs ``ros2_with_crom``
+ROS 2 graph, parameters, and topics the tools can see. Chapter 14 runs :ex:`ros2_with_crom`
 and looks at the border between the two sides.
 
 **What you learned:** the ways of running code and when to use each; which threads CROM

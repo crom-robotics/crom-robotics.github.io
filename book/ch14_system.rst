@@ -35,7 +35,7 @@ their limits. Any program of CROM, in any language, says all of it without runni
            type: example_interfaces/msg/String
            hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
 
-That is the ``relay`` of chapter 11: twice per second, a deadline equal to its period,
+That is the :ex:`relay` of chapter 11: twice per second, a deadline equal to its period,
 and data at most 2.5 s old. The description also has the services, the actions and the
 parameters of each component (as a ROS 2 parameter file has them, with their limits), and
 for each activity what is its own and the chain it runs in.
@@ -287,7 +287,7 @@ again.
      ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
      ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
 
-The first three lines are the camera and the smoother of ``ordered`` (chapter 12), both
+The first three lines are the camera and the smoother of :ex:`ordered` (chapter 12), both
 tied to processor 0 with a budget of 5 ms. They have the same deadline, so the same
 priority, and each may have to wait for the other: 5 ms of its own and 5 ms of the other
 are 10 ms, less than the 20 ms of the deadline. It fits, whatever else the machine does
@@ -442,7 +442,7 @@ every parameter is declared and its value fits, every input with a freshness con
 a component active in a mode has a writer active in that mode, and the rules name what
 exists and only go down.
 
-``rover`` in ``crom_examples`` is a robot with these modes, in the five languages, and
+:ex:`rover` in ``crom_examples`` is a robot with these modes, in the five languages, and
 ``modes.system.yaml`` its system file:
 
 .. code-block:: console
@@ -474,7 +474,7 @@ why, with the component that did not follow, and the system is back in ``safe_st
 
 The mode is also published on ``/crom/mode``, for components and ROS 2 nodes (``ros2
 topic echo /crom/mode``). A program can manage the modes too, in any language: ask for
-one from inside its step without waiting, and follow how it went. ``mode_manager`` in
+one from inside its step without waiting, and follow how it went. :ex:`mode_manager` in
 ``crom_examples`` brings the rover back from ``safe_stop`` once it can, which rules never
 do.
 

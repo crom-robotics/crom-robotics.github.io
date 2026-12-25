@@ -175,7 +175,7 @@ Here you can see the limit of what we have done so far. The loops of CROM in you
 take part in the lockstep, but **what arrives through the callbacks of ROS 2** arrives
 when the executor delivers it, with the timing of the network and of the middleware. That
 is how ROS 2 is meant to work, and it is outside what CROM schedules. In
-``ros2_with_crom`` the order of ``/cmd_vel`` comes in through a callback, so two replays
+:ex:`ros2_with_crom` the order of ``/cmd_vel`` comes in through a callback, so two replays
 may give the order to the loop in different cycles.
 
 The same border showed up three times in this part:

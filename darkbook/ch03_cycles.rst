@@ -211,7 +211,7 @@ alike and do different jobs:
      - An input the step cannot work without: the scan of an obstacle avoider
      - An input the step can do without: a camera that helps when there is one
 
-The ``rover`` example uses both in the same step. Its pilot does not drive without a
+The :ex:`rover` example uses both in the same step. Its pilot does not drive without a
 recent scan, and uses the camera only when it has a recent image:
 
 .. code-block:: cpp
@@ -315,7 +315,7 @@ The reaction is said as an error on the console, and ``crom ps`` shows its cause
 the state, for instance ``running (deactivated: deadline: 3 of the last 5 cycles over
 10ms)``.
 
-``watchdog`` is a controller at 50 Hz whose step must take less than 10 ms. From its
+:ex:`watchdog` is a controller at 50 Hz whose step must take less than 10 ms. From its
 cycle 20 on, one step in two takes 15 ms, as on an overloaded machine:
 
 .. example:: watchdog

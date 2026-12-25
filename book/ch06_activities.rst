@@ -77,7 +77,7 @@ the value it takes is normally no more than one period of ``control`` old (2 ms)
 The complete program
 ====================
 
-It is ``ros2_with_crom`` in ``crom_examples``: a ROS 2 node with its subscription to
+It is :ex:`ros2_with_crom` in ``crom_examples``: a ROS 2 node with its subscription to
 ``/cmd_vel``, its publisher on ``/motor/velocity`` and its parameter ``max_accel``, and
 three activities of CROM:
 
@@ -146,7 +146,7 @@ for two seconds and then goes silent, as a teleop that died would.
    Stopped: 1450 control steps, 0 late
 
 The motor climbs at 2 m/s², holds what was asked, and brakes by itself 0.2 s after the
-last order. Two things differ from ``ros2_with_crom``, and both follow from chapter 5:
+last order. Two things differ from :ex:`ros2_with_crom`, and both follow from chapter 5:
 
 - **The orders come through a mailbox**, not through a ``Shared``. There is no callback
   to stamp them on arrival, so the loop notes when it took each one from the mailbox,
@@ -199,7 +199,7 @@ Three consequences of splitting that are easy to forget:
   of data through several of them. A limit on that way is declared for the system, in
   part two (chapter 14).
 
-In ``ros2_with_crom`` the three are well apart: three rates, one of them in real time, one
+In :ex:`ros2_with_crom` the three are well apart: three rates, one of them in real time, one
 that runs callbacks of unknown length and one that publishes through ROS 2. The filter and
 the command of chapter 4 are the opposite case: same rate, one after the other, one step.
 
@@ -249,7 +249,7 @@ the other holds it. So say how long that is, before they run:
 ``with`` that holds it longer is counted (``stats().hold_overruns``) and said by the cycle
 of that step: the proof is watched while it runs. Without it, ``crom check`` says the
 real-time activity is not guaranteed. The integrator can also say it in the system file
-(``sections:``, measured on the robot), which wins. ``costmap_guard`` in ``crom_examples``
+(``sections:``, measured on the robot), which wins. :ex:`costmap_guard` in ``crom_examples``
 is a complete program, in Rust, C++ and Ada (``max_hold`` in Rust and C++,
 ``Set_Max_Hold`` in Ada).
 
@@ -265,6 +265,6 @@ yours. If some callbacks do end up running in threads of their own and not in a 
 ``ros``. A ``Mailbox`` is the piece for that case, because anybody may send.
 
 **What you learned:** several activities at different rates in one program, publishing the
-state from an activity of its own, ``ros2_with_crom`` as a complete program, when one more
+state from an activity of its own, :ex:`ros2_with_crom` as a complete program, when one more
 activity is the right answer and when one step is, ``Guarded`` for large state and how
 ``crom ps`` shows its waits, and why you normally do not need the multi-threaded executor.

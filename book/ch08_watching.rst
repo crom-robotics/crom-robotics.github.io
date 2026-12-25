@@ -252,7 +252,7 @@ later step takes the answer when it has come:
 
 .. example:: lookout
 
-Start and stop ``talker`` while it runs, and it says what changed. The view called ``graph``
+Start and stop :ex:`talker` while it runs, and it says what changed. The view called ``graph``
 is the one for a program that watches the system: its ``ends`` list every end it sees, with
 the topic, the component or node, the type, and whether it writes. That is how EasyNav tells
 that a node or a topic it depends on is gone.

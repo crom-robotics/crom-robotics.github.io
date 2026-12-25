@@ -12,12 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""``.. example:: <name>``: the code of an example of crom_examples, one tab per language.
+"""The examples of crom_examples in the pages.
+
+``.. example:: <name>``: the code of an example of crom_examples, one tab per language.
 
 Only the languages the example exists in, in the order Rust, C++, Python, Ada, TypeScript,
 from their
 first line of code: the license and the comment that describes the example (which the
 page around it explains) are left out. ``:languages: rust cpp`` keeps some of them.
+
+``:ex:`<executable>```: the name of an example in the text, as a link to its file on GitHub.
+``relay`` is the Rust file if there is one (as ``ros2 run crom_examples relay``), else the
+C++ one; ``relay_cpp``, ``relay_py``, ``relay_ada`` and ``relay_ts`` (or ``relay.py``...),
+that language.
 """
 
 import pathlib
@@ -96,6 +103,40 @@ class Example(SphinxDirective):
         return container.children
 
 
+URL = 'https://github.com/crom-robotics/crom_examples/blob/main/'
+SUFFIXES = {
+    '_cpp': ['cpp'], '_py': ['python'], '_ada': ['ada'], '_ts': ['ts'],
+    '.rs': ['rust'], '.cpp': ['cpp'], '.py': ['python'], '.adb': ['ada'], '.ts': ['ts'],
+}
+
+
+def example_file(executable):
+    """Return the path in crom_examples of the file of an executable, or None."""
+    name, keys = executable, ['rust', 'cpp']
+    for suffix, languages in SUFFIXES.items():
+        if executable.endswith(suffix):
+            name, keys = executable[:-len(suffix)], languages
+    paths = {key: path for key, _, path, _ in LANGUAGES}
+    for key in keys:
+        path = paths[key].format(name)
+        if (ROOT / path).exists():
+            return path
+    return None
+
+
+def ex_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    """``:ex:`relay```: the name of an example, as a link to its file."""
+    path = example_file(text)
+    if path is None:
+        message = inliner.reporter.warning(
+            f'example {text!r} not found in {ROOT}', line=lineno)
+        return [inliner.problematic(rawtext, rawtext, message)], [message]
+    reference = nodes.reference(rawtext, '', refuri=URL + path)
+    reference += nodes.literal(text, text)
+    return [reference], []
+
+
 def setup(app):
     app.add_directive('example', Example)
+    app.add_role('ex', ex_role)
     return {'parallel_read_safe': True, 'parallel_write_safe': True}

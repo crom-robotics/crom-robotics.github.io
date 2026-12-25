@@ -119,7 +119,7 @@ The motor, as a component
              crom.init()
              main()
 
-Compare it with ``ros2_with_crom``: there is no executor, no ``Shared`` at the border and
+Compare it with :ex:`ros2_with_crom`: there is no executor, no ``Shared`` at the border and
 no stamp put by hand. And still you can command it with ``ros2 topic pub`` and look at it
 with ``ros2 topic echo``, as before:
 
@@ -257,7 +257,7 @@ The other options of a connection (``crom::Options``, ``crom.Options``) are few:
        order is worth 300 ms" (``crom::Options{}.with_valid_for(300ms)``,
        ``crom.Options(valid_for=0.3)``, ``valid_for:`` in the system file), so a reader
        that forgot its own ``max_age`` still does not act on it. ROS 2 nodes see it as the
-       lifespan of the topic. The ``deadman`` example uses it
+       lifespan of the topic. The :ex:`deadman` example uses it
    * - ``wait_free_readers``
      - How many readers reading at once the writer never waits for (a few if not given)
 
@@ -395,7 +395,7 @@ running: it must run, and brake. So it uses ``get_fresh(200ms)`` and takes "no o
 "speed zero". A component can use both on different inputs: a contract on the pose it
 cannot work without, and ``get_fresh`` on an optional hint.
 
-The same ideas in a program you can run: ``relay`` reads ``/chatter`` and writes what it
+The same ideas in a program you can run: :ex:`relay` reads ``/chatter`` and writes what it
 heard on ``/relay``, twice per second, and accepts data at most 2.5 s old.
 
 .. example:: relay
@@ -482,7 +482,7 @@ You never have to size a topic, unless you want a guarantee for real time.
 
 Growing reserves memory and makes system calls, which a real-time step must not do. So a
 cycle declared real-time makes the topics it writes fixed by itself, before it starts: at
-the largest message of the type, or at the capacity declared. That is why ``ordered``, in
+the largest message of the type, or at the capacity declared. That is why :ex:`ordered`, in
 the next chapter, declares the room of what it writes in real time:
 
 .. code-block:: cpp
@@ -492,7 +492,7 @@ the next chapter, declares the room of what it writes in real time:
 Every topic takes its memory when it is made. A shared memory that is full is an error
 then, which says how much was needed and how much is left, never a process killed when it
 writes. ``crom top`` shows what each topic takes (``MEM``), and ``crom check`` adds it up
-for the whole machine before anything runs (chapter 14). The ``memory`` example of
+for the whole machine before anything runs (chapter 14). The :ex:`memory` example of
 ``crom_examples`` shows a topic that grows and one that is fixed.
 
 Why the data is now deterministic too
