@@ -14,16 +14,16 @@ A metronome
 A step that does nothing, a thousand times per second, and then how late the cycles
 started:
 
-.. example:: metronome
+.. example:: rt_metronome
 
 .. code-block:: console
 
-   $ ros2 run crom_examples metronome
+   $ ros2 run crom_examples rt_metronome
    1000 Hz for 5 s...
    Ordinary scheduling
    5000 cycles: latest start 1351 us, longest step 0 us, 2 late, 0 skipped
 
-   $ ros2 run crom_examples metronome rt
+   $ ros2 run crom_examples rt_metronome rt
    1000 Hz for 5 s...
    Real time, priority 80
    5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
@@ -170,7 +170,7 @@ them. It is also what lets ``crom check`` prove something, as shown below. A pro
 cannot be had ends the run with an error before its first cycle.
 
 Real time is offered in Rust, C++, Ada and C. Python and TypeScript are never real time,
-and real-time scheduling is not offered in them. :ex:`metronome_py` shows what to expect of
+and real-time scheduling is not offered in them. :ex:`rt_metronome_py` shows what to expect of
 Python: a jitter of the order of a millisecond.
 
 What a real-time step must not do
@@ -197,7 +197,7 @@ about it:
        declared. A type with no largest size (a string, a sequence without a bound) and no
        capacity declared is refused then, saying what to declare; ``crom check`` says it
        before the program ever starts. A message that does not fit later is an error with
-       both sizes, and nothing is published. The :ex:`camera` example of chapter 2 declares
+       both sizes, and nothing is published. The :ex:`ros2_camera` example of chapter 2 declares
        its size
    * - make system calls to exchange data
      - Reading and writing a topic, taking the picture of the inputs, publishing the
@@ -257,7 +257,7 @@ and every container that grows): ``crom_watch_allocations(my_program)`` in CMake
 ``LD_PRELOAD=libcrom_watch.so`` for a program already built. It costs a load and an add
 per allocation, no lock. ``on_alloc`` in the schedule makes it more than a warning:
 ``Miss::Stop`` ends the run with ``Stop::Allocated``, which is what a test that must not
-allocate wants; ``Fault`` and ``Deactivate`` act as for a deadline. The :ex:`metronome`
+allocate wants; ``Fault`` and ``Deactivate`` act as for a deadline. The :ex:`rt_metronome`
 above watches its steps in Rust: ``0 allocated in real-time steps``. Python and
 TypeScript are never real time, so there is nothing to watch there.
 

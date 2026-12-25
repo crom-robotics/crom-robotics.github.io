@@ -313,7 +313,7 @@ The other options of a connection (``crom::Options``, ``crom.Options``) are few:
        order is worth 300 ms" (``crom::Options{}.with_valid_for(300ms)``,
        ``crom.Options(valid_for=0.3)``, ``valid_for:`` in the system file), so a reader
        that forgot its own ``max_age`` still does not act on it. ROS 2 nodes see it as the
-       lifespan of the topic. The :ex:`deadman` example uses it. Like every duration
+       lifespan of the topic. The :ex:`rt_deadman` example uses it. Like every duration
        given to CROM (``max_age``, periods, deadlines), a negative one, one that is not a
        number or infinite, or a positive one so small that it rounds to zero nanoseconds is
        an error, in every language
@@ -546,7 +546,7 @@ You never have to size a topic, unless you want a guarantee for real time.
 
 Growing reserves memory and makes system calls, which a real-time step must not do. So a
 cycle declared real-time makes the topics it writes fixed by itself, before it starts: at
-the largest message of the type, or at the capacity declared. That is why :ex:`ordered`, in
+the largest message of the type, or at the capacity declared. That is why :ex:`system_ordered`, in
 the next chapter, declares the room of what it writes in real time:
 
 .. code-block:: cpp
@@ -556,7 +556,7 @@ the next chapter, declares the room of what it writes in real time:
 Every topic takes its memory when it is made. A shared memory that is full is an error
 then, which says how much was needed and how much is left, never a process killed when it
 writes. ``crom top`` shows what each topic takes (``MEM``), and ``crom check`` adds it up
-for the whole machine before anything runs (chapter 14). The :ex:`memory` example of
+for the whole machine before anything runs (chapter 14). The :ex:`rt_memory` example of
 ``crom_examples`` shows a topic that grows and one that is fixed.
 
 Why the data is now deterministic too

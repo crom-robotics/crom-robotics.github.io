@@ -232,8 +232,8 @@ main ones, each with its rate, its thread and its line in ``crom ps``
 (``/controller:fast``).
 
 Two chains at two rates need two threads, and CROM makes them: the next chapter runs
-:ex:`two_rates`, with a fast **chain** (the sensor, and the controller's ``fast`` cycles at
-50 Hz) and a slow **activity** of the controller, and one life and one end for all of it.
+:ex:`chain_on_ports`, with a **chain** woken by the data of its inputs next to a component
+that declares its schedule, and one end for all of it.
 
 The cycles of a component share one life cycle (chapter 6): the main ones take the
 component through it, and the named ones follow. They only run while the component is
@@ -269,8 +269,8 @@ puts the order in the domain; each process takes it when it starts:
    /smoother  order sense_to_drive #2, +20 ms
    /pilot  order sense_to_drive #3, +40 ms
    (each process takes it when it starts)
-   $ ros2 run crom_examples ordered camera & ros2 run crom_examples ordered_cpp smoother &
-   $ ros2 run crom_examples ordered_py pilot
+   $ ros2 run crom_examples system_ordered camera & ros2 run crom_examples system_ordered_cpp smoother &
+   $ ros2 run crom_examples system_ordered_py pilot
    Cycle 23: the pilot works on a reading 39 ms old
 
 **How processes are ordered without talking to each other.** Nobody sends a signal to

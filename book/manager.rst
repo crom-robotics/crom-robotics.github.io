@@ -47,8 +47,8 @@ modes of chapter 14 and the talker, relay and listener of the first chapters:
    $ crom blackbox on
    $ ros2 run crom_examples talker_cpp &  ros2 run crom_examples relay &  ros2 run crom_examples listener_py &
    $ ros2 run crom_examples run_reconfigure &
-   $ ros2 run crom_examples rover lidar &  ros2 run crom_examples rover_cpp camera &
-   $ ros2 run crom_examples rover_py pilot &  ros2 run crom_examples rover stopper &
+   $ ros2 run crom_examples system_rover lidar &  ros2 run crom_examples system_rover_cpp camera &
+   $ ros2 run crom_examples system_rover_py pilot &  ros2 run crom_examples system_rover stopper &
    $ crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
    $ crom manager start
 
@@ -282,9 +282,9 @@ the security and the API is in :doc:`../api/manager`.
 
 A tool of your own can do what the console does without being a component itself, in any
 language: a **system manager** acts on a domain in the name of whoever ``CROM_ACTOR`` says,
-and the audit trail keeps that name. The example :ex:`console` shows it:
+and the audit trail keeps that name. The example :ex:`system_console` shows it:
 
-.. example:: console
+.. example:: system_console
 
 **What you learned:** how to start, open and stop Crom Manager and who can reach it; what each
 view shows and which command it stands for; how to rewire a running system, change life cycles,

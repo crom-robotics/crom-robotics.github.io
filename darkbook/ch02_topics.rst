@@ -285,20 +285,20 @@ much was needed and how much is left. It is never a process killed in the middle
 write. ``/dev/shm`` is half of the memory of the machine by default; in a container, give
 it room (``--shm-size``).
 
-:ex:`memory` shows both kinds side by side. Once per second it publishes a longer note on
+:ex:`rt_memory` shows both kinds side by side. Once per second it publishes a longer note on
 an elastic topic and on a fixed one of 2 KiB:
 
-.. example:: memory
+.. example:: rt_memory
 
 .. code-block:: console
 
-   $ ros2 run crom_examples memory_cpp
+   $ ros2 run crom_examples rt_memory_cpp
    $ crom topic info /notes
 
 A camera is the typical case for a declared size: 640x480 color images are 900 KiB each,
 ten times per second.
 
-.. example:: camera
+.. example:: ros2_camera
 
 The capacity is the pixels plus some room for the header. ``crom topic info /image`` says
 the size of the topic and whether it is fixed or grows; ``crom topic hz /image`` its rate.
@@ -397,9 +397,9 @@ in the system file):
      let mut cmd = component.connect_out_with::<msg::String>("/cmd", good_for)?;
 
 - ``local``: the topic never leaves the machine; ROS 2 nodes and other machines do not see
-  it (:ex:`local_talker`).
+  it (:ex:`data_local_talker`).
 - ``integrity``: each message carries a CRC of what it is and says, and a reader refuses
-  what does not match (:ex:`checked_talker` and :ex:`guarded_listener`).
+  what does not match (:ex:`data_checked_talker` and :ex:`data_guarded_listener`).
 
 A reader learns the ``valid_for`` and ``integrity`` of a topic from the domain. If that
 table is damaged, opening the port that needs it is an error with its path: never "no
@@ -474,9 +474,9 @@ In three terminals, a talker, a listener, and the tools:
 - Stop the talker and run ``crom why /chatter``: it says that nobody is writing the topic,
   and how many readers wait. Kill it with ``kill -9`` instead, and it says that the writer
   is gone and how old its last value is, until ``cromd`` cleans up.
-- Run ``ros2 run crom_examples camera_cpp`` and look at ``/image`` with ``crom topic hz``,
+- Run ``ros2 run crom_examples ros2_camera_cpp`` and look at ``/image`` with ``crom topic hz``,
   ``crom topic info`` and the ``MEM`` column of ``crom top``.
-- Run ``ros2 run crom_examples memory_cpp`` and ask ``crom topic info /notes`` every few
+- Run ``ros2 run crom_examples rt_memory_cpp`` and ask ``crom topic info /notes`` every few
   seconds: it says how often the topic was made again.
 - With the talker and the listener running, stop the daemon (``crom daemon stop``): they
   keep talking. ``crom ps`` still lists them, and says that no daemon runs.

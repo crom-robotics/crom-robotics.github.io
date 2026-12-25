@@ -171,10 +171,10 @@ For the cases where "by itself" is not what you want, the clock can be **pinned*
      - Back to following ``/clock`` while a node publishes it
 
 A pin lasts as long as the daemon. A program can pin it too, as a supervisor or a launcher
-would: :ex:`clock_pin` pins the clock, says what it is pinned to and takes the pin away
+would: :ex:`system_clock_pin` pins the clock, says what it is pinned to and takes the pin away
 (``crom::clock::pin``, ``pinned`` and ``unpin`` in Rust; the same in every language).
 
-.. example:: clock_pin
+.. example:: system_clock_pin
 
 Following ``/clock``, the simulator runs freely, at its own pace. A component that cannot
 keep up skips cycles, as it would on a robot. That is usually what you want from a
@@ -368,7 +368,7 @@ daemon **drives** the world instead, in rounds:
 Simulated time never gets ahead of the cycles: a step that takes long, or a slow machine,
 takes longer on the wall and changes nothing in the world.
 
-.. example:: lockstep
+.. example:: system_lockstep
 
 The component runs ten cycles per second, and each step works for 150 ms: more than its
 period, so it cannot keep up in real time. Each second of the domain's time it says how
@@ -382,7 +382,7 @@ bridged to ROS 2 (``/world/<world>/control``):
    $ gz sim -r -s empty.sdf &                            # a world, without a window
    $ ros2 run ros_gz_bridge parameter_bridge /clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock \
        /world/empty/control@ros_gz_interfaces/srv/ControlWorld &
-   $ ros2 run crom_examples lockstep 150 30              # 30 s of the simulation
+   $ ros2 run crom_examples system_lockstep 150 30              # 30 s of the simulation
    Second 9: 5 cycles, 1.00 s of wall time
    Second 10: 5 cycles, 1.00 s of wall time
 

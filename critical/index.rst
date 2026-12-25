@@ -208,7 +208,7 @@ Real time, with priorities that follow from the deadlines
   requires real time is refused when it connects, and said otherwise; ``crom check`` names
   the pair before anything runs.
 - **How you see it.** ``crom ps`` shows ``running rt80``. ``crom doctor`` checks what the
-  machine allows. The :ex:`metronome` example measures how late the cycles start, with and
+  machine allows. The :ex:`rt_metronome` example measures how late the cycles start, with and
   without real time.
 
 Real time is offered in Rust, C++, Ada and C. Python and TypeScript keep the schedule and

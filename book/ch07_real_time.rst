@@ -187,16 +187,16 @@ in the end is the figure on the robot, with its own load.
 Check it
 ========
 
-:ex:`metronome` runs a step that does nothing a thousand times per second, and says how late
+:ex:`rt_metronome` runs a step that does nothing a thousand times per second, and says how late
 its cycles started:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples metronome_cpp
+   $ ros2 run crom_examples rt_metronome_cpp
    1000 Hz for 5 s...
    Ordinary scheduling
    5000 cycles: latest start 1351 us, longest step 0 us, 2 late, 0 skipped
-   $ ros2 run crom_examples metronome_cpp rt
+   $ ros2 run crom_examples rt_metronome_cpp rt
    1000 Hz for 5 s...
    Real time, priority 80
    5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
@@ -204,7 +204,7 @@ its cycles started:
 The figures are examples, from a desktop kernel. The priority is 80 because its deadline
 is its period, 1 ms. If the second run says ``Real time is not allowed here``, the limits
 above are missing. Repeat both with the machine loaded (a large build): without real time
-the latest start grows; with real time it hardly moves. :ex:`metronome_py` shows what to
+the latest start grows; with real time it hardly moves. :ex:`rt_metronome_py` shows what to
 expect of Python.
 
 In your own program there are three places to look:
@@ -280,7 +280,7 @@ What happens when it fails is up to you, as with deadlines: by default it is sai
 counted; ``.on_alloc(crom::Miss::Stop)`` ends the run (``crom::Stop::Allocated``), which is
 what a test of the loop wants, and ``Fault`` or ``Deactivate`` react as for a missed
 deadline. Use it while developing and in the tests of the loop, and keep it in the robot:
-it costs nothing worth measuring. The Rust :ex:`metronome` watches its steps and says
+it costs nothing worth measuring. The Rust :ex:`rt_metronome` watches its steps and says
 ``0 allocated in real-time steps``.
 
 CROM does not see inside your step anything else that takes time: a lock of your own, a
@@ -327,6 +327,6 @@ the communication, the loop keeps its time.
 **What you learned:** what real time is (a bound on lateness, not speed) and what it does
 not give; ``.realtime(...)`` in the schedule and what CROM does with the thread; the
 priority that follows from the deadline, and why; ``.cpu(n)``; what the system must allow;
-:ex:`metronome` and the places to check it; what a real-time step must not do; and how CROM
+:ex:`rt_metronome` and the places to check it; what a real-time step must not do; and how CROM
 watches the allocations of your step (``crom_watch_allocations``, ``on_alloc``); and why a
 topic read in real time needs a writer that helps it.

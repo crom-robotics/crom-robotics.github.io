@@ -256,7 +256,7 @@ a step.
 A step asks with a **manager** instead. ``manager.system_view(...)`` returns at once, and a
 later step takes the answer when it has come:
 
-.. example:: lookout
+.. example:: system_lookout
 
 Start and stop :ex:`talker` while it runs, and it says what changed. The view called ``graph``
 is the one for a program that watches the system: its ``ends`` list every end it sees, with

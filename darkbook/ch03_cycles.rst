@@ -217,7 +217,7 @@ alike and do different jobs:
      - An input the step cannot work without: the scan of an obstacle avoider
      - An input the step can do without: a camera that helps when there is one
 
-The :ex:`rover` example uses both in the same step. Its pilot does not drive without a
+The :ex:`system_rover` example uses both in the same step. Its pilot does not drive without a
 recent scan, and uses the camera only when it has a recent image:
 
 .. code-block:: cpp
@@ -321,17 +321,17 @@ The reaction is said as an error on the console, and ``crom ps`` shows its cause
 the state, for instance ``running (deactivated: deadline: 3 of the last 5 cycles over
 10ms)``.
 
-:ex:`watchdog` is a controller at 50 Hz whose step must take less than 10 ms. From its
+:ex:`lifecycle_watchdog` is a controller at 50 Hz whose step must take less than 10 ms. From its
 cycle 20 on, one step in two takes 15 ms, as on an overloaded machine:
 
-.. example:: watchdog
+.. example:: lifecycle_watchdog
 
 .. code-block:: console
 
-   $ ros2 run crom_examples watchdog          # stops when it misses its deadline too often
-   $ ros2 run crom_examples watchdog warn     # only warns, and runs its 60 cycles
-   $ ros2 run crom_examples watchdog stuck    # its step 10 never ends
-   $ ros2 run crom_examples watchdog daemon   # stops 2 s after the daemon of the domain is gone
+   $ ros2 run crom_examples lifecycle_watchdog          # stops when it misses its deadline too often
+   $ ros2 run crom_examples lifecycle_watchdog warn     # only warns, and runs its 60 cycles
+   $ ros2 run crom_examples lifecycle_watchdog stuck    # its step 10 never ends
+   $ ros2 run crom_examples lifecycle_watchdog daemon   # stops 2 s after the daemon of the domain is gone
 
 **A step that does not end** is worse than a slow one, and it misses no deadline: the
 deadline is looked at when the step ends. So a thread of CROM watches the steps. A step

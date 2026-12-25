@@ -1016,7 +1016,7 @@ Output (C++):
 
 .. rubric:: CROM
 
-The step runs when ``/chatter`` brings data, without a clock: the component says so in its constructor, ``schedule(crom::on_new_data(chatter_))`` (in Python ``self.schedule(on_new_data=self.chatter)``), because only the component knows its input. ``run()`` runs that schedule until Ctrl-C. It is exactly an activity with the component's name: ``crom ps`` and ``crom check`` see it as one.
+The step runs when ``/chatter`` brings data, without a clock: the component says so in its constructor, ``schedule(crom::on_new_data(chatter_))`` (in Python ``self.schedule(on_new_data=self.chatter)``), because only the component knows its input. ``run()`` runs that schedule until Ctrl-C. It is the component's one cycle, which also takes it through its life cycle: ``crom ps`` and ``crom check`` see one line, ``/listener``.
 
 .. tab-set::
    :sync-group: language
@@ -2078,7 +2078,7 @@ Output (Python, client):
 Several nodes, each at its own rate
 -----------------------------------
 
-Three nodes at 1, 2 and 5 Hz in one program. In ROS 2 they share a single-threaded executor: a slow callback delays the others. In CROM each component has its own thread and its own schedule (``/slow:slow``, ``/medium:medium`` and ``/fast:fast`` in ``crom ps``). The three start together and stay in phase.
+Three nodes at 1, 2 and 5 Hz in one program. In ROS 2 they share a single-threaded executor: a slow callback delays the others. In CROM each component has its own thread and its own schedule (``/slow``, ``/medium`` and ``/fast`` in ``crom ps``, one line each). The three start together and stay in phase.
 
 .. rubric:: ROS 2
 

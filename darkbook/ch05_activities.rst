@@ -202,7 +202,7 @@ And the **schedule**, the same for all of them, says:
        default, the period); also its real-time priority (chapter 13)
    * - ``on_miss(action, after, within)``
      - what a late cycle does when it happens too often: warn, deactivate, fault or stop
-       (:ex:`watchdog`)
+       (:ex:`lifecycle_watchdog`)
    * - ``on_stale(action, after)``
      - what to do when inputs break their freshness contract and cycles are *held*
    * - ``budget(d)``
@@ -232,25 +232,25 @@ Activities
 
 An **activity** is one way a component runs: its schedule (rate, deadline, real time), the
 ports it works with, and its step. A wheel base that commands its motors at 500 Hz and plans
-at 10 Hz is one component with two activities.
+at 10 Hz is one component with two activities. :ex:`run_activities` is the smallest: one
+component that counts ten times per second and reports once per second.
 
-.. example:: activities
+.. example:: run_activities
 
 .. code-block:: console
 
-   $ ros2 run crom_examples activities 5
-   Plan 1: 0 commands so far
-   Plan 2: 50 commands so far
-   Plan 3: 100 commands so far
-   Control: brake at command 102
-   Plan 4: 151 commands so far
-   Plan 5: 201 commands so far
-   Stopped: 5 plans, 201 commands
+   $ ros2 run crom_examples run_activities 3
+   [INFO] [1798217629.726079417] [my_crom_node]: report 1, x = 2
+   [INFO] [1798217630.726139549] [my_crom_node]: report 2, x = 12
+   [INFO] [1798217631.726138165] [my_crom_node]: report 3, x = 22
+   21 counts, 3 reports
 
-The base makes its two activities with ``base.activity(...)`` and keeps them; nobody has to
-hold them. ``crom::run(base)`` runs every activity the base made until one ends — here
-plan, after five plans — and **the others end with it**: their report says ``Together``.
-``crom ps`` shows ``/base``, ``/base:control`` and ``/base:plan``, each with its rate.
+The component makes its two activities with ``activity(...)`` and keeps them; nobody has to
+hold them. ``crom::run(node)`` runs every activity it made until one ends — here report,
+after three reports — and **the others end with it**: their report says ``Together``.
+``crom ps`` shows ``/my_crom_node``, ``/my_crom_node:count`` and ``/my_crom_node:report``,
+each with its rate. (A component that runs in one way says it with ``schedule`` instead: one
+cycle and one line, ``/my_crom_node``, chapter 3.)
 
 The ports of an activity are its own
 ====================================
@@ -386,7 +386,7 @@ a free one and a reader never sees a value half written. That is why nobody wait
   without a largest message (a string, an unbounded sequence) needs a capacity
   (``Shared::with_capacity`` in Rust, ``capacity=`` in Python, a third argument in C++),
   and the error says so. A value that does not fit is an error instead of an allocation in
-  a real-time step. In :ex:`activities` the speed is a text, so it declares 64 bytes.
+  a real-time step. In :ex:`run_process` the state is a text, so it declares 64 bytes.
 - Every publication copies the whole value. That is nothing for a ``Twist`` and too much
   for a costmap of 2000 x 2000 cells: for that there is ``Guarded``.
 
@@ -429,8 +429,8 @@ to see both, in that order. A ``Mailbox`` is a bounded queue for that.
 
 - **Sending never waits.** A mailbox has room for the number of notices it was made with.
   When it is full, ``send`` returns ``false``: nothing is lost in silence, and the sender
-  chooses (try again in the next cycle, count it, stop). In :ex:`activities`, plan prints
-  ``no room for the notice``.
+  chooses (try again in the next cycle, count it, stop). In :ex:`run_process`, the teleop
+  prints ``Teleop: no room for the order``.
 - **One receiver.** It belongs to the activity that names it among its inputs, which takes
   the notices with ``drain`` at the pace of its own cycles. A mailbox that fills up means
   that the receiver is too slow for what it is sent, or the mailbox too small.
@@ -526,10 +526,10 @@ by real-time activities with deadlines ten times apart.
 
 Python has no ``Guarded``: its own lock already runs one thread at a time.
 
-:ex:`costmap_guard` is a complete program: ``map`` paints a row of obstacles five times per
+:ex:`shared_costmap` is a complete program: ``map`` paints a row of obstacles five times per
 second, and ``control`` looks at the cell under the robot a hundred times per second.
 
-.. example:: costmap_guard
+.. example:: shared_costmap
 
 Chains: several components in one activity
 ===========================================
@@ -551,19 +551,19 @@ EasyNav runs on three of them: a real-time chain with the sensors, the localizer
 prediction and the controller; a main chain with supervision and goals; and a slow chain
 with mapping and planning (chapter 15).
 
-:ex:`two_rates` mixes both: a chain ``fast`` at 100 Hz with a sensor and the controller's
-``fast`` cycles at 50 Hz, and an activity ``plan`` of the controller at 5 Hz.
+:ex:`chain_on_ports` mixes both: a chain ``perceive`` at 5 Hz with the perception, woken
+too by the data of its two inputs, and a driver that declares its schedule, at 10 Hz, in one
+``crom::run``.
 
-.. example:: two_rates
+.. example:: chain_on_ports
 
 .. code-block:: console
 
-   /controller       running: 100 Hz, 200 steps, ...  [drives the life cycle]
-   /controller:fast  running: 50 Hz, 99 steps, ...    [chain fast]
-   /controller:plan  running: 5.0 Hz, 10 steps, ...
-   /sensor           running: 100 Hz, 200 steps, ...  [chain fast]
+   /driver      running: 10 Hz, 15 steps, ...
+   /perception  running: 5.0 Hz, 21 steps, ...  [chain perceive]
 
-``crom ps`` tells which chain each step belongs to, and which cycles drive the life cycle.
+``crom ps`` tells which chain each step belongs to, and which cycles drive the life cycle
+(a run of activities and chains has one that only does that, ``[drives the life cycle]``).
 In EasyNav:
 
 .. code-block:: console

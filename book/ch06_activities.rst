@@ -256,7 +256,7 @@ the other holds it. So say how long that is, before they run:
 ``with`` that holds it longer is counted (``stats().hold_overruns``) and said by the cycle
 of that step: the proof is watched while it runs. Without it, ``crom check`` cannot prove the
 real-time activity: its verdict is ``UNKNOWN``, saying what is missing. The integrator can also say it in the system file
-(``sections:``, measured on the robot), which wins. :ex:`costmap_guard` in ``crom_examples``
+(``sections:``, measured on the robot), which wins. :ex:`shared_costmap` in ``crom_examples``
 is a complete program, in Rust, C++ and Ada (``max_hold`` in Rust and C++,
 ``Set_Max_Hold`` in Ada).
 

@@ -226,20 +226,21 @@ activities follow it: their steps run while the component is active. What the ac
 need to tell each other goes through ``Shared``, ``Mailbox`` and ``Guarded``, as in
 chapters 5 and 6.
 
-:ex:`two_rates` is a complete program: a controller that plans five times per second, and
-commands fifty times per second on what a sensor reads a hundred times per second.
+:ex:`chain_on_ports` is a complete program: a driver that declares its schedule and
+publishes ten times per second, and a chain at 5 Hz with the perception, woken too by the
+data of its two inputs, both in one ``crom::run``.
 
-.. example:: two_rates
+.. example:: chain_on_ports
 
 .. code-block:: console
 
-   $ ros2 run crom_examples two_rates
+   $ ros2 run crom_examples chain_on_ports
    $ crom ps
-   $ crom lifecycle set /controller deactivate
+   $ crom lifecycle set /driver deactivate
 
-``crom ps`` shows ``/controller``, ``/controller:plan``, ``/controller:fast`` and
-``/sensor``, each with its rate and the chain it runs in. Deactivating the controller stops
-both of its rates, with no step in progress while it happens.
+``crom ps`` shows ``/driver`` and ``/perception``, each with its rate, and the chain the
+perception runs in. Deactivating the driver stops it, with no step of it in progress while
+it happens; the perception goes on, waking at its own rate.
 
 What wakes an activity
 ======================
@@ -328,8 +329,8 @@ differ in who makes the thread and in how many steps run in it:
 
 The rule of thumb: put in the **same** thread (a chain) what must happen in order, and in
 **different** threads (activities, chains) what must not wait for each other. A component
-can also be in both: a step of a fast chain and an activity of its own, as the controller
-of :ex:`two_rates`.
+can also be in both: a step of a fast chain and an activity of its own, each a cycle with a
+name (``/controller:fast``).
 
 Components that live as one
 ===========================
@@ -380,16 +381,16 @@ Going up is all or nothing, because a system with half of its parts active is no
 system. Going down always ends, because stopping must not depend on the agreement of the
 part that is failing. No code for a transition runs during a step of the group.
 
-In :ex:`group` a robot leads, and its base and its arm follow, each with its own code,
+In :ex:`lifecycle_group` a robot leads, and its base and its arm follow, each with its own code,
 which says what it is asked. The program configures the group and then its cycles try to
 activate it. The arm refuses the first time, because it is not calibrated yet, so the
 robot and the base are taken back and the group starts inactive:
 
-.. example:: group
+.. example:: lifecycle_group
 
 .. code-block:: console
 
-   $ ros2 run crom_examples group
+   $ ros2 run crom_examples lifecycle_group
    $ crom lifecycle set /robot activate      # now the three go up, and the robot runs
    $ crom lifecycle set /robot shutdown      # the arm, the base, and the robot last
 
@@ -452,7 +453,7 @@ in the period of the machine, taken from the deadlines: the first at the beginni
 second when the deadline of the first is over, and so on. ``period`` is that of all of
 them; without it, the one they declare, which must be the same.
 
-:ex:`ordered` in ``crom_examples`` is the pipeline again, as three processes in three
+:ex:`system_ordered` in ``crom_examples`` is the pipeline again, as three processes in three
 languages. Each stage declares a deadline of 20 ms:
 
 .. code-block:: console
@@ -467,8 +468,8 @@ languages. Each stage declares a deadline of 20 ms:
    /smoother  order sense_to_drive #2, +20 ms
    /pilot  order sense_to_drive #3, +40 ms
    (each process takes it when it starts)
-   $ ros2 run crom_examples ordered camera & ros2 run crom_examples ordered_cpp smoother &
-   $ ros2 run crom_examples ordered_py pilot
+   $ ros2 run crom_examples system_ordered camera & ros2 run crom_examples system_ordered_cpp smoother &
+   $ ros2 run crom_examples system_ordered_py pilot
 
 ``crom schedule set`` runs ``crom check`` first, and nothing is written unless it fits:
 every activity is there, on one machine, with one period, the deadlines fit within it,

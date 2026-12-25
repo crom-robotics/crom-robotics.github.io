@@ -88,7 +88,7 @@ and on which machines. They can be programs of CROM or any ROS 2 node. This is t
          listener:
            run: ros2 run crom_examples listener_py
          cruise:
-           run: ros2 run crom_examples cruise --ros-args --params-file params/cruise.params.yaml
+           run: ros2 run crom_examples params --ros-args --params-file params/params.yaml
 
    # Deployed (crom deploy), only what was checked runs: everything else is refused.
    closed: true
@@ -329,7 +329,7 @@ again.
      ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
      ~ /x of robot: not proven: its cost is not known (Schedule::budget, budgets: in the file)
 
-The first three lines are the camera and the smoother of :ex:`ordered` (chapter 12), both
+The first three lines are the camera and the smoother of :ex:`system_ordered` (chapter 12), both
 tied to processor 0 with a budget of 5 ms. They have the same deadline, so the same
 priority, and each may have to wait for the other: 5 ms of its own and 5 ms of the other
 are 10 ms, less than the 20 ms of the deadline. It fits, whatever else the machine does
@@ -502,13 +502,13 @@ every parameter is declared and its value fits, every input with a freshness con
 a component active in a mode has a writer active in that mode, and the rules name what
 exists and only go down.
 
-:ex:`rover` in ``crom_examples`` is a robot with these modes, in the five languages, and
+:ex:`system_rover` in ``crom_examples`` is a robot with these modes, in the five languages, and
 ``modes.system.yaml`` its system file:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples rover lidar & ros2 run crom_examples rover_cpp camera &
-   $ ros2 run crom_examples rover_py pilot & ros2 run crom_examples rover stopper &
+   $ ros2 run crom_examples system_rover lidar & ros2 run crom_examples system_rover_cpp camera &
+   $ ros2 run crom_examples system_rover_py pilot & ros2 run crom_examples system_rover stopper &
    $ crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
    crom check: 4 components in 4 processes
    fine: 0 errors, 0 warnings
@@ -534,7 +534,7 @@ why, with the component that did not follow, and the system is back in ``safe_st
 
 The mode is also published on ``/crom/mode``, for components and ROS 2 nodes (``ros2
 topic echo /crom/mode``). A program can manage the modes too, in any language: ask for
-one from inside its step without waiting, and follow how it went. :ex:`mode_manager` in
+one from inside its step without waiting, and follow how it went. :ex:`system_mode_manager` in
 ``crom_examples`` brings the rover back from ``safe_stop`` once it can, which rules never
 do.
 

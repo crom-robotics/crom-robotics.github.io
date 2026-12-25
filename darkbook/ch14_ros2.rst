@@ -100,8 +100,8 @@ The command line of a component is that of a ROS 2 node:
 
    $ ros2 run crom_examples talker --ros-args -r __ns:=/robot1
    $ ros2 run crom_examples listener --ros-args -r chatter:=/robot1/chatter
-   $ ros2 run crom_examples cruise --ros-args -r __node:=cruise_left -p max_speed:=0.5
-   $ ros2 run crom_examples cruise --ros-args --params-file my.params.yaml
+   $ ros2 run crom_examples params --ros-args -r __node:=cruise_left -p max_speed:=0.5
+   $ ros2 run crom_examples params --ros-args --params-file my.params.yaml
 
 .. list-table::
    :header-rows: 1

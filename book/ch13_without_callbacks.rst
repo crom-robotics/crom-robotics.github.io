@@ -18,10 +18,10 @@ All of this is seen by the usual tools, and works with any node: ``ros2 param``,
 Parameters
 ==========
 
-:ex:`cruise` declares three parameters: one with limits, one free and one that is read
+:ex:`params` declares three parameters: one with limits, one free and one that is read
 only.
 
-.. example:: cruise
+.. example:: params
 
 A parameter is declared with a **default value, which fixes its type**: a boolean, an
 integer, a floating-point number, a string, bytes, or a list of one of them. The
@@ -49,9 +49,9 @@ file of ROS 2:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples cruise --ros-args -p max_speed:=0.5
-   $ ros2 run crom_examples cruise --ros-args --params-file \
-       $(ros2 pkg prefix crom_examples)/share/crom_examples/params/cruise.params.yaml
+   $ ros2 run crom_examples params --ros-args -p max_speed:=0.5
+   $ ros2 run crom_examples params --ros-args --params-file \
+       $(ros2 pkg prefix crom_examples)/share/crom_examples/params/params.yaml
    $ ros2 param set /cruise max_speed 1.5
    $ ros2 param set /cruise max_speed 5.0      # refused: out of its range
    $ ros2 param set /cruise wheels 3           # refused: it is read only
@@ -77,7 +77,7 @@ the first line to the last, whatever is asked meanwhile. It is the picture of th
 again (chapter 11): a step that reads ``max_speed`` twice gets the same number twice, and
 a limit never changes in the middle of a computation that uses it. ``get()`` gives the
 value, and ``updated()`` says whether it changed since the last ``get()``, for the step
-that has something to redo when it does (:ex:`cruise` says it on the console).
+that has something to redo when it does (:ex:`params` says it on the console).
 
 In a component with several activities (chapter 12) the parameters are served by its
 main cycles, between their steps. A step of another activity that needs one value from

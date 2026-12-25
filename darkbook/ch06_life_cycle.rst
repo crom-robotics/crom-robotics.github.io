@@ -74,7 +74,7 @@ itself, before it reaches the component: an unconfigured component cannot be act
 A heater, driven from outside
 =============================
 
-.. example:: heater
+.. example:: lifecycle_heater
 
 By default the transitions that lead to *active* are made when the run starts, with the
 code of the component, like any other. The heater asks for something else: the component
@@ -85,7 +85,7 @@ says the state it starts in before it runs, ``component.start_in(state)`` (``sta
 
 .. code-block:: console
 
-   $ ros2 run crom_examples heater
+   $ ros2 run crom_examples lifecycle_heater
    $ crom lifecycle list
    COMPONENT  WHERE  PID      STATE
    /heater    local  1051120  unconfigured
@@ -293,7 +293,7 @@ form a **group**: one leads, the others follow it (``follow``), each with its ow
 the transitions (``follow_with``; in C++, a second argument of ``follow``). The cycles of the followers run while the leader is
 active, and it is the leader that is asked for transitions.
 
-.. example:: group
+.. example:: lifecycle_group
 
 The order is not the same going up and going down, and neither is what a refusal does:
 
@@ -326,7 +326,7 @@ Watch the base being taken back:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples group
+   $ ros2 run crom_examples lifecycle_group
    robot: configure
    base: configure
    arm: configure
@@ -382,7 +382,7 @@ its followers, exactly as the cycles would. Three rules make that work with the 
    node.run(crom::hz(1.0));                       // active from its first cycle
    node.transition(crom::Transition::Deactivate);
 
-The :ex:`group` example configures its robot this way before its cycles start, and shuts
+The :ex:`lifecycle_group` example configures its robot this way before its cycles start, and shuts
 it down this way if the run ended with Ctrl-C.
 
 The words of the states and transitions (``unconfigured``, ``configure``...) are the
@@ -423,7 +423,7 @@ the clock of the domain is the system's: a slow simulation takes no component ou
 Use ``Deactivate`` when the component can simply wait until somebody decides (a manager,
 a person). Use ``Fault`` when it must put its hardware in a safe state by itself and start
 from scratch. The other two reactions, warning and stopping the run, do not touch the life
-cycle. The :ex:`watchdog` example shows them.
+cycle. The :ex:`lifecycle_watchdog` example shows them.
 
 **What you learned:** the four states and the transitions between them; that no step of any
 kind of cycle runs unless the component is active; transitions attended between cycles, in

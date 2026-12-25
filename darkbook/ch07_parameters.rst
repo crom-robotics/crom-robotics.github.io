@@ -11,7 +11,7 @@ reaches the component, so the component has no code to check values.
 A cruise control
 ================
 
-.. example:: cruise
+.. example:: params
 
 Three parameters: ``max_speed`` (between 0 and 2 m/s), ``label`` (any text) and ``wheels``
 (read-only: said once, when it starts). The step reads a parameter like it reads an input.
@@ -95,7 +95,7 @@ A parameter takes its value from the last of these that speaks:
      - ``--ros-args -p max_speed:=0.5``
    * - A parameter file of ROS 2
      - at the start
-     - ``--ros-args --params-file cruise.params.yaml``
+     - ``--ros-args --params-file params.yaml``
    * - ``crom param set``
      - while it runs
      - it asks the parameter services of the component, in the shared memory of the
@@ -114,13 +114,13 @@ At the start:
 
 .. code-block:: console
 
-   $ ros2 run crom_examples cruise --ros-args -p max_speed:=0.5
+   $ ros2 run crom_examples params --ros-args -p max_speed:=0.5
    [INFO] [1765112345.123456789] [cruise]: 4 wheels, at most 0.5 m/s
    Cycle 1: Cruising at 0.5 m/s
-   $ ros2 run crom_examples cruise --ros-args --params-file \
-       $(ros2 pkg prefix crom_examples)/share/crom_examples/params/cruise.params.yaml
+   $ ros2 run crom_examples params --ros-args --params-file \
+       $(ros2 pkg prefix crom_examples)/share/crom_examples/params/params.yaml
 
-Parameter files are those of ROS 2 (the example installs its own, ``cruise.params.yaml``):
+Parameter files are those of ROS 2 (the example installs its own, ``params.yaml``):
 the name of the node, ``ros__parameters``, and the values. While it runs:
 
 .. code-block:: console

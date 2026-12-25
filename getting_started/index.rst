@@ -286,7 +286,7 @@ Notes
   example as a service. A ``cromd`` you start does not leave by itself, and there is never
   more than one per domain.
 - For real time the system has to allow it: ``ulimit -r`` must be 90 or more and
-  ``ulimit -l`` must be ``unlimited``. ``ros2 run crom_examples metronome rt`` tells you.
+  ``ulimit -l`` must be ``unlimited``. ``ros2 run crom_examples rt_metronome rt`` tells you.
 
 Where next
 ==========
