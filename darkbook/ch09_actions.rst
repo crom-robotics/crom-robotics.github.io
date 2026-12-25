@@ -220,6 +220,12 @@ As with ``call``, ``send`` does not wait for a server: look at ``server_ready`` 
 goal sent again becomes the one the client follows: ``feedback()`` and ``result()`` speak
 of the last one.
 
+What belongs to one client (whether its goal was accepted, and its result) is answered on
+that client's own topics, as the answers of a service are (chapter 8): another client's
+goals cannot overwrite them. The news of a goal is a topic shared by its clients, with a
+history; what a client's reader loses there is counted, as on any topic (chapter 2). A
+loss of the client's own answers is said by the client as an error of its ``take``.
+
 Shared with ROS 2
 =================
 
@@ -251,7 +257,7 @@ pointed elsewhere before the goal ended.
 
 **What you learned:** action servers that work a bit per step; the life of a goal, from
 the step of the server and from the client; ``when_busy`` for a goal that arrives while
-another is pursued, and servers of several goals; clients that ask in one call or send
+another is pursued, and servers of several goals; what each client is answered on its own, and losses counted; clients that ask in one call or send
 and look in each cycle; actions shared with ROS 2, shown and remapped as one piece.
 
 .. container:: crom-dark-nav

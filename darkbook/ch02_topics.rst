@@ -16,15 +16,21 @@ A talker
 A component is created with a name, and connects to a topic for writing with
 ``connect_out``, giving the message type and the topic name. The types are the ROS 2 ones:
 ``example_interfaces/msg/String`` here, so a ROS 2 ``listener`` hears this talker too.
-Every program starts with ``init`` and loops ``while ok()``: Ctrl-C (or ``crom::shutdown``)
-makes ``ok`` false, wakes a ``Rate`` that sleeps, and the program ends in order.
+Every program starts with ``init``. The talker then says, in its constructor, how it runs:
+``schedule(hz(1.0))``, its ``step`` once per second, and ``run()`` runs it until Ctrl-C
+(or ``crom::shutdown``), which ends it in order. Chapter 3 is about what CROM does with
+that schedule. (In TypeScript the component is not a class: ``run`` is given the schedule
+and the step together.)
 
 A listener
 ==========
 
 .. example:: listener
 
-``connect_in`` opens the topic for reading (``connect_out`` for writing). This listener uses ``drain``, which gives the new
+``connect_in`` opens the topic for reading (``connect_out`` for writing). The listener has
+no clock: ``schedule(on_new_data(chatter))`` runs its step as soon as ``/chatter`` has new
+data (a program can also keep a loop of its own, ``while ok()``, with ``wait``: the
+TypeScript tab). Its step uses ``drain``, which gives the new
 value of **each writer** since the last look, oldest first: if a CROM talker and a ROS 2
 talker both write ``/chatter``, the listener hears both. Run two talkers and see.
 
@@ -82,8 +88,9 @@ the value?". Each of these is a different question:
      - You want the number itself: to log it, to weigh a measurement, to slow down as it
        gets older
    * - ``drain()``
-     - The new value of **each writer** since the last look, oldest first, and who wrote
-       each one. With a history (below), every message kept
+     - The new value of **each writer** since the last look, and who wrote each one: the
+       messages of one writer in the order it wrote them, writers merged by when they
+       wrote. With a history (below), every message kept that has not expired
      - A topic with several writers that say different things (``/tf``), and events
        where every message counts
    * - ``view()``
@@ -96,8 +103,15 @@ the value?". Each of these is a different question:
        step: a step that asks to wait is refused
    * - ``info()``
      - Where the value you last read comes from: its sequence number, the time it was
-       written, its writer
-     - Telling whether a value was lost in between (the numbers jump), or who said it
+       written, its writer, and (in a drain) how many messages of that writer were lost
+       just before it (``lost``)
+     - Telling whether messages were lost in between, or who said it
+   * - ``refused()``, ``invalid_times()``, ``lost()``
+     - Counters of the input: messages it refused (a wrong check, a damaged header, bytes
+       that do not decode), values it took stamped ahead of the clock, and messages
+       overwritten in their writer's history before a drain read them
+     - Health: a link that corrupts data, a machine whose clock runs ahead, a reader that
+       drains too slowly for its history
 
 A few things make them easy to use together:
 
@@ -112,13 +126,50 @@ A few things make them easy to use together:
   it said. ``get_fresh`` is what tells stale data from good data, and ``has_writer()`` and
   ``writers()`` say whether anybody is still writing.
 - **Read an input with** ``get`` **or with** ``view``, not with both: each is a reading.
-- The names follow each language: ``Get_Fresh`` in Ada, a ``max_age`` in seconds in
-  Python. TypeScript has all of them but ``view`` (``getFresh``, ``hasWriter``, ages in
+- The names follow each language: ``Get_Fresh`` and ``Invalid_Times`` in Ada, a
+  ``max_age`` in seconds and ``refused``, ``invalid_times`` and ``lost`` as properties in
+  Python, ``invalidTimes()`` in TypeScript. TypeScript has all of them but ``view`` (``getFresh``, ``hasWriter``, ages in
   seconds), and ``take()``, which gives the newest message only if it was not taken yet.
 
 Inside a cycle (the next chapter) the answers are the same, with one difference that
 matters: ``get``, ``view``, ``updated`` and ``info`` speak about what the topic held when
 the cycle began, for the whole step.
+
+A value is accepted whole, or not at all
+========================================
+
+What an input holds is four things that belong to the same message: the value, its
+``info()`` (writer, sequence, stamps), when it expires (``valid_for``, below) and the topic
+it came from. The core takes a new message in two steps, the same in every language:
+
+1. **A candidate.** Reading (``get``, ``drain``, ``view``, the start of a cycle) takes the
+   newest message as a candidate. Nothing the input holds has changed yet, and the message
+   is never offered again.
+2. **Accepted or refused.** If it decodes (and its checks pass), value, ``info``, expiry
+   and topic are replaced together. If it does not, it is **refused**: the input keeps what
+   it held, with *its own* expiry, ``refused()`` counts it, and the reading reports the
+   error as before.
+
+So a malformed message never brings an old value back to life, and an expired command
+stays expired. A cycle judges freshness on accepted values only: ``max_age`` and
+``on_stale`` (chapter 3) see what the step will read. The bindings keep no copy of their
+own beside the core's: a remap, yours or one made from outside, drops what they decoded.
+
+Time is checked the same way:
+
+- **A stamp from the future is not fresh.** A value stamped later than *now* is kept but
+  marked ``InvalidTime`` (a state of the port, like stale): ``get_fresh`` gives nothing, a
+  cycle with ``max_age`` is held, and ``invalid_times()`` counts it. An age is never zero
+  by accident.
+- **When time starts again** (the domain clock is reset, or jumps back: chapter 11), every
+  input keeps its values but forgets their freshness: they are stale until a message of
+  the new time arrives.
+- **Durations are converted once,** in the core, for every API: a ``valid_for``, a
+  ``max_age``, a period or a deadline that is negative, not a number, infinite, or
+  positive but shorter than a nanosecond is an error, never "no limit".
+- **The header that decides expiry is checked.** The writer seals the time it wrote and
+  the ``valid_for`` it gave; a reader refuses a message whose header does not match, so a
+  damaged header cannot make a value live longer.
 
 How the data travels
 ====================
@@ -153,6 +204,11 @@ What follows from that:
   readers while it is there, not garbage.
 - **Waiting does not poll.** A reader in ``wait`` sleeps in the kernel and is woken by the
   publication.
+- **Who joins is found by one thread, off your steps.** Each process has one discoverer:
+  it sleeps until the set of writers or readers of the domain changes, then reads the
+  directory and maps the new ones. A port only swaps in the table it prepared, between
+  cycles, without a system call. Two thousand topics in another process do not make a
+  real-time cycle late.
 
 In steady state, setting and getting a topic reserve no memory and make no system call.
 That is what lets the same ``set`` and ``get`` be used in a real-time step (chapter 13).
@@ -284,8 +340,10 @@ is not enough: every message counts. An output can keep its last messages with t
 A reader that drains the topic then gets every one of those messages, in order, and
 ``cromd`` forwards every one of them to ROS 2. What does not change:
 
-- **The writer still never waits.** When the history is full, the oldest messages go, and
-  the sequence numbers tell the reader that some are missing. A history is as long as you
+- **The writer still never waits.** When the history is full, the oldest messages go.
+  **That loss is never silent:** the next message of that writer a drain gives says how
+  many were lost just before it (``info.lost``), the input counts them (``lost()``), and
+  ``crom ps`` shows them in its ``LOST`` column. A history is as long as you
   declare it, not endless: size it for the slowest reader you expect.
 - ``get`` **still gives the latest value.** ``get`` and ``drain`` are two readings of the
   same topic: what ``get`` read, a drain still brings, once.
@@ -343,6 +401,10 @@ in the system file):
 - ``integrity``: each message carries a CRC of what it is and says, and a reader refuses
   what does not match (:ex:`checked_talker` and :ex:`guarded_listener`).
 
+A reader learns the ``valid_for`` and ``integrity`` of a topic from the domain. If that
+table is damaged, opening the port that needs it is an error with its path: never "no
+limits" because it could not be read.
+
 Looking at topics from outside
 ==============================
 
@@ -361,7 +423,7 @@ topic and do not take a reader place, so looking changes nothing. ``topic echo``
      - The components and the ROS 2 nodes: where each runs (``local``, ``ros2``, or another
        machine), its process, whether it is alive, how many topics it reads (``IN``) and
        writes (``OUT``), how many reads had to look again because a message was published
-       meanwhile (``RETRY``), and what its cycles are doing (the next chapter)
+       meanwhile (``RETRY``), how many messages its inputs lost (``LOST``), and what its cycles are doing (the next chapter)
    * - ``crom top``
      - One line per topic, refreshed every second: writers and readers (on this machine
        ``+`` outside it), publications per second (``HZ``), time since the last one
@@ -421,7 +483,8 @@ In three terminals, a talker, a listener, and the tools:
 
 **What you learned:** a topic holds a value; ``set`` and ``get``, and the other ways of
 reading (``updated``, ``get_fresh``, ``age``, ``drain``, ``view``, ``wait``, ``info``) and
-when to use each; how data travels through shared memory, and why nobody waits and nobody
+when to use each; a value accepted whole or refused, and never brought back to life; losses
+that are always counted; how data travels through shared memory, and why nobody waits and nobody
 copies; elastic and fixed topics and the memory they take; ``history`` for events; what a
 late reader gets; the tools that look at topics; the same types as ROS 2.
 

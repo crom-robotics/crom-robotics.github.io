@@ -95,9 +95,23 @@ It also means that a paused simulation looks right: no cycle runs, no data goes 
 deadline is missed, and nothing has to be "caught up" when it goes on.
 
 **When time is reset** (a simulator that starts again, a recording played from its start)
-everybody is told: cycles start afresh and transforms of the old time are forgotten. A
-step can ask (``cycle.time_reset()``), to forget what it keeps with stamps of the old time:
-a filter, a window of measures.
+everybody is told: cycles start afresh and transforms of the old time are forgotten. Every
+input keeps its value but forgets its freshness: it is stale until a message of the new
+time arrives, so a cycle with ``max_age`` waits for one. A step can ask
+(``cycle.time_reset()``), to forget what it keeps with stamps of the old time: a filter, a
+window of measures.
+
+**A stamp from the future is not fresh.** A value stamped later than the time of the
+domain is kept, but its input is in the state ``InvalidTime``: it holds a cycle with
+``max_age`` as a stale value does, and ``invalid_times()`` counts it (chapter 2). An age
+that cannot be measured is never taken as zero. And ``drain``, even with the clock gone
+back, gives the messages of one writer in the order it wrote them.
+
+**Reading time is bounded too.** A process that reads the clock while its source is in the
+middle of writing it waits on the bell the source rings, with a limit, instead of spinning;
+if the source's lock cannot be read, the last coherent reading is kept with its age, and
+only a source known to be dead hands the clock over. Time never jumps to the clock of the
+system in the middle of a simulation because a read failed.
 
 Instants and spans
 ==================
@@ -119,6 +133,11 @@ step. There is no bare count of nanoseconds that might be a stamp, an age or a p
 Two types instead of one number catch a family of mistakes: adding two instants, comparing
 a stamp with a period, taking an age for a time. The difference of two instants is a span;
 an instant plus a span is an instant.
+
+Every duration given to an API (a ``valid_for``, a ``max_age``, a period, a deadline) goes
+through **one conversion**, in the core: negative, not a number, infinite, or positive but
+shorter than a nanosecond is an error, in every language, never "no limit". (Waits are the
+exception that says so: an infinite timeout means no limit.)
 
 Their arithmetic **saturates instead of overflowing**, and they go to and from the stamps of
 ``builtin_interfaces`` the way ROS 2 writes them: whole seconds and the nanoseconds within

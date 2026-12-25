@@ -89,7 +89,56 @@ There are three questions to ask:
        base as it is now, through ``odom``
 
 What comes back says three things: the transform, its stamp, and whether it is a guess
-(``extrapolated``, next section).
+(``extrapolated``, below).
+
+Moving values, as ``tf2`` does
+==============================
+
+A transform is used to move data from one frame to another. CROM does it as ``tf2``'s
+``doTransform`` and ``tf2_geometry_msgs`` do, on the messages of ``geometry_msgs``: a
+point (turned and moved), a vector (only turned), a quaternion, a pose, a transform, a
+wrench (force and torque turned) and a pose with its covariance (the covariance turned
+too). The expected values are made with ``tf2`` itself, and every language is checked
+against them.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         const auto robot = tf.latest("world", "robot");        // std::optional<StampedTransform>
+         const auto goal_in_world = robot->transform * goal;    // a Pose of CROM, moved
+         const auto seen = tf.transform(point_stamped, "map");  // by the transform at its header
+         const auto v = tf.lookup_velocity("base_link", "odom", cycle.now(), 100ms);
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         robot = tf.latest('world', 'robot')           # a StampedTransform, or None
+         goal_in_world = robot.transform * goal        # a Pose, of CROM or of rclpy
+         seen = tf.transform(point_stamped, 'map')     # by the transform at its header
+         v = tf.lookup_velocity('base_link', 'odom', cycle.now, 0.1)
+
+- ``*`` composes transforms (``a * b`` is *a* after *b*) and moves values, as in ``tf2``'s
+  C++ and in PyKDL: ``*`` in Rust, C++ and Python, ``"*"`` in Ada. TypeScript has no
+  operators, and its messages do not carry their type: ``mul`` and ``transform(type,
+  value)``.
+- ``tf.transform(msg, target)`` moves a stamped message (``PointStamped``,
+  ``PoseStamped``, ``Vector3Stamped``, ``QuaternionStamped``, ``TransformStamped``,
+  ``WrenchStamped``, ``PoseWithCovarianceStamped``) by the transform at the instant of its
+  header (zero: the latest), **never waiting**. The copy it gives says ``target`` and the
+  instant of the transform used; when the transform is not known it gives nothing, and
+  ``why`` says why, as a lookup does.
+- ``lookup_velocity`` is ``tf2``'s ``lookupVelocity``, with its window and its full form
+  (reference frame, point and its frame). It gives what ``tf2`` documents, the velocity of
+  the point in the reference frame.
+
+The arithmetic lives once, in the core; the languages only carry the numbers.
 
 A picture of the frames per cycle
 =================================
@@ -102,7 +151,14 @@ That picture follows the rule of the inputs (chapter 3). It takes in what arrive
 each cycle begins, and holds still during the step. Two lookups in one step agree with
 each other, and a step that asks twice for the same transform gets the same answer. A
 program with a loop of its own (chapter 2) calls ``update()`` where it wants the picture
-brought up to date.
+brought up to date. Nobody passes the buffer to ``run``: the cycles of the component keep
+its buffers up to date when they begin.
+
+**With several activities**, each cycle still sees a picture of its own. ``tf()`` is the
+buffer of every cycle of the component; ``tf("rt")`` is one of the activity ``rt`` alone.
+A buffer read by two activities gives each a **view**: what the frames were when *that*
+cycle began, whatever the other activity takes in meanwhile. Nothing is copied for it:
+what an open view still sees is kept until the view ends.
 
 Transforms are kept for ten seconds, as in ``tf2`` (``set_cache`` changes it). When the
 time of the domain is reset (chapter 11), the transforms of the old time are forgotten.
@@ -219,7 +275,8 @@ Between components of one machine nothing of this is needed: the transforms trav
 shared memory like any other topic.
 
 **What you learned:** telling transforms that move and static ones; ``at``, ``latest`` and
-``at_through``; a picture of the frames per cycle; lookups that never wait, the three
+``at_through``; values of ``geometry_msgs`` moved as ``tf2`` does, ``*`` and
+``lookup_velocity``; a picture of the frames per cycle, also per activity; lookups that never wait, the three
 reasons they give, and what to do instead of waiting; extrapolation a little ahead, its
 limits, and how it is said; TF shared with ROS 2.
 

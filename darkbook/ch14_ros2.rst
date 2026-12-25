@@ -428,8 +428,10 @@ started. Its life cycle is driven with ``crom lifecycle``; ``ros2 lifecycle`` do
 it, since it is not in the ROS 2 graph.
 
 When the node later needs topics in shared memory, freshness contracts or a place in a
-fixed order, its loops become activities of a component (``component.activity``, chapter
-5), or steps of a chain, and ``crom::run(component)`` runs them.
+fixed order, it becomes a component: with one loop, its ``step()`` and a ``schedule`` in
+the constructor (chapter 3); with several, activities of the component
+(``component.activity``, chapter 5), or steps of a chain, and ``crom::run(component)``
+runs them.
 
 **What you learned:** how CROM and ROS 2 share a graph: the daemon, Zenoh, what stays in
 shared memory and what travels, and what to set; names, namespaces and remapping, also

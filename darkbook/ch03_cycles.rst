@@ -3,10 +3,10 @@
 3. Cycles: hand your loop to CROM
 #################################
 
-The talker of the last chapter had a loop of its own: it slept, woke up, published. That
-works, but nobody outside knows what the loop is doing, whether it is late, or whether it
-works on data that is still valid. In CROM a component can **hand its loop to CROM**: you
-write the *step*, CROM runs it.
+A loop of your own (sleep, wake up, publish) works, but nobody outside knows what the loop
+is doing, whether it is late, or whether it works on data that is still valid. The talker
+and the listener of the last chapter did not have one: they **handed their loop to CROM**.
+You write the *step* and say when it runs; CROM runs it. This chapter is what that gives.
 
 A relay
 =======
@@ -18,7 +18,12 @@ This component reads ``/chatter`` and writes what it heard on ``/relay``, twice 
 What CROM does for each cycle
 =============================
 
-``run`` takes a **schedule** (2 Hz here) and the **step**. Then, for every cycle:
+The component says, in its constructor, **how it runs**: ``schedule(...)`` with its rate
+(2 Hz here) and the ports its step uses. The class gives the **step**, and ``run()`` runs
+it. In Rust there is no class to override: ``schedule`` gives the activity, which is given
+its step, and ``crom::run`` runs it. A component that is not a class (the TypeScript tab)
+gives the schedule and the step to ``run`` together; it is the same thing. Then, for every
+cycle:
 
 #. It waits for the instant of the cycle. The first cycle starts at once and the next ones
    at fixed instants: a late one does not move the ones after it, and those that could not
@@ -26,8 +31,9 @@ What CROM does for each cycle
 #. It takes a **picture** of the inputs. During the step, ``chatter`` does not change: two
    reads always agree.
 #. It checks the **contracts** of the inputs. ``chatter`` accepts data at most 2.5 s old;
-   if its value is older, or there is none yet, the step does not run: the cycle is
-   **held**.
+   if its value is older, stamped in the future, or there is none yet, the step does not
+   run: the cycle is **held**. Only accepted values count (chapter 2): a malformed message
+   is refused there, and the cycle is judged on what the input already had.
 #. It runs the step and measures it: how long it took, whether it ended before its
    deadline (by default, the period).
 
@@ -274,7 +280,7 @@ before the next one starts. A schedule can ask for more:
 
       .. code-block:: python
 
-         report = component.run(step, hz=50.0, deadline=0.010)
+         self.schedule(hz=50.0, deadline=0.010)   # in the constructor; then run()
 
    .. tab-item:: Ada
       :sync: ada
@@ -368,7 +374,7 @@ step itself needs at most:
 
       .. code-block:: python
 
-         report = component.run(step, hz=10.0, deadline=0.02, budget=0.005)
+         self.schedule(hz=10.0, deadline=0.02, budget=0.005)
 
 A step that takes longer than its budget is counted (``budget_overruns``) and said. A
 budget is more than zero and at most the deadline.
@@ -433,8 +439,8 @@ before the next one starts.
   meet their deadlines. For each one ``crom check`` works out the worst response time
   ``R``: its budget plus what those of higher priority can take from it. And it checks
   that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
-  output (chapter 13). Without a budget, ``crom check`` says "not guaranteed": it cannot
-  prove anything.
+  output (chapter 13). Without a budget, its verdict is ``UNKNOWN``: "not proven: its
+  cost is not known". ``crom check`` never turns what it does not know into a pass.
 - **Warning while it runs.** A step that takes longer than its budget counts as a
   ``budget_overruns`` and is said.
 
@@ -460,6 +466,40 @@ before the next one starts.
   on the robot, takes precedence over the ``budget`` of the code.
 - **Without real time** (a logger, a user interface) the period is enough, and perhaps a
   deadline if you want to be told when it runs late. A budget adds little there.
+
+One contract, from the code to the verdict
+==========================================
+
+Rate, deadline, budget, real time, processors, the ports a step owns and the guarded
+states it may hold: when a cycle is made, the core builds **one execution contract** from
+its schedule and its ports, validated once, with one conversion for every duration. It has:
+
+- an **identity** (machine, process, component, activity), as fields;
+- an **executor**: its real-time policy (off, try, required: chapter 13), processors and
+  priority;
+- an **arrival**: periodic (a period), sporadic (woken by data, requests or triggers, with
+  the least gap between two steps if it is known), or both;
+- a **deadline** and a **budget**. The deadline is the one declared, or the period, or the
+  least gap (``at_most``). A step woken by data with none of them has **no deadline**:
+  CROM does not invent one;
+- the **locks** it may hold (guarded states, chapter 5) and what it **owns**.
+
+The runtime runs that contract, ``--crom-describe`` writes it (chapter 12) and
+``crom check`` reads it back into the same type. The three cannot disagree about the same
+cycle.
+
+``crom check`` gives a **verdict per property** (each response time, each processor, each
+chain): ``PASS``, ``FAIL``, ``UNKNOWN`` with what is missing, or not applicable. What is
+outside its model (a step with no known arrival, a deadline longer than the period, a lock
+shared across processors, a cost only measured) is ``UNKNOWN``, never a number. What
+``UNKNOWN`` does depends on what you declared:
+
+- **without rigor**, a ``FAIL`` or ``UNKNOWN`` is advice (a warning);
+- a contract that **declares rigor** (``realtime`` required, a deadline with ``on_miss``,
+  ``chains:``, a closed system) turns them into errors: ``crom deploy`` stops, and a
+  closed system does not start.
+
+There is no global "strict" switch: what you declare is the switch.
 
 Marking stretches of the step
 =============================
@@ -521,14 +561,16 @@ loop is different: it must run when its time comes, on the data there is. With a
 **schedule** decides when the code runs, the **contracts** decide on what data, and CROM
 measures it all. The rest of the book builds on that.
 
-Chapter 5 puts every way of running code side by side: this ``run``, sequences,
+Chapter 5 puts every way of running code side by side: this ``schedule`` and ``run``, sequences,
 activities, chains and ``crom::run``, and when to use each.
 
-**What you learned:** ``run`` with a schedule and a step; fixed instants, and the
+**What you learned:** ``step()`` with a ``schedule`` declared in the constructor, and
+``run()``; fixed instants, and the
 difference between late, skipped and held cycles; the picture of the inputs; freshness as
 a contract (``max_age``, ``on_stale``) and as a question (``get_fresh``); deadlines and
 the reactions to missing them (``on_miss``, ``on_stuck``); the budget, and how period,
-deadline and budget differ and what CROM uses each for; spans.
+deadline and budget differ and what CROM uses each for; one execution contract per cycle,
+and the verdicts of ``crom check``; spans.
 
 .. container:: crom-dark-nav
 

@@ -64,8 +64,9 @@ own for each of them:
    * - ``error``
      - any but finalized
      - unconfigured, or finalized
-     - Recovering from a fault. It is never asked from outside: only a reaction makes it
-       (last section)
+     - Recovering from a fault (the transition 60 of ``lifecycle_msgs``). It is never asked
+       from outside: a reaction makes it (last section), or code for another transition
+       that failed (below)
 
 A transition that does not start from the state the component is in is refused by CROM
 itself, before it reaches the component: an unconfigured component cannot be activated.
@@ -177,12 +178,26 @@ The code of a transition can end in three ways. Two of them are easy to mix up:
        and the run goes on. The transition can be asked for again
    * - **Failing**
      - A fault: the code broke while it tried
-     - The transition is refused in the same way, and the run **ends with that error**
+     - The transition is not made and nothing is undone. The component goes through the
+       **error processing** of ROS 2 (below), and the run **ends with that error**
 
-A refusal leaves the component working, or waiting, where it was. A failure does not,
-because a component whose code for ``configure`` is broken would otherwise wait for ever,
-unconfigured, for a transition that will never be accepted. Each language says the two in
-its own way:
+A refusal leaves the component working, or waiting, where it was. A failure does not:
+after it the state of the component is not known, so it goes where ROS 2 sends a managed
+node whose callback failed. Its code for ``error`` runs (for a group, the followers first,
+in reverse order, then the leader) and decides:
+
+- **accepted**: the component is *unconfigured*, and can be configured again. A new run
+  starts from there;
+- **refused, or failed again**: it is *finalized* **for good**. The core keeps why, and
+  neither a run nor a transition takes it further: it must be made anew. ``crom ps`` says
+  ``error: its code for configure failed: ...``.
+
+Either way the run that drives it ends with the error, once the error processing is over:
+a broken ``configure`` is a defect that ends the program visibly, instead of leaving it
+waiting for ever, unconfigured. Whoever asked from outside is told it **failed**, not that
+it was refused (``TRANSITION_ERROR`` for ``ros2 lifecycle``). A panic in that code leaves
+no lock poisoned behind: what it may have left half done is what the code for ``error``
+validates or rebuilds. Each language says the two in its own way:
 
 .. list-table::
    :header-rows: 1
@@ -195,7 +210,7 @@ its own way:
    * - Rust
      - ``component.on_transition(code)``
      - returning ``Err(crom::refuse("why"))``
-     - any other ``Err``, or a panic: refused, and the run ends with that error
+     - any other ``Err``, or a panic: error processing, and the run ends with that error
    * - C++
      - ``component.set_on_transition(code)``, or the virtual ``on_transition`` of the class
      - returning ``false``
@@ -219,8 +234,9 @@ The code is the component's, given before the run (D-161), and it is the same fo
 life cycle runs it, with no step in progress. Where it starts is the component's too:
 ``start_in``. For the activities of the process it is ``crom::set_on_transition`` and
 ``crom::start_in`` (``crom.set_on_transition``, ``crom.start_in``;
-``Crom.Activities.Set_On_Transition``, ``Crom.Activities.Start_In``). TypeScript has no
-activities yet: its ``run`` keeps ``onTransition`` and ``start``.
+``Crom.Activities.Set_On_Transition``, ``Crom.Activities.Start_In``). In TypeScript a
+component's ``onTransition`` is its code; a ``run`` of the process takes ``onTransition``
+and ``start``.
 
 ``crom lifecycle`` and ``ros2 lifecycle``
 =========================================
@@ -342,12 +358,36 @@ shows it.
 By hand
 =======
 
-A program without cycles, or a test, can make a transition by hand (``transition``;
-``transition_with`` in Rust, to give code for it; ``Make_Transition`` in Ada), with the
-code of the leader and of its followers, exactly as the cycles would, as long as no cycle
-of the group is running. The :ex:`group` example configures its robot this way before its
-cycles start, and shuts it down this way if the run ended with Ctrl-C. A run goes on from
-the state the component is in.
+A program can make transitions by hand, as a ROS 2 program does with its managed node
+(configure, activate, run, deactivate, shut down): ``transition`` (``transition_with`` in
+Rust, to give code for it; ``Make_Transition`` in Ada), with the code of the leader and of
+its followers, exactly as the cycles would. Three rules make that work with the runs:
+
+- **Without code, the component's own.** ``transition(t)`` uses the component's own code
+  for its transitions (the ``on_transition`` of the class, or what was set with
+  ``on_transition``), and without any simply makes it. What that code raises,
+  ``transition`` raises; a failure goes through the error processing above.
+- **By hand is refused only while a run drives the group.** Activities made and not yet
+  running drive nothing, so a component with activities can be configured by hand before
+  its run. While a run drives it, it is asked for transitions instead.
+- **A run goes on from where the program left it.** After a transition by hand, the run
+  takes the component from where it is *up* to its ``start_in``, never down: what the
+  program made is not undone.
+
+.. code-block:: cpp
+
+   Blinker node;                                  // start_in(Unconfigured), on_transition()
+   node.transition(crom::Transition::Configure);  // its on_transition("configure")
+   node.transition(crom::Transition::Activate);
+   node.run(crom::hz(1.0));                       // active from its first cycle
+   node.transition(crom::Transition::Deactivate);
+
+The :ex:`group` example configures its robot this way before its cycles start, and shuts
+it down this way if the run ended with Ctrl-C.
+
+The words of the states and transitions (``unconfigured``, ``configure``...) are the
+core's, the same in every language and in every tool: ``crom::to_string`` and ``<<`` in
+C++, ``Crom.To_String`` in Ada, the strings of Python and TypeScript.
 
 When the system reacts: ``Deactivate`` and ``Fault``
 ====================================================
@@ -370,7 +410,7 @@ are transitions:
    * - ``Miss::Fault``
      - The ``error`` transition, the error processing of ROS 2. Its code makes things
        safe and says whether the component recovered: accepted, the component is
-       unconfigured and can be configured again; refused, it is finalized
+       unconfigured and can be configured again; refused, it is finalized for good
 
 The heater has code for ``error``: it stops heating and accepts, so after a fault it can
 be configured anew. The reaction is said as an error on the console, and ``crom ps`` shows
@@ -387,8 +427,9 @@ cycle. The :ex:`watchdog` example shows them.
 
 **What you learned:** the four states and the transitions between them; that no step of any
 kind of cycle runs unless the component is active; transitions attended between cycles, in
-the thread of the cycles, so their code needs no lock; code that refuses, and that ends the
-run when it fails; ``crom lifecycle`` for every component and ``ros2 lifecycle`` for the
+the thread of the cycles, so their code needs no lock; code that refuses, and code that
+fails and goes through the error processing before the run ends; transitions by hand
+before a run; ``crom lifecycle`` for every component and ``ros2 lifecycle`` for the
 ones written to be driven; groups that go up all or none and go down always; and the
 reactions that use the life cycle.
 

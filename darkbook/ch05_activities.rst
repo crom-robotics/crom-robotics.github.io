@@ -33,11 +33,11 @@ ideas:
      - What it runs
      - Thread
      - Use it for
-   * - ``node.run(schedule)`` (chapter 3)
+   * - ``schedule(s)`` in the constructor, then ``node.run()`` (chapter 3)
      - one component, one step per cycle
      - the caller's
-     - a component that does one thing at one rate: a driver, a relay, a monitor. It is
-       the timer of a ROS 2 node
+     - a component that runs in **one** way: a driver, a relay, a monitor, a server. It is
+       the timer (or the callback) of a ROS 2 node
    * - A chain run alone (chapter 4): ``chain.run_alone()`` in Rust and Python,
        ``crom::run(chain)`` in C++
      - several components, in an order you give, in every cycle
@@ -46,8 +46,8 @@ ideas:
    * - ``component.activity(name, schedule, step)``
      - one step, by its clock, on new data, on a request or on a trigger
      - one CROM makes
-     - one more way the *same* component runs, at a pace of its own: control at 500 Hz
-       and planning at 10 Hz
+     - a component that runs in **several** ways, each at a pace of its own: control at
+       500 Hz and planning at 10 Hz
    * - A chain: ``crom::Activity(name, schedule)`` + ``add(component, ports, step)``
      - several components in a fixed order, in every cycle
      - one CROM makes
@@ -70,14 +70,25 @@ cycle. If the order between two steps matters, put them in a chain; if they only
 run at their own pace and exchange data, make them activities and let them talk through a
 ``Shared`` or a ``Mailbox``.
 
-**The run of a component, or crom::run?** ``node.run(schedule)`` (and ``chain.run_alone()``)
+**One way or several?** A component that runs in one way says it with ``schedule(s)`` in
+its constructor, after its ports, and its ``step()``. That *is* an activity: exactly
+``activity(<its name>, s, step)``, made by the core, so ``crom ps``, the description,
+``crom check`` and the trace see an activity, as for any other. A component that runs in
+several ways makes one activity for each, and no ``schedule``: a declared schedule next to
+activities of the same component is an error at ``run``, which says to make the step one
+more activity. One way to say how a component runs. (``run(schedule)`` stays as the short
+form of ``schedule(schedule)`` and ``run()``, for programs that set the rate from outside.)
+
+**The run of a component, or crom::run?** ``node.run()`` (and ``chain.run_alone()``)
 runs in your thread and returns when the run ends; it is the simplest thing, and enough for
 a component that does one thing. ``crom::run`` (``crom.run`` in Python; in Rust
 ``crom::run(&[&c], activities, chains)``, three lists, since Rust has no variadic functions;
 ``Crom.Activities.Run`` in Ada) takes components, activities of the process and chains, in
 any number. It starts every activity in a thread of its own, keeps your thread for the life
 cycles, and returns when all of them stopped: when one ends — a ``stop()``, an exception,
-Ctrl-C — the others end with it (``Together`` in their reports).
+Ctrl-C — the others end with it (``Together`` in their reports). Several components, each
+with its own declared schedule, run in one process with ``crom::run(talker, listener,
+server)``: one thread each.
 
 The threads CROM makes, and what yours does
 ===========================================
@@ -115,6 +126,10 @@ may wait for what:
      - CROM, with the first component
      - It finds the steps that do not end (chapter 3). It runs under ordinary scheduling,
        and does not wake while there are no cycles to watch
+   * - One discoverer per process
+     - CROM, with the first port
+     - It finds the writers and readers that join or leave, off your threads (chapter 2).
+       It sleeps until the domain changes
 
 So a program with two activities and a chain has three threads that run your steps, and
 yours, which runs none of them. That last one matters: transitions and parameters are handled away from
@@ -125,6 +140,13 @@ of them ends (a ``stop()``, an error or an exception in a step, Ctrl-C) it stops
 others, lets the cycles in progress finish, waits for all of them and only then returns.
 The reports say how each one ended: the others say ``Together``. What a step throws leaves
 ``crom::run`` once everything has stopped, so an error never leaves a thread behind.
+
+**Starting is a handshake.** Every thread of a run is made first and held at a gate; the
+run goes on only when all of them answered that they are ready. If one cannot be made, the
+run returns that error and every thread already made ends: a program never hangs waiting
+for a start that will not come. The same holds for what watches (the watcher of stuck
+steps, the modes manager of ``cromd``): it answers ready or failed, and failed is an error
+of the start, not a line in a log.
 
 **What you may do from each thread.** A port of an activity is used from its step only
 (below). Anything else that two activities both touch must be one of the three channels of
@@ -138,8 +160,8 @@ Two languages are different, and say so:
 - **TypeScript** has one thread of JavaScript. A thread of CROM keeps the rate and the
   deadline of each activity, and the steps run in the thread of Node, one after another.
   What one step decides and another uses is then a plain variable, with no lock and no
-  mailbox. TypeScript has no activities yet: what stands for one is a run with a name,
-  ``run({ hz, name: 'plan' }, step)``. There is no real time there either.
+  mailbox. Its activities are made with ``this.activity(name, options, step)`` and run with
+  ``await run(component)``. There is no real time there either.
 
 Stages and schedules
 ====================
@@ -195,6 +217,9 @@ And the **schedule**, the same for all of them, says:
    * - ``start_in(state)``
      - for ``node.run``, the life-cycle state it starts in (chapter 6). With
        ``crom::run`` the component says it: ``component.start_in(state)``
+   * - ``lifecycle_services(b)``
+     - whether the component offers the life-cycle services of a ROS 2 managed node
+       (chapter 6)
    * - ``max_cycles(n)``, ``handle_signals(b)``
      - stop after *n* cycles; whether Ctrl-C stops it in order
 
@@ -292,9 +317,13 @@ channels instead. Each fits one kind of data, and each says exactly who waits fo
      - An error (``TooLarge``), and nothing changes
      - It has the size it was made with
    * - Memory
-     - Taken when it is made. It never grows
-     - Taken when it is made. It never grows
+     - Taken when it is made, 1 GiB at most for all its buffers. It never grows
+     - Taken when it is made, 1 GiB at most for all its cells. It never grows
      - Taken when it is made
+   * - After a panic in the middle
+     - Nothing half written is ever seen: a value is published whole
+     - Nothing half written is ever sent
+     - The state is **poisoned** until its owner recovers it (below)
    * - Languages
      - Rust, C++, Python, Ada
      - Rust, C++, Python, Ada
@@ -409,7 +438,12 @@ to see both, in that order. A ``Mailbox`` is a bounded queue for that.
 
 ``Shared`` and ``Mailbox`` contain no ``unsafe`` code. Their buffers are atomic words, so
 even a fault in their (model-checked) protocols could only give wrong bytes, never
-undefined behaviour. And they reserve no memory while they work.
+undefined behaviour. And they reserve no memory while they work. The memory they take
+when they are made is bounded: all the buffers of a ``Shared`` (its readers and two more)
+or all the cells of a ``Mailbox`` take ``MAX_EXCHANGE_BYTES`` (1 GiB) at most, counted
+without overflow and asked of the system without aborting. More, or memory the system
+refuses, is an error (``Argument``) that says why, never a crash. Values larger than that
+are kept by the program, which passes only what it needs.
 
 Guarded: large state, in place
 ------------------------------
@@ -466,6 +500,12 @@ one of the three where somebody waits, so it is built to make that wait short an
   after it, any thread may, to prepare the state or to read what is left.
 - **No** ``with`` **inside another**, of this state or of any other: it is refused. Two
   guarded states can therefore never lock each other.
+- **A panic poisons it.** If the function given to ``with`` panics or throws half way
+  through an update, the next ``with`` is an error (``Poisoned``), not the half-written
+  state as if it were whole. The owner calls ``recover``, whose function validates or
+  rebuilds the state; the trace says it was recovered. Then ``with`` works again
+  (``recover`` in Rust and C++, ``Recover_State`` in Ada, where the error is
+  ``Poisoned_Error``).
 - **Free, it costs almost nothing:** one atomic operation, no system call, no allocation.
 - **The waits are measured.** ``crom ps`` shows, for each activity, how often it waited,
   its longest wait and the longest it held the state. The trace marks each wait
@@ -477,8 +517,10 @@ expensive work goes outside. **Say how long that is**: ``max_hold``, before the 
 ``sections:`` in the system file (which wins, measured on the robot). ``crom check`` counts
 it as the blocking of the activities of higher priority that share the state (chapter
 13), and a ``with`` that holds it longer is counted (``hold_overruns`` in ``stats()``) and
-said by the cycle of its step. Without it, a real-time activity that shares the state is
-"not guaranteed". ``crom check`` also warns about a guarded state shared by a real-time
+said by the cycle of its step. Without it, the response of a real-time activity that shares
+the state is ``UNKNOWN`` (chapter 3): who holds it, and for how long, is not known. Every
+activity that declares the state counts as one that may hold it, real-time or not.
+``crom check`` also warns about a guarded state shared by a real-time
 activity and one that is not (the real-time one waits as long as the other holds it), or
 by real-time activities with deadlines ten times apart.
 
@@ -588,18 +630,18 @@ The other languages have the same thing: ``crom::process::component()`` in Rust 
 component you hold, so ``start_in`` and ``on_transition`` are its own),
 ``crom.activity(...)``, ``crom.set_on_transition`` and ``crom.run(control, ros)`` in Python,
 ``Create`` without a node, ``Set_On_Transition`` and ``Run`` of an ``Activity_List`` in Ada.
-TypeScript has no activities yet: there, ``run({ hz }, step)`` imported from ``@crom/node``
-gives a run of the process.
+In TypeScript, ``run({ hz }, step)`` imported from ``@crom/node`` gives a run of the process.
 
 Use it when CROM comes to a program that already exists and is going to stay a ROS 2
 program. When you write something new, make a component: it has a name of its own in the
 ROS 2 graph, parameters, and topics the tools can see. Chapter 14 runs :ex:`ros2_with_crom`
 and looks at the border between the two sides.
 
-**What you learned:** the ways of running code and when to use each; which threads CROM
+**What you learned:** the ways of running code and when to use each (``schedule`` for one
+way, activities for several); which threads CROM
 makes and what the calling thread does; ports owned by their activity; ``Shared`` for the
 latest value, ``Mailbox`` for notices and ``Guarded`` for large state in place, with who
-waits in each; chains; no step runs during a transition; activities of the component of
+waits in each, their bounded memory, and a poisoned ``Guarded``; chains; no step runs during a transition; activities of the component of
 the process, for a program without a component.
 
 .. container:: crom-dark-nav

@@ -302,6 +302,40 @@ not run yet. It can, because a CROM program says what it declares without runnin
 with their types and freshness contracts, and for each activity or step of a chain **what
 is its own** (``owns: [output /wheels/command, shared reader speed]``). No step runs.
 
+.. code-block:: console
+
+   $ CROM_DESCRIBE=1 ros2 run crom_examples relay
+   # What this program declares (crom --crom-describe).
+   crom__describe:
+     version: 2
+     crom: 0.0.1
+   /relay:
+     crom:
+       cycle:
+         period: 500ms
+         deadline: 500ms
+       inputs:
+         /chatter:
+           type: example_interfaces/msg/String
+           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+           max_age: 2500ms
+       outputs:
+         /relay:
+           type: example_interfaces/msg/String
+           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+
+(Shown without real time: the relay of chapter 3 also says ``realtime: try``,
+``cpus: [1]`` and ``budget: 5ms``.) Each cycle is written as its **execution contract**
+(chapter 3), version 2 of the description: ``period``, or what wakes it (``sources``:
+``data``, ``requests``, ``trigger <name>``) and the least gap between two steps
+(``min_gap``, from ``at_most``); its ``deadline`` (none when nothing gives one: CROM does
+not invent it); ``realtime`` (``try`` or ``required``), ``priority``, ``cpus``,
+``budget``; the ``chains`` it is part of, the triggers it ``raises``, what it ``owns``,
+the guarded states it may hold (``locks``, with the longest hold or ``unknown``) and the
+reactions that are not the default. ``crom check`` reads it back into the same contract
+the program runs, so the two cannot disagree. A description of version 1 (``rate``,
+``realtime: true``) is still read; ``realtime: true`` reads as ``try``, the weaker.
+
 ``crom check`` asks that of every process of ``crom.system.yaml`` (chapter 16), puts the
 answers together and says what does not fit:
 
@@ -326,6 +360,15 @@ How to read it:
 - Lines without a mark are **facts** it worked out: the longest a chain of data may take,
   and whether the real-time cycles fit in their processors (chapter 13).
 
+Every property of time (each response, each processor, each chain) gets a **verdict**:
+``PASS`` (a line without a mark), ``FAIL``, or ``UNKNOWN`` with what is missing
+(``not proven: its cost is not known (Schedule::budget, budgets: in the file)``). In a
+system that declares no rigor, ``FAIL`` and ``UNKNOWN`` are warnings: advice. For a cycle
+that declares rigor (real time required, a deadline with ``on_miss``, ``chains:``, a closed
+system) they are errors: ``crom deploy`` stops, and a closed system does not start. A
+closed system's seal covers the contracts too: a binary whose period, policy, deadline,
+``max_age`` or reactions changed does not match what was checked.
+
 .. list-table::
    :header-rows: 1
    :widths: 30 70
@@ -346,7 +389,7 @@ How to read it:
    * - Time
      - a real-time cycle can miss its deadline, or a processor is asked for more than it
        has (chapter 13). The response times count the blocking of guarded states
-       (``max_hold`` or ``sections:``; without either, a warning: "not guaranteed"), the
+       (``max_hold`` or ``sections:``; without either, ``UNKNOWN``), the
        jitter of activation and the cost of a switch (``timing: jitter`` and ``switch`` in
        the file; without them, a note that they are left out)
    * - Messages that expire
@@ -354,6 +397,11 @@ How to read it:
        expire before the next one comes
    * - Integrity
      - a reader asks for checked messages from a writer that does not add the check
+   * - Real-time inputs
+     - a real-time input whose cycles require real time reads a writer that gives it no
+       help (an elastic topic, not ``fixed``): its reads could retry without bound. A
+       warning when real time is only tried; at run time the same input refuses that
+       writer, or says it
    * - Parameters
      - a value given has another type or is out of range, or a required one is not given
        (a name nobody declares is a warning, with the name that was probably meant)
@@ -489,6 +537,15 @@ Each line of the log is a change: when, from which mode to which, **why** (the s
 person, a rule and what set it off), how it ended and how long it took. ``crom mode set``
 waits and says how it went: reached, or not reached and why. Rules only go down, to safer
 modes; going back up is always asked for.
+
+**Unknown is a state, not a default.** A rule whose input cannot be read (the status page
+of a component, a topic) is *unknown* for that rule only: the other rules are still
+evaluated. What an unknown does is the table's choice: ``on_unknown: keep`` (the default)
+keeps the mode and says it, in the log of the daemon and in ``crom mode``
+(``unknown: rule ...``); ``on_unknown: act`` acts as if the rule's condition held. A rule
+that cannot change anything (the system is already in its mode, or a safer one) never
+wakes the daemon. The modes manager starts with a handshake, like every watcher (chapter
+5): if it fails, ``cromd`` says it and starts it again.
 
 .. code-block:: console
 
