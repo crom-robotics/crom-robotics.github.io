@@ -122,6 +122,8 @@ Every push runs, in the ``ros:rolling`` image and as an unprivileged user:
 - the core with the oldest supported Rust (1.75), offline, with the vendored crate;
 - the model checking of the store and of the ring of the mailbox (against a reference, and
   every interleaving with ``loom``), and the generated message code;
+- the C interface, the C program and the tests of ``crom_cpp`` under AddressSanitizer with
+  UBSan and LeakSanitizer, then ThreadSanitizer;
 - coverage.
 
 Miri and the fuzzing of the parsers (CDR, ``.msg`` files, YAML) run every week, and by
@@ -129,6 +131,40 @@ hand.
 
 ``crom_examples`` has its own CI, on every push and daily against CROM ``main``: every
 example, in every language it is written in, against each other and against ROS 2.
+
+How CROM is tested
+==================
+
+CROM is tested from what its users want, in every combination, under four rules (design
+16.22). They were accepted for 1.0 and are being put in place:
+
+#. **The matrix.** Every feature a step uses (topics, history and drain, services,
+   actions, parameters, TF, life cycle, modes, shared state and mailboxes, triggers) is
+   tested in every execution model (a component's own run, an activity, a chain, a step
+   triggered by data) and in every language that offers it. The matrix is generated from
+   one table of features and models: a new feature adds a row, a new model a column, and a
+   cell that does not apply says why.
+#. **Examples from the user's goal are acceptance tests.** The programs of
+   :doc:`../ros2/index` (each written first for ROS 2, then for CROM) run in CI and must
+   pass. When one needs a workaround, the API is fixed, not the example.
+#. **Round trips between layers.** For each cell of the matrix, what the program runs, what
+   it describes and what ``crom check`` analyses are the same execution contract, and what
+   an input accepted is what every binding shows.
+#. **Under load.** The suites that depend on timing run a second time with background load
+   on part of the cores (``stress-ng``), so that what fails only under load fails at home.
+
+A feature or an execution model is not done until its row or column of the matrix passes,
+and a defect found outside the tests gets the test that would have found it.
+
+**The stress bench** (``crom_stress``, crate ``crom-stress``) takes CROM to its limits:
+scale (thousands of topics), faults (processes killed at random moments), dynamics
+(writers and readers that come and go), duration (a soak of hours), real time under load
+and the network (two machines, the bridge to ROS 2 under load). Each scenario is
+reproducible from its seed and checks invariants: no torn or corrupt message, no loss that
+is not counted, no unanswered call, no late cycle where real time is granted. The quick
+level runs in minutes, without root, with ``cargo test -p crom-stress``; the concurrency and
+memory of the core are checked by ``loom`` models, Miri, the sanitizers and fuzzing of the C
+interface, the system files and the recordings.
 
 The rules of the code
 =====================

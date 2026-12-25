@@ -161,13 +161,27 @@ A step that does not end
 
 - **What it is.** A step that hangs (a blocked driver, an endless loop) is worse than a
   slow one: no later cycle runs, so no deadline of a later cycle is ever counted.
-- **How.** One thread per process watches the steps in progress.
+- **How.** One thread per process watches the steps in progress. It starts with a
+  handshake: a component whose watcher cannot start is not made, so nothing is left
+  unwatched without an error. It sleeps until the next step is due, and a new step with a
+  shorter threshold wakes it.
 - **When it is broken.** A step still running after ten times its deadline (at least one
   second) is said. With ``on_stuck`` the schedule sets the time and can end the process
   instead, with exit code 70, so that whoever supervises it starts it again. The units
   that ``crom deploy`` writes do. A component stuck in its step also counts as *lost* for
   the modes of the system (below).
 - **How you see it.** ``crom ps`` shows ``(stuck in its step for 3s)`` next to the state.
+- **Its limit.** The watcher is an ordinary thread: while real-time tasks that never yield
+  hold every processor it may run on, it has no bound. Keep a processor free of real-time
+  work. The `detection table of the safety manual
+  <safety-manual.html#what-crom-detects-and-how-soon>`_ gives, for this and every other
+  mechanism, its threshold, how often it looks and the scheduling it depends on.
+
+Nothing that watches or decides for others fails in silence: the watcher, each thread of
+an activity, the modes and the restarts of the daemon answer *ready* or *failed* before
+the program goes on, and a failure is an error of the start, not a line in a log. Every
+wait has a deadline. What cannot be read is *unknown*, never taken as fine: an age that
+cannot be measured is not zero.
 
 Real time, with priorities that follow from the deadlines
 ---------------------------------------------------------
@@ -185,6 +199,13 @@ Real time, with priorities that follow from the deadlines
   fails with an error that says what to change (``ulimit -r``, ``ulimit -l``), and
   ``Realtime::IfPermitted`` goes on with ordinary scheduling and says so. It never
   pretends.
+- **Who joins does not cost the loop.** When writers and readers come and go, one thread
+  per process, the *discoverer*, sleeps until the domain changes, reads it and maps what
+  is new. A real-time loop only swaps in the table it prepared, between cycles: no system
+  call, no allocation, whatever the size of the domain. A real-time input reads a writer
+  that gives it help (a *fixed* topic): an elastic writer of an input of a cycle that
+  requires real time is refused when it connects, and said otherwise; ``crom check`` names
+  the pair before anything runs.
 - **How you see it.** ``crom ps`` shows ``running rt80``. ``crom doctor`` checks what the
   machine allows. The :ex:`metronome` example measures how late the cycles start, with and
   without real time.
@@ -213,7 +234,10 @@ other activity, never for whatever else runs. ``crom ps`` shows how long each ac
 waited for it. The most it is held is declared, in the code (``max_hold``) or in the system
 file (``sections:``, which wins): ``crom check`` counts it as the blocking of the activities
 of higher priority, and a longer hold is counted (``hold_overruns``) and said. Without it,
-an activity that waits for it is not guaranteed.
+an activity that waits for it is not guaranteed. If a step panics or throws in the middle
+of an update, the state is *poisoned*: every use is refused (``Poisoned``) until its owner
+calls ``recover``, which checks or rebuilds it and says so. A half-written state is never
+read as if it were whole.
 
 A data path that does not allocate
 ----------------------------------
@@ -222,7 +246,8 @@ A data path that does not allocate
   cycle, publishing the status and tracing the step reserve no memory and make no system
   call. Waiting for the next cycle is the only call a cycle makes.
 - **How it is kept.** Two tests run thousands of cycles. One counts every allocation and
-  the other every system call of the thread, and they fail on the first one.
+  the other every system call of the thread, and they fail on the first one, also while
+  readers join and leave and writers are replaced.
 - **Your step, watched.** Not allocating in your own real-time step is your business, and
   CROM watches it where asked: with its allocator in Rust (one line,
   ``crom::rt::Watching``) or with ``libcrom_watch`` in C, C++ and Ada
@@ -271,7 +296,14 @@ Freshness contracts
      });
 
 - **What it is.** An input declares how old its value may be.
-- **How.** CROM checks it before each step, by the clock of the domain.
+- **How.** CROM checks it before each step, by the clock of the domain, on the value the
+  step will read: a value is accepted whole (its bytes, its information, its expiry) or
+  not at all. A sample that does not decode, or fails its check, is refused and counted
+  (``refused()``): the input keeps what it had, with *its* age and expiry, so an expired
+  command never comes back to life. A stamp from the future (later than now by more than
+  the uncertainty of the clock) is not fresh: it is an invalid time, holds the cycle as a
+  stale input does, and is counted (``invalid_times()``). When the time of the domain
+  starts again, every input forgets its freshness until a sample of the new time comes.
 - **When it is broken.** The step **does not run**: the cycle is *held* and counted. The
   program has no check for it, so it cannot forget it. A controller that needs a scan
   newer than 150 ms cannot compute a command from an older one; with nobody commanding,
@@ -294,7 +326,14 @@ velocity command. For a controller, CROM gives the newest command, not a backlog
 
 For events and requests, where every message counts, an output keeps its last messages
 (``history``) and a reader drains them, in order. The writer still never waits: when the
-history is full the oldest go, and the reader can tell by the sequence numbers.
+history is full the oldest go. **A loss is never silent**: each message drained says how
+many of its writer were lost just before it (``SampleInfo.lost``), the input counts them
+(``lost()``), and ``crom ps`` shows them per component (``LOST``).
+
+Services follow the same rule. Each client is answered on its own topic, so the traffic of
+other clients never costs it an answer. A client that calls more often than its history
+holds without looking is told ``Lost`` by its next ``take``, not left to time out; and when
+it calls faster than its server takes, the server tells it which requests were lost.
 
 Memory that is known
 --------------------
@@ -451,7 +490,10 @@ Modes
   they are taken through their life cycle and given parameters.
 - **When it is broken.** A change that fails (a transition refused, a parameter refused,
   the time) goes to the fallback of the mode, and from there down to the safe mode, saying
-  why. Rules only go down. Going back up is asked for, by a person or by a program.
+  why. Rules only go down. Going back up is asked for, by a person or by a program. A rule
+  whose input cannot be read is *unknown*, for that rule only: the others are still
+  evaluated, and ``on_unknown`` says what it does (``keep``, the default, keeps the mode and
+  says so; ``act`` acts as if it held).
 - **Before it runs.** ``crom check`` proves that every mode has what its components need:
   every input with a freshness contract has a writer that is active in that mode.
 - **How you see it.** ``crom mode`` says the mode and why, ``crom mode log`` every change
@@ -497,9 +539,13 @@ transitions:
   transition ever runs during a step of its group. And the group goes down whoever
   refuses: stopping a robot cannot depend on one component agreeing.
 - **A fault is not a refusal.** A refusal is said explicitly: ``false``, or
-  ``Err(crom::refuse("why"))`` in Rust. Code for a transition that fails (an exception in
-  C++ or Python, any other ``Err`` or a panic in Rust) does not just refuse it: the transition is undone and the run ends with that error, instead of
-  waiting for ever in a state nobody can leave.
+  ``Err(crom::refuse("why"))`` in Rust. Code for a transition that fails (an exception, any
+  other ``Err`` or a panic in Rust) goes where ROS 2 sends it, the error processing: the
+  transition is not made, and the component (its group, followers first) receives
+  ``error``. Its code for ``error`` decides: accepted, the component is unconfigured;
+  refused or failed again, it is finalized for good, and no run takes it further until it
+  is made anew. The run that drives it ends with that error, instead of waiting for ever
+  in a state nobody can leave.
 
 In EasyNav on CROM, the controller is the last to go up and the first to go down: the
 robot is braked before anything else is touched.
@@ -557,10 +603,11 @@ together:
    * - Freshness
      - A ``max_age`` below the period of its writer
    * - Chains
-     - A path of data whose bound is over its limit
+     - A path of data whose bound is over its limit, or cannot be bounded
    * - Real time
      - An activity whose response time is longer than its deadline; a processor used over
-       100 %
+       100 %; with rigor declared, a response that cannot be proven (``UNKNOWN``); a
+       real-time input that requires real time and reads an elastic writer
    * - Parameters
      - A value of another type or out of range; a required parameter nobody gives
    * - Memory
@@ -571,15 +618,31 @@ together:
 A process that is not a CROM program, or that fails to describe itself, is a warning. It
 is never hidden.
 
+**One contract, from the code to the verdict.** What a cycle asks of its execution (period
+or what wakes it, deadline, budget, real time, processors, guarded states, its ports, its
+reactions) is one *execution contract*, built once by the core when the cycle is made. The
+runtime runs it, the description writes it, and ``crom check`` reads it into the same type:
+the three cannot disagree. The analysis gives a verdict per property: ``PASS``, ``FAIL``,
+``UNKNOWN`` (saying what is missing) or ``NA``. Outside its model it says ``UNKNOWN``, never
+a number: a sporadic activity with no least gap, a guarded state whose users were not all
+declared, a lock shared across processors, a deadline longer than the period, a chain through
+a stage whose response is not proven or across machines without ``network:``. No deadline is
+invented: an activity woken by data with neither a deadline nor ``at_most`` has none, and
+its response is ``UNKNOWN``. A declared deadline is never printed as a proven bound.
+
 **A sealed system.** ``crom check --seal`` writes what it checked, with a fingerprint, and
 ``crom seal`` makes a domain run only that. A component, a port or a type that is not in
 the seal is refused when it is made, with why, and nothing is rewired. ``crom ps`` says
 whether everything sealed runs. A seal that was edited refuses everything new: closed,
 never open by mistake.
 
-This is strict only when declared. ``crom deploy`` runs ``crom check`` first, and what it
-finds stops the deploy only in a system that asks for rigor (``closed: true``,
-``chains:``). :doc:`../book/ch14_system` shows a system file and its check.
+The seal covers the contracts too: a binary whose period, real time, deadline, ``max_age``
+or reactions changed does not match what was checked, and its cycle does not start.
+
+This is strict only when declared. ``crom deploy`` runs ``crom check`` first. A contract
+that declares rigor (``realtime: Required``, a deadline with ``on_miss``, ``chains:``,
+``closed: true``) turns the ``FAIL`` and ``UNKNOWN`` of its properties into errors, which
+stop the deploy, and a closed system does not start; without it they are advice. :doc:`../book/ch14_system` shows a system file and its check.
 
 You can see what happens
 ========================
@@ -627,13 +690,25 @@ From the desk to the robot
 
 What runs on the robot should be what was checked on the desk.
 
-- **Deploying.** ``crom deploy`` takes the workspace to the computer of the robot, runs it
-  there as services of systemd, checks that the new release comes up, and goes back to the
-  release before when it does not. A switch cut by a lost connection or a reboot is finished
-  or undone from its journal; when the result cannot be known, it says so. The robot needs neither ROS 2 nor CROM installed.
-- **Signed releases.** Each release carries the SHA-256 of every file and a signature. The
-  robot checks it before the release starts, and each time its daemon starts: a file
-  changed by hand stops it, in a system that declares rigor.
+- **Deploying, as a transaction.** ``crom deploy`` takes the workspace to the computer of
+  the robot, runs it there as services of systemd, checks that the new release comes up
+  (five seconds steady, on a monotonic clock), and goes back to the release before when it
+  does not. The switch is one program on the robot that writes a journal before each step,
+  so a switch cut by a lost connection or a reboot is finished or undone by the next
+  ``crom deploy``, ``crom deploy status`` or the boot. Going back is checked like a deploy,
+  and its outcome is said as it is: *restored*, *failed* or *unknown*. A stop is read back
+  from systemd, never assumed. The robot needs neither ROS 2 nor CROM installed.
+- **Signed releases: what is signed is what runs.** The manifest of a release lists every
+  file of its tree as it is on the robot after building (``install/``, ``src/``, scripts,
+  units), with its hash, and is signed. A verifier installed with the daemon, outside the
+  releases, checks it before anything of the release is sourced or run, at each start: a
+  changed or an added file is refused, and stops the release in a system that declares
+  rigor. The packages of the environment come from its lock file: its digest is recorded,
+  not signed.
+- **An operator console that tells the truth.** Crom Manager shows the age of everything it
+  shows: no data, or data older than its window, is *unknown*, never healthy. A deploy from
+  it has a deadline; its result is the state read back from the robot, and a contradiction is
+  shown as such. A change is sent only to the server and domain it was confirmed for.
 - **Known contents.** The same sources give the same binaries wherever they are built (the
   CI builds CROM twice and compares), and ``crom sbom`` writes what a system is made of as
   an SPDX document.
@@ -664,9 +739,13 @@ How CROM itself is built
   with the oldest Rust it supports (1.75).
 - **Tested for the bad cases.** The store and the ring of the mailbox are model checked
   (against a reference, and every interleaving with ``loom``). The code of every language
-  is tested against messages serialised by ROS 2 and against corrupted ones. The C++ tests
-  run under AddressSanitizer and UBSan. The parsers of CDR, ``.msg`` files and YAML are
-  fuzzed, and Miri runs every week. Every branch and condition of the safety core is tested
+  is tested against messages serialised by ROS 2 and against corrupted ones. The C
+  interface and the C++ tests run under AddressSanitizer, UBSan and ThreadSanitizer. The
+  parsers of CDR, ``.msg`` files and YAML, the C interface and the recordings are fuzzed,
+  and Miri runs every week. A stress bench takes CROM to its limits (thousands of topics,
+  processes killed at random, writers that come and go, hours of soak, real time under
+  load, two machines) and checks that no message is torn, no loss goes uncounted and no
+  call goes unanswered. Every branch and condition of the safety core is tested
   or excused one by one, measured in CI. The core is also built for ARM and tested there
   under emulation.
 - **Five languages, one model.** Rust, C++, Python, Ada and TypeScript. Ada, a language
@@ -689,8 +768,11 @@ checked, with IEC 61508-3 as the reference and SIL 2 as the target of the eviden
   verify it, and a test of CROM checks the whole chain on every run: a failure mode without
   a requirement, a requirement without code or without a test, is a failed build. The
   document is generated from that data: :doc:`safety-analysis`.
-- **A safety manual**: what CROM guarantees, what it detects and how soon, what it does not
-  detect, and how to configure a system for safety: :doc:`safety-manual`.
+- **A safety manual**: what CROM guarantees, the assumptions of use with how each one is
+  covered (by ``crom check``, by the runtime, or as the integrator's duty) and what happens
+  when it does not hold, what it detects and how soon, what it does not detect, how to
+  configure a system for safety, and how to integrate a safety function, with a checklist
+  for commissioning: :doc:`safety-manual`.
 - **Confidence in the tools**: what ``crom generate``, ``crom check`` and ``crom deploy``
   can get wrong and how it would be found. Every rule of ``crom check`` has a test that makes
   it fire.
@@ -698,8 +780,13 @@ checked, with IEC 61508-3 as the reference and SIL 2 as the target of the eviden
   reason.
 - **A threat model** for what crosses the network: :doc:`threat-model`.
 
-CROM is the middleware of nominal control, not the safety path: a safety function stays
-outside it, and the safety manual says how to integrate one. :doc:`guarantees` sums up what
+CROM 1.0 is the middleware of nominal control with verified contracts, not the safety
+path. A safety function stays outside it: in the reference architecture of the
+`safety manual <safety-manual.html#integrating-a-safety-function>`_, an independent
+supervisor and an arbiter with its own time base apply only commands that are valid,
+unexpired and intact, and take the robot to its safe output when they stop. CROM gives it
+expiring commands that cannot be revived, freshness contracts and their reactions, modes
+with a safe mode, end-to-end integrity, and watchers that never fail in silence. :doc:`guarantees` sums up what
 CROM guarantees, under which conditions, and what it does not provide, and
 :doc:`maturity` what is stable in each language.
 
@@ -717,9 +804,15 @@ What is not there yet
 
 CROM is young, and honest about it. Not there yet:
 
+- a safety path inside CROM: a command lease checked by its receiver, a token of a cycle
+  completed in time (so that the output of a cycle that failed is never applied), the
+  physical effect of the safe mode acknowledged, and a campaign of fault-tolerant time
+  intervals on a robot with a real supervisor. They come after 1.0;
 - redundancy (voting, a hot standby);
 - temporal partitioning: budgets are checked and overruns are said, but a step is not
   stopped when it uses more processor than it declared;
+- admission of components by the resources they need, and a deny-by-default access
+  profile for connected systems;
 - certifiable operating systems. CROM runs on Linux;
 - a black box that also keeps the data of the topics;
 - restricting what each component of the same user may read;

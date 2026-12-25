@@ -68,6 +68,20 @@ Per language
      - stable
      - stable
      - stable
+   * - Values accepted whole; refusals and invalid times counted (``refused()``, ``invalid_times()``)
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
+   * - Losses told (``SampleInfo.lost``, ``lost()``; lost requests told to their client)
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
    * - Services and actions without callbacks
      - stable
      - stable
@@ -110,6 +124,13 @@ Per language
      - stable
      - stable
      - experimental (tests of its arguments only)
+   * - A component that says how it runs (``step()`` and ``schedule``)
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
+     - stable
    * - Several activities in one program
      - stable
      - stable
@@ -152,6 +173,13 @@ Per language
      - not available (by design)
      - stable
      - not available (by design)
+   * - ``Guarded`` poisoned after a panic, and ``recover``
+     - stable
+     - stable
+     - stable
+     - not available (by design)
+     - stable
+     - not available (by design)
    * - Allocations watched in real-time steps (``on_alloc``)
      - stable
      - stable
@@ -173,6 +201,13 @@ Per language
      - stable
      - stable
      - experimental (no cache or extrapolation settings)
+   * - TF as ``tf2``: values of ``geometry_msgs`` moved, ``lookup_velocity``, operators, a view per cycle
+     - stable
+     - stable (the math on structs; no stamped messages)
+     - stable
+     - stable
+     - stable (``"*"`` and a generic ``Move``)
+     - stable (``mul`` and ``transform(type, value)``: no operators)
    * - Logging to ``/rosout``
      - stable
      - stable
@@ -232,9 +267,11 @@ components.
    * - Feature
      - Maturity
      - What is not there yet
-   * - ``crom check`` (self-description of every program, the analysis)
+   * - ``crom check`` (self-description of every program as its execution contract, the
+       analysis with a verdict per property)
      - stable
-     - Hold times of guarded state in ``--live``
+     - Hold times of guarded state in ``--live``; holds per step are carried but nothing
+       declares them yet
    * - Modes of the system, supervised restart
      - stable
      - A mode change coordinated across machines; a service for ROS 2 nodes to change the
@@ -251,10 +288,12 @@ components.
    * - A sealed system (``closed: true``)
      - stable
      -
-   * - ``crom deploy``, signed releases, ``crom doctor``
+   * - ``crom deploy`` (a transaction with a journal on the robot), signed releases of the
+       whole tree, ``crom doctor``
      - experimental
      - Tested with a simulated robot and one real robot; a robot with two computers is
-       pending
+       pending; one machine at a time, not a transaction across machines; the packages of
+       the environment are recorded by digest, not signed
    * - Secured network, ``access:``
      - stable
      - Access per topic between machines; separate authorities for TLS and releases
