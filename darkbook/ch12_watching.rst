@@ -304,16 +304,23 @@ is its own** (``owns: [output /wheels/command, shared reader speed]``). No step 
 
 .. code-block:: console
 
-   $ CROM_DESCRIBE=1 ros2 run crom_examples relay
+   $ CROM_DESCRIBE=1 ros2 run crom_examples relay_cpp
    # What this program declares (crom --crom-describe).
    crom__describe:
      version: 2
      crom: 0.0.1
+     program: "relay_cpp"
    /relay:
      crom:
-       cycle:
-         period: 500ms
-         deadline: 500ms
+       cycles:
+         relay:
+           period: 500ms
+           deadline: 500ms
+           realtime: try
+           priority: 53
+           cpus: [1]
+           budget: 5ms
+           owns: ["input /chatter", "output /relay"]
        inputs:
          /chatter:
            type: example_interfaces/msg/String
@@ -323,9 +330,13 @@ is its own** (``owns: [output /wheels/command, shared reader speed]``). No step 
          /relay:
            type: example_interfaces/msg/String
            hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
+           bytes: 1664
+           bytes_realtime: 7168
+       memory:
+         bytes: 1664
 
-(Shown without real time: the relay of chapter 3 also says ``realtime: try``,
-``cpus: [1]`` and ``budget: 5ms``.) Each cycle is written as its **execution contract**
+(The relay of chapter 3, in C++: its step, declared with ``schedule``, is the cycle named
+``relay``.) Each cycle is written as its **execution contract**
 (chapter 3), version 2 of the description: ``period``, or what wakes it (``sources``:
 ``data``, ``requests``, ``trigger <name>``) and the least gap between two steps
 (``min_gap``, from ``at_most``); its ``deadline`` (none when nothing gives one: CROM does

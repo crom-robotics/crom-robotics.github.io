@@ -137,14 +137,15 @@ Budgets, and a proof before anything runs
            /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
            /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
        ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
-       ~ 2 real-time activities of robot without a budget, not guaranteed: /x, /y (...)
+       ~ /x of robot: not proven: its cost is not known (Schedule::budget, budgets: in the file)
 
   The budget comes from the code (``.budget(...)`` in the schedule) or, better, from
   ``budgets:`` in the system file, measured on the robot: the same step takes a different
   time on each machine.
 - **When it is broken.** Before running: an activity whose response time is longer than
-  its deadline is an error of ``crom check``, with the numbers. One without a budget is a
-  warning: "not guaranteed". While running: a step that takes longer than its budget is
+  its deadline is an error of ``crom check`` (``FAIL``), with the numbers. One without a budget
+  is ``UNKNOWN`` ("not proven: its cost is not known"): a warning, or an error if its contract
+  declares rigor. While running: a step that takes longer than its budget is
   counted (``budget_overruns``) and said. It usually warns before any deadline is missed,
   because the proof stops holding before the margin is gone.
 - **How you see it.** ``crom check`` before the system starts, and ``crom check --live``
@@ -234,8 +235,8 @@ other activity, never for whatever else runs. ``crom ps`` shows how long each ac
 waited for it. The most it is held is declared, in the code (``max_hold``) or in the system
 file (``sections:``, which wins): ``crom check`` counts it as the blocking of the activities
 of higher priority, and a longer hold is counted (``hold_overruns``) and said. Without it,
-an activity that waits for it is not guaranteed. If a step panics or throws in the middle
-of an update, the state is *poisoned*: every use is refused (``Poisoned``) until its owner
+an activity that waits for it is ``UNKNOWN`` in ``crom check``. If a step panics or throws
+in the middle of an update, the state is *poisoned*: every use is refused (``Poisoned``) until its owner
 calls ``recover``, which checks or rebuilds it and says so. A half-written state is never
 read as if it were whole.
 
