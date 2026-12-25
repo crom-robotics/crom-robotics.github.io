@@ -172,7 +172,9 @@ A fast loop and a slow one in the same component
 
 A chain is one thread: a slow step delays the ones after it. When a component has work at
 very different rates (a command at 500 Hz, a plan at 10 Hz), each rate needs a thread of
-its own. A component can have several activities, each with its rate and its thread. They
+its own. This is the case of a component with **several ways of executing**: it makes
+activities instead of declaring one ``schedule`` (a component that does both is refused by
+``run``, which says to make the step one more activity). A component can have several activities, each with its rate and its thread. They
 are the activities of the first part, now made by the component with ``activity`` and kept
 by it, with its inputs and outputs:
 
@@ -309,10 +311,10 @@ differ in who makes the thread and in how many steps run in it:
    * - How
      - Threads
      - Use it when
-   * - ``node.run(schedule)``
-     - The one that calls it
-     - One component does one thing at one rate: the timer of a ROS 2 node. Most
-       components start here
+   * - ``step`` + ``schedule``, with ``node.run()`` or ``crom::run(a, b)``
+     - The one that calls ``node.run()``; one per component with ``crom::run``
+     - One component executes in one way: at one rate (the timer of a ROS 2 node), or
+       each time its data or a request comes. Most components start here (chapter 11)
    * - Activities (``component.activity``) with ``crom::run``
      - One per activity, made by CROM
      - One component has work at different rates or priorities, or work that waits for
@@ -424,7 +426,7 @@ configuration is asked again each time the component becomes active, before its 
 The rate of the chain itself does not change while it runs: its deadline and its real-time
 priority were taken from it.
 
-TypeScript has neither: a thread of CROM would have to call JavaScript. There, a component
+TypeScript has no ``when_quiet`` and no rate given as a function: a thread of CROM would have to call JavaScript. There, a component
 ends its run, configures itself and runs again.
 
 An order between processes

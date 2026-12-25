@@ -18,13 +18,16 @@ examples.
 .. code-block:: console
 
    $ crom ps
-   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /motor          local  495188  alive  0   0    -    0      running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    -    0      running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
-   /motor:report   local  495188  alive  0   0    -    0      running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
-   /motor:ros      local  495188  alive  0   0    -    0      running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)
+   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  LOST  CYCLE
+   /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
+   /motor:control  local  495188  alive  0   0    -    0      0     running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
+   /motor:report   local  495188  alive  0   0    -    0      0     running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
+   /motor:ros      local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)
 
-You read the columns in chapter 3. This is everything the text under ``CYCLE`` can say:
+You read the columns in chapter 3. ``LOST`` counts the messages a component lost because
+their writer overwrote them before it read them (a drain of events, the requests a server
+takes, the answers a client takes): a loss is never silent, it is counted here, said in the
+log and given to the code (part two). This is everything the text under ``CYCLE`` can say:
 
 .. list-table::
    :header-rows: 1
@@ -45,7 +48,10 @@ You read the columns in chapter 3. This is everything the text under ``CYCLE`` c
    * - ``(deactivated: ...)``, after the state
      - A reaction of its schedule took it out of work, and why (chapter 4)
    * - ``(stuck in its step for 3s)``, after the state
-     - A step has been running for longer than it may. It goes away when the step ends
+     - A step has been running for longer than it may. It goes away when the step ends.
+       The watch that finds it sleeps until the next instant a step could be stuck, is
+       woken by a step with a shorter limit, and checks again before saying it, so a step
+       that ended meanwhile is never left marked
    * - ``steps``, ``held``
      - Cycles that ran their step, and cycles that did not
    * - ``late``
@@ -69,8 +75,8 @@ How to read the example: ``control`` has real time at priority 80 and keeps its 
 part of the step*.
 
 ``crom ps --json`` gives the same to a program, with the times in seconds, the late starts,
-the ``role`` of each line and ``allocations`` (``null`` where the program does not watch
-them) besides.
+the ``role`` of each line, ``lost``, and ``allocations`` (``null`` where the program does
+not watch them) besides.
 
 ``crom trace``: what ran, and when
 ==================================
@@ -150,8 +156,8 @@ The black box
 
 A failure at night on the robot is not something you see live. The black box keeps, once
 it is on, what the programs say about themselves: transitions of the life cycle,
-reactions, late cycles, stuck steps, deaths of processes and the warnings of their
-loggers, each with its instant. The programs only write to shared memory, without system
+reactions, late cycles, stuck steps, messages refused or lost (said at most every ten
+seconds), deaths of processes and the warnings of their loggers, each with its instant. The programs only write to shared memory, without system
 calls and without waiting, and the daemon puts it on disk. Around each grave event it
 keeps a copy apart, an *incident*, with what came just before.
 

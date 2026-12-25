@@ -149,7 +149,8 @@ program it is one call, and ``run`` uses it:
          );
 
       The run without a name is the main one of the process: it drives its life cycle.
-      TypeScript has no activities yet, so here the code goes with that run.
+      A TypeScript program that is not a component has runs, not activities, so here the
+      code goes with that run.
 
 A component (chapter 11) has its own function: its ``on_transition`` (in C++ a virtual to
 override, or code given with ``component.set_on_transition``). All its activities follow
@@ -172,9 +173,11 @@ decides, and there are three outcomes:
      - The program stays in the state it was in, and goes on working as before
      - That it was refused, and the state it stays in
    * - throws: a **failure**
-     - The transition is not made **and the run ends**: the exception leaves ``run``
-     - That it failed: ``/ros2_with_crom failed to configure: its code failed and its run
-       ends``
+     - The transition is not made and nothing is undone. The program goes through its
+       **error processing** (below), **and then the run ends**: the exception leaves
+       ``run``
+     - That it failed, not that it was refused: ``/ros2_with_crom failed to configure: its
+       code failed and its run ends``
 
 In Rust the same three are ``Ok(())`` (made), ``Err(crom::refuse("why"))`` (a refusal) and
 any other ``Err``, or a panic (a failure).
@@ -183,6 +186,20 @@ A refusal is a normal answer: "not now" (a heater that refuses to clean up while
 still hot). A failure is a defect: the code that had to open the device broke. The run
 ends because the alternative is worse: a program whose ``configure`` failed would stay
 there for ever, alive and waiting, with nobody knowing why.
+
+A failure is what ROS 2 calls ``ErrorProcessing``, as an exception in a callback of
+``rclcpp_lifecycle`` is. The state the program is in is no longer known, so CROM gives it
+the ``error`` transition, the same one a ``Fault`` reaction raises, and its code for
+``error`` decides whether it can be trusted again:
+
+- accepted: the program is left ``unconfigured``, and a new run starts from there;
+- refused, or failed again: it is ``finalized`` **for good**. CROM keeps why, and neither
+  a run nor a transition takes it further: it has to be made anew, as a finalized node of
+  ROS 2.
+
+The run that drives it still ends with the error, recovered or not: a defect in the code of
+a transition ends the program visibly. A panic or exception inside that code never leaves a
+lock half taken behind.
 
 Where that code runs, and why it needs no lock
 ==============================================
@@ -245,6 +262,79 @@ The activities of your program are not one more node of the graph, so ``ros2 lif
 does not list them: your ROS 2 node is still what it was. If you want that part to be a
 managed node as well, driven with ``ros2 lifecycle`` by any life cycle manager, that is a
 CROM component (chapter 11).
+
+Transitions by hand, before the run
+===================================
+
+A program can also make the transitions itself, as a ROS 2 program that configures and
+activates its own node does. ``transition`` makes one at once, with the component's own
+``on_transition`` (or with code given to it for that call), and says whether it was made:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         class Blinker : public crom::Component
+         {
+         public:
+           Blinker()
+           : crom::Component("blinker")
+           {
+             start_in(crom::State::Unconfigured);
+             schedule(crom::hz(1.0));
+           }
+
+           bool on_transition(crom::Transition t) override
+           {
+             std::cout << "on_transition: " << t << std::endl;   // the words of the core
+             return true;
+           }
+
+           void step(crom::Cycle &) override {}
+         };
+
+         Blinker node;
+         node.transition(crom::Transition::Configure);   // its own on_transition, before any run
+         node.transition(crom::Transition::Activate);
+         node.run();                                      // goes on from active: nothing undone
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         class Blinker(crom.Component):
+
+             def __init__(self):
+                 super().__init__('blinker')
+                 self.start_in('unconfigured')
+                 self.schedule(hz=1.0)
+
+             def on_transition(self, transition):
+                 print('on_transition:', transition)
+                 return True
+
+             def step(self, cycle):
+                 pass
+
+
+         node = Blinker()
+         node.transition('configure')   # its own on_transition, before any run
+         node.transition('activate')
+         node.run()                     # goes on from active: nothing undone
+
+The run goes on **from where the program left it**: it takes the component up to its
+``start_in`` if it is not there yet, and never down, so what was made by hand is not undone.
+A transition by hand is refused only while a run drives the component (inside
+``when_quiet``, chapter 12, it is allowed). What its code raises, ``transition`` raises.
+
+The names of the states and transitions (``unconfigured``, ``configure``...) are the same
+in every language, because they come from the core: ``crom::to_string`` and ``<<`` in C++,
+``Crom.To_String`` in Ada, the strings of Python and TypeScript.
 
 Starting without activating
 ===========================
@@ -322,8 +412,8 @@ The reactions of chapter 4 rest on this:
 - ``Miss::Deactivate`` takes the program to ``inactive``: no step runs until something
   activates it again.
 - ``Miss::Fault`` is the error processing of managed nodes, the ``error`` transition:
-  accepted, the program is left ``unconfigured`` (it recovered); refused, ``finalized``.
-  It is never asked for from outside.
+  accepted, the program is left ``unconfigured`` (it recovered); refused, ``finalized``
+  for good. It is never asked for from outside.
 
 ``crom ps`` shows the cause next to the state, for instance ``(deactivated: deadline: 3 of
 the last 5 cycles over 1ms)``, until the program is active again. So control being late
@@ -369,5 +459,6 @@ program is in.
 
 **What you learned:** the states and transitions of managed nodes, and what it means that
 CROM enforces them; the code of the transitions, given before ``run``, where it runs and why
-it needs no lock; a refusal and a failure; asking for transitions with ``crom lifecycle`` and what
+it needs no lock; a refusal and a failure, and the error processing that follows a failure;
+transitions by hand before the run; asking for transitions with ``crom lifecycle`` and what
 it answers; starting without activating; the reactions that use it; and how a run ends.

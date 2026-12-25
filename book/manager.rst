@@ -11,6 +11,13 @@ It is a console, not another source of truth. Everything it shows is what the ``
 commands say, through the same core, and nothing is worked out on top of it. Every change it
 makes goes through CROM's own checks and lands in the audit trail with your name.
 
+**It says only what it knows.** Each view shows how old its evidence is. No data, or data
+older than its window, is shown as **unknown**, never as healthy: a component whose figures
+stopped coming is not painted green. After the connection drops and comes back, what was
+seen before stays on the page, labelled old, until fresh data replaces it. A look that fails
+is tried again, and a newer look cancels an older one, so a late answer never overwrites a
+recent one.
+
 Start it, open it, stop it
 ==========================
 
@@ -150,7 +157,10 @@ descriptions and ranges, and its ports.
    :target: ../_images/components.webp
    :alt: The Components view with the inspector of /robot open
 
-Each change is confirmed first: deactivate ``/robot`` and it says ``inactive`` a moment later;
+Each change is confirmed first, and it waits, saying why, until the page has confirmed
+which server and which domain it is talking to. Every change carries that identity: a server
+that was started again, or one that looks at another domain, refuses it (``409``) instead of
+applying it somewhere you did not mean. Deactivate ``/robot`` and it says ``inactive`` a moment later;
 set ``rate`` to a value the node refuses and the page shows the node's own reason. These are
 the same requests that ``ros2 lifecycle set`` and ``ros2 param set`` make, and the audit trail
 keeps them.
@@ -219,7 +229,8 @@ never reach the page:
    $ crom manager start --system ~/robot_ws/crom.system.yaml
 
 **Deployments** lists the machines of that file and what runs on each: the release, whether it
-is active, whether its signature is valid, and the good releases kept to go back to.
+is active, whether its signature is valid and what it covers, the last switch from one release
+to another, and the good releases kept to go back to.
 
 .. image:: /images/manager/deploy-machines.webp
    :target: ../_images/deploy-machines.webp
@@ -237,10 +248,18 @@ alone first, and none after one that fails. You confirm it by typing the name of
 Each machine then goes through the steps of ``crom deploy``: it is checked, the packages are
 built here for its processor, its environment and sources are sent, the release is written,
 signed and started, and it goes back by itself to the release before if the new one does not
-come up. A long step has a bar with how far it is, as ``crom deploy`` measures it: packages
+come up. The switch from one release to the other is a transaction kept on the robot, with a
+journal, so a lost connection never leaves it half done; going back is checked, and said as
+it is: restored, failed or not known. A long step has a bar with how far it is, as ``crom deploy`` measures it: packages
 built, bytes sent, processes started. There is a percentage only when the total is known, never
 an estimate of the time left. If the tool below has said nothing for 20 seconds, the page says
 so.
+
+A deploy has a deadline: past it, the tool below is stopped (asked first, then forced), and
+the result is what the robot is found to run, read back from it, or "not known" until it can
+be read. A deploy counts as done only when the tool said so, ended without error and in time,
+all three; anything else is shown as it is (failed, timed out, or contradicted), with the
+release found on the robot.
 
 .. image:: /images/manager/deploy-progress.webp
    :target: ../_images/deploy-progress.webp

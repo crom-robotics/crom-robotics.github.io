@@ -100,20 +100,33 @@ required parameter nobody gives, a name nobody declares.
 Services
 ========
 
-A server that only serves: it sleeps until it is asked, and answers.
+A server that only serves: a component whose one way of executing is "each time it is
+asked". It declares that with ``schedule(crom::on_request(service_))`` (``on_request=`` in
+Python), and its step answers.
 
 .. example:: add_two_ints_server
 
-``wait`` sleeps until a request arrives (or the time given goes by, so that the loop can
-look at ``crom::ok()`` and end on Ctrl-C), and ``serve`` answers every request that has
-arrived, in order; each client gets its own answers. There is no rate to choose: a request
-is answered as soon as it comes. A server does not do what was asked before it started.
+The step sleeps until a request arrives, and ``serve`` answers every request that has
+arrived, in order. There is no rate to choose: a request is answered as soon as it comes. A
+server does not do what was asked before it started.
 
-A server can also be part of a component with cycles: then ``serve`` goes in the step, and
-answers what arrived since the step before. **When** each request is served is decided by
-the schedule, not by the clients: at 100 Hz a request waits at most 10 ms, and no burst of
-clients makes the step run more often. ``wait`` is refused inside a step, like every call
-that waits.
+A server can also be part of a component with a clock: ``schedule(crom::hz(100.0))``, with
+``serve`` in the step, which answers what arrived since the step before. **When** each
+request is served is then decided by the schedule, not by the clients: at 100 Hz a request
+waits at most 10 ms, and no burst of clients makes the step run more often. A program
+without cycles can also sleep until it is asked with ``wait``, which is refused inside a
+step, like every call that waits.
+
+**Each client gets its own answers.** The server answers each client on a topic of that
+client alone, so a busy client can never push the answer of another out of the way: what
+one client does costs nothing to the others. And **nothing is lost in silence**. A client
+that asks faster than its server takes loses requests in its own history: the server sees
+it, and tells that client which of its requests were lost. A client that asks more times
+than it keeps answers, without looking, loses answers. Either way, the client's ``take``
+gives the error ``Lost`` once (saying whether it was requests or answers, and how many),
+then the answers it kept; ``lost()`` on the client and on the server counts them, and
+``crom ps`` shows them in its ``LOST`` column. :ex:`greedy_client` is a client that calls
+faster than its server takes, and is told which requests were lost, in every language.
 
 A client:
 
@@ -316,6 +329,34 @@ What a component publishes is seen by ``tf2_echo``, RViz and every node, and the
 sees what they publish, ``/tf_static`` included. The last command composes a transform
 told once by a ROS 2 node, before the listener existed, with the ones the broadcaster
 tells fifty times per second.
+
+**What tf2 does, CROM does too.** Besides the queries of the table:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - The step asks
+     - What it gives
+   * - ``transform(msg, target)``
+     - A stamped message of ``geometry_msgs`` (a point, a vector, a quaternion, a pose,
+       a transform, a wrench, a pose with its covariance) in another frame, by the
+       transform at the instant of its header, as ``tf2``'s ``Buffer::transform``. The copy
+       says the target frame and the instant of the transform used. It never waits: nothing
+       if the transform is not known
+   * - ``lookup_velocity(tracking, observation, when, averaging)``
+     - How fast a frame moves with respect to another, as ``tf2``'s ``lookupVelocity``,
+       also of a point and in a reference frame of your choice
+   * - ``a * b``
+     - Transforms composed, and values moved by a transform: ``*`` in C++, Rust and Python
+       (``tf2``'s operator), ``"*"`` in Ada, ``mul`` in TypeScript
+
+The answers are checked against those of ``tf2`` itself.
+
+**A still picture per cycle, also with activities.** ``tf()`` is the buffer of every cycle
+of the component, and ``tf("rt")`` that of one activity. Each cycle sees the frames as they
+were when it began, even when several activities share one buffer: each gets its own view,
+and nothing is copied for it.
 
 Remapping
 =========

@@ -52,7 +52,9 @@ Declaring the deadline
 The Rust, Ada and TypeScript tabs of this chapter are for a program of those languages that
 takes its schedule from CROM in the same way (chapter 6 has one, complete). Times are in
 seconds in TypeScript, as in Python; a schedule that cannot be (a rate of zero, a deadline
-longer than a day) is an error when the run starts, which says what is wrong.
+longer than a day) is an error when the run starts, which says what is wrong. So is a time
+that is negative, not a number, infinite, or so small that it rounds to zero nanoseconds:
+every language converts it with the same rule, in the core.
 
 Without a deadline of its own, the deadline is the period: each step must have finished
 before the next one starts. Here we ask for more: that it finishes within 1 ms.
@@ -258,8 +260,8 @@ before the next one starts.
   meet their deadlines, if their steps keep the budgets declared. For each one ``crom check`` works out the worst response time
   ``R``: its budget plus what those of higher priority can take from it. And it checks
   that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
-  output (chapter 14). Without a budget, ``crom check`` says "not guaranteed": it cannot
-  prove anything.
+  output (chapter 14). Without a budget, ``crom check`` says ``UNKNOWN``: it cannot prove
+  anything, and it says what is missing.
 - **Warning while it runs.** A step that takes longer than its budget counts as a
   ``budget_overruns`` and is said.
 

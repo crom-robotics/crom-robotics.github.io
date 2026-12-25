@@ -199,6 +199,13 @@ Three consequences of splitting that are easy to forget:
   of data through several of them. A limit on that way is declared for the system, in
   part two (chapter 14).
 
+The same rule holds for the components of part two. A component that executes in **one**
+way, at one rate or each time its data comes, is written with a ``step`` and declares that
+way with ``schedule`` (chapter 11): one activity, made for it, with its name. Only a
+component with **several** ways of executing (a loop at 500 Hz and a report at 10 Hz)
+makes activities, one per way (chapter 12). One way of executing: ``step`` and
+``schedule``. Several: activities.
+
 In :ex:`ros2_with_crom` the three are well apart: three rates, one of them in real time, one
 that runs callbacks of unknown length and one that publishes through ROS 2. The filter and
 the command of chapter 4 are the opposite case: same rate, one after the other, one step.
@@ -247,8 +254,8 @@ the other holds it. So say how long that is, before they run:
 
 ``crom check`` (chapter 14) counts it as the time the real-time loop may be blocked, and a
 ``with`` that holds it longer is counted (``stats().hold_overruns``) and said by the cycle
-of that step: the proof is watched while it runs. Without it, ``crom check`` says the
-real-time activity is not guaranteed. The integrator can also say it in the system file
+of that step: the proof is watched while it runs. Without it, ``crom check`` cannot prove the
+real-time activity: its verdict is ``UNKNOWN``, saying what is missing. The integrator can also say it in the system file
 (``sections:``, measured on the robot), which wins. :ex:`costmap_guard` in ``crom_examples``
 is a complete program, in Rust, C++ and Ada (``max_hold`` in Rust and C++,
 ``Set_Max_Hold`` in Ada).

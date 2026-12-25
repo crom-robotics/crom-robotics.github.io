@@ -194,12 +194,19 @@ CROM differ:
        life cycle), and it runs your code for those changes, if you give any. It also
        takes Ctrl-C. It never has real-time priority.
    * - One more of CROM, for the whole process
-     - It looks, a few times per second, for a step that does not end (chapter 4). It
-       runs none of your code and never has real-time priority.
+     - It watches for a step that does not end (chapter 4). It sleeps until the next
+       instant a step could be stuck, and a new step with a shorter limit wakes it, so it
+       costs nothing while all is well. It runs none of your code and never has real-time
+       priority.
    * - The threads of ROS 2
      - Whatever ``rclcpp``, ``rclpy`` and the middleware make for themselves keep working
        as they did. Your *callbacks*, though, run only where the executor spins: in the
        steps of ``ros``.
+
+Each of these threads answers when it starts: ready, or failed and why. If one cannot be
+made (the system refuses another thread, say), ``run`` returns that error and every thread
+already made ends: a program never goes on half started, and nothing that watches fails in
+silence.
 
 So you never create, prioritize or join a thread, and there is still exactly one place
 where each piece of your code runs. Before ``run`` and after it, the program is yours as in
@@ -326,10 +333,10 @@ With the program running, in another terminal:
 .. code-block:: console
 
    $ crom ps
-   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /motor          local  495188  alive  0   0    -    0      running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    -    0      running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
-   /motor:ros      local  495188  alive  0   0    -    0      running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
+   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  LOST  CYCLE
+   /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
+   /motor:control  local  495188  alive  0   0    -    0      0     running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
+   /motor:ros      local  495188  alive  0   0    -    0      0     running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
 
 There is one line for your program, ``/motor``, and one for each of its activities,
 ``/motor:control`` and ``/motor:ros``. All have the same ``PID``: they are threads of one
@@ -355,6 +362,9 @@ process. The columns:
        one. A reader of a fixed topic, or of one a real-time cycle uses, looks at most
        twice and is then given the message by its writer: it never waits. Elsewhere, a
        large count means the writer publishes faster than the reader reads
+   * - ``LOST``
+     - Messages it lost: overwritten in the history of their writer before it read them
+       (part two). A loss is never silent: it is counted here and said
    * - ``CYCLE``
      - What its loop is doing, read from left to right below
 
@@ -448,8 +458,9 @@ show it in Rust and Ada too, and in TypeScript where it has it:
          const control = run({ hz: 500 }, (cycle) => { /* the step */ });
          const report = run({ hz: 10, name: 'report' }, (cycle) => { /* the step */ });
 
-      TypeScript has no activities yet. It has runs with a name: a thread of CROM keeps
-      each rate, and every step runs in the thread of Node, one after another. There is no
+      A TypeScript program that is not a component uses runs with a name: a thread of
+      CROM keeps each rate, and every step runs in the thread of Node, one after another.
+      Its components have activities, as in the other languages (chapter 12). There is no
       real time in TypeScript, as in Python.
 
 Chapter 6 has the whole program in the five languages.

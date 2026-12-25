@@ -41,7 +41,13 @@ advances only when its source says so), and ``Resets`` counts the times time was
 back. When the source changes, or a simulator or a recording starts again, time is
 **reset** and every loop is told: its cycles start afresh, and inside the step
 ``cycle.time_reset()`` (``cycle.time_reset`` in Python) is true once, to forget what the
-step kept with stamps of the time before.
+step kept with stamps of the time before. The inputs of components (part two) forget too:
+each keeps its value but flags it stale until a sample of the new time arrives, so a
+freshness contract never takes a value of the old time as fresh. A stamp later than now is
+never fresh either: it is an invalid time, counted and held as stale (chapter 11). The
+clock is read without spinning: a reader waits, with a bound, for the source to finish
+writing it, and a source it cannot read is "not known", never taken for dead, so time does
+not jump to the system clock in the middle of a simulation.
 
 On a real robot that must never take another time, ``crom clock pin system`` keeps the
 clock the system's whoever publishes ``/clock``. ``crom clock pin sim`` makes it wait for

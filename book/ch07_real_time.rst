@@ -288,6 +288,33 @@ file, a call into a driver. The figures show those before they hurt: a longest s
 (``max``) far from the usual one in ``crom ps``, budget overruns, and the histogram of
 ``crom trace hist`` with a long tail.
 
+Topics read in real time
+========================
+
+The topics of CROM components (part two) can be read in real time too, and two things make
+that hold when the system changes around the loop:
+
+- **Who joins is prepared off the real-time thread.** When a writer or a reader appears or
+  goes, finding it and mapping its memory is done by one thread of CROM per process, the
+  *discoverer*, which sleeps until the domain changes. Between cycles the loop only compares
+  a number and, if it moved, swaps a table: no system call, no allocation, nothing that
+  grows with the size of the domain.
+- **A real-time read needs a writer that helps it.** A writer whose memory is fixed gives a
+  reader that keeps losing the race the message itself, so the read takes a counted number
+  of steps. A writer whose memory grows cannot, and a real-time read of it could retry
+  without bound. So a real-time input whose writer gives no help is an **error** when its
+  cycle requires real time (``Realtime::Required``), and a warning otherwise. A cycle
+  declared real-time makes the topics it writes fixed by itself (chapter 11); for a writer
+  that is not real-time, declare its output ``fixed``. ``crom check`` (chapter 14) finds the
+  pair before anything runs:
+
+.. code-block:: console
+
+   $ crom check talker.yaml relay.yaml listener.yaml
+   crom check: 3 components in 3 files
+     ~ /relay has a real-time cycle and reads /chatter, which /talker writes with memory that grows, without help: a real-time read of it may retry without bound; declare the output fixed, or write it from a real-time cycle
+   ...
+
 ROS 2 callbacks and the real-time loop
 ======================================
 
@@ -301,4 +328,5 @@ the communication, the loop keeps its time.
 not give; ``.realtime(...)`` in the schedule and what CROM does with the thread; the
 priority that follows from the deadline, and why; ``.cpu(n)``; what the system must allow;
 :ex:`metronome` and the places to check it; what a real-time step must not do; and how CROM
-watches the allocations of your step (``crom_watch_allocations``, ``on_alloc``).
+watches the allocations of your step (``crom_watch_allocations``, ``on_alloc``); and why a
+topic read in real time needs a writer that helps it.
