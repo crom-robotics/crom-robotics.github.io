@@ -48,20 +48,16 @@ handler for each retained unread message, preserving each writer's publication
 order. The handler receives the message and its ``crom::SampleInfo``. If nothing
 new is available, ``drain()`` returns zero without calling the handler.
 For a talker to retain more than its latest message, configure its output
-:ref:`history <topic-history>`. Add ``#include <functional>`` and replace
-``Listener::read`` with the version below, adding ``log_message`` to the class.
+:ref:`history <topic-history>`. Replace ``Listener::read`` with the version
+below to log each retained message.
 
 .. code-block:: cpp
 
    void read(crom::Cycle &)
    {
-     chatter_.drain(std::bind(
-       &Listener::log_message, this, std::placeholders::_1, std::placeholders::_2));
-   }
-
-   void log_message(const String & message, const crom::SampleInfo &)
-   {
-     info("%s", message.data.c_str());
+     chatter_.drain([this](const String & message, const crom::SampleInfo &) {
+       info("%s", message.data.c_str());
+     });
    }
 
 The talker connects its publisher with ``connect_out<String>("/chatter")`` and
