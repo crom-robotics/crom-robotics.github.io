@@ -18,33 +18,76 @@ The pages of ``api/``, ``critical/``, ``developer/``... include the documents of
 ``CROM/docs``, written for GitHub: ``[deploy](deploy.md#modes-of-the-system-modes)`` names
 a file of the repository. When a document is included, each such link is rewritten to the
 page of this site that includes that document, with the same anchor (the anchors are those
-of GitHub, as ``myst_heading_anchors`` makes them). A document the site does not publish
+of GitHub, as ``myst_heading_anchors`` makes them), or with the matching section of the
+Book. A document the site does not publish
 (``design.md``) or a folder of the repository is linked on GitHub.
 """
 
 import posixpath
 import re
+from pathlib import Path
 
-# docs/<file> -> the page of this site that includes it.
+from docutils.parsers.rst import directives
+from myst_parser.parsers.sphinx_ import MystParser
+from sphinx.directives.other import Include
+
+# CROM's Markdown documents may have a different canonical home on the website.
 PAGES = {
-    'api-ada.md': 'api/ada',
-    'api-c.md': 'api/c',
-    'api-cpp.md': 'api/cpp',
-    'api-python.md': 'api/python',
-    'api-rust.md': 'api/rust',
-    'api-typescript.md': 'api/typescript',
-    'cli.md': 'api/cli',
-    'features.md': 'api/features',
-    'manager.md': 'api/manager',
-    'memory.md': 'api/memory',
-    'deploy.md': 'book/deploying',
-    'extending.md': 'developer/extending',
-    'formats.md': 'developer/formats',
-    'ros2-to-crom.md': 'ros2/vocabulary',
-    'safety-analysis.md': 'critical/safety-analysis',
-    'safety-manual.md': 'critical/safety-manual',
-    'threat-model.md': 'critical/threat-model',
+    'api-ada.md': 'api/reference.rst#api-native-references',
+    'api-c.md': 'api/reference.rst#api-native-references',
+    'api-cpp.md': 'api/reference.rst#api-native-references',
+    'api-python.md': 'api/reference.rst#api-native-references',
+    'api-rust.md': 'api/reference.rst#api-native-references',
+    'api-typescript.md': 'api/reference.rst#api-native-references',
+    'cli.md': 'book/cli.md',
+    'getting-started.md': 'getting_started/index.rst',
+    'manager.md': 'book/manager.rst',
+    'memory.md': 'book/topics.rst',
+    'deploy.md': 'book/deploying.rst',
+    'extending.md': 'developer/extending.md',
+    'ros2-to-crom.md': 'book/topics.rst#ros2-interoperability',
+    'safety-analysis.md': 'critical/safety-analysis.md',
+    'safety-manual.md': 'critical/safety-manual.md',
+    'threat-model.md': 'critical/threat-model.md',
 }
+
+# These headings used to reach a second copy of the material in api/features.
+FEATURES = {
+    'a-sealed-system': 'book/ch14_system.rst#system-seal',
+    'built-the-same-everywhere-and-signed': 'book/deploying.rst#what-runs-is-what-was-built-signed-releases',
+    'changing-connections-at-run-time': 'book/topics.rst#topic-remapping',
+    'checked-before-it-runs': 'book/ch14_system.rst',
+    'cycles-with-a-contract': 'book/ch04_deadlines.rst',
+    'messages-that-expire': 'book/topics.rst#topic-freshness',
+    'when-the-daemon-is-gone': 'book/ch04_deadlines.rst#deadline-reactions',
+}
+DEPLOY_TOPICS = {
+    'the-description-crom-system-yaml': 'ch14_system',
+    'the-order-of-a-machine-schedule': 'ch12_sequences',
+    'modes-of-the-system-modes': 'modes',
+    'a-black-box-blackbox': 'ch08_watching',
+    'what-falls-is-put-back-restart': 'modes',
+    'checked-messages-integrity': 'topics',
+    'messages-that-expire-valid-for': 'topics',
+    'hardware-that-speaks-only-dds-crom-dds-bridge': 'topics',
+}
+CLI_TOPICS = {
+    'ch08_watching': ('ps', 'top', 'usage', 'graph', 'why-topic', 'fault', 'audit', 'blackbox', 'trace'),
+    'ch09_life_cycle': ('lifecycle',),
+    'ch10_time': ('bag', 'clock'),
+    'ch12_sequences': ('schedule',),
+    'ch13_without_callbacks': ('service-list-crom-action-list',),
+    'ch14_system': ('seal', 'check'),
+    'deploying': ('sbom', 'doctor-and-crom-deploy', 'security', 'shell-crom-run-crom-env'),
+    'manager': ('manager',),
+    'modes': ('mode', 'restart'),
+    'parameters': ('param',),
+    'topics': ('generate-cpp-crom-generate-rust-crom-generate-ada-crom-generate-ts',
+               'remap', 'node-list-crom-topic-list-crom-topic-info', 'topic-echo-and-crom-topic-hz', 'daemon'),
+    'transforms': ('tf',),
+}
+CLI_PAGES = {f'crom-{command}': chapter for chapter, commands in CLI_TOPICS.items()
+             for command in commands}
 GITHUB = 'https://github.com/crom-robotics/CROM/blob/main/'
 GITHUB_TREE = 'https://github.com/crom-robotics/CROM/tree/main/'
 # An inline link whose target is relative: ](target) or ](target "title").
@@ -59,13 +102,28 @@ def _target(path, anchor, included, parent):
     if name.startswith('docs/') and name.endswith('.md'):
         file = name[len('docs/'):]
         page = PAGES.get(file)
+        destination = None
+        if file == 'cli.md':
+            destination = CLI_PAGES.get(anchor)
+        elif file == 'deploy.md':
+            destination = DEPLOY_TOPICS.get(anchor)
+        if destination:
+            page = f'book/{destination}.rst'
+        if file == 'features.md':
+            page = FEATURES.get(anchor, 'book/index.rst')
+        elif file == 'memory.md' and not anchor:
+            page += '#topic-storage'
+        elif file == 'manager.md' and anchor in ('api', 'packaging'):
+            page = 'api/manager.md'
+            anchor = 'packaging' if anchor == 'packaging' else ''
         if page is None:
             return GITHUB + name + fragment
-        # The document this page includes: a link inside the same page.
-        if file == included and anchor:
-            return '#' + anchor
-        rel = posixpath.relpath(page, posixpath.dirname(parent))
-        return rel + '.md' + fragment
+        target, separator, mapped_anchor = page.partition('#')
+        if separator or file == 'features.md':
+            fragment = f'#{mapped_anchor}' if mapped_anchor else ''
+        if file == included and target.rsplit('.', 1)[0] == parent and fragment:
+            return fragment
+        return posixpath.relpath(target, posixpath.dirname(parent)) + fragment
     if not path.endswith('.md') and '(' not in path:
         # A folder or file of the repository, outside docs/.
         return GITHUB_TREE + name + fragment
@@ -114,6 +172,56 @@ def on_include_read(app, relative_path, parent_docname, content):
     content[0] = rewrite(content[0], path.name, app.env.docname)
 
 
+class Parser(MystParser):
+    """Parse a range of upstream Markdown as part of a Book chapter."""
+
+    def parse(self, inputstring, document):
+        env = document.settings.env
+        metadata = env.metadata[env.docname]
+        previous = metadata.get('myst_slugs', {})
+        source = Path(document['source'])
+        super().parse(rewrite(inputstring, source.name, env.docname), document)
+        metadata['myst_slugs'] = previous | metadata.get('myst_slugs', {})
+
+
+class CROMSection(Include):
+    """Select an upstream section by heading, independent of its line number."""
+
+    option_spec = Include.option_spec | {
+        'from-section': directives.unchanged_required,
+        'until-section': directives.unchanged_required,
+    }
+
+    def run(self):
+        self.options['parser'] = 'crom_doc_links'
+        return super().run()
+
+    def read_file(self, path):
+        text = super().read_file(path)
+        lines = text.splitlines(keepends=True)
+
+        def find(heading):
+            for index, line in enumerate(lines):
+                if line.rstrip() == heading:
+                    return index
+            raise self.error(f'{path}: cannot find heading {heading!r}')
+
+        first = self.options.get('from-section')
+        last = self.options.get('until-section')
+        start = find(first) if first else 0
+        if last:
+            end = find(last)
+        elif first:
+            level = first.index(' ')
+            heading = re.compile(rf'^#{{1,{level}}} ')
+            end = next((i for i in range(start + 1, len(lines)) if heading.match(lines[i])),
+                       len(lines))
+        else:
+            end = len(lines)
+        return ''.join(lines[start:end])
+
+
 def setup(app):
+    app.add_directive('crom-section', CROMSection)
     app.connect('include-read', on_include_read)
     return {'parallel_read_safe': True, 'parallel_write_safe': True}

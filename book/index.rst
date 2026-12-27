@@ -6,65 +6,59 @@ The Book of CROM
    .. image:: /images/crom_book.webp
       :alt: The Book of CROM
 
-This book is for people who write ROS 2 nodes every day. You know how to write a node,
-create publishers and subscriptions, launch a system and look at it with ``ros2 topic echo``
-and RViz. What you may be missing is a way to say, with numbers, **when** your code runs:
-that the control loop runs every 2 ms and not "more or less every 2 ms", that it never acts
-on a stale order, that somebody finds out when it is late, and that the same experiment
-gives the same result twice.
+Start with a ROS 2 timer, deploy the workspace, then build and check a system with
+CROM components. Each chapter pairs a first example with advanced uses and
+command options. Use the :doc:`API reference <../api/reference>` for signatures
+and the generated documentation of each binding.
 
-CROM is an extension of ROS 2 that gives you that. It does not ask you to throw anything
-away: your node is still your node, with its topics, its parameters and its tools, and it
-gains what it needs to be predictable. In the first part you use CROM **inside** the nodes
-you already have. Only in the second part will you meet the CROM component, and by then you
-will know what it is for.
-
-How the book is written
-=======================
-
-Each chapter adds one idea to the ones before, on the same small program: a node that
-drives a motor from ``/cmd_vel``. The first part shows the code in C++ (``rclcpp``) and in
-Python (``rclpy``): pick yours in the tabs, and the other pages follow. What uses only CROM
-is shown in Rust, Ada and TypeScript too, already in the first part; the second part shows
-every program in all five languages, where it exists in them.
-
-The complete programs come from :repo:`crom_examples`, which is built and tested every day
-against CROM. When a chapter says "this is :ex:`ros2_with_crom` in ``crom_examples``", you can
-run it as it is with ``ros2 run``.
-
-How to read it
+Find a concept
 ==============
 
-In order, the first time: every chapter builds on the ones before. Keep a terminal with
-``crom ps`` open while you read. Seeing your program from outside is half of the lesson.
+- **An activity or chain.** :ref:`timer-or-activity` compares a ROS 2 timer and
+  a CROM activity. :doc:`ch12_sequences` covers steps that run in order,
+  within a process or across processes.
+- **Deadlines, budgets and watchdogs.** :doc:`ch04_deadlines` gives the timing
+  contract and its reactions. :doc:`ch07_real_time` gives the executor policy,
+  setup and rules for a real-time step.
+- **Sharing state or moving messages.** :ref:`shared-state` covers latest-value
+  exchange and ROS 2 callback examples. :ref:`choose-state-exchange` compares
+  Shared, Mailbox and Guarded. :doc:`topics` covers CROM topics between components.
+- **Watching or operating a system.** :doc:`ch08_watching` covers traces,
+  the black box and fault injection. :doc:`modes` covers modes and supervised
+  restarts. :doc:`cli` leads from each command to the chapter that explains it.
+- **Installing a workspace on a robot.** :doc:`deploying` starts with ROS 2
+  nodes and covers the deployment options for mixed systems.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Part one: CROM inside your ROS 2 node
+   :caption: Keep your ROS 2 node
 
-   ch01_why
    ch02_getting_ready
    ch03_first_loop
-   ch04_deadlines
    ch05_border
-   ch06_activities
    ch07_real_time
+   ch04_deadlines
    ch08_watching
-   ch09_life_cycle
-   ch10_time
+   deploying
 
 .. toctree::
    :maxdepth: 1
-   :caption: Part two: the CROM component
+   :caption: Build CROM components
 
    ch11_component
+   parameters
+   ch10_time
+   topics
    ch12_sequences
    ch13_without_callbacks
-   ch14_system
+   transforms
+   ch09_life_cycle
 
 .. toctree::
    :maxdepth: 1
-   :caption: Appendix
+   :caption: Run a system
 
-   deploying
+   modes
+   ch14_system
    manager
+   cli

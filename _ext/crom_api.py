@@ -75,6 +75,7 @@ def ada_signature(output, package, name, first_param):
 
 def html_signature(output, language, file, member):
     relative = f'{language}/{file}'
+    link = relative + (f'#{member}' if member else '')
     page = html(output / relative)
     anchor = page.find(id=member) if member else page
     if anchor is None:
@@ -82,19 +83,14 @@ def html_signature(output, language, file, member):
     if language == 'rust':
         signatures = anchor.select('.code-header' if member else '.item-decl')
     elif language == 'python':
-        signatures = anchor.select('.attr.function')[:1]
+        signature = anchor.select_one('.attr.function, .attr.variable')
+        signatures = [signature] if signature is not None else []
     else:
         parent = anchor.parent if member else anchor
         signatures = parent.select('.tsd-signature')
         for signature in signatures:
-            for link in signature.select('.tsd-anchor-icon'):
-                link.decompose()
-    link = relative + (f'#{member}' if member else '')
-    if language == 'python':
-        return [(f"{signature.select_one('.def').get_text()} "
-                 f"{signature.select_one('.name').get_text()}"
-                 f"{compact(signature.select_one('.signature').get_text())}", link)
-                for signature in signatures]
+            for icon in signature.select('.tsd-anchor-icon'):
+                icon.decompose()
     return [(compact(signature.get_text()), link) for signature in signatures]
 
 
@@ -171,7 +167,9 @@ class Operation(SphinxDirective):
             for signature, link in bindings[language]:
                 lines += [f'      .. code-block:: {lexer}', '']
                 lines += [f'         {line}' for line in signature.splitlines()]
-                lines += ['', f'      `Symbol reference <symbols/{link}>`__', '']
+                # In reST a trailing underscore changes a URI into a named reference.
+                target = link[:-1] + r'\_' if link.endswith('_') else link
+                lines += ['', f'      `Symbol reference <symbols/{target}>`__', '']
         container = nodes.container()
         self.state.nested_parse(StringList(lines, source=self.get_source_info()[0]),
                                 self.content_offset, container)

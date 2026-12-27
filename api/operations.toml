@@ -91,3 +91,47 @@ cpp = "namespacecrom#now"
 python = "crom.html#now"
 ada = "Crom#Now"
 ts = "functions/now.html"
+
+[milliseconds]
+rust = "crom/struct.Duration.html#method.milliseconds"
+cpp = "classcrom_1_1Duration#milliseconds"
+python = "crom.html#Duration.milliseconds"
+ada = "Crom#Milliseconds/S"
+ts = "functions/milliseconds.html"
+
+[activity]
+rust = "crom/struct.Component.html#method.activity"
+cpp = "classcrom_1_1Component#activity"
+python = "crom.html#Component.activity"
+ada = "Crom.Activities#Create/A"
+ts = "classes/Component.html#activity"
+
+[guarded]
+rust = "crom/struct.Component.html#method.guarded"
+cpp = "classcrom_1_1Component#guarded"
+ada = "Crom.Activities.Guarded_States#Create/G"
+
+[fresh-read]
+rust = "crom/struct.In.html#method.get_fresh"
+cpp = "classcrom_1_1In#get_fresh"
+python = "crom.html#In.get_fresh"
+ada = "Crom.Topics#Get_Fresh/I"
+ts = "classes/In.html#getfresh"
+
+[span]
+rust = "crom/struct.Ctx.html#method.span"
+cpp = "classcrom_1_1Cycle#span"
+python = "crom.html#Cycle.span"
+ts = "classes/Cycle.html#span"
+
+[shared]
+rust = "crom/struct.Shared.html#method.with_capacity"
+cpp = "classcrom_1_1Shared#Shared"
+python = "crom.html#Shared.__init__"
+ada = "Crom.Topics#Create/S"
+
+[mailbox]
+rust = "crom/struct.Mailbox.html#method.with_size"
+cpp = "classcrom_1_1Mailbox#Mailbox"
+python = "crom.html#Mailbox.__init__"
+ada = "Crom.Topics#Create/B"

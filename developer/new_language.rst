@@ -131,14 +131,6 @@ What a binding must do
 What a language may leave out
 =============================
 
-Not every language has everything, and the documentation of each says what it lacks:
-
-- **Real time** is offered in Rust, C++, Ada and C. Python and TypeScript keep the
-  schedule and their deadlines are watched, with a jitter of the order of a millisecond.
-- ``Guarded`` is not in Python, whose own lock already serializes everything. In
-  TypeScript every step runs in the one thread of Node, so what one activity decides and
-  another uses is a plain variable.
-- **Reading a message in place**, without copying it (``view()``), is in Rust, C++ and
-  Python (byte fields as ``crom.BytesView``).
-
-The reference of the C interface: :doc:`../api/c`.
+Use the :doc:`feature matrix <../critical/maturity>` to see which capabilities
+are available in each binding. Check the :ref:`generated C reference <api-native-references>`
+for handle ownership, status codes and argument defaults.

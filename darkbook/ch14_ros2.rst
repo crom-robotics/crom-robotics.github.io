@@ -8,7 +8,7 @@ of writing the components that need a schedule, contracts and real time, and kee
 the ROS 2 world, with the same messages, the same graph, the same tools and the same
 conventions. Nothing you have in ROS 2 has to change for a component to join it. This
 chapter gathers what matters when a CROM system works next to ROS 2 software, which is the
-usual case. See also :doc:`../ros2/index`.
+usual case. See also :ref:`ros2-interoperability`.
 
 One graph
 =========

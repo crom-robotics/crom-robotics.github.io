@@ -1,107 +1,198 @@
 API Reference
 #############
 
-Choose a language to see its public signatures. The same choice follows you across
-operations and the examples in the Book.
+Find public signatures, types and fields for the CROM bindings. For a first use
+or a complete program, start with :doc:`the Book <../book/index>`.
 
-For the complete list of types and functions, open a generated reference.
+.. _api-native-references:
+
+Complete references by language
+===============================
+
+Use each generated index to look up all its public symbols, including overloads,
+arguments, defaults, fields and return values. TypeScript has a runtime package
+and a separate package for the types it shares with tools.
 
 :api-reference:`rust` · :api-reference:`cpp` · :api-reference:`python` ·
 :api-reference:`ada` · :api-reference:`ts` · :api-reference:`ts-types` · :api-reference:`c`
 
-.. contents::
+.. contents:: Operations by area
    :local:
-   :depth: 2
+   :depth: 1
+
+.. _api-process:
 
 Process lifetime
 ================
 
-Initialize
-----------
+Initialize and shut down
+------------------------
 
-Initialize CROM before creating components to set up orderly shutdown on SIGINT and
-SIGTERM. Components use the process arguments for remapping and parameter overrides.
-The C++ overload with arguments and the Python and TypeScript optional arguments let the
-caller supply them. Rust has a separate ``init_with`` function.
+Initialization configures process arguments and orderly signal handling. Query
+whether shutdown has been requested from an application-driven loop.
 
 .. api-operation:: init
 
-Check for shutdown
-------------------
-
-In a loop driven by the application, check whether the process should keep running.
-A managed run observes shutdown itself. Its report records how the run stopped.
-See :doc:`../book/ch03_first_loop` for the complete programs.
-
 .. api-operation:: ok
 
-Topics
-======
+The generated references also list shutdown request functions, error and status
+types, logging levels and the component's logging methods.
 
-Connect an input
-----------------
+.. _api-scheduling:
 
-Open a typed input on a named topic. The input may be opened before any writer exists.
-Keep the input handle while reading. In Ada, instantiate ``Crom.Topics`` for the message type
-and pass the input to ``Connect``. In Python the message type is a runtime value, and in
-TypeScript the ROS type name determines the static type.
+Components, activities and schedules
+====================================
+
+A component names endpoints and owns its activities. A schedule specifies when
+a step runs, its deadline, reactions and real-time options. A cycle exposes the
+instant sampled for the step, timing and stop information. A chain places ordered
+steps within one activity. A group coordinates component lifecycles.
+
+- Rust: `Component <symbols/rust/crom/struct.Component.html>`__,
+  `Schedule <symbols/rust/crom/struct.Schedule.html>`__,
+  `Cycle <symbols/rust/crom/struct.Cycle.html>`__,
+  `Activity <symbols/rust/crom/struct.Activity.html>`__,
+  `Chain <symbols/rust/crom/struct.Chain.html>`__.
+- C++: `Component <symbols/cpp/classcrom_1_1Component.html>`__,
+  `Schedule <symbols/cpp/classcrom_1_1Schedule.html>`__,
+  `Cycle <symbols/cpp/classcrom_1_1Cycle.html>`__,
+  `Activity <symbols/cpp/classcrom_1_1Activity.html>`__.
+- Python: `Component <symbols/python/crom.html#Component>`__,
+  `Cycle <symbols/python/crom.html#Cycle>`__,
+  `Activity <symbols/python/crom.html#Activity>`__.
+- TypeScript: `Component <symbols/ts/classes/Component.html>`__,
+  `Cycle <symbols/ts/classes/Cycle.html>`__,
+  `Activity <symbols/ts/classes/Activity.html>`__.
+- Ada: ``Crom`` and ``Crom.Activities``. C: the scheduling, step, activity and
+  chain declarations in the C header. See :ref:`api-native-references`.
+
+.. _api-activity:
+
+Declare an activity
+-------------------
+
+.. api-operation:: activity
+
+.. _api-run:
+
+Run and report
+--------------
+
+A managed run observes shutdown and reports how it ended, the cycles that ran or
+were skipped, deadline misses, and the real-time priority it obtained.
+
+.. api-operation:: run
+
+`Rust RunReport <symbols/rust/crom/struct.RunReport.html>`__ ·
+`C++ RunReport <symbols/cpp/structcrom_1_1RunReport.html>`__ ·
+`C++ RunReports <symbols/cpp/structcrom_1_1RunReports.html>`__
+
+.. _api-topics:
+
+Topics and ports
+================
+
+Connect an input or output
+--------------------------
+
+Connect a typed port by name or use the dynamic or byte-oriented API of the
+binding. A port's options govern capacity, history, validity, integrity, local
+visibility and the reader contract.
 
 .. api-operation:: connect-in
 
-Connect an output
------------------
-
-Open a typed output on a named topic. The options control capacity and the history that
-the writer can retain. An elastic topic can grow. For a real-time data path, prepare the
-connections and their memory outside the step and size the fixed topics for the maximum
-encoded message. See :doc:`memory` and :doc:`../book/ch07_real_time`.
-
 .. api-operation:: connect-out
 
-Read the latest value
+Read, publish or wait
 ---------------------
 
-Read the latest value, which can be the same as on the previous read. With no available
-value, Rust returns ``None``, C++ returns a null pointer, Python returns ``None``, Ada sets
-``Available`` to false and TypeScript returns ``undefined``. The Rust borrow and C++ pointer
-are tied to the input's storage. In C++ copy the value before calling another
-operation on the input if the caller still needs it.
-Use the language's history API to process the values retained since the previous read.
+Read the latest value, read from retained history, borrow a view where supported,
+or wait for a new value when the calling context permits blocking. Publication
+takes a whole message; insufficient fixed capacity leaves the previous value
+in place.
 
 .. api-operation:: get
 
-Publish a value
----------------
-
-Write a complete message. An encoding error or a message too large for a fixed topic
-leaves the previously published value in place. Rust and C++ return the sequence number,
-and Ada has an overload that writes it to an output parameter. Follow the ownership and
-concurrency rules of the binding when sharing a port between execution contexts.
-
 .. api-operation:: set
-
-Wait for an update
-------------------
-
-Wait for a value newer than the last one read, up to a timeout. Wait from code that
-can suspend its execution. In a scheduled step, use an input trigger to wake the step
-instead. The TypeScript binding returns a promise.
 
 .. api-operation:: wait
 
-See the talker below and the matching listener in :doc:`../darkbook/ch02_topics`.
+.. _api-fresh-read:
 
-.. example:: talker
+Read a fresh value
+------------------
 
-Scheduling
-==========
+.. api-operation:: fresh-read
 
-Drive the component's declared schedule, or combine several activities in one run.
-Use the report to inspect the outcome. A step runs under the constraints of the selected
-schedule, so move blocking work out of it. See :doc:`../book/ch11_component` and
-:doc:`../book/ch12_sequences` for component and sequence examples.
+`Rust Options <symbols/rust/crom/struct.Options.html>`__ ·
+`Rust In <symbols/rust/crom/struct.In.html>`__ ·
+`Rust Out <symbols/rust/crom/struct.Out.html>`__ ·
+`C++ In <symbols/cpp/classcrom_1_1In.html>`__ ·
+`C++ Out <symbols/cpp/classcrom_1_1Out.html>`__ ·
+`TypeScript In <symbols/ts/classes/In.html>`__ ·
+`TypeScript Out <symbols/ts/classes/Out.html>`__
 
-.. api-operation:: run
+.. _api-messages:
+
+Messages and conversions
+========================
+
+Look up the binding's message traits or interfaces, type descriptions, generic
+values, encoded buffers, sample metadata and conversion functions. ROS interface
+packages supply their generated message, request, response and goal types.
+
+`Rust public item index <symbols/rust/crom/all.html>`__ ·
+`C++ namespace <symbols/cpp/namespacecrom.html>`__ ·
+:api-reference:`ts-types` · :ref:`api-native-references`
+
+.. _api-sharing:
+
+Shared state and triggers
+=========================
+
+The public APIs cover latest-value sharing, bounded mailboxes, guarded state,
+manual and data triggers, and trigger ownership. Consult the binding for which
+primitives it provides.
+
+`Rust Shared <symbols/rust/crom/struct.Shared.html>`__ ·
+`Rust Guarded <symbols/rust/crom/struct.Guarded.html>`__ ·
+`Rust Mailbox <symbols/rust/crom/struct.Mailbox.html>`__ ·
+`C++ Guarded <symbols/cpp/classcrom_1_1Guarded.html>`__ ·
+`C++ Mailbox <symbols/cpp/classcrom_1_1Mailbox.html>`__ ·
+`C++ Trigger <symbols/cpp/classcrom_1_1Trigger.html>`__ ·
+`TypeScript Trigger <symbols/ts/classes/Trigger.html>`__
+
+.. _api-shared-value:
+
+Create a shared value
+---------------------
+
+.. api-operation:: shared
+
+`C++ Shared <symbols/cpp/classcrom_1_1Shared.html>`__ ·
+`C++ SharedWriter <symbols/cpp/classcrom_1_1SharedWriter.html>`__ ·
+`C++ SharedReader <symbols/cpp/classcrom_1_1SharedReader.html>`__ ·
+`Python Shared <symbols/python/crom.html#Shared>`__ ·
+`Python SharedWriter <symbols/python/crom.html#SharedWriter>`__ ·
+`Python SharedReader <symbols/python/crom.html#SharedReader>`__ ·
+`Rust SharedWriter <symbols/rust/crom/struct.SharedWriter.html>`__ ·
+`Rust SharedReader <symbols/rust/crom/struct.SharedReader.html>`__
+
+.. _api-mailbox:
+
+Create a mailbox
+----------------
+
+.. api-operation:: mailbox
+
+.. _api-guarded:
+
+Declare guarded state
+---------------------
+
+.. api-operation:: guarded
+
+.. _api-calls:
 
 Services and actions
 ====================
@@ -109,57 +200,121 @@ Services and actions
 Service client
 --------------
 
-Create a service client with a service name and a request and response type. From
-a scheduled step, send the request and collect its answer on a later step. The service
-guide covers timeouts and the blocking convenience calls for application-driven code.
-See :doc:`../darkbook/ch08_services`.
+The service API defines the server and client, request identifiers, answers,
+timeouts, and request and answer loss reporting. A scheduled client can send
+a request and collect its answer on another step.
 
 .. api-operation:: service-client
+
+`C++ Server <symbols/cpp/classcrom_1_1Server.html>`__ ·
+`TypeScript Server <symbols/ts/classes/Server.html>`__
 
 Action client
 -------------
 
-Use an action when work needs progress reports, cancellation or a result available
-later. The client creates a goal and uses its goal handle to follow the work.
-See :doc:`../darkbook/ch09_actions`.
+The action API covers goal submission and acceptance, feedback, results and
+cancellation. Server options define what to do when a goal arrives while the
+server is busy.
 
 .. api-operation:: action-client
+
+`C++ ActionServer <symbols/cpp/classcrom_1_1ActionServer.html>`__ ·
+`C++ ActionClient <symbols/cpp/classcrom_1_1ActionClient.html>`__ ·
+`TypeScript ActionServer <symbols/ts/classes/ActionServer.html>`__
+
+.. _api-parameters:
 
 Parameters
 ==========
 
-Declare a named parameter with its type and default value. The component can then
-read it and configure validation such as ranges or read-only access. Apply incoming
-changes at the boundaries described in the language guide.
-See :doc:`../darkbook/ch07_parameters`.
+Parameter declarations define a type, default or required value, and optional
+limits or read-only access. The parameter handle reads the value available to
+the current step. The component also exposes inspection and freezing of its
+parameter configuration.
 
 .. api-operation:: param
 
-Transforms and time
-===================
+`TypeScript Param <symbols/ts/classes/Param.html>`__ ·
+:ref:`api-native-references`
 
-Look up a transform
--------------------
+.. _api-clock:
 
-Look up the transform from a source frame into a target frame at a given instant.
-The lookup returns immediately. When the transform is unavailable, the binding reports
-an error or an empty result. See :doc:`../darkbook/ch10_transforms` for broadcasting,
-the latest available transform and the conditions for interpolation.
+Clocks and durations
+====================
 
-.. api-operation:: transform-at
-
-Read domain time
-----------------
-
-Read the time used for timestamps, including during simulation or replay.
-Within a step, use the cycle's time so every operation in that step uses the same
-instant. See :doc:`../book/ch10_time`.
+The clock API distinguishes domain time from elapsed duration. The cycle
+reports its domain time and whether that clock reset. Time and duration offer
+unit and ROS message conversions.
 
 .. api-operation:: now
 
-Lifecycle
-=========
+Convert a duration to milliseconds
+----------------------------------
 
-A component can be unconfigured, inactive, active or finalized. Its transition
-handler can accept or refuse a requested transition. See :doc:`../book/ch09_life_cycle`
-for the hooks that run on a transition and how lifecycle state affects scheduling.
+The millisecond conversion returns a floating-point value and retains fractional
+milliseconds. The C interface takes a signed nanosecond count.
+
+.. api-operation:: milliseconds
+
+`Rust Time <symbols/rust/crom/struct.Time.html>`__ ·
+`Rust Duration <symbols/rust/crom/struct.Duration.html>`__ ·
+`C++ Time <symbols/cpp/classcrom_1_1Time.html>`__ ·
+`C++ Duration <symbols/cpp/classcrom_1_1Duration.html>`__ ·
+`Python Duration <symbols/python/crom.html#Duration>`__
+
+.. _api-transforms:
+
+Transforms
+==========
+
+Look up the transform from a source to a target frame at a given instant.
+The lookup returns immediately. The generated references cover broadcasting,
+geometry, interpolation and the transform result and error types.
+
+.. api-operation:: transform-at
+
+`C++ TfBroadcaster <symbols/cpp/classcrom_1_1TfBroadcaster.html>`__ ·
+`TypeScript TfBroadcaster <symbols/ts/classes/TfBroadcaster.html>`__
+
+.. _api-lifecycle:
+
+Lifecycle and groups
+====================
+
+The component and group APIs define states, transitions, hooks, and requests to
+configure, activate, deactivate, clean up or shut down. See the binding's
+component type for the transition hook and reporting types.
+
+`Rust State <symbols/rust/crom/enum.State.html>`__ ·
+`Rust Transition <symbols/rust/crom/enum.Transition.html>`__ ·
+`Rust Component <symbols/rust/crom/struct.Component.html>`__ ·
+`C++ Component <symbols/cpp/classcrom_1_1Component.html>`__ ·
+`TypeScript Component <symbols/ts/classes/Component.html>`__
+
+.. _api-system:
+
+System control and inspection
+=============================
+
+The manager APIs provide graph and status queries, watches, remapping,
+parameter changes and mode requests. The Rust modules also expose formats,
+inspection, recording, tracing and tools that operate on domain data.
+
+`Rust system modules <symbols/rust/crom/index.html>`__ ·
+`C++ Manager <symbols/cpp/classcrom_1_1Manager.html>`__ ·
+`C++ Modes <symbols/cpp/classcrom_1_1Modes.html>`__ ·
+`Python manager module <symbols/python/crom/manage.html>`__ ·
+`TypeScript Manager <symbols/ts/classes/Manager.html>`__ ·
+:doc:`Crom Manager HTTP API <manager>` · :doc:`Command reference <../book/cli>`
+
+.. _api-span:
+
+Mark a span in the cycle trace
+------------------------------
+
+.. api-operation:: span
+
+.. toctree::
+   :hidden:
+
+   manager

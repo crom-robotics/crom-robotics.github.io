@@ -18,10 +18,10 @@ top of that, and a daemon that links a machine with the rest of the ROS 2 world.
      crom-cli (the crom command: reads shared memory, asks cromd)
      crom-stress (the stress bench: scenarios that take CROM to its limits)
 
-One rule shapes all of it: **everything is implemented once, in the Rust core**. The
-schedule, the life cycle, the reactions, services, actions, parameters, TF: the bindings
-adapt them to their language and add nothing of their own. A fix in the core is a fix in
-five languages, and a program behaves the same in all of them.
+The Rust core implements scheduling, lifecycle, reactions, messaging and TF.
+Bindings adapt those operations to the language's types, callback and
+ownership rules. See the :doc:`feature matrix <../critical/maturity>` for
+binding coverage.
 
 The repository
 ==============
@@ -69,7 +69,8 @@ The repository
    * - ``templates``
      - A template for a command of your own, ``crom-<name>``, in Python.
    * - ``docs``
-     - The user documentation: this site includes it in its API pages.
+     - User and developer documentation. The website includes its command options
+       in the relevant Book chapters.
    * - ``tools``
      - Scripts for development: see :doc:`contributing`.
 

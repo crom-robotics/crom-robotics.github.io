@@ -4,13 +4,12 @@ Maturity of each feature
 What each language offers today, read from the code of each binding and from the status of
 each part in the :repo:`design <CROM/blob/main/docs/design.md>`.
 
-- **stable**: implemented in the core, offered by the binding, and exercised by its tests;
-- **experimental**: offered, but partly, or with tests that do not yet exercise its behaviour
-  in that language;
-- **not available**: not offered in that language (*by design* where it never will be).
+- **Stable** means implemented in the binding and covered by tests for the feature.
+- **Experimental** means partial support or limited test coverage.
+- **Not available** means the binding does not expose the feature.
 
-Every language goes through the same core: a feature behaves the same wherever it is offered.
-CROM as a whole is before 1.0, and its interfaces may still change.
+These labels describe implementation and test coverage. For safety use, apply the
+:doc:`assumptions of use <safety-manual>` and verify the deployed system.
 
 Per language
 ============
@@ -296,10 +295,11 @@ components.
        the environment are recorded by digest, not signed
    * - Secured network, ``access:``
      - stable
-     - Access per topic between machines; separate authorities for TLS and releases
+     - Rules apply to machine identities. See :ref:`network-access` for policy
+       scope and defaults.
    * - Crom Manager
      - experimental
-     - The pages of usage are being built (design 19.15)
+     - See the :doc:`operator guide <../book/manager>` for available views and actions.
    * - Topics from DDS (``crom_dds_bridge``)
      - stable
      - Only topics pass

@@ -1,13 +1,121 @@
-3. A loop at a fixed rate inside your node
-##########################################
+Activities and scheduling
+#########################
 
-We are going to take the 2 ms timer away from the node of chapter 1 and give it to CROM.
-The node is still a ROS 2 node: it creates its subscription as always and its executor
-serves it as always. What is new is **when** each thing runs: the control loop, and the
-executor too, on a schedule that CROM keeps.
+A ROS 2 wall timer is enough for a status publisher whose messages can arrive a
+little late. Choose a CROM activity when a loop must progress independently of
+the node's callbacks, when you need to measure its timing under load, or when a
+late cycle needs a defined reaction. A motor controller that runs every 2 ms
+while a subscription processes incoming commands is a case for an activity.
 
-The program
-===========
+.. _timer-or-activity:
+
+What an activity adds to a timer
+================================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 38 42
+
+   * - Requirement
+     - ROS 2 wall timer in C++
+     - CROM periodic activity in C++
+   * - Progress during a slow callback
+     - A single-threaded executor runs one callback at a time. Callback groups
+       and a multi-threaded executor can allow overlap. A separate executor can
+       give the timer its own thread.
+     - With separate activities for control and ROS callbacks, CROM manages
+       the threads. A slow callback keeps the ROS activity busy while control
+       remains eligible to run on its own schedule.
+   * - Observe timing under load
+     - ``rclcpp::TimerInfo`` provides the expected and actual call times.
+       Collect duration, overruns and missed releases in application code or
+       use tracing.
+     - ``crom ps`` gives live counts. The :ref:`run report <api-run>` includes
+       the largest start delay, longest step, skipped cycles and deadline misses.
+   * - React to a late finish
+     - The period releases the callback. The application measures completion
+       and decides how to react.
+     - Declare a completion deadline separately from the period. CROM counts
+       misses and can :ref:`warn or stop after repeated misses <deadline-reactions>`.
+   * - Schedule a thread on Linux
+     - Set policy, priority and affinity on the thread that runs the executor.
+       A timer shares that thread's scheduling policy with other work there.
+     - Set the :doc:`real-time policy and CPU <ch07_real_time>` in the activity's
+       schedule. CROM applies them and reports the real-time priority it obtained.
+
+An independent thread removes contention for the executor, while CPU load and
+shared resources can still delay it. For the ROS 2 side, see the
+`callback group guide <https://github.com/ros2/ros2_documentation/blob/rolling/source/How-To-Guides/Using-callback-groups.rst>`__,
+the `executor API <https://github.com/ros2/rclcpp/blob/rolling/rclcpp/include/rclcpp/executor.hpp>`__
+and the `timer API <https://github.com/ros2/rclcpp/blob/rolling/rclcpp/include/rclcpp/timer.hpp>`__.
+
+Make the change in a ROS 2 talker
+=================================
+
+Keep the ROS 2 publisher and pass the same publishing method to the activity.
+The talker still publishes once a second. With just one activity, this C++
+example runs the step on the thread that calls ``crom::run``. The motor example
+below uses separate threads for ROS callbacks and control.
+
+.. code-block:: cpp
+
+   #include <functional>
+   #include <iostream>
+   #include <memory>
+   #include <string>
+
+   #include "crom/crom.hpp"
+   #include "example_interfaces/msg/string.hpp"
+   #include "rclcpp/rclcpp.hpp"
+
+   class Talker : public rclcpp::Node
+   {
+   public:
+     Talker() : Node("timer_talker")
+     {
+       publisher_ = create_publisher<example_interfaces::msg::String>("chatter", 10);
+     }
+
+     void publish()
+     {
+       example_interfaces::msg::String message;
+       message.data = "Hello World: " + std::to_string(++count_);
+       publisher_->publish(message);
+     }
+
+   private:
+     rclcpp::Publisher<example_interfaces::msg::String>::SharedPtr publisher_;
+     int count_ = 0;
+   };
+
+   int main(int argc, char ** argv)
+   {
+     crom::init(argc, argv);
+     rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
+     auto node = std::make_shared<Talker>();
+     crom::Activity talker(
+       "talker", crom::hz(1.0), std::bind(&Talker::publish, node.get()));
+     const auto reports = crom::run(talker);
+     std::cout << reports.activities.front() << '\n';
+     rclcpp::shutdown();
+   }
+
+Build the talker as shown in :doc:`ch02_getting_ready`. Run ``ros2 topic echo
+/chatter`` to see the sequence and ``crom ps`` to inspect the activity while it
+runs. Press Ctrl-C to see its timing report, including counts for late and
+skipped cycles even when the topic echo looked regular.
+
+This publisher has no subscription or service callbacks of its own to spin. When
+you add them, give the ROS executor its own place to run, as in the motor example
+below. In :doc:`ch07_real_time`, keep ROS publication off the real-time step.
+
+:ref:`Activity and Schedule <api-scheduling>` · :ref:`Run and report <api-run>`
+
+Going deeper into periodic activities
+=====================================
+
+A motor with a subscription
+---------------------------
 
 .. tab-set::
    :sync-group: language
@@ -160,9 +268,9 @@ Two things are new:
   it gives a report of each activity, in the order you gave them.
 
 What matters about the ``ros`` activity is that the callbacks of your node run **in it**,
-at its rate. If a callback takes 30 ms, ``ros`` is late. ``control`` is not, because it
-runs somewhere else. The number they share (``wanted``) is all that crosses between them
-for now. In chapter 5 we change it for something better.
+at its rate. A slow callback directly delays ``ros``. ``control`` has a separate thread but
+still competes for the CPUs available to the process. Here they exchange a single
+number (``wanted``). To exchange a group of fields together, see :ref:`shared-state`.
 
 .. note::
 
@@ -172,7 +280,7 @@ for now. In chapter 5 we change it for something better.
    node receives more than that.
 
 Who runs what
-=============
+-------------
 
 It is worth being precise about threads, because this is where a node and a program with
 CROM differ:
@@ -183,18 +291,18 @@ CROM differ:
 
    * - Thread
      - What runs in it
-   * - One per activity, made by CROM
-     - The step of that activity, and nothing else. CROM makes the thread when ``run``
+   * - One worker per activity in the motor example
+     - The step of that activity. CROM makes each worker when ``run``
        starts, wakes it at each instant of its schedule, and stops and joins it when the
-       run ends. In chapter 7, CROM also gives it its real-time priority.
+       run ends. In :doc:`real-time scheduling <ch07_real_time>`, CROM also gives it its real-time priority.
    * - The thread that calls ``run`` (your ``main``)
      - It stays inside ``run`` until the run ends, and it runs no step (unless the run has
-       a single activity, or one asks for it: chapter 12). A hundred times
-       per second it looks at what is asked of the program from outside (chapter 9: its
+       a single activity, or one asks for it: :doc:`chains and activities <ch12_sequences>`). A hundred times
+       per second it looks at what is asked of the program from outside (:doc:`the lifecycle chapter <ch09_life_cycle>`: its
        life cycle), and it runs your code for those changes, if you give any. It also
-       takes Ctrl-C. It never has real-time priority.
+       takes Ctrl-C.
    * - One more of CROM, for the whole process
-     - It watches for a step that does not end (chapter 4). It sleeps until the next
+     - It watches for a step that does not end (:doc:`deadlines and reactions <ch04_deadlines>`). It sleeps until the next
        instant a step could be stuck, and a new step with a shorter limit wakes it, so it
        costs nothing while all is well. It runs none of your code and never has real-time
        priority.
@@ -215,7 +323,7 @@ any ``main``.
 How a run ends:
 
 - **One activity ends, and the others end with it.** An activity ends when its step asks
-  for it (``cycle.stop()``), or for the reasons of chapter 4. No activity is left running
+  for it (``cycle.stop()``), or for the reasons of :doc:`deadlines and reactions <ch04_deadlines>`. No activity is left running
   alone.
 - **Ctrl-C** (SIGINT, and SIGTERM too). The step in progress of each activity finishes,
   the activities stop in order and ``run`` returns. A second signal ends the process as
@@ -237,7 +345,7 @@ ROS 2 nothing changes: your program still has only its node ``motor_bridge``, wi
 extra nodes in ``ros2 node list``.
 
 What the schedule guarantees
-============================
+----------------------------
 
 ``crom::every(2ms)`` (``period=0.002`` in Python) means that the first cycle starts at once
 and the next ones at **fixed instants**: 0, 2, 4, 6 ms… ``crom::hz(500.0)`` (``hz=500.0``)
@@ -259,7 +367,7 @@ or 1.5 ms changes nothing in when the next one starts. A wall timer of ROS 2 aim
 instants too. What an activity adds is around it: a thread for that step alone, and the
 figures below.
 
-**A cycle that is late is skipped, not caught up.** Suppose a step takes 5 ms once:
+**Whole missed periods are skipped.** Suppose a step takes 5 ms once:
 
 .. code-block:: text
 
@@ -293,16 +401,16 @@ and each has its figure:
      - Where you see it
    * - Late start
      - How long after its instant a cycle started. Usually the fault of the machine:
-       the processor was busy with something else (chapter 7)
+       the processor was busy with something else (:doc:`real-time scheduling <ch07_real_time>`)
      - ``cycle.late()`` in the step (``cycle.late``), ``max_late`` in the report,
-       ``crom trace stats`` (chapter 8)
+       ``crom trace stats`` (:doc:`monitoring <ch08_watching>`)
    * - ``skipped``
      - Instants that went by whole because a step of this same activity was still running
      - ``crom ps``, ``skipped`` in the report
    * - ``late``
      - Cycles that **finished** after their deadline, which is counted from the instant
        the cycle had to start. With no deadline of its own, the deadline is the period
-       (chapter 4)
+       (:doc:`deadlines and reactions <ch04_deadlines>`)
      - ``crom ps``, ``deadline_misses`` in the report
 
 They are related, but they are not the same. A cycle can start on time and finish late (a
@@ -311,11 +419,11 @@ deadline). And a late start eats the deadline: the cycle of instant 4 above star
 so with a deadline of 1 ms it had already missed it before running.
 
 The report also has ``steps`` (how many steps ran), ``max_step`` (the longest one),
-``budget_overruns`` (chapter 4) and ``allocations`` (chapter 7).
+``budget_overruns`` (:doc:`deadlines and reactions <ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
 
 **What the schedule does not promise.** It says when a cycle *should* start. Whether the
 thread gets the processor at that instant depends on what else the machine is doing:
-that is what real time is for (chapter 7). And it does not make a step shorter.
+that is what real time is for (:doc:`real-time scheduling <ch07_real_time>`). And it does not make a step shorter.
 
 .. note::
 
@@ -325,97 +433,21 @@ that is what real time is for (chapter 7). And it does not make a step shorter.
    For a loop at 500 Hz that has to be exact, write that loop in C++. The ideas of every
    chapter are the same in both.
 
-Look at it from outside
-=======================
+Read the timing report
+----------------------
 
-With the program running, in another terminal:
-
-.. code-block:: console
-
-   $ crom ps
-   COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  LOST  CYCLE
-   /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 409 steps, 0 held, 0 late, 0 skipped, step 210 ns (max 4.1 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    -    0      0     running: 500 Hz, 2041 steps, 0 held, 0 late, 0 skipped, step 1.2 us (max 9 us)
-   /motor:ros      local  495188  alive  0   0    -    0      0     running: 100 Hz, 408 steps, 0 held, 0 late, 0 skipped, step 3.5 us (max 61 us)
-
-There is one line for your program, ``/motor``, and one for each of its activities,
-``/motor:control`` and ``/motor:ros``. All have the same ``PID``: they are threads of one
-process. The columns:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 18 82
-
-   * - Column
-     - What it says
-   * - ``WHERE``
-     - ``local``: it runs on this machine
-   * - ``STATE``
-     - ``alive``, or ``dead`` for a process that is gone and has not been cleaned up yet
-   * - ``IN``, ``OUT``, ``SRV``
-     - How many topics it reads and writes through CROM, and the services of a node
-       outside (``-`` for a component of CROM). Zero here: the topics of this program
-       belong to its ROS 2 node, ``motor_bridge``, which has a line of its own with
-       ``ros2`` under ``WHERE``. They will count in part two
-   * - ``RETRY``
-     - Reads that had to look again because a new message was published while they took
-       one. A reader of a fixed topic, or of one a real-time cycle uses, looks at most
-       twice and is then given the message by its writer: it never waits. Elsewhere, a
-       large count means the writer publishes faster than the reader reads
-   * - ``LOST``
-     - Messages it lost: overwritten in the history of their writer before it read them
-       (part two). A loss is never silent: it is counted here and said
-   * - ``CYCLE``
-     - What its loop is doing, read from left to right below
-
-And the text under ``CYCLE``:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - Part
-     - What it says
-   * - ``running``
-     - The last cycle ran its step. Chapters 4, 7 and 9 add more words here
-   * - ``500 Hz``
-     - The rate of the schedule
-   * - ``2041 steps``
-     - Cycles that ran their step, so far
-   * - ``0 held``
-     - Cycles in which the step was not run on purpose (chapter 9, and part two)
-   * - ``0 late``, ``0 skipped``
-     - The two counters of the table above
-   * - ``step 1.2 us (max 9 us)``
-     - How long the last step took, and the longest one so far
-   * - ``[drives the life cycle]``
-     - This line is the thread that called ``run``: it runs no step of yours
-
-The line of ``/motor:ros`` tells you something you did not know before: how long your
-callbacks take, all together, each time the executor spins (``step``), and the worst case
-so far (``max``). The program writes these figures in shared memory as it goes, without
-system calls, and ``crom ps`` reads them without the program noticing. ``crom ps --json``
-gives the same to a program, with how late the last cycle started and the latest start
-besides (``last_late``, ``max_late``).
-
-Publish an order and watch how the rate stays as regular:
-
-.. code-block:: console
-
-   $ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"
-
-Now load the machine (a large build, for instance), let it run for a while and stop the
-program with Ctrl-C: the latest start of its report (``max_late``) has grown, and ``crom
-ps`` may have shown cycles ``late`` or ``skipped``. We will fix that in chapter 7 with real time. What matters now is
-that **you see it**: CROM gives you the figure.
+When you press Ctrl-C, the run report records the number of steps, skipped
+cycles, largest start delay and the stop reason. Use ``crom ps`` to see the
+counters while the process runs. See :doc:`ch08_watching` for the columns and
+for the difference between delay at the start and duration of the step.
 
 In Rust, Ada and TypeScript
-===========================
+---------------------------
 
 This part of the book is written with ``rclcpp`` and ``rclpy``, because that is where most
 ROS 2 nodes are. The activities themselves do not need them: a program in any language of
 CROM can take a schedule for some of its code in the same way, without being a node and
-without making a component. Where a fragment of the next chapters is only CROM, its tabs
+without making a component. Where a fragment of a later chapters is only CROM, its tabs
 show it in Rust and Ada too, and in TypeScript where it has it:
 
 .. tab-set::
@@ -460,19 +492,253 @@ show it in Rust and Ada too, and in TypeScript where it has it:
 
       A TypeScript program that is not a component uses runs with a name: a thread of
       CROM keeps each rate, and every step runs in the thread of Node, one after another.
-      Its components have activities, as in the other languages (chapter 12). There is no
+      Its components have activities, as in the other languages. See :ref:`activities-components`. There is no
       real time in TypeScript, as in Python.
 
-Chapter 6 has the whole program in the five languages.
+:ref:`activities-rates` has the whole program and its language variants.
 
 What still fails
-================
+----------------
 
-This program has a rate, but it still carries a problem from chapter 1: if the teleop
-dies, ``wanted`` keeps the last order and the motor keeps going. We fix it in chapter 5.
+If teleoperation stops publishing, ``wanted`` still contains the last command.
+Use a :ref:`freshness limit <shared-command-freshness>` to decide when the loop should brake.
 
-**What you learned:** activities of CROM inside a ROS 2 program, the executor of ROS 2
-spinning in one of them, which thread runs what and how a run ends, what a schedule
-guarantees (fixed instants without drift, late cycles skipped and not caught up) and its
-three figures (late start, ``skipped``, ``late``), ``run`` and its report, and how to read
-each activity in ``crom ps``.
+.. _activities-rates:
+
+Going deeper into independent activities and executors
+======================================================
+
+For a motor, give ROS callbacks a 100 Hz activity, control a 2 ms period, and
+status publication a 10 Hz activity. If publication stalls, the slow report is
+visible in its own timing data. If control starts late, check its start delay
+and CPU interference. If control starts on time and finishes late, measure
+the step itself. The :ref:`comparison with a timer <timer-or-activity>` explains
+how to get these measurements in each model.
+
+.. code-block:: cpp
+
+   crom::Activity ros("ros", crom::hz(100.0), ros_step);
+   crom::Activity control("control", crom::every(2ms), control_step);
+   crom::Activity report("report", crom::hz(10.0), report_step);
+   crom::run(control, ros, report);
+
+Each step has a named function and a schedule. The executor continues to apply
+the rules of its callback groups. A CROM component can use the same activity
+pattern with member functions, as shown below.
+
+:ref:`Activity and Schedule <api-scheduling>`
+
+.. _the-complete-program:
+
+Publishing the state without touching the loop
+----------------------------------------------
+
+Keep ROS 2 publication on the slower report activity. It needs one coherent
+sample of the latest motor state from the control activity. See :ref:`shared-state`
+for the first example, then :ref:`shared-reporting` for the motor's publisher and
+its complete ROS 2 node.
+
+The same loop in a program that is not a node
+---------------------------------------------
+
+The loop does not need the ROS 2 node around it. ``motor`` in ``crom_examples`` is the same
+control loop in a program that is neither a node nor a component, in the five languages
+of CROM. A ``teleop`` activity stands for whoever gives the orders: it asks for 0.5 m/s
+for two seconds and then goes silent, as a teleop that died would.
+
+.. example:: run_process
+
+.. code-block:: console
+
+   $ ros2 run crom_examples run_process 30   # or run_process_cpp, _py, _ada, _ts
+   Report 2: speed 0.20 m/s
+   Report 3: speed 0.40 m/s
+   Report 4: speed 0.50 m/s
+   ...
+   Report 22: speed 0.50 m/s
+   Report 23: speed 0.30 m/s
+   Report 24: speed 0.10 m/s
+   Report 25: speed 0.00 m/s
+   ...
+   Stopped: 1450 control steps, 0 late
+
+.. _and-the-multi-threaded-executor:
+
+The motor climbs at 2 m/s², holds what was asked, and brakes by itself 0.2 s after the
+last order. The :ref:`sharing comparison <choose-state-exchange>` explains the
+choices for transferring orders between activities. If your ROS 2 callbacks run
+on several threads, see :ref:`shared-ros-executors` for how that affects writers.
+
+.. _activities-components:
+
+Going deeper into activities inside a component
+===============================================
+
+Inside one component, a control step and a report can have different rates.
+Register a member function per activity. The component owns both activities;
+``crom::run`` starts them with their own schedules.
+
+.. code-block:: cpp
+
+   class Motor : public crom::Component
+   {
+   public:
+     Motor() : crom::Component("motor")
+     {
+       activity("control", crom::every(std::chrono::milliseconds(2)), &Motor::control);
+       activity("report", crom::hz(10.0), &Motor::report);
+     }
+
+   private:
+     void control(crom::Cycle &) { /* update the control state */ }
+     void report(crom::Cycle &) { /* read and report the published state */ }
+   };
+
+Declare each activity's inputs and outputs, and use the state transfer you saw
+in :doc:`ch05_border` between their steps.
+
+For steps that must run in a fixed order see :doc:`ch12_sequences`.
+
+A fast loop and a slow one in the same component
+------------------------------------------------
+
+:ref:`Signatures by language <api-activity>`
+
+A chain is one thread: a slow step delays the ones after it. When a component has work at
+very different rates (a command at 500 Hz, a plan at 10 Hz), each rate needs a thread of
+its own. This is the case of a component with **several ways of executing**: it makes
+activities instead of declaring one ``schedule`` (a component that does both is refused by
+``run``, which says to make the step one more activity). A component can have several activities, each with its rate and its thread. They
+are the activities of the first part, now made by the component with ``activity`` and kept
+by it, with its inputs and outputs:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         base.activity(
+           "control", crom::every(2ms).realtime(crom::Realtime::IfPermitted).inputs(encoders).outputs(motors),
+           [&](crom::Cycle & cycle) {/* ... */});
+         base.activity("plan", crom::hz(10.0).inputs(goal).outputs(path), [&](crom::Cycle & cycle) {/* ... */});
+         crom::Activity rt("rt", crom::hz(200.0));
+         rt.add(localizer, crom::Inputs(odom), [&](crom::Cycle & c) {localizer.predict(c);});
+         const auto reports = crom::run(base, rt);
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         base.activity('control', follow, period=0.002, inputs=[pose], outputs=[motors])
+         base.activity('plan', replan, hz=10.0, inputs=[goal], outputs=[path])
+         fast = crom.Chain('fast', hz=200.0).add(localizer, predict, [odom]).add(controller, command, [pose], hz=100.0)
+         reports = crom.run(base, fast)
+
+Three things happen here:
+
+- **An activity** is a step and its schedule, in a thread CROM makes, gives a priority to
+  and stops. The component keeps every activity it made: you do not have to keep the
+  handle. ``crom ps`` and ``crom trace`` show it as ``/base:control``.
+- **A chain** (``rt``, ``fast``) is an activity with several steps of several components,
+  in a fixed order, in one thread CROM makes.
+- **``crom::run``** is given components, activities of the process and chains. It runs
+  every activity each component made, and the chains, until one ends, and the others end
+  with it. As in :doc:`periodic activities <ch03_first_loop>`, the thread that calls it looks after the life cycle and the
+  parameters of each component, with no step of it in progress. A step that would start
+  meanwhile can be held by the lifecycle barrier.
+
+The ports an activity names (``inputs``, ``outputs``) and those given to the steps of a
+chain are its own while it runs: its outputs are written only from its steps (anything else
+is refused), and its inputs show, during each step, the picture of the beginning of **its**
+cycle. A component with a single activity names nothing: all its ports are that activity's.
+Nobody writes a thread, a lock or a barrier. The component has one life cycle, and all its
+activities follow it: their steps run while the component is active. Use :doc:`ch05_border` to choose between ``Shared``, ``Mailbox`` and ``Guarded``.
+
+:ex:`chain_on_ports` is a complete program: a driver that declares its schedule and
+publishes ten times per second, and a chain at 5 Hz with the perception, woken too by the
+data of its two inputs, both in one ``crom::run``.
+
+.. example:: chain_on_ports
+
+.. code-block:: console
+
+   $ ros2 run crom_examples chain_on_ports
+   $ crom ps
+   $ crom lifecycle set /driver deactivate
+
+``crom ps`` shows ``/driver`` and ``/perception``, each with its rate, and the chain the
+perception runs in. Deactivating the driver stops it, with no step of it in progress while
+it happens; the perception goes on, waking at its own rate.
+
+What wakes an activity
+----------------------
+
+A clock is one way to wake an activity. Its schedule can also wake it on new data of its
+inputs, on a request to a server it owns, or on a trigger that another activity of the
+same component raises in its own thread. In :ex:`run_trigger_between` the planner plans ten times
+per second and, when it has a new path, the follower runs at once:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         Planner() : crom::Component("planner"), path_ready_(trigger("path_ready"))
+         {
+           activity("plan", crom::hz(10.0).raises(path_ready_), &Planner::plan);  // path_ready_.raise()
+           activity("follow", crom::on(path_ready_), &Planner::follow);           // no clock
+         }
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         self.path_ready = self.trigger('path_ready')
+         self.activity('plan', self.plan, hz=10.0, raises=[self.path_ready])   # self.path_ready.raise_()
+         self.activity('follow', self.follow, on=[self.path_ready])            # no clock
+
+The other schedules are written the same way:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Schedule (C++; Python)
+     - The activity runs
+   * - ``crom::on_new_data(chatter_1_, chatter_2_)``; ``on_new_data=[...]``
+     - as soon as one of those inputs has new data, and sleeps while none comes
+       (:ex:`listener_cpp`)
+   * - ``crom::on_request(service_)``; ``on_request=[...]``
+     - as soon as its server is asked (:ex:`add_two_ints_server_cpp`)
+   * - ``crom::on(trigger)``; ``on=[...]``
+     - as soon as another activity raises the trigger
+   * - ``crom::hz(20.0).on(trigger).at_most(50.0)``
+     - by its clock, and also on the trigger, at most fifty times per second
+   * - ``crom::hz(30.0).in_calling_thread()``; ``in_calling_thread=True``
+     - in the thread that calls ``run`` and not in one of CROM, for a library that wants
+       the main thread (:ex:`run_calling_thread`). At most one activity of a run says so; a run
+       of a single activity runs it there anyway
+
+In C++ the steps can be methods of the component (``&Planner::plan``), as here. In Ada the
+schedules with no clock are ``Crom.On_New_Data``, ``Crom.On_Request`` and
+``Crom.On_Trigger``.
+
+Change rates and wake on data without owning the port
+-----------------------------------------------------
+
+A C++ schedule can use ``hz_from`` to read a configured frequency each time
+the component becomes active. Its declared ``hz`` sets the highest allowed
+frequency. Use ``on_new_data_of`` to wake on an input owned elsewhere
+and ``on_topics`` to wake by topic name. Declare an ``at_most`` rate
+when the wake-up demand needs a bound for :doc:`ch14_system`. Waking on a port
+does not transfer its ownership.
+
+Look up these functions on the :ref:`generated Schedule types <api-scheduling>`.

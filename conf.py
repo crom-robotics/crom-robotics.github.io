@@ -90,7 +90,7 @@ extensions = [
 
 templates_path = ['_templates']
 exclude_patterns = ['_build', '_site', '_external', '_ext', 'scripts', 'README.md', 'venv',
-                    'node_modules']
+                    'node_modules', 'developer/formats.md']
 source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}
 master_doc = 'index'
 language = 'en'
@@ -120,11 +120,10 @@ html_theme_options = {
     'github_url': 'https://github.com/crom-robotics',
     'nav_links': [
         {'title': 'Get started', 'url': 'getting_started/index'},
-        {'title': 'Critical systems', 'url': 'critical/index'},
-        {'title': 'CROM and ROS 2', 'url': 'ros2/index'},
         {'title': 'The Book', 'url': 'book/index'},
-        {'title': 'API', 'url': 'api/index'},
+        {'title': 'API', 'url': 'api/reference'},
         {'title': 'Developers', 'url': 'developer/index'},
+        {'title': 'Critical systems', 'url': 'critical/index'},
         {'title': 'About', 'url': 'about/index'},
     ],
     'globaltoc_expand_depth': 1,

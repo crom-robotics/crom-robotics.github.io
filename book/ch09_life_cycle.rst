@@ -1,17 +1,56 @@
-9. The life cycle
-#################
+Control a component through its lifecycle
+#########################################
 
-You know the managed nodes of ROS 2: ``unconfigured``, ``inactive``, ``active``,
-``finalized``, and the transitions ``configure``, ``activate``, ``deactivate``, ``cleanup``
-and ``shutdown``. In ROS 2 it is a class of its own (``LifecycleNode``), and what each
-state means for your code is yours to write: stopping the timer of an inactive node, for
-instance, is a line in ``on_deactivate``.
+Start an actuator-facing component inactive so the normal step begins only after
+activation. ROS 2 managed nodes already define the states and transitions. CROM
+uses the lifecycle to gate scheduled work and waits for in-flight steps before
+running transition code. An actuator component can therefore give control of its
+output to the deactivation hook once the current step has finished. The hook
+implements the device-specific action. `ROS 2 managed node design <https://design.ros2.org/articles/node_lifecycle.html>`__.
 
-The activities of CROM have that same life cycle, with the same states and transitions, and
-**it is enforced**: a step only runs while the program is active.
+With the :ref:`ROS 2 graph connected <ros2-graph-setup>`, a CROM component that
+exposes lifecycle services appears as a managed node. A ROS 2 lifecycle manager
+or ``ros2 lifecycle`` can query its state and request transitions through the
+standard services. The heater below exposes those services because it starts
+inactive. In C++, ``Schedule::lifecycle_services(true)`` enables them explicitly.
+
+Set the starting state in the constructor.
+
+.. code-block:: cpp
+
+   class Heater : public crom::Component
+   {
+   public:
+     Heater() : crom::Component("heater")
+     {
+       schedule(crom::hz(10.0));
+       start_in(crom::State::Inactive);
+     }
+
+     void step(crom::Cycle &) override { info("Heating cycle"); }
+   };
+
+Run it with ``crom::run(heater)`` and use the standard ROS 2 tools from another
+terminal.
+
+.. code-block:: console
+
+   $ ros2 lifecycle get /heater
+   $ ros2 lifecycle set /heater activate
+   $ ros2 lifecycle set /heater deactivate
+
+The step runs while the component is active. On deactivation it stops starting
+new steps. ``crom lifecycle`` can request the same transitions and works on
+every CROM component. Give a real device a transition hook that sets its output
+to the required inactive state.
+
+:ref:`Lifecycle states and hooks <api-lifecycle>`
+
+Going deeper into lifecycle transitions
+=======================================
 
 The states and the transitions
-==============================
+------------------------------
 
 .. list-table::
    :header-rows: 1
@@ -41,7 +80,7 @@ and ``report`` are active together or not at all. A program that says nothing is
 from its first cycle, which is what you had until now.
 
 What "enforced" means
-=====================
+---------------------
 
 While the program is not active:
 
@@ -60,7 +99,7 @@ graph, its publishers and subscriptions exist, and the threads of the middleware
 receiving. We come back to this below.
 
 Code for the transitions
-========================
+------------------------
 
 You give the function for the transitions before the run. For the activities of the
 program it is one call, and ``run`` uses it:
@@ -89,7 +128,7 @@ program it is one call, and ``run`` uses it:
 
          @crom.set_on_transition
          def on_transition(transition):
-             nonlocal speed
+             global speed
              if transition in ('deactivate', 'shutdown'):
                  speed = 0.0   # out of work, the motor braked
              return True       # False: refuse it
@@ -125,7 +164,7 @@ program it is one call, and ``run`` uses it:
          end On_Transition;
 
          Brakes : aliased Braking;
-         ...
+         --  With the activities already created:
          Crom.Activities.Set_On_Transition (Brakes'Access);
          Crom.Activities.Run
            (Crom.Activities.Activity_List'
@@ -152,7 +191,7 @@ program it is one call, and ``run`` uses it:
       A TypeScript program that is not a component has runs, not activities, so here the
       code goes with that run.
 
-A component (chapter 11) has its own function: its ``on_transition`` (in C++ a virtual to
+A component (:doc:`the component chapter <ch11_component>`) has its own function: its ``on_transition`` (in C++ a virtual to
 override, or code given with ``component.set_on_transition``). All its activities follow
 its life cycle.
 
@@ -202,9 +241,9 @@ a transition ends the program visibly. A panic or exception inside that code nev
 lock half taken behind.
 
 Where that code runs, and why it needs no lock
-==============================================
+----------------------------------------------
 
-The code of the transitions runs in the thread that called ``run`` (chapter 3), and
+The code of the transitions runs in the thread that called ``run`` (:doc:`periodic activities <ch03_first_loop>`), and
 **never at the same time as a step**. When a transition is asked for, CROM does this:
 
 #. It closes the door: from now on no step of any activity starts. A cycle whose instant
@@ -225,7 +264,7 @@ transition can be made, not even ``deactivate``. That is the case ``on_stuck`` o
 4 is for.
 
 Asking from outside
-===================
+-------------------
 
 With ``crom lifecycle``, by the name of your program:
 
@@ -261,10 +300,10 @@ seconds, or ``--timeout``) and prints one of these:
 The activities of your program are not one more node of the graph, so ``ros2 lifecycle``
 does not list them: your ROS 2 node is still what it was. If you want that part to be a
 managed node as well, driven with ``ros2 lifecycle`` by any life cycle manager, that is a
-CROM component (chapter 11).
+CROM component (:doc:`the component chapter <ch11_component>`).
 
 Transitions by hand, before the run
-===================================
+-----------------------------------
 
 A program can also make the transitions itself, as a ROS 2 program that configures and
 activates its own node does. ``transition`` makes one at once, with the component's own
@@ -329,15 +368,17 @@ activates its own node does. ``transition`` makes one at once, with the componen
 
 The run goes on **from where the program left it**: it takes the component up to its
 ``start_in`` if it is not there yet, and never down, so what was made by hand is not undone.
-A transition by hand is refused only while a run drives the component (inside
-``when_quiet``, chapter 12, it is allowed). What its code raises, ``transition`` raises.
+Make a manual transition on the component that owns the lifecycle before its
+run starts. During a run, use ``when_quiet`` for a transition in your program.
+Invalid or refused transitions report failure. An exception raised by the
+handler propagates to the caller. See :ref:`lifecycle-groups`.
 
 The names of the states and transitions (``unconfigured``, ``configure``...) are the same
 in every language, because they come from the core: ``crom::to_string`` and ``<<`` in C++,
 ``Crom.To_String`` in Ada, the strings of Python and TypeScript.
 
 Starting without activating
-===========================
+---------------------------
 
 The state to start in is said before the run, with ``start_in``. For the activities of the
 program it is one call, as the code for the transitions was:
@@ -392,7 +433,7 @@ and activates it. That is what you want for a driver that must only move when th
 the system is ready.
 
 It can start ``unconfigured``, ``inactive`` or ``active`` (the default); ``finalized`` is
-refused. A component (chapter 11) says it the same way, as a method of its own:
+refused. A component (:doc:`the component chapter <ch11_component>`) says it the same way, as a method of its own:
 ``driver.start_in(crom::State::Unconfigured)`` in C++, ``driver.start_in('unconfigured')`` in
 Python, ``Crom.Start_In (Driver, Crom.Unconfigured)`` in Ada.
 
@@ -400,14 +441,14 @@ Python, ``Crom.Start_In (Driver, Crom.Unconfigured)`` in Ada.
 
    While the program is not active, **no** step runs, and that includes ``ros``: its
    callbacks wait in the queues of ROS 2 until it is active again, and are served then,
-   up to the depth of each subscription. Remember that the stamp of chapter 5 is put when
-   the callback runs: an order that waited in a queue looks new. Chapter 10 comes back to
-   this limit, and chapter 11 removes it.
+   up to the depth of each subscription. Remember that the stamp of :doc:`sharing data with the loop <ch05_border>` is put when
+   the callback runs: an order that waited in a queue looks new. :doc:`Time and replay <ch10_time>` comes back to
+   this limit, and :doc:`topics` shows how managed ports remove it.
 
 The reactions use the life cycle
-================================
+--------------------------------
 
-The reactions of chapter 4 rest on this:
+The reactions of :doc:`deadlines and reactions <ch04_deadlines>` rest on this:
 
 - ``Miss::Deactivate`` takes the program to ``inactive``: no step runs until something
   activates it again.
@@ -422,7 +463,7 @@ receiving orders and that whoever supervises the system sees it and can decide: 
 the cause, and ``crom lifecycle set ... activate`` when it is safe.
 
 The end
-=======
+-------
 
 ``shutdown`` can be asked from any state. The program becomes ``finalized``, every
 activity ends and ``run`` returns. The report of each activity says why it ended
@@ -443,13 +484,13 @@ activity ends and ``run`` returns. The report of each activity says why it ended
    * - ``Stop::MaxCycles``
      - The number of cycles its schedule gave was done
    * - ``Stop::DeadlineMissed``
-     - The reaction ``Miss::Stop`` of chapter 4
+     - The reaction ``Miss::Stop`` of :doc:`deadlines and reactions <ch04_deadlines>`
    * - ``Stop::Stale``
-     - ``Miss::Stop`` in ``on_stale``: an input stayed stale (chapter 11)
+     - ``Miss::Stop`` in ``on_stale``: an input stayed stale (:doc:`topics`)
    * - ``Stop::DaemonLost``
-     - ``Miss::Stop`` in ``on_daemon_lost``: the daemon of the machine was gone (chapter 4)
+     - ``Miss::Stop`` in ``on_daemon_lost``: the daemon of the machine was gone (:doc:`deadlines and reactions <ch04_deadlines>`)
    * - ``Stop::Allocated``
-     - ``Miss::Stop`` in ``on_alloc``: a real-time step allocated (chapter 7)
+     - ``Miss::Stop`` in ``on_alloc``: a real-time step allocated (:doc:`real-time scheduling <ch07_real_time>`)
    * - ``Stop::Together``
      - Another activity of the run ended, and this one ended with it
 
@@ -457,8 +498,111 @@ In Python they are ``crom.Stop.FINALIZED``, ``SHUTDOWN``, ``STEP``, ``MAX_CYCLES
 ``DEADLINE_MISSED``, ``STALE``, ``DAEMON_LOST``, ``ALLOCATED`` and ``TOGETHER``. Ctrl-C is not a transition: it ends the run in order, whatever state the
 program is in.
 
-**What you learned:** the states and transitions of managed nodes, and what it means that
-CROM enforces them; the code of the transitions, given before ``run``, where it runs and why
-it needs no lock; a refusal and a failure, and the error processing that follows a failure;
-transitions by hand before the run; asking for transitions with ``crom lifecycle`` and what
-it answers; starting without activating; the reactions that use it; and how a run ends.
+.. _lifecycle-groups:
+
+Going deeper into component groups and reconfiguration
+======================================================
+
+Components that live as one
+---------------------------
+
+Several components of a process can share the life cycle of :doc:`the lifecycle chapter <ch09_life_cycle>`: they are
+configured, activated and shut down together. One of them is the **leader**, the one that
+is asked for transitions, and the others **follow** it.
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         base.follow(robot, member("base"));     // before base has cycles; with its own code
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         base.follow_with(robot, member('base'))
+
+Without code of its own a follower is one call, ``sensors.follow(system)``, made before
+``sensors`` has any cycle. The order in which the transitions are made is fixed, and it
+is the one a robot needs:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 39 39
+
+   * -
+     - Going up (``configure``, ``activate``)
+     - Going down (``deactivate``, ``cleanup``, ``shutdown``)
+   * - Order
+     - The leader first, then the followers in the order they followed
+     - First the group stops starting steps and waits for those in progress, in every
+       thread. Then the followers in reverse order, and the leader last
+   * - If one refuses
+     - Those that had made it are taken back, in reverse order, and **nobody changes
+       state**. Whoever asked is told
+     - The refusal is said, and the group goes down all the same: no part of it is left
+       behind
+
+Going up is all or nothing, because a system with half of its parts active is not a
+system. Going down always ends, because stopping must not depend on the agreement of the
+part that is failing. No code for a transition runs during a step of the group.
+
+In :ex:`lifecycle_group` a robot leads, and its base and its arm follow, each with its own code,
+which says what it is asked. The program configures the group and then its cycles try to
+activate it. The arm refuses the first time, because it is not calibrated yet, so the
+robot and the base are taken back and the group starts inactive:
+
+.. example:: lifecycle_group
+
+.. code-block:: console
+
+   $ ros2 run crom_examples lifecycle_group
+   $ crom lifecycle set /robot activate      # now the three go up, and the robot runs
+   $ crom lifecycle set /robot shutdown      # the arm, the base, and the robot last
+
+You ask the leader, with ``crom lifecycle`` or, as the robot has code for its
+transitions, with ``ros2 lifecycle set /robot activate`` or a ROS 2 life cycle manager.
+
+Configuring again without stopping
+----------------------------------
+
+A robot that changes its configuration goes down, takes the new values and comes up again.
+Written by hand, that ends the activities, undoes their threads and makes new ones. Whatever is
+asked of the program in that gap is lost, a shutdown too.
+
+``when_quiet`` leaves the work to be done a moment later, **with no step of the group in
+progress**. It never waits, so a step can ask for it:
+
+.. example:: run_reconfigure
+
+.. code-block:: console
+
+   $ ros2 run crom_examples run_reconfigure 200
+
+- The work runs in the thread that drives the life cycle, the one that called ``run``. It
+  makes the transitions by hand and sets the parameters. The code of the followers runs as in
+  any transition.
+- What is asked from outside meanwhile (``crom lifecycle set``) waits, and is done after.
+- The activities and chains, their threads and their real-time priority stay as they
+  were.
+- If the work fails, the run ends and says why: a robot is never left half configured in
+  silence.
+
+The planner of the example has a **rate given as a function**. A rate that is part of the
+configuration is asked again each time the component becomes active, before its first step.
+The rate of the chain itself does not change while it runs: its deadline and its real-time
+priority were taken from it.
+
+TypeScript has no ``when_quiet`` and no rate given as a function: a thread of CROM would have to call JavaScript. There, a component
+ends its run, configures itself and runs again.
+
+Lifecycle command options
+=========================
+
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom lifecycle`

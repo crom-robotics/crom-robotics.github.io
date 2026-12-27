@@ -1,12 +1,35 @@
-4. Deadlines: knowing when you are late, and what to do
-#######################################################
+Deadlines: knowing when you are late, and what to do
+####################################################
 
-A fixed rate says when each step starts. A deadline says when it must have finished, and
-adds what the rate does not say: whether a step that took twice what was expected is a
-problem. With CROM the deadline is declared and watched.
+A period says when each cycle is released. For a controller that must set its
+output within 1 ms of release, declare that deadline even if its period is 2 ms.
+CROM measures from the planned release to completion and can react to repeated
+misses. Give the 2 ms control activity a 1 ms deadline and start with the
+default warning reaction.
+
+.. code-block:: cpp
+
+   auto schedule = crom::every(2ms).deadline(1ms);
+   crom::Activity control("control", schedule, control_step);
+   crom::run(control, ros);
+
+Look at ``late`` in ``crom ps`` and at ``deadline_misses`` in the run report. A
+warning means the step already ended after its deadline. Use a configured
+reaction when the system must take action after one or more misses.
+
+:ref:`Schedule and deadline options <api-scheduling>` · :ref:`Run report <api-run>`
+
+An actuator can receive a new message every 2 ms while the controller still
+finishes some cycles later than 1 ms after release. The ROS 2 QoS deadline
+monitors the interval between messages. The CROM activity deadline measures
+completion of the computation. Use both measurements when both requirements
+matter. `ROS 2 QoS policy definitions <https://github.com/ros2/rmw/blob/rolling/rmw/include/rmw/types.h>`__.
+
+Going deeper into deadlines, budgets and watchdogs
+==================================================
 
 Declaring the deadline
-======================
+----------------------
 
 .. tab-set::
    :sync-group: language
@@ -16,7 +39,7 @@ Declaring the deadline
 
       .. code-block:: cpp
 
-         crom::Activity control("control", crom::Schedule::every(2ms).deadline(1ms));
+         crom::Activity control("control", crom::every(2ms).deadline(1ms), control_step);
 
    .. tab-item:: Python
       :sync: python
@@ -50,7 +73,7 @@ Declaring the deadline
          const control = run({ hz: 500, name: 'control', deadline: 0.001 }, controlStep);
 
 The Rust, Ada and TypeScript tabs of this chapter are for a program of those languages that
-takes its schedule from CROM in the same way (chapter 6 has one, complete). Times are in
+takes its schedule from CROM in the same way (:ref:`activities and executors <activities-rates>` has one, complete). Times are in
 seconds in TypeScript, as in Python; a schedule that cannot be (a rate of zero, a deadline
 longer than a day) is an error when the run starts, which says what is wrong. So is a time
 that is negative, not a number, infinite, or so small that it rounds to zero nanoseconds:
@@ -63,8 +86,10 @@ A step that goes over its deadline **is said** on the console, at once and then 
 every ten seconds, and it is counted: ``crom ps`` shows it (``late``) and the report of
 ``run`` has it (``deadline_misses``).
 
+.. _deadline-reactions:
+
 Reacting
-========
+--------
 
 A slow step now and then does not have to be a failure. What usually matters is that it
 repeats. The schedule says what to do when it happens several times in the last cycles:
@@ -96,7 +121,7 @@ repeats. The schedule says what to do when it happens several times in the last 
       .. code-block:: rust
 
          every.deadline(Duration::from_millis(1))
-             .on_miss(Miss::Stop, 3, 5)   // 3 misses in the last 5 cycles: stop
+             .on_miss(Miss::Stop, 3, 5);  // 3 misses in the last 5 cycles: stop
 
    .. tab-item:: Ada
       :sync: ada
@@ -133,27 +158,27 @@ repeats. The schedule says what to do when it happens several times in the last 
 
 The reaction is said as an error on the console, and ``crom ps`` shows its cause next to
 the state, for instance ``running (deactivated: deadline: 3 of the last 5 cycles over
-1ms)``. The life cycle is the subject of chapter 9.
+1ms)``. The life cycle is the subject of :doc:`the lifecycle chapter <ch09_life_cycle>`.
 
 The same reactions answer other faults the cycles see, each with its own count:
 
-- ``on_stale``: an input that keeps breaking its freshness contract (chapter 11).
+- ``on_stale``: an input that keeps breaking its :ref:`freshness contract <topic-freshness>`.
 - ``on_daemon_lost``: the daemon of the machine, ``cromd``, gone for longer than declared
   (3 s if nothing is said; it is said once, and once more when it is back). Components keep
   exchanging data without it, but the link with ROS 2, the modes and the restarts go with
   it. ``.on_daemon_lost(crom::Miss::Stop, 2s)`` in C++ ends the run
   (``crom::Stop::DaemonLost``) for a program that systemd should start again.
-- ``on_alloc``: a real-time step that allocates memory (chapter 7).
+- ``on_alloc``: a real-time step that allocates memory (:doc:`real-time scheduling <ch07_real_time>`).
 
 The :ex:`lifecycle_watchdog` example of ``crom_examples`` shows the four reactions. It is written as a
-component (chapter 11), but its schedule is the one you are reading about:
+component (:doc:`the component chapter <ch11_component>`), but its schedule is the one you are reading about:
 
 .. code-block:: console
 
    $ ros2 run crom_examples lifecycle_watchdog_cpp
 
 A budget
-========
+--------
 
 The deadline is when the step must have finished. The budget is how much **computing** the
 step itself needs at most:
@@ -199,7 +224,7 @@ step itself needs at most:
 A step that takes longer than its budget is counted (``budget_overruns``) and said.
 
 Three different times
-=====================
+---------------------
 
 ``every(2ms).deadline(1ms).budget(300us)`` says three things that are easy to mix up:
 
@@ -248,7 +273,7 @@ else the machine does before the cycle is late.
   the last ``m`` cycles.
 - **Finding a stuck step.** After ten times the deadline (next section).
 - **Giving the real-time priority.** CROM derives it from the deadline: the shorter, the
-  higher (chapter 7). A deadline shorter than the period is also the way to say "this
+  higher (:doc:`real-time scheduling <ch07_real_time>`). A deadline shorter than the period is also the way to say "this
   loop is urgent".
 
 Without a deadline of its own, the deadline is the period: the cycle only has to end
@@ -260,7 +285,7 @@ before the next one starts.
   meet their deadlines, if their steps keep the budgets declared. For each one ``crom check`` works out the worst response time
   ``R``: its budget plus what those of higher priority can take from it. And it checks
   that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
-  output (chapter 14). Without a budget, ``crom check`` says ``UNKNOWN``: it cannot prove
+  output (:doc:`system checks <ch14_system>`). Without a budget, ``crom check`` says ``UNKNOWN``: it cannot prove
   anything, and it says what is missing.
 - **Warning while it runs.** A step that takes longer than its budget counts as a
   ``budget_overruns`` and is said.
@@ -289,7 +314,7 @@ before the next one starts.
   deadline if you want to be told when it runs late. A budget adds little there.
 
 A step that does not end
-========================
+------------------------
 
 A step that hangs (a blocked driver, an endless loop) is worse than a slow one. If it is
 still running after ten times its deadline (at least one second), it is said and ``crom
@@ -338,72 +363,4 @@ starts it again:
 The process ends with code 70. The units ``crom deploy`` creates start it again
 (:doc:`deploying`).
 
-Marking stretches of the step
-=============================
-
-Every step is traced without writing anything. If you want to know which part of a step
-takes the time, mark it:
-
-.. tab-set::
-   :sync-group: language
-
-   .. tab-item:: C++
-      :sync: cpp
-
-      .. code-block:: cpp
-
-         control.step([&](crom::Cycle & cycle) {
-           {
-             auto s = cycle.span("filter");
-             filter();
-           }
-           auto s = cycle.span("command");
-           command();
-         });
-
-      Each mark lasts until its value is destroyed.
-
-   .. tab-item:: Python
-      :sync: python
-
-      .. code-block:: python
-
-         def control_step(cycle):
-             with cycle.span('filter'):
-                 filter()
-             with cycle.span('command'):
-                 command()
-
-   .. tab-item:: Rust
-      :sync: rust
-
-      .. code-block:: rust
-
-         // In the step:
-         {
-             let _filtering = ctx.span("filter");
-             filter();
-         }
-         let _commanding = ctx.span("command");
-         command();
-
-      Each mark lasts until its value is dropped.
-
-   .. tab-item:: TypeScript
-      :sync: ts
-
-      .. code-block:: typescript
-
-         function controlStep(cycle: Cycle): void {
-           cycle.span('filter', () => filter());
-           cycle.span('command', () => command());
-         }
-
-      The mark lasts as long as the function given to ``span``; if it returns a promise,
-      until the promise settles.
-
-``crom trace`` (chapter 8) shows the steps and their marks.
-
-**What you learned:** the deadline and the reactions when it is missed (``on_miss``); the
-budget, and how period, deadline and budget differ and what CROM uses each for; stuck
-steps (``on_stuck``); and the marks inside a step (``span``).
+See :ref:`trace-spans` to measure individual sections of a step.

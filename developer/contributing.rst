@@ -145,7 +145,7 @@ CROM is tested from what its users want, in every combination, under four rules 
    one table of features and models: a new feature adds a row, a new model a column, and a
    cell that does not apply says why.
 #. **Examples from the user's goal are acceptance tests.** The programs of
-   :doc:`../ros2/index` (each written first for ROS 2, then for CROM) run in CI and must
+   :repo:`crom_examples` run in CI and must
    pass. When one needs a workaround, the API is fixed, not the example.
 #. **Round trips between layers.** For each cell of the matrix, what the program runs, what
    it describes and what ``crom check`` analyses are the same execution contract, and what

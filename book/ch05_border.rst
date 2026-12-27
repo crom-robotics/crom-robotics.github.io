@@ -1,15 +1,35 @@
-5. The border between the callbacks and the loop
-################################################
+Pass data between the callbacks and the loop
+############################################
 
-In chapter 3 the subscription and the loop shared one number. That works for a number, but
-not for a whole message, and it says nothing about when it arrived. As soon as the data is
-a ``Twist`` with its header, the temptation is a mutex, and with it the control loop may
-end up waiting for a callback to finish. CROM has three pieces for this border. Two of
-them never make anybody wait, and the third waits only for as long as it must.
+.. _shared-state:
 
 Shared: the latest value of something
 =====================================
 
+A ROS 2 subscription can update the target speed while a control activity
+reads it in another thread. With a single number, an atomic variable can be
+enough. When the target also has a timestamp, publish the pair together so
+the loop never combines a new speed with an old timestamp. ``crom::Shared<T>``
+(``crom.Shared`` in Python) passes the latest complete value between threads
+in one process. It works in an ordinary ROS 2 node with CROM activities.
+
+ROS 2 callback groups can serialize callbacks that access the same object. That
+works when those callbacks can wait for one another. If control runs separately
+and a subscription can take longer than a control cycle, use ``Shared`` for the
+handoff. The writer can publish while the reader uses an earlier sample, and
+the control step keeps one sample for the duration of its cycle. The callback
+group still governs concurrency among the ROS callbacks.
+
+Create one writer and a separate reader for each consumer. The writer publishes
+a complete sample, and each reader takes the latest sample available to it.
+An intermediate update can be skipped. Use a :ref:`mailbox <mailbox-events>`
+when every update must be processed in order.
+
+Run two activities to see the handoff. ``teleop`` publishes a setpoint through
+the writer, which it declares in ``outputs``. On each cycle, ``control`` calls
+``reader.get()`` on its declared input. It prints the speed and timestamp from
+the sample it receives.
+
 .. tab-set::
    :sync-group: language
 
@@ -18,116 +38,309 @@ Shared: the latest value of something
 
       .. code-block:: cpp
 
-         #include "crom/ros/geometry_msgs/msg/twist_stamped.hpp"  // the type of CROM, and to_ros / from_ros
+         #include <cstdint>
+         #include <functional>
+         #include <iostream>
 
-         crom::Shared<crom::geometry_msgs::msg::TwistStamped> order(
-           "order", crom::geometry_msgs::msg::TwistStamped{}, 256);
-         auto order_writer = order.writer();   // only one
-         auto order_reader = order.reader();   // up to 16
+         #include "crom/crom.hpp"
+
+         struct Setpoint
+         {
+           double speed_mps;
+           std::uint64_t stamp_ns;
+         };
+
+         void publish_order(crom::SharedWriter<Setpoint> & writer)
+         {
+           writer.publish(Setpoint{0.50, 200000000});
+         }
+
+         void read_order(crom::SharedReader<Setpoint> & reader, crom::Cycle & cycle)
+         {
+           if (const auto * latest = reader.get()) {
+             std::cout << latest->speed_mps << " m/s at " << latest->stamp_ns << " ns\n";
+             cycle.stop();
+           }
+         }
+
+         int main(int argc, char ** argv)
+         {
+           crom::init(argc, argv);
+           crom::Shared<Setpoint> order("order");
+           auto writer = order.writer();
+           auto reader = order.reader();
+
+           crom::Activity teleop(
+             "teleop", crom::hz(10.0).outputs(writer),
+             std::bind(&publish_order, std::ref(writer)));
+           crom::Activity control(
+             "control", crom::hz(100.0).inputs(reader),
+             std::bind(&read_order, std::ref(reader), std::placeholders::_1));
+           crom::run(teleop, control);
+         }
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         Order = crom.message('geometry_msgs/msg/TwistStamped')
+         import crom
 
-         order = crom.Shared('order', Order, capacity=256)
-         order_writer = order.writer()   # only one
-         order_reader = order.reader()   # up to 16
+         crom.init()
+         order = crom.Shared('order')
+         writer = order.writer()
+         reader = order.reader()
+
+
+         def publish_order(_cycle):
+             writer.publish((0.50, 200_000_000))
+
+
+         def read_order(cycle):
+             latest = reader.get()
+             if latest is not None:
+                 speed_mps, stamp_ns = latest
+                 print(f'{speed_mps} m/s at {stamp_ns} ns')
+                 cycle.stop()
+
+
+         teleop = crom.activity('teleop', publish_order, hz=10.0, outputs=[writer])
+         control = crom.activity('control', read_order, hz=100.0, inputs=[reader])
+         crom.run(teleop, control)
+
+If ``control`` runs before the first publication, ``reader.get()`` returns
+``nullptr`` in C++ or ``None`` in Python, so the step leaves the run active and
+tries again on its next cycle. When it sees a sample, it prints
+``0.5 m/s at 200000000 ns`` and calls ``cycle.stop()`` to finish the demonstration.
+In the :ref:`ROS 2 motor example <shared-reporting>`, a subscription callback acts
+as the producer and the control step uses the received speed to drive the motor.
+
+:ref:`Shared, reader and writer signatures <api-shared-value>`
+
+Going deeper into shared state
+==============================
+
+Readers, writers and cycle snapshots
+------------------------------------
+
+One writer and up to 16 readers can use each ``Shared``. CROM rotates through
+several buffers so a writer can publish while readers hold earlier samples.
+Exchanging a sample does not make the writer wait for the readers or the
+readers wait for the writer. Copying, encoding or decoding the value still
+takes time and can allocate (see :ref:`shared-storage`).
+
+With CROM activities, declare the reader in the consumer's ``inputs`` and the
+writer in the producer's ``outputs``. In C++ these are methods on the
+:ref:`schedule <api-scheduling>`. In Python they are keyword arguments to
+``crom.activity``. A declared reader sees the value sampled at the beginning of
+that activity's cycle, including the absence of a value. Even if the writer
+publishes again, repeated reads in the step see the same sample. Each reader
+has its own snapshot.
+
+CROM checks that a writer is declared by at most one activity. While that
+activity runs, publishing from another thread is rejected
+(``crom::Status::Activity`` in C++). Give each consuming activity its own reader.
+Set up the exchange before calling ``run``. The producer may publish an initial
+value before the run, and the reader may inspect the final value after the run
+returns. Use the pointer returned by C++ ``get()`` within the step. Outside a
+step it is valid until the next ``get()`` on that reader or the reader is
+destroyed. Copy the fields you need to keep.
+
+.. _shared-ros-executors:
+
+Which thread owns a ROS 2 callback
+----------------------------------
+
+When a ``SingleThreadedExecutor`` is spun by a CROM activity, its callbacks
+run in that activity. A subscription there can publish using the writer in
+its ``outputs``. A callback dispatched on a worker of a multi-threaded executor
+runs on a different thread and cannot use that activity's writer. If callbacks
+can run on several threads, let them send to a :ref:`mailbox <mailbox-events>` and
+have one activity drain it. That activity can publish a ``Shared`` snapshot of
+the resulting state for other readers.
+
+.. _shared-storage:
+
+Object and message storage
+--------------------------
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      ``crom::Shared<T>(name, prototype)`` stores copyable C++ objects in a fixed
+      number of slots. The optional ``prototype`` (default ``T{}``) initializes
+      the writer's private working value. It is not a publication. ``write()``
+      gives a reference to that value, and ``publish()`` publishes a copy of it.
+      ``publish(value)`` publishes the supplied value directly. Both overloads
+      return the publication sequence number. Copying a type that owns a string
+      or vector can allocate.
+
+      The CROM message types have the same fields as their ROS 2 counterparts.
+      Include the conversion header for the message, for example
+      ``crom/ros/geometry_msgs/msg/twist_stamped.hpp``. Use ``crom::from_ros`` at
+      the subscription and ``crom::to_ros`` at the publisher.
+
+   .. tab-item:: Python
+      :sync: python
+
+      Without a message type, ``crom.Shared(name)`` shares the published Python
+      object itself. Use immutable values or treat the object as read-only after
+      publishing. Use a new object for each update.
+
+      Pass a ``crom.message`` class to exchange encoded messages. For example,
+      ``crom.Shared('order', Order, capacity=256)`` with
+      ``Order = crom.message('geometry_msgs/msg/TwistStamped')`` reserves 256
+      bytes per encoded value. ``capacity`` is optional for bounded types. Copy
+      the fields you need between the ROS 2 message and the CROM message.
 
    .. tab-item:: Rust
       :sync: rust
 
-      With the message type of the Rust example of chapter 6:
+      For a message with an unbounded string, give the serialized capacity when
+      constructing the shared value:
 
       .. code-block:: rust
 
+         use crom::Shared;
          use example_interfaces::msg;
-         // A text has no largest size: the room is given.
+
          let state = Shared::with_capacity("state", msg::String { data: "0.00".into() }, 64)?;
-         let state_writer = state.writer()?;   // only one
-         let state_reader = state.reader()?;   // up to 16
+         let mut writer = state.writer()?;
+         let mut reader = state.reader()?;
+         writer.write().data = "0.50".into();
+         writer.publish()?;
+         let latest = reader.get()?;
 
    .. tab-item:: Ada
       :sync: ada
 
+      For a message with an unbounded string, the interface's generated topics
+      package creates the exchange with an explicit capacity:
+
       .. code-block:: ada
 
-         --  The topics of a type come generated, ready to use:
-         --  package Strings renames Example_Interfaces.String_Msg.Topics;
+         --  Strings renames Example_Interfaces.String_Msg.Topics.
          Strings.Create (State, "state", Capacity => 64);
-         Strings.Writer (State, State_Writer);   --  only one
-         Strings.Reader (State, State_Reader);   --  up to 16
+         Strings.Writer (State, State_Writer);
+         Strings.Reader (State, State_Reader);
 
-A ``Shared`` is **state**: the latest value of something, and only the latest. What it
-gives:
+In the encoded forms, give a capacity in bytes when the message type has no
+maximum serialized size. An oversized publication is rejected and leaves the
+previous value available. The C API exposes byte buffers and operations for
+values kept by the caller. TypeScript activities execute on the Node thread and
+can pass a value through a variable.
 
-- **One writer, up to 16 readers, and nobody ever waits.** The writer has a copy of its
-  own to change, and publishing makes that copy the latest value. Reading is asking for
-  the latest one published. There is no lock between them: the ``Shared`` keeps enough
-  buffers for the writer to always find a free one, so a writer never waits for a reader
-  and a reader never waits for the writer, however slow the other is.
-- **The memory is taken when it is made** and never grows: room for the largest message of
-  its type. A type without a largest message (one with a string or a sequence without a
-  bound) needs the room to be given, and making it without one is an error that says so:
-  here 256 bytes, because ``header.frame_id`` is a string. The prototype only has to fit.
-  A value that does not fit is an error (``TooLarge``) and changes nothing: the readers
-  keep seeing the value before. Nothing is allocated in the loop.
-- **Inside a step, the reader sees one value** for the whole step: the one there was when
-  the cycle began, even if the writer publishes another one meanwhile. Two reads in the
-  same step never contradict each other.
-- **Before the first publication there is nothing**: ``get()`` gives ``nullptr``
-  (``None`` in Python), and the step has to decide what that means.
+.. _shared-reporting:
 
-.. tab-set::
-   :sync-group: language
+Publishing the state without touching the loop
+----------------------------------------------
 
-   .. tab-item:: C++
-      :sync: cpp
+The motor uses two exchanges. The subscription to ``/cmd_vel`` publishes the
+latest command to ``order`` for ``control``. The control step publishes its
+latest speed to ``state`` for ``report``. Only ``report`` converts the latter
+back to a ROS 2 message and publishes on ``/motor/velocity``. This keeps ROS 2
+publication, including its potential allocation and blocking, out of the
+control step.
 
-      ``write()`` gives the writer's own copy, which keeps what it last published, so a
-      step can change one field and leave the rest. Nobody sees the change until
-      ``publish()``.
+.. code-block:: text
 
-   .. tab-item:: Python
-      :sync: python
+   /cmd_vel -> ros -> order -> control -> state -> report -> /motor/velocity
+             100 Hz           500 Hz              10 Hz
 
-      ``publish(value)`` takes the whole value.
-
-Messages, on one side and on the other
-======================================
-
-The types of CROM are plain structures with the same fields as the ones you already use.
+Declare the handles each step uses in its schedule. With the writer and reader
+of each exchange and the three step functions in scope, the wiring is:
 
 .. tab-set::
    :sync-group: language
 
    .. tab-item:: C++
       :sync: cpp
-
-      They live in ``crom::``, and each has its conversion:
 
       .. code-block:: cpp
 
-         geometry_msgs::msg::TwistStamped for_ros = crom::to_ros(state);       // for rclcpp
-         crom::geometry_msgs::msg::TwistStamped state = crom::from_ros(for_ros);  // for the loop
+         using namespace std::chrono_literals;
+
+         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), ros_step);
+         crom::Activity control(
+           "control", crom::every(2ms).inputs(order_reader).outputs(state_writer), control_step);
+         crom::Activity report("report", crom::hz(10.0).inputs(state_reader), report_step);
+         crom::run(control, ros, report);
 
    .. tab-item:: Python
       :sync: python
 
-      They are made by ``crom.message``. Copy the fields you need from one to the other:
-
       .. code-block:: python
 
-         arrived = Order()
-         arrived.twist.linear.x = asked.twist.linear.x
+         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
+         control = crom.activity('control', control_step, period=0.002,
+                                 inputs=[order_reader], outputs=[state_writer])
+         report = crom.activity('report', report_step, hz=10.0, inputs=[state_reader])
+         crom.run(control, ros, report)
 
-Never a stale order
-===================
+Each control step calls ``state_writer.publish()`` after updating its working
+value in C++, or ``state_writer.publish(value)`` with a new message in Python.
+``report_step`` reads ``state_reader.get()`` and publishes to ROS 2 only when
+a value exists. At the configured rates it samples the latest state every
+100 ms while control can update it every 2 ms.
 
-The subscription keeps the order and stamps it with when it arrived, by the clock of CROM.
-The loop decides whether it is recent enough:
+The complete ROS 2 node
+-----------------------
+
+It is :ex:`ros2_with_crom` in ``crom_examples``: a ROS 2 node with its subscription to
+``/cmd_vel``, its publisher on ``/motor/velocity`` and its parameter ``max_accel``, and
+three activities of CROM:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 13 20 37 30
+
+   * - Activity
+     - Rate
+     - What it does
+     - What is its own
+   * - ``control``
+     - 500 Hz, 1 ms deadline
+     - takes the motor toward the order within ``max_accel``; brakes when the order is
+       older than 0.2 s
+     - the reader of ``order``, the writer of ``state``
+   * - ``ros``
+     - 100 Hz
+     - spins the executor of ROS 2: its callbacks run here
+     - the writer of ``order``
+   * - ``report``
+     - 10 Hz
+     - publishes what the motor does, through ROS 2
+     - the reader of ``state``
+
+.. example:: ros2_with_crom
+
+.. code-block:: console
+
+   $ ros2 run crom_examples ros2_with_crom        # or ros2_with_crom_py
+   $ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: {linear: {x: 0.5}}}"
+   $ ros2 topic echo /motor/velocity --field twist.linear.x
+   $ ros2 node list
+   /motor_bridge
+   $ crom ps
+
+The motor climbs to 0.5 m/s, at most at ``max_accel``, and brakes to 0 when you stop the
+publisher: the program then prints ``(no fresh order: braking)`` next to the speed.
+``ros2 node list`` shows your node, and only your node. ``crom ps`` shows the program,
+``/ros2_with_crom``, and its three activities. Ctrl-C stops them in order and says how
+many control steps there were, how many missed their deadline and how many times it
+braked. With a number, ``ros2_with_crom 30``, it stops by itself after that many reports.
+
+.. _shared-command-freshness:
+
+Rejecting stale commands
+------------------------
+
+The subscription stamps the command when its callback runs. The loop checks
+that timestamp before using the command. These excerpts use the ROS 2 node,
+executor and ``order`` exchange from the complete example above.
 
 .. tab-set::
    :sync-group: language
@@ -145,7 +358,7 @@ The loop decides whether it is recent enough:
              order_writer.publish();
            });
 
-         // The callbacks run in the `ros` activity (chapter 3): the writer is its own.
+         // The callbacks run in the `ros` activity: the writer is its own.
          crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
 
          const crom::Duration too_old = 200ms;
@@ -177,7 +390,7 @@ The loop decides whether it is recent enough:
          too_old = crom.Duration(0.2)
 
          def control_step(cycle):
-             nonlocal speed
+             global speed
              asked = order_reader.get()   # None before the first order
              fresh = (asked is not None
                       and cycle.now - crom.Time.from_msg(asked.header.stamp) < too_old)
@@ -185,21 +398,16 @@ The loop decides whether it is recent enough:
              most = 2.0 * 0.002
              speed += min(max(wanted - speed, -most), most)
 
-         # The callbacks run in the `ros` activity (chapter 3): the writer is its own.
+         # The callbacks run in the `ros` activity: the writer is its own.
          ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
          control = crom.activity('control', control_step, period=0.002, deadline=0.001,
                                  inputs=[order_reader])
 
-- The schedule of ``control`` names the reader (``.inputs(order_reader)``,
-  ``inputs=[order_reader]``): while it runs, the reader is its own, and it shows the
-  picture of the beginning of each cycle. The schedule of ``ros`` names the writer in the
-  same way, with ``outputs``.
-- ``crom::now()`` is the time of the clock of CROM outside a step, and ``cycle.now()``
-  (``cycle.now`` in Python) is one instant for the whole step. ``crom::Time`` and
-  ``crom::Duration`` work like those of ``rclcpp``, convert to and from ``std::chrono`` and
-  do not overflow.
-- No recent order means **brake**. That decision is the loop's, in one line, and it holds
-  whatever happens to the teleop, to the network or to the executor.
+The clock used by ``crom::now()`` (``crom.now()`` in Python) in the callback is
+also the clock used by ``cycle.now()`` (``cycle.now`` in Python) for the control
+cycle. The loop selects a target of zero before the first order and once the
+latest order is 200 ms old, then reduces speed within its acceleration limit.
+See :doc:`ch10_time` for clock sources and time types.
 
 Why the stamp is put on arrival
 -------------------------------
@@ -212,42 +420,19 @@ sender. There are three reasons:
 - The sender may not stamp at all. ``ros2 topic pub`` leaves the header at zero unless
   you fill it, and a plain ``Twist`` has no header.
 - The loop compares the stamp with ``cycle.now()``. Both are then the same clock, so the
-  age means what it says, also when a simulator or a recording gives the time (chapter 10).
+  age means what it says, also when a simulator or a recording gives the time (:doc:`time and replay <ch10_time>`).
 
-What it implies is just as important. The age the loop measures is the time since **the
-callback ran**, not since the order was sent. The time the message spent on the network,
-and the time it waited for the ``ros`` activity to spin (up to 10 ms at 100 Hz, and longer
-if a callback is slow), is not in it. So "older than 0.2 s" really means "no callback
-brought an order in the last 0.2 s". For a teleop that dies, that is exactly what you want
-to detect. For a bound on the whole way from the sender, the data has to reach the loop
-without going through a callback, and that is part two.
+This measures time since the callback ran. Network transit and executor
+queueing happened before that timestamp. Use it to detect that teleoperation
+messages stopped arriving. For a sensor-to-actuator bound, include the
+producer, transport and consumer in a :ref:`system chain <system-chain>`.
 
-Why the ports belong to an activity
------------------------------------
-
-The writer is named by the ``ros`` activity, because the callback that publishes runs in
-its steps. From then on only the steps of that activity can use it. If another thread
-tries while it runs, that is an error (``crom::Status::Activity``), not a race.
-
-"One writer" is not a convention here: it is what lets a ``Shared`` work without a lock.
-Two threads publishing at once would break it in ways that show once a week. So CROM does
-not trust that there is one writer. It checks it:
-
-- A writer named by one activity cannot be named by another: that is refused before
-  anything runs, with the names of both.
-- While the activity runs, publishing from any other thread is refused.
-- Before ``run`` starts and after it ends, the thread of your ``main`` may use it: to
-  leave a first value, or to read what was left.
-
-This matters more with ROS 2 in the same program than without it. Which thread runs a
-callback depends on which executor the node was added to, and that is easy to change by
-accident. If one day the subscription moves to another executor, in a thread of yours,
-the first order that arrives gives an error that names the ``Shared`` and its activity.
-The rule of chapter 3, one place where each piece of your code runs, is now something
-CROM checks.
+.. _mailbox-events:
 
 Mailbox: notices that arrive once
-=================================
+---------------------------------
+
+:ref:`Constructors by language <api-mailbox>`
 
 ``Shared`` is state: if it is published twice before you read it, you see only the latest.
 For notices that must not be lost or repeated ("brake", "recalibrate") there is the
@@ -261,11 +446,11 @@ mailbox:
 
       .. code-block:: cpp
 
-         crom::Mailbox<crom::std_msgs::msg::String> notices("notices", 8, crom::std_msgs::msg::String{}, 64);
+         crom::Mailbox<crom::std_msgs::msg::String> notices("notices", 8);
          auto sender = notices.sender();       // anybody may send
          auto receiver = notices.receiver();   // only one receives
 
-         sender.send(msg);                     // false when full: it never waits
+         const bool sent = sender.send(crom::std_msgs::msg::String{"0.50"});
          receiver.drain([](const crom::std_msgs::msg::String & n) {/* in order, each notice once */});
 
    .. tab-item:: Python
@@ -307,7 +492,9 @@ mailbox:
          Sent := Strings.Send (Sender, Text ("0.50"));   --  False when full: it never waits
          Take_Orders (Receiver, Count);   --  an instance of Strings.Drain_Mailbox: in order, each once
 
-Here it holds 8 notices of up to 64 bytes each, with their memory taken when it is made.
+Each mailbox has eight slots. C++ holds objects in those slots. The encoded
+examples in Python, Rust and Ada give each slot 64 bytes.
+
 What a ``Mailbox`` gives:
 
 - **Anybody sends, one receives.** A sender belongs to nobody: a callback, any activity
@@ -318,20 +505,24 @@ What a ``Mailbox`` gives:
 - **Sending never waits.** When the mailbox is full, ``send`` returns ``false`` and
   nothing is sent. The receiver is never made to hurry and the sender is never blocked:
   the sender is told, and decides (count it, try again in its next cycle, or treat it as
-  a failure). A notice larger than the size given is an error (``TooLarge``).
+  a failure). Encoded mailboxes also reject a message that exceeds the slot size.
 
-The memory of a ``Shared`` (its value, for each of its readers and two more) and of a
-``Mailbox`` (all its notices) is taken when it is made, and it is bounded: 1 GiB at most
-(``crom::MAX_EXCHANGE_BYTES``). Asking for more, or for memory the system refuses, is an
-error that says why (``Argument``), never a crash. A larger state goes in a ``Guarded``.
+CROM reserves the slot storage when the exchange is created. For encoded
+exchanges, the core caps the storage at 1 GiB and rejects a configuration that
+exceeds the limit. In C++ budget separately for allocations that the value
+type performs when copied or moved.
 
 How many notices it must hold follows from the two rates: at most as many as the senders
 can send during one period of the receiver, plus some margin. A mailbox that is often full
 is a sign that the receiver is too slow for what it is sent, or that what is sent is not
 notices but state.
 
+.. _guarded-state:
+
 State too large to copy
-=======================
+-----------------------
+
+:ref:`Signatures by language <api-guarded>`
 
 A costmap of 2000 × 2000 cells is not copied in every cycle, as a ``Shared`` would do. For
 that there is ``crom::Guarded``, in Rust, C++ and Ada (not in Python, whose interpreter
@@ -339,20 +530,22 @@ already runs one thread at a time):
 
 .. code-block:: cpp
 
-   crom::Guarded<Costmap> costmap("costmap", Costmap(2000, 2000), {&map, &control});
-   costmap.with([&](Costmap & c) {c.paint(cell);});                           // in the step of map
-   const double cost = costmap.with([&](Costmap & c) {return c.at(cell);});   // in the step of control
+   auto costmap = base.guarded("costmap", Costmap(2000, 2000));
+   costmap.max_hold(200us);   // example bound for the analysis
+   costmap.with([&](Costmap & map) {map.paint(cell);});                      // map activity
+   const double cost = costmap.with([&](const Costmap & map) {return map.at(cell);});   // control
 
 - **It is reached only inside** ``with``, which holds it while the function runs and
   returns what the function returns. That is a value, never a reference: the state is
   not reached outside.
-- **Only the activities named when it is made** (here ``map`` and ``control``) can use it
-  while they run. From anywhere else it is an error, not a race.
+- **Ownership is declared through the component.** ``base.guarded(name, value)``
+  shares the state among the activities of ``base`` and chains that include its
+  steps. Before the run, call ``other.uses(costmap)`` to share with another C++
+  component. ``max_hold`` declares a bound for analysis and monitors its overruns.
 - **Here somebody may wait**, and that is the difference with the other two: an activity
-  that finds it held waits until the other lets go. The wait is bounded by what the other
-  does inside ``with``, and by nothing else: the lock inherits priority, so the activity
-  that holds it runs with the priority of the one that waits until it is done. When it is
-  free, taking it costs one atomic operation.
+  that finds it held waits until the other lets go. The lock uses priority inheritance while a higher-priority thread waits. Keep
+  the critical section short and declare its maximum hold time for
+  :doc:`ch14_system`. Higher-priority work can still delay the holder.
 - **A** ``with`` **inside another one is an error**: two guarded states never lock each
   other.
 - **An exception inside** ``with`` **poisons it.** The update may be half done, so the next
@@ -365,11 +558,14 @@ already runs one thread at a time):
      costmap.recover([&](Costmap & c) {c.clear();});   // after a step threw inside with()
 
 Keep inside ``with`` only what needs the state: paint the cells, read one cell and copy it
-out. Anything slow goes before or after. We come back to it in chapter 6, when there are
+out. Anything slow goes before or after. We come back to it in :ref:`activities and executors <activities-rates>`, when there are
 several activities.
 
-Which one
-=========
+.. _which-one:
+.. _choose-state-exchange:
+
+Choose a state exchange
+-----------------------
 
 .. list-table::
    :header-rows: 1
@@ -386,11 +582,11 @@ Which one
    * - Who writes
      - One writer
      - Any number of senders
-     - The activities named
+     - The declared users
    * - Who reads
      - Up to 16 readers
      - One receiver
-     - The activities named
+     - The declared users
    * - Does anybody wait?
      - Never
      - Never
@@ -404,36 +600,15 @@ Which one
      - Each notice once
      - What it is while ``with`` holds it
    * - When it does not fit
-     - ``TooLarge``, and nothing changes
-     - Full: ``send`` says ``false``. Too large: ``TooLarge``
+     - Encoded value too large: the prior value is retained
+     - Full: ``send`` says ``false``. Encoded values must fit their slot.
      - It is your type: it holds what you made it for
    * - Languages
-     - All
-     - All
+     - Rust, C++, Ada, Python
+     - Rust, C++, Ada, Python
      - Rust, C++, Ada
 
-The difference that matters:
-
-- A ``Shared`` answers **"how is it now?"**: the order to follow, the speed of the motor,
-  the pose. Old values have no interest, and losing them is right.
-- A ``Mailbox`` answers **"what happened?"**: brake, recalibrate, a goal was cancelled.
-  Each one counts, and losing one or doing one twice is a failure.
-- A ``Guarded`` is for state that is **too large to copy** and that one activity changes
-  in parts while another looks at it: a costmap, a particle filter.
-
-And when not to use each:
-
-- Not a ``Shared`` for events. If "brake" is published and then "go" before the loop
-  reads, the loop never sees "brake".
-- Not a ``Mailbox`` for state. A loop that reads slower than it is written to works on
-  old values, one by one, until the mailbox fills.
-- Not a ``Guarded`` for small state. Copying a ``Twist`` costs less than any lock, and a
-  ``Shared`` never makes the loop wait.
-- For a single number that needs no stamp, the ``std::atomic`` of chapter 3 is still
-  fine.
-
-**What you learned:** ``Shared`` for the latest state, ``Mailbox`` for notices, ``Guarded``
-for large state, what each guarantees and when to use it; ``crom::from_ros`` and
-``crom::to_ros`` at the border; why the stamp is put on arrival and what the age then
-means; why CROM checks which activity owns a port; and how the loop decides by itself
-that an order is too old.
+For a single number with no associated fields, the ``std::atomic`` in
+:doc:`ch03_first_loop` is sufficient. The :ex:`run_process` example uses a
+mailbox to receive commands in order. The TypeScript version uses a plain
+variable because its steps run one at a time on the Node thread.

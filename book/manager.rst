@@ -1,56 +1,36 @@
 Crom Manager: the console in a browser
 ######################################
 
-Every chapter of this Book looked at the system with a command: ``crom ps``, ``crom top``,
-``crom graph``, ``crom trace``, ``crom mode``, ``crom blackbox``, ``crom deploy``. **Crom
-Manager** puts all of them in one page of your browser, live, and lets you act on what you see:
-point a port elsewhere, take a component through its life cycle, change a parameter or the
-mode, record traces, deploy.
+Crom Manager shows the graph, component health, resource usage and traces.
+Operators can remap ports, change parameters and modes, drive lifecycle
+transitions and deploy a release.
 
-It is a console, not another source of truth. Everything it shows is what the ``crom``
-commands say, through the same core, and nothing is worked out on top of it. Every change it
-makes goes through CROM's own checks and lands in the audit trail with your name.
+Start and connect
+=================
 
-**It says only what it knows.** Each view shows how old its evidence is. No data, or data
-older than its window, is shown as **unknown**, never as healthy: a component whose figures
-stopped coming is not painted green. After the connection drops and comes back, what was
-seen before stays on the page, labelled old, until fresh data replaces it. A look that fails
-is tried again, and a newer look cancels an older one, so a late answer never overwrites a
-recent one.
-
-Start it, open it, stop it
-==========================
-
-It is off until you start it, and it only runs on your own computer:
+Start the console in the environment of the domain you want to inspect:
 
 .. code-block:: console
 
    $ crom manager start
    Crom Manager is running: open this address in a browser
-     http://127.0.0.1:7420/?token=bTqvC1wHrzt6LmnbUS6Boud3WeCkakyN7GRBoSmTkzE
-   Stop it with: crom manager stop
-   It looks at CROM domain 0.
+     http://127.0.0.1:7420/?token=<token>
 
-``start`` gives the terminal back at once; the server goes on in the background. Open the
-address in any browser. The token in it is a secret: without it, the console answers nothing.
-``crom manager status`` prints the address again, and ``crom manager stop`` stops it.
+Open the address printed by your process. Keep its token private. Use
+``crom manager status`` to retrieve the address, or
+``crom manager stop`` to stop the server. To try the console, leave the
+talker and listener from :doc:`../getting_started/index` running.
 
-It only listens on this computer (``127.0.0.1``). To open it from another one, forward the port
-over ssh: ``ssh -L 7420:127.0.0.1:7420 operator-pc``. The page loads nothing from the
-network, so it works on a robot's network with no Internet too.
-
-To try it, start some of the examples first. The pictures on this page come from the robot with
-modes of chapter 14 and the talker, relay and listener of the first chapters:
+The server listens on loopback. For access from another machine, forward
+the port over SSH:
 
 .. code-block:: console
 
-   $ crom blackbox on
-   $ ros2 run crom_examples talker_cpp &  ros2 run crom_examples relay &  ros2 run crom_examples listener_py &
-   $ ros2 run crom_examples run_reconfigure &
-   $ ros2 run crom_examples system_rover lidar &  ros2 run crom_examples system_rover_cpp camera &
-   $ ros2 run crom_examples system_rover_py pilot &  ros2 run crom_examples system_rover stopper &
-   $ crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
-   $ crom manager start
+   $ ssh -L 7420:127.0.0.1:7420 operator-pc
+
+The browser shows unavailable or stale observations as unknown. After a
+disconnect, check the age of the observations before using them to decide
+whether to act.
 
 What runs
 =========
@@ -101,14 +81,9 @@ measures itself and its daemon answers when the page asks. These are the figures
    :alt: The Dashboard in dark mode
    :class: dark-only
 
-Each card has a title, the figure of now and a small line of what it drew in the window you
-chose (one, five or ten minutes); a dashed line is the second thing the card names. Move the
-pointer over a chart and every chart shows the same instant. A value that cannot be read (a
-machine without a temperature sensor, a component that just started) is a gap in the line,
-never a zero. Each component has a border by its health (green; amber and dashed; red and
-double), and those with trouble come first. The charts hold the last ten minutes seen while the
-page was open, also while you look at another view, so coming back to the Dashboard shows what
-happened meanwhile. Nothing else keeps them, and nothing is read while the page is closed.
+Choose the one-, five- or ten-minute window. Hover over a chart to compare
+the same instant across charts. A missing measurement is shown as a gap.
+The browser keeps up to ten minutes of data while it is open.
 
 **Open** on a component shows it large: its CPU, memory, involuntary switches and faults, and,
 for each of its cycles, how long its steps take (average and largest, with the 99th
@@ -157,13 +132,9 @@ descriptions and ranges, and its ports.
    :target: ../_images/components.webp
    :alt: The Components view with the inspector of /robot open
 
-Each change is confirmed first, and it waits, saying why, until the page has confirmed
-which server and which domain it is talking to. Every change carries that identity: a server
-that was started again, or one that looks at another domain, refuses it (``409``) instead of
-applying it somewhere you did not mean. Deactivate ``/robot`` and it says ``inactive`` a moment later;
-set ``rate`` to a value the node refuses and the page shows the node's own reason. These are
-the same requests that ``ros2 lifecycle set`` and ``ros2 param set`` make, and the audit trail
-keeps them.
+Confirm a parameter change or transition in the inspector. Each request
+identifies the server and domain. If either has changed, the server refuses
+the request with HTTP ``409``. The audit trail records applied changes.
 
 **Topics** is ``crom top``: every topic with its writers and readers, rate, age, size, shared
 memory and the lag of its slowest reader.
@@ -175,7 +146,7 @@ memory and the lag of its slowest reader.
 Modes
 =====
 
-**Modes** shows the modes of chapter 14: which components run in each, with which parameters,
+**Modes** shows the modes from :doc:`modes`: which components run in each, with which parameters,
 the mode the system is in, its rules, and every change with its cause and how long it took. Any
 other mode is one click away (**Change to…**), with a reason that goes into the log.
 
@@ -195,8 +166,8 @@ line of its own.
    :target: ../_images/traces-timeline.webp
    :alt: The Traces view: a table of spans with their times and periods, and a timeline below
 
-As in the terminal, these are times observed in this recording, not proven worst cases: the
-proof is ``crom check`` with a budget (chapter 4).
+These figures describe the recorded interval. For a conditional response-time
+bound, see the declared costs and assumptions in :doc:`ch14_system`.
 
 What the domain kept
 ====================
@@ -220,9 +191,8 @@ opened by its name.
 Deploying
 =========
 
-Started with a system file, the console deploys it to its machines with ``crom deploy``
-(appendix :doc:`deploying`), as you would from a terminal, with your own ssh credentials. They
-never reach the page:
+Start the console with the system file from :doc:`deploying`. The server
+uses the operator account's SSH credentials:
 
 .. code-block:: console
 
@@ -245,21 +215,10 @@ alone first, and none after one that fails. You confirm it by typing the name of
    :target: ../_images/deploy-plan.webp
    :alt: The plan of a deploy to rover and arm, after crom doctor said both are ready
 
-Each machine then goes through the steps of ``crom deploy``: it is checked, the packages are
-built here for its processor, its environment and sources are sent, the release is written,
-signed and started, and it goes back by itself to the release before if the new one does not
-come up. The switch from one release to the other is a transaction kept on the robot, with a
-journal, so a lost connection never leaves it half done; going back is checked, and said as
-it is: restored, failed or not known. A long step has a bar with how far it is, as ``crom deploy`` measures it: packages
-built, bytes sent, processes started. There is a percentage only when the total is known, never
-an estimate of the time left. If the tool below has said nothing for 20 seconds, the page says
-so.
-
-A deploy has a deadline: past it, the tool below is stopped (asked first, then forced), and
-the result is what the robot is found to run, read back from it, or "not known" until it can
-be read. A deploy counts as done only when the tool said so, ended without error and in time,
-all three; anything else is shown as it is (failed, timed out, or contradicted), with the
-release found on the robot.
+The console displays the progress reported by ``crom deploy``. A
+percentage appears when the total is known. After a failure or timeout,
+read the release reported by the target. An unreachable target leaves
+the result unknown.
 
 .. image:: /images/manager/deploy-progress.webp
    :target: ../_images/deploy-progress.webp
@@ -270,15 +229,14 @@ release found on the robot.
 
 .. note::
 
-   The page never runs a command nor names a file of its own: it deploys only the file given to
-   ``crom manager start``, only to its machines, and runs ``crom deploy`` with fixed arguments.
+   The deployment action uses the system file given to ``crom manager start``
+   and the machines declared in that file.
 
 For programs
 ============
 
 Everything the pages show comes from an HTTP API on the same address, which a program can use
-with the token as ``Authorization: Bearer <token>``. The reference of the commands, the views,
-the security and the API is in :doc:`../api/manager`.
+with the token as ``Authorization: Bearer <token>``. The endpoint and response reference is in :doc:`HTTP API <../api/manager>`.
 
 A tool of your own can do what the console does without being a component itself, in any
 language: a **system manager** acts on a domain in the name of whoever ``CROM_ACTOR`` says,
@@ -286,7 +244,8 @@ and the audit trail keeps that name. The example :ex:`system_console` shows it:
 
 .. example:: system_console
 
-**What you learned:** how to start, open and stop Crom Manager and who can reach it; what each
-view shows and which command it stands for; how to rewire a running system, change life cycles,
-parameters and modes, record traces and read the audit trail and the black box; and how to
-deploy a system file from the browser, checked first and followed step by step.
+Starting Crom Manager from the command line
+===========================================
+
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom manager`

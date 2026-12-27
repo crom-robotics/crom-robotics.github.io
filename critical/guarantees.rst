@@ -63,10 +63,10 @@ What CROM guarantees
    * - Schedulability analysis
      - ``crom check`` computes the worst response time of each real-time activity, with the
        blocking of guarded state, jitter and switches, and compares it with its deadline.
-     - Declared budgets, activities tied to one processor, the task models it supports
-       (periodic; sporadic with a least gap; deadline within the period). What it cannot
-       prove is reported as not proven: an error where rigor is declared. Budgets are watched,
-       not enforced.
+     - Requires defensible cost, blocking and platform timing bounds and an activity
+       tied to one CPU. The model supports periodic tasks and sporadic tasks with a
+       minimum separation and constrained deadlines. See
+       :doc:`../book/ch14_system` for current verdict limitations.
      - CK-50, CK-55 to CK-60, CK-72 to CK-77; design 11.11
    * - Faults that are seen
      - A missed deadline, a stale input, a step that never ends, a daemon that is gone, a
@@ -77,8 +77,9 @@ What CROM guarantees
        processor. A missed deadline is seen when the step ends.
      - SR-26 to SR-28, SR-33, SR-6
    * - Real time
-     - A cycle that requires real time gets its priority, processor, locked memory and stack
-       before its first step, or does not start and says why.
+     - Before the first step, a cycle that requires real time obtains its FIFO priority,
+       locks memory, prepares the stack and applies CPU affinity if requested. If
+       setup fails, the cycle returns the error.
      - Rust, C, C++ and Ada; never Python or TypeScript. A ``PREEMPT_RT`` kernel and the
        limits of the user. The latency has been measured on a laptop, not yet on a robot.
      - SR-23; AoU-4
@@ -111,7 +112,7 @@ What CROM guarantees
    * - Life in the ROS 2 graph
      - CROM components are ROS 2 nodes for the ROS 2 tools, with the same message types.
      - Over ``rmw_zenoh``. From DDS only topics pass, through ``crom_dds_bridge``.
-     - :doc:`../ros2/index`
+     - :ref:`ros2-interoperability`
 
 What CROM does not provide
 ==========================

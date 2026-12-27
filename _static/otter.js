@@ -15,6 +15,7 @@
 // What the otter keeps to itself: call on Crom three times.
 (function () {
   'use strict';
+  var REVEAL_DARK_BOOK = false;
   var KEY = 'crom-revealed';
   var root = document.documentElement.dataset.content_root || './';
   var there = location.pathname.indexOf('/darkbook/') !== -1;
@@ -196,10 +197,13 @@
   window.addEventListener('load', folds);
 
   document.addEventListener('DOMContentLoaded', function () {
+    folds();
+    if (!REVEAL_DARK_BOOK) {
+      return;
+    }
     if (there) {
       reveal();
     }
-    folds();
     if (revealed()) {
       list();
     }

@@ -1,8 +1,33 @@
-10. Time, recordings and repeating a failure
-############################################
+Time, recordings and replay
+###########################
+
+Use the cycle's time to stamp data produced in that step. To measure a duration
+in domain time, subtract two timestamps from the same clock epoch:
+
+.. code-block:: cpp
+
+   const crom::Time stamp = cycle.now();
+   const crom::Duration age = stamp - last_sample;
+   const double milliseconds = age.milliseconds();
+
+Run ``crom clock`` to see which source is active. The domain can follow the system
+clock, ROS 2 simulation time, a recording or another machine. When it resets,
+discard state derived from the previous epoch before comparing timestamps.
+
+ROS 2 nodes can opt into ``/clock`` through ``use_sim_time``. CROM gives its
+activities one clock source per domain, and each cycle has one sampled time
+for its computation. For debugging across several components, CROM's lockstep
+replay can also wait for participating cycles before advancing the recording.
+That lets you step through a failure even when the host runs some cycles more
+slowly than the original robot. `ROS 2 clock design <https://github.com/ros2/design/blob/gh-pages/articles/130_ros_time.md>`__.
+
+:ref:`Time, Duration and the cycle clock <api-clock>`
+
+Going deeper into clocks and replay
+===================================
 
 One clock for the whole system
-==============================
+------------------------------
 
 ``cycle.now()`` and ``crom::now()`` give the time **of the domain**. It is one clock, kept
 in a page of shared memory that every program of the domain reads, and it has one source
@@ -41,10 +66,10 @@ advances only when its source says so), and ``Resets`` counts the times time was
 back. When the source changes, or a simulator or a recording starts again, time is
 **reset** and every loop is told: its cycles start afresh, and inside the step
 ``cycle.time_reset()`` (``cycle.time_reset`` in Python) is true once, to forget what the
-step kept with stamps of the time before. The inputs of components (part two) forget too:
+step kept with stamps of the time before. Component inputs also reset their freshness state:
 each keeps its value but flags it stale until a sample of the new time arrives, so a
 freshness contract never takes a value of the old time as fresh. A stamp later than now is
-never fresh either: it is an invalid time, counted and held as stale (chapter 11). The
+never fresh either: it is an invalid time, counted and held as stale (:doc:`topics`). The
 clock is read without spinning: a reader waits, with a bound, for the source to finish
 writing it, and a source it cannot read is "not known", never taken for dead, so time does
 not jump to the system clock in the middle of a simulation.
@@ -61,7 +86,7 @@ clock stops too, at most 50 ms of its time ahead. It never goes back: if it went
 slower until the simulator catches up.
 
 What follows that clock, and what does not
-==========================================
+------------------------------------------
 
 .. list-table::
    :header-rows: 1
@@ -83,16 +108,16 @@ What follows that clock, and what does not
 
 The line between the two columns is this: **what the program computes with** is on the
 clock of the domain, and **how long computing takes** is on the clock of the system. A
-simulator or a recording that leads the time says nothing about how late a cycle is: the
-step took 300 µs of the processor whatever the simulated time was.
+simulator or a recording that leads the time says nothing about how late a cycle is: a
+step measured at 300 µs elapsed time took that long on the monotonic clock.
 
 For the same reason, being late only has consequences while the system is the source of
 time. While a simulator or a recording leads it, a cycle over its deadline is not said on
 the console and sets off no reaction (``on_miss``): a simulation that runs at half speed
-must not deactivate the robot. To try the reactions of chapter 4, run on the clock of the
+must not deactivate the robot. To try the reactions of :doc:`deadlines and reactions <ch04_deadlines>`, run on the clock of the
 system.
 
-In the motor of chapter 5, both sides of the comparison (the stamp put by ``crom::now()``
+In the :ref:`ROS 2 freshness example <shared-command-freshness>`, both sides of the comparison (the stamp put by ``crom::now()``
 on arrival, and ``cycle.now()`` in the loop) are the clock of the domain, so the age of
 the order means the same on the robot, in the simulator and during a replay.
 
@@ -101,7 +126,7 @@ Your ROS 2 node is still a ROS 2 node: its own clock (``node->now()``, its timer
 a node with ``use_sim_time`` does, so with a simulator both agree.
 
 Recording and playing
-=====================
+---------------------
 
 .. code-block:: console
 
@@ -130,7 +155,7 @@ instant that is being played. The time is told on ``/clock`` too, for ROS 2 node
 ``use_sim_time``. It is refused if the clock already has another source.
 
 Repeating a failure, figure by figure
-=====================================
+-------------------------------------
 
 A failure you see once on the robot and never again is the worst kind. With ``--clock``
 the replay has the right time, but it is still a race: the recording advances at its pace
@@ -175,7 +200,7 @@ What it does not cover:
   the loops compute, not how long they took.
 
 The limit of the first part
-===========================
+---------------------------
 
 Here you can see the limit of what we have done so far. The loops of CROM in your program
 take part in the lockstep, but **what arrives through the callbacks of ROS 2** arrives
@@ -188,9 +213,9 @@ The same border showed up three times in this part:
 
 - **Repeatability**, just above: the loop is repeated exactly, the moment a message
   reaches it is not.
-- **Latency** (chapter 3): the ``ros`` activity serves the callbacks a hundred times per
+- **Latency** (:doc:`periodic activities <ch03_first_loop>`): the ``ros`` activity serves the callbacks a hundred times per
   second, so a message that arrives just after one of its steps waits up to 10 ms.
-- **Freshness** (chapters 5 and 9): we put the stamp ourselves on arrival, because we do
+- **Freshness** (:ref:`shared-command-freshness`): we put the stamp ourselves on arrival, because we do
   not know how long the message took to arrive, and an order that waited in a queue
   looks new.
 
@@ -199,7 +224,11 @@ published, being able to declare the maximum age of an input, the recording repe
 as well), the data has to reach the loop without going through callbacks. That part of
 the program has to be a **CROM component**. It is what comes next.
 
-**What you learned:** the clock of the domain and its sources (system, simulator,
-recording), what follows it and what stays on the clock of the system, ``crom bag record``
-and ``play``, ``--clock``, what ``--lockstep`` guarantees and what it leaves out, and why
-the data that arrives through ROS 2 callbacks stays out of the determinism.
+.. _clock-and-recording-command-options:
+
+Clock and recording command options
+===================================
+
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom bag`
+   :until-section: ## `crom daemon`

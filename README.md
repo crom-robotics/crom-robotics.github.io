@@ -2,22 +2,26 @@
 
 The website of [CROM](https://github.com/crom-robotics/CROM): https://crom-robotics.github.io
 
-Sphinx with the Shibuya theme. The API pages (`api/*.md`) include the documentation of CROM
-(`CROM/docs`), and the complete programs of the Book (the `.. example:: <name>` directive,
-one tab per language) come from [crom_examples](https://github.com/crom-robotics/crom_examples):
-both are cloned into `_external/` when the site is built (or taken from local checkouts with
-`CROM_DIR` and `CROM_EXAMPLES_DIR`).
+Sphinx with the Shibuya theme. The Book is the teaching path. Its complete
+example listings come from [crom_examples](https://github.com/crom-robotics/crom_examples).
+The API uses the public declarations of the CROM checkout. Both source repositories are
+cloned into `_external/` by the build, or selected with `CROM_DIR` and `CROM_EXAMPLES_DIR`.
 
-| Directory | What it has |
+| Directory | Contents |
 |---|---|
-| `getting_started/`, `critical/`, `ros2/` | The first pages: trying CROM, what it guarantees, how it lives with ROS 2 |
-| `book/` | The Book of CROM: a tutorial, from a ROS 2 node to a checked system |
-| `api/` | The reference of each language and of the `crom` command |
-| `api/reference.rst`, `api/operations.toml` | Common API concepts and their public symbols in each language |
-| `developer/` | How CROM is built, and how to contribute |
-| `_ext/` | The Sphinx extensions: the examples, and the links between the included documents of CROM |
-| `scripts/check_links.py` | Checks every internal link and anchor of the built site (no network) |
-| `scripts/build_site.py` | Builds every version of `versions.json` |
+| `getting_started/` | Workspace setup and first run |
+| `book/` | Progressive lessons with examples, advanced options and a command index |
+| `api/` | Reference by concept, generated language indexes and the Manager HTTP API |
+| `developer/` | Design and contribution guides |
+| `critical/` | Conditions of use, safety evidence and limits |
+| `_ext/` | Sphinx extensions for generated signatures, examples and document links |
+| `scripts/` | Versioned site build and internal link checks |
+
+Give each concept one home in the Book. Put its introductory example, advanced
+cases and command options together. Link to that chapter from other lessons and
+from the command index. Use `crom-section` to include relevant sections from
+CROM's source documentation without duplicating them elsewhere on the site.
+The API reference provides signatures and generated symbol documentation.
 
 The build treats Sphinx warnings as errors (`-W`), and CI checks every internal link
 and anchor of the built site, including the generated symbol references. Install
