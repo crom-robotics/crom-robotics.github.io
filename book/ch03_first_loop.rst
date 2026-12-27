@@ -52,16 +52,14 @@ and the `timer API <https://github.com/ros2/rclcpp/blob/rolling/rclcpp/include/r
 Make the change in a ROS 2 talker
 =================================
 
-Keep the ROS 2 publisher and pass the same publishing method to the activity.
-The talker still publishes once a second. With just one activity, this C++
-example runs the step on the thread that calls ``crom::run``. The motor example
-below uses separate threads for ROS callbacks and control.
+Keep the ROS 2 publisher and let ``Talker`` own the periodic activity. Its lambda
+calls ``publish()`` once a second. In ``main``, ``crom::run(talker.activity())``
+starts that activity. With just one activity, this C++ example runs the step on
+the calling thread. The motor example below uses separate threads for ROS
+callbacks and control.
 
 .. code-block:: cpp
 
-   #include <functional>
-   #include <iostream>
-   #include <memory>
    #include <string>
 
    #include "crom/crom.hpp"
@@ -76,6 +74,9 @@ below uses separate threads for ROS callbacks and control.
        publisher_ = create_publisher<example_interfaces::msg::String>("chatter", 10);
      }
 
+     crom::Activity & activity() { return activity_; }
+
+   private:
      void publish()
      {
        example_interfaces::msg::String message;
@@ -83,27 +84,23 @@ below uses separate threads for ROS callbacks and control.
        publisher_->publish(message);
      }
 
-   private:
      rclcpp::Publisher<example_interfaces::msg::String>::SharedPtr publisher_;
      int count_ = 0;
+     crom::Activity activity_{"talker", crom::hz(1.0), [this] { publish(); }};
    };
 
    int main(int argc, char ** argv)
    {
      crom::init(argc, argv);
      rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
-     auto node = std::make_shared<Talker>();
-     crom::Activity talker(
-       "talker", crom::hz(1.0), std::bind(&Talker::publish, node.get()));
-     const auto reports = crom::run(talker);
-     std::cout << reports.activities.front() << '\n';
+     Talker talker;
+     crom::run(talker.activity());
      rclcpp::shutdown();
    }
 
-Build the talker as shown in :doc:`ch02_getting_ready`. Run ``ros2 topic echo
-/chatter`` to see the sequence and ``crom ps`` to inspect the activity while it
-runs. Press Ctrl-C to see its timing report, including counts for late and
-skipped cycles even when the topic echo looked regular.
+Build the talker as shown in :doc:`ch02_getting_ready`. Run
+``ros2 topic echo /chatter`` to see the sequence and ``crom ps`` to inspect
+the activity's rate and timing counters while it runs. Press Ctrl-C to stop it.
 
 This publisher has no subscription or service callbacks of its own to spin. When
 you add them, give the ROS executor its own place to run, as in the motor example
@@ -436,10 +433,11 @@ that is what real time is for (:doc:`real-time scheduling <ch07_real_time>`). An
 Read the timing report
 ----------------------
 
-When you press Ctrl-C, the run report records the number of steps, skipped
-cycles, largest start delay and the stop reason. Use ``crom ps`` to see the
-counters while the process runs. See :doc:`ch08_watching` for the columns and
-for the difference between delay at the start and duration of the step.
+When a run ends, ``crom::run`` returns its report. The C++ motor example saves
+that result and prints the control activity's step count, skipped cycles and
+largest start delay after Ctrl-C. The report also records the stop reason. Use
+``crom ps`` to see counters while the process runs. See :doc:`ch08_watching` for
+the difference between delay at the start and duration of the step.
 
 In Rust, Ada and TypeScript
 ---------------------------
