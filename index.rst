@@ -54,6 +54,43 @@ that contain faults and validate the resulting system on your robot.
 
       Look up public functions, types and fields in each language.
 
+What CROM adds to ROS 2
+=======================
+
+#. **Determinism and real time.** Request a real-time priority derived from the
+   deadline and lock memory in RAM. The local data path can avoid allocations in
+   steady state with fixed resources, and CROM can watch for allocations in a
+   real-time step. Declare execution order within and across processes, and use
+   lockstep replay to reproduce the execution of deterministic components.
+   :doc:`Real-time scheduling <book/ch07_real_time>` · :doc:`Replay <book/ch10_time>`.
+#. **Fault detection and configured reactions.** Configure what happens when
+   deadlines are missed repeatedly, inputs become stale, the daemon is lost or a
+   monitored real-time step allocates. The watchdog can report a step that stops
+   returning or terminate the process when configured to do so.
+   :doc:`Deadlines and watchdogs <book/ch04_deadlines>`.
+#. **Checks before startup.** For supported task models, ``crom check`` computes
+   response-time bounds per CPU using declared execution budgets, blocking,
+   release jitter and context-switch costs. It reports when the available inputs
+   cannot establish a bound. ``crom check --live`` adds observations from the
+   running system. :doc:`System checks <book/ch14_system>`.
+#. **Safety mechanisms and evidence.** The safety analysis traces hazards and
+   failures to requirements, implementation and tests. The safety manual gives
+   conditions of use and describes how to integrate an independent safety path.
+   The evidence targets IEC 61508-3 SIL 2. CROM is currently uncertified.
+   :doc:`Safety evidence and scope <critical/index>`.
+#. **Runtime visibility and operations.** Use ``crom ps``, ``crom top``,
+   ``crom why`` and ``crom trace`` to investigate timing, data freshness and
+   contention. A black box preserves recent events for diagnosis. Supervised
+   restarts and operating modes define how the system changes after a fault.
+   Use ``crom deploy`` to install and update software on the robot.
+   :doc:`Monitoring <book/ch08_watching>` · :doc:`Deployment <book/deploying>`.
+#. **Scheduled code with explicit ownership.** Run related work in activities,
+   share larger state with the priority-inheriting lock of
+   :ref:`Guarded <guarded-state>` and process service requests and action goals
+   from a scheduled step. Follow examples in C++, Rust, Python, Ada and
+   TypeScript for the mechanisms each binding supports.
+   :doc:`The Book of CROM <book/index>` · :doc:`API reference <api/reference>`.
+
 .. toctree::
    :hidden:
 
