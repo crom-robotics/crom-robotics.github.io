@@ -31,23 +31,55 @@ version = release = 'latest'  # scripts/build_site.py sets the real one
 HERE = pathlib.Path(__file__).resolve().parent
 EXTERNAL = HERE / '_external'
 SOURCES = {
-    'CROM': ('CROM_DIR', 'https://github.com/crom-robotics/CROM.git'),
-    'crom_examples': ('CROM_EXAMPLES_DIR', 'https://github.com/crom-robotics/crom_examples.git'),
+    'CROM': ('CROM', 'https://github.com/crom-robotics/CROM.git'),
+    'crom_examples': ('CROM_EXAMPLES', 'https://github.com/crom-robotics/crom_examples.git'),
 }
+
+
+def git_output(path, *args):
+    return subprocess.check_output(['git', '-C', str(path), *args], text=True,
+                                   stderr=subprocess.DEVNULL).strip()
+
+
 EXTERNAL.mkdir(exist_ok=True)
-for name, (variable, url) in SOURCES.items():
+for name, (prefix, url) in SOURCES.items():
     target = EXTERNAL / name
-    if target.exists():
-        continue
-    local = os.environ.get(variable)
+    local = os.environ.get(f'{prefix}_DIR')
+    revision = os.environ.get(f'{prefix}_REF')
     if local:
-        target.symlink_to(pathlib.Path(local).resolve())
-    else:
+        checkout = pathlib.Path(local).resolve(strict=True)
+        if target.is_symlink() and target.resolve() != checkout:
+            target.unlink()
+        if not target.exists():
+            target.symlink_to(checkout, target_is_directory=True)
+        elif target.resolve() != checkout:
+            raise RuntimeError(f'{target} already exists. Move it before setting {prefix}_DIR.')
+    elif not target.exists() and revision:
+        subprocess.run(['git', 'init', '-q', str(target)], check=True)
+        subprocess.run(['git', '-C', str(target), 'fetch', '-q', '--depth', '1',
+                        '--', url, f'{revision}:refs/crom-docs/source'], check=True)
+        subprocess.run(['git', '-C', str(target), 'checkout', '-q', '--detach',
+                        'refs/crom-docs/source'], check=True)
+        subprocess.run(['git', '-C', str(target), 'config', 'crom-docs.revision', revision],
+                       check=True)
+    elif not target.exists():
         subprocess.run(['git', 'clone', '--depth', '1', '-q', url, str(target)], check=True)
+    if revision:
+        try:
+            expected = git_output(target, 'rev-parse', '--verify', f'{revision}^{{commit}}')
+        except subprocess.CalledProcessError:
+            # A shallow fetch may only have the ref stored under refs/crom-docs.
+            if git_output(target, 'config', '--get', 'crom-docs.revision') != revision:
+                raise RuntimeError(f'{target} must be a checkout of {revision}.') from None
+            expected = git_output(target, 'rev-parse', '--verify', 'refs/crom-docs/source^{commit}')
+        if expected != git_output(target, 'rev-parse', 'HEAD') or git_output(target,
+                'status', '--porcelain', '--untracked-files=no'):
+            raise RuntimeError(f'{target} must be a clean checkout of {revision}.')
 
 sys.path.insert(0, str(HERE / '_ext'))
 
 extensions = [
+    'crom_api',
     'crom_doc_links',
     'crom_example',
     'myst_parser',
@@ -57,7 +89,8 @@ extensions = [
 ]
 
 templates_path = ['_templates']
-exclude_patterns = ['_build', '_site', '_external', '_ext', 'scripts', 'README.md', 'venv']
+exclude_patterns = ['_build', '_site', '_external', '_ext', 'scripts', 'README.md', 'venv',
+                    'node_modules']
 source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}
 master_doc = 'index'
 language = 'en'

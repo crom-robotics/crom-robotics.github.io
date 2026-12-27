@@ -1,0 +1,93 @@
+# Public symbols used in the concept reference. Signatures come from the generators.
+# Ada selectors are package#subprogram/first_parameter when overloads need narrowing.
+
+[init]
+rust = "crom/fn.init.html"
+cpp = "namespacecrom#init"
+python = "crom.html#init"
+ada = "Crom#Init"
+ts = "functions/init.html"
+
+[ok]
+rust = "crom/fn.ok.html"
+cpp = "namespacecrom#ok"
+python = "crom.html#ok"
+ada = "Crom#Ok"
+ts = "functions/ok.html"
+
+[connect-in]
+rust = "crom/struct.Component.html#method.connect_in"
+cpp = "classcrom_1_1Component#connect_in"
+python = "crom.html#Component.connect_in"
+ada = "Crom.Topics#Connect/I"
+ts = "classes/Component.html#connectin"
+
+[connect-out]
+rust = "crom/struct.Component.html#method.connect_out"
+cpp = "classcrom_1_1Component#connect_out"
+python = "crom.html#Component.connect_out"
+ada = "Crom.Topics#Connect/O"
+ts = "classes/Component.html#connectout"
+
+[get]
+rust = "crom/struct.In.html#method.get"
+cpp = "classcrom_1_1In#get"
+python = "crom.html#In.get"
+ada = "Crom.Topics#Get/I"
+ts = "classes/In.html#get"
+
+[set]
+rust = "crom/struct.Out.html#method.set"
+cpp = "classcrom_1_1Out#set"
+python = "crom.html#Out.set"
+ada = "Crom.Topics#Set/O"
+ts = "classes/Out.html#set"
+
+[wait]
+rust = "crom/struct.In.html#method.wait"
+cpp = "classcrom_1_1In#wait"
+python = "crom.html#In.wait"
+ada = "Crom.Topics#Wait/I"
+ts = "classes/In.html#wait"
+
+[run]
+rust = "crom/fn.run.html"
+cpp = "namespacecrom#run"
+python = "crom.html#run"
+ada = "Crom.Activities#Run/Node"
+ts = "functions/run.html"
+
+[service-client]
+rust = "crom/struct.Component.html#method.client"
+cpp = "classcrom_1_1Component#client"
+python = "crom.html#Component.client"
+ada = "Crom.Services#Connect/Cl"
+ts = "classes/Component.html#client"
+
+[param]
+rust = "crom/struct.Component.html#method.param"
+cpp = "classcrom_1_1Component#param"
+python = "crom.html#Component.param"
+ada = "Crom.Parameters#Create/P"
+ts = "classes/Component.html#param"
+
+[action-client]
+rust = "crom/struct.Component.html#method.action_client"
+cpp = "classcrom_1_1Component#action_client"
+python = "crom.html#Component.action_client"
+ada = "Crom.Actions#Connect/Cl"
+ts = "classes/Component.html#actionclient"
+
+[transform-at]
+rust = "crom/tf/struct.Tf.html#method.at"
+cpp = "classcrom_1_1Tf#at"
+python = "crom.html#Tf.at"
+ada = "Crom.Tf#Lookup"
+ts = "classes/Tf.html#at"
+
+[now]
+rust = "crom/struct.Component.html#method.now"
+cpp = "namespacecrom#now"
+python = "crom.html#now"
+ada = "Crom#Now"
+ts = "functions/now.html"

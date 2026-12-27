@@ -6,6 +6,7 @@ _site/<version>/   each version, built from its git ref (HEAD: the working tree)
 _site/index.html   redirect to the default version
 """
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -26,14 +27,20 @@ REDIRECT = '''<!DOCTYPE html>
 '''
 
 
-def run(*cmd, cwd=ROOT):
-    subprocess.run(cmd, cwd=cwd, check=True)
+def run(*cmd, cwd=ROOT, env=None):
+    subprocess.run(cmd, cwd=cwd, env=env, check=True)
 
 
-def build(src, out, version):
+def build(src, out, entry):
+    version = entry['name']
     tags = ['-t', 'latest'] if version == 'latest' else []
+    env = os.environ.copy()
+    env.setdefault('CROM_API_NODE_MODULES', str(ROOT / 'node_modules'))
+    for key, prefix in [('crom_ref', 'CROM'), ('examples_ref', 'CROM_EXAMPLES')]:
+        if key in entry:
+            env[f'{prefix}_REF'] = entry[key]
     run(sys.executable, '-m', 'sphinx', '-q', '-W', '--keep-going', *tags, '-b', 'html',
-        '-D', f'version={version}', '-D', f'release={version}', str(src), str(out))
+        '-D', f'version={version}', '-D', f'release={version}', str(src), str(out), env=env)
 
 
 def main():
@@ -44,7 +51,7 @@ def main():
         out = SITE / v['name']
         print(f"== {v['name']} ({v['ref']})", flush=True)
         if v['ref'] == 'HEAD':
-            build(ROOT, out, v['name'])
+            build(ROOT, out, v)
             continue
         with tempfile.TemporaryDirectory() as tmp:
             src = pathlib.Path(tmp) / 'src'
@@ -53,7 +60,7 @@ def main():
                 for f in SELECTOR:
                     (src / f).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(ROOT / f, src / f)
-                build(src, out, v['name'])
+                build(src, out, v)
             finally:
                 run('git', 'worktree', 'remove', '--force', str(src))
     default = versions['default']

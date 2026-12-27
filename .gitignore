@@ -3,3 +3,4 @@ _build/
 _external/
 __pycache__/
 venv/
+node_modules/

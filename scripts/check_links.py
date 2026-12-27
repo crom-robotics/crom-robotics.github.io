@@ -10,6 +10,7 @@ lists them if any is broken.
 """
 import html.parser
 import pathlib
+import re
 import sys
 import urllib.parse
 
@@ -35,6 +36,16 @@ def parse(file):
     return page
 
 
+def has_anchor(page, target, fragment):
+    decoded = urllib.parse.unquote(fragment)
+    if fragment in page.ids or decoded in page.ids:
+        return True
+    # rustdoc source links can select a range of line anchors with a single fragment.
+    if target.name.endswith('.rs.html') and re.fullmatch(r'\d+-\d+', decoded):
+        return all(line in page.ids for line in decoded.split('-'))
+    return False
+
+
 def main(root):
     root = pathlib.Path(root).resolve()
     pages = {f: parse(f) for f in root.rglob('*.html')}
@@ -57,8 +68,8 @@ def main(root):
                 elif not target.exists():
                     broken.append((file, line, href, 'no such file'))
                 continue
-            fragment = urllib.parse.unquote(url.fragment)
-            if fragment and target.suffix == '.html' and fragment not in pages[target].ids:
+            if url.fragment and target.suffix == '.html' and not has_anchor(
+                    pages[target], target, url.fragment):
                 broken.append((file, line, href, 'no such anchor'))
     for file, line, href, why in sorted(broken):
         print(f'{file.relative_to(root)}:{line}: {href} ({why})')

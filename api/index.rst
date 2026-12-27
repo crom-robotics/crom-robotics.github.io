@@ -1,6 +1,9 @@
 API
 ###
 
+Use the :doc:`reference` to look up an operation and compare its signatures across
+languages. Each language guide also links to its generated symbol reference.
+
 CROM has the same model in every language: a component, inputs and outputs, a step run by a
 schedule, activities, services, actions, parameters, transforms, a life cycle. Each language
 says it in its own way, and a program in one talks to programs in the others and to ROS 2
@@ -149,6 +152,7 @@ program in them can run some of its code as CROM activities, without making a co
 .. toctree::
    :hidden:
 
+   reference
    rust
    cpp
    python

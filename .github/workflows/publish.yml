@@ -1,4 +1,4 @@
-# Builds every version of versions.json (latest from main) and publishes the site to gh-pages
+# Builds every version of versions.json (latest from main) and deploys to GitHub Pages
 name: Publish website
 
 on:
@@ -7,35 +7,74 @@ on:
     tags: ['*']
   pull_request:
   workflow_dispatch:
+  repository_dispatch:
+    types: [crom-release]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: publish-website
+  group: publish-website-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
   cancel-in-progress: true
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && github.event.repository.default_branch || github.ref }}
           fetch-depth: 0  # tags of the released versions
+      - name: Verify the release is registered
+        if: github.event_name == 'repository_dispatch'
+        env:
+          CROM_RELEASE: ${{ github.event.client_payload.version }}
+          CROM_COMMIT: ${{ github.event.client_payload.commit }}
+        run: |
+          if ! jq -e --arg version "$CROM_RELEASE" --arg commit "$CROM_COMMIT" \
+            'any(.versions[]; .name == $version and .crom_ref == $commit)' versions.json; then
+            echo '::error::Register the CROM release and its commit in versions.json before publishing.'
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install Sphinx
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install documentation dependencies
         run: pip install -r requirements.txt
+      - name: Install TypeDoc
+        run: npm ci --ignore-scripts
+      - name: Install Rust and Doxygen
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          echo 'RUSTUP_TOOLCHAIN=1.100.0' >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends doxygen
+      - name: Install GNAT and GNATdoc
+        run: bash scripts/install_ada_docs.sh "$RUNNER_TEMP/ada-docs" >> "$GITHUB_PATH"
       - name: Build all versions (warnings are errors)
         run: python3 scripts/build_site.py
       - name: Check the internal links and anchors
         run: python3 scripts/check_links.py _site
-      - name: Publish to gh-pages
-        if: github.event_name != 'pull_request'
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Upload the checked website
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-pages-artifact@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: ./_site
-          commit_message: "[skip ci] publish"
+          path: ./_site
+  deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
