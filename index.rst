@@ -15,14 +15,23 @@ CROM
 
 .. rst-class:: lead
 
-   CROM schedules control loops, exchanges local data through shared memory
-   and deploys robot software. Use activities inside existing ROS 2 nodes or
-   build CROM components that join the same graph over Zenoh.
+   An extension of ROS 2 for robots where timing, fault detection and controlled
+   deployment matter. Give the loops of the nodes you already have a fixed rate,
+   a deadline and real time, and see what they really do. Keep every node, tool
+   and package you use.
 
 .. container:: crom-mascot
 
    .. image:: /images/crom_mascot.png
       :alt: CROM otter mascot
+
+ROS 2 gave robotics a common language for messages, tools, simulators and
+thousands of packages that work together. CROM builds on that language for
+robots where a late cycle, a stale reading or a crashed process can cause a
+failure. It adds **control loops with explicit timing, input freshness
+contracts and memory owned by the writer**. You choose the process boundaries
+that contain faults and validate the resulting system on your robot.
+:doc:`critical/guarantees` explains the conditions for each property.
 
 .. grid:: 1 1 2 3
    :gutter: 2
