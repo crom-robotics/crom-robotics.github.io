@@ -90,6 +90,7 @@ together until Ctrl-C.
      {
        example_interfaces::msg::String message;
        message.data = "Hello World: " + std::to_string(++count_);
+       RCLCPP_INFO(get_logger(), "Publishing: '%s'", message.data.c_str());
        publisher_->publish(message);
      }
 
