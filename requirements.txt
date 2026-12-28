@@ -5,3 +5,4 @@ sphinx-design==0.8.0
 myst-parser==5.2.0
 beautifulsoup4==4.14.3
 pdoc==16.0.0
+docutils==0.23.2
