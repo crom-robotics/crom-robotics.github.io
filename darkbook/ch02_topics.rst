@@ -29,7 +29,7 @@ CMake target ``crom::example_interfaces``.
      Talker() : crom::Component("talker")
      {
        chatter_ = connect_out<String>("/chatter");
-       schedule(crom::hz(1.0));
+       schedule(crom::hz(1.0).outputs(chatter_));
      }
 
    private:
