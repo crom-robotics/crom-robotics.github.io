@@ -78,7 +78,7 @@ Exchange messages in both directions with ROS 2
 
 Start the router and set the domain and RMW as in :doc:`ch01_getting_ready`.
 Keep the CROM listener running, stop the CROM talker in its terminal and
-start the ROS 2 talker there. The CROM listener prints the ROS 2 greetings.
+start the ROS 2 talker there. The CROM listener logs the ROS 2 greetings.
 
 .. code-block:: console
 
@@ -136,7 +136,7 @@ application-driven listener to the scheduled example.
 Measure the age of each received sample
 ---------------------------------------
 
-Replace the listener's step with this version to print the age of every
+Replace the listener's step with this version to log the age of every
 sample it takes. ``SampleInfo::stamp`` is the source timestamp on the
 domain clock. Subtract it from the time at which the callback handles
 the sample to get a ``crom::Duration``.

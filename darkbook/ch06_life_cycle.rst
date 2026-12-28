@@ -143,7 +143,7 @@ says the state it starts in before it runs, ``component.start_in(state)`` (``sta
 Code for a transition that fails, instead of refusing, gets another answer:
 ``/heater failed to cleanup: its code failed and its run ends``.
 
-While it is active it prints a temperature twice per second. Deactivated, the temperature
+While it is active it logs a temperature twice per second. Deactivated, the temperature
 stops moving: the step is not running. ``crom ps`` shows the state of every component next
 to its cycles.
 
@@ -374,7 +374,7 @@ start the demo.
    $ ros2 run crom_first lifecycle_follow
 
 From a second terminal, ask the leader to activate. Both components start
-printing ``Working``. Ask the leader to deactivate and both stop printing
+logging ``Working``. Ask the leader to deactivate and both stop logging
 once their current steps finish. A shutdown ends the run.
 
 .. code-block:: console

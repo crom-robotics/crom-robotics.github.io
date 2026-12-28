@@ -290,7 +290,7 @@ Pass events between two components
 The :download:`mailbox hand-off <examples/mailbox_handoff.cpp>` gives the
 producer and consumer one component each. The producer queues a number at
 5 Hz. The consumer wakes at 2 Hz and takes every number waiting in the
-mailbox, so a single step can print several consecutive numbers. The
+mailbox, so a single step can log several consecutive numbers. The
 sender reports an event it could not queue when all eight slots are full.
 
 .. literalinclude:: examples/mailbox_handoff.cpp

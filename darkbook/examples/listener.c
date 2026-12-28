@@ -12,11 +12,19 @@ static bool read_string(const uint8_t *data, size_t size, const char **text)
   return crom_cdr_text(*text, length - 1, NULL) == CROM_OK;
 }
 
+// What the step needs: its component, to log, and its input.
+typedef struct
+{
+  crom_component_t *node;
+  crom_in_t *input;
+} listener_t;
+
 static crom_status_t read_chatter(void *context, crom_step_t *step, const crom_tick_t *tick)
 {
   (void)step;
   (void)tick;
-  crom_in_t *input = context;
+  listener_t *listener = context;
+  crom_in_t *input = listener->input;
   const uint8_t *data;
   size_t size;
   bool available;
@@ -29,9 +37,7 @@ static crom_status_t read_chatter(void *context, crom_step_t *step, const crom_t
     return crom_in_settle(input, true, &info, &available);
   }
 
-  puts(text);
-  fflush(stdout);
-  return CROM_OK;
+  return crom_log(listener->node, CROM_LOG_INFO, text);
 }
 
 int main(int argc, char **argv)
@@ -39,6 +45,7 @@ int main(int argc, char **argv)
   crom_component_t *node = NULL;
   crom_in_t *chatter = NULL;
   crom_activity_t *work = NULL;
+  listener_t listener = {NULL, NULL};
   crom_status_t status = crom_init(argc, (const char *const *)argv);
   if (status == CROM_OK) status = crom_component_create("listener", NULL, &node);
   if (status == CROM_OK) {
@@ -51,7 +58,9 @@ int main(int argc, char **argv)
     crom_stage_t stage = CROM_STAGE_INIT;
     stage.ports = &input;
     stage.port_count = 1;
-    stage.user = chatter;
+    listener.node = node;
+    listener.input = chatter;
+    stage.user = &listener;
     stage.step = read_chatter;
     status = crom_component_schedule(node, &schedule, &stage, &work);
   }

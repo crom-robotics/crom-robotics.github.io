@@ -335,7 +335,7 @@ activates its own node does. ``transition`` makes one at once, with the componen
 
            bool on_transition(crom::Transition t) override
            {
-             std::cout << "on_transition: " << t << std::endl;   // the words of the core
+             info("on_transition: %s", crom::to_string(t).c_str());   // the words of the core
              return true;
            }
 
@@ -360,7 +360,7 @@ activates its own node does. ``transition`` makes one at once, with the componen
                  self.schedule(hz=1.0)
 
              def on_transition(self, transition):
-                 print('on_transition:', transition)
+                 self.info(f'on_transition: {transition}')
                  return True
 
              def step(self, cycle):
