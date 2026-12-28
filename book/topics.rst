@@ -673,8 +673,8 @@ runs**: ``schedule(...)``, with the same rates, deadlines and real time as an ac
              crom.init()
              Motor().run()
 
-Compare it with :ex:`ros2_with_crom`: there is no executor, no ``Shared`` at the border and
-no stamp put by hand. And still you can command it with ``ros2 topic pub`` and look at it
+Compare it with :ex:`ros2_with_crom`: there is no ``rclcpp`` node with its callbacks, no
+``Shared`` at the border and no stamp put by hand. And still you can command it with ``ros2 topic pub`` and look at it
 with ``ros2 topic echo``, as before:
 
 .. code-block:: console

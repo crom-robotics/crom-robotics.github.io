@@ -75,8 +75,9 @@ The states and the transitions
      - any
      - finalized: the run ends
 
-There is one life cycle for the whole program, not one per activity: ``control``, ``ros``
-and ``report`` are active together or not at all. A program that says nothing is active
+There is one life cycle for the whole program, not one per activity: ``control`` and
+``report`` are active together or not at all. The callbacks of a ROS 2 node in the same
+program are not part of it (see below). A program that says nothing is active
 from its first cycle, which is what you had until now.
 
 What "enforced" means
@@ -119,7 +120,7 @@ program it is one call, and ``run`` uses it:
              }
              return true;     // false: refuse it
            });
-         const auto reports = crom::run(control, ros, report);
+         const auto reports = crom::rclcpp::run(control, report, node);
 
    .. tab-item:: Python
       :sync: python
@@ -133,7 +134,7 @@ program it is one call, and ``run`` uses it:
                  speed = 0.0   # out of work, the motor braked
              return True       # False: refuse it
 
-         reports = crom.run(control, ros, report)
+         reports = crom_rclpy.run(control, report, node)
 
    .. tab-item:: Rust
       :sync: rust
@@ -283,6 +284,11 @@ The Python program is ``/ros2_with_crom_py``, and those of :ex:`run_process` are
 ``/run_process``, ``/run_process_cpp`` and so on: CROM names the program as its executable.
 
 With ``deactivate`` the loop stops with the motor braked, and with ``activate`` it goes on.
+The node's callbacks are not stopped: this life cycle governs the activities of CROM,
+and the subscription keeps taking orders, which the loop finds old when it comes back.
+A ROS 2 node has its own life cycle (a managed node), and the two stay apart. An activity
+made with ``spin_at`` (:doc:`periodic activities <ch03_first_loop>`) is an activity, so it
+does follow this one.
 ``crom lifecycle list`` shows every program with a life cycle and its state.
 
 ``set`` leaves the request in the shared memory of the program, and the thread that called
@@ -392,7 +398,7 @@ program it is one call, as the code for the transitions was:
       .. code-block:: cpp
 
          crom::start_in(crom::State::Unconfigured);
-         crom::run(control, ros, report);
+         crom::rclcpp::run(control, report, node);
 
    .. tab-item:: Python
       :sync: python
@@ -400,7 +406,7 @@ program it is one call, as the code for the transitions was:
       .. code-block:: python
 
          crom.start_in('unconfigured')
-         crom.run(control, ros, report)
+         crom_rclpy.run(control, report, node)
 
    .. tab-item:: Rust
       :sync: rust
@@ -439,11 +445,15 @@ Python, ``Crom.Start_In (Driver, Crom.Unconfigured)`` in Ada.
 
 .. note::
 
-   While the program is not active, **no** step runs, and that includes ``ros``: its
-   callbacks wait in the queues of ROS 2 until it is active again, and are served then,
-   up to the depth of each subscription. Remember that the stamp of :doc:`sharing data with the loop <ch05_border>` is put when
-   the callback runs: an order that waited in a queue looks new. :doc:`Time and replay <ch10_time>` comes back to
-   this limit, and :doc:`topics` shows how managed ports remove it.
+   While the program is not active, **no** step runs, but the node's callbacks do: they
+   run outside the steps, when their messages arrive. The subscription keeps stamping
+   orders, so when the loop is active again it judges the latest one by its real age.
+   With ``spin_at`` it is different: that activity does not run either, the callbacks
+   wait in the queues of ROS 2, up to the depth of each subscription, and are served
+   when it is active again. The stamp of :doc:`sharing data with the loop <ch05_border>`
+   is put when the callback runs, so an order that waited in a queue looks new.
+   :doc:`Time and replay <ch10_time>` comes back to this limit, and :doc:`topics` shows
+   how managed ports remove it.
 
 The reactions use the life cycle
 --------------------------------

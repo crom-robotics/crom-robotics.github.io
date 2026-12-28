@@ -11,7 +11,7 @@ default warning reaction.
 
    auto schedule = crom::every(2ms).deadline(1ms);
    crom::Activity control("control", schedule, control_step);
-   crom::run(control, ros);
+   crom::rclcpp::run(control, node);
 
 Look at ``late`` in ``crom ps`` and at ``deadline_misses`` in the run report. A
 warning means the step already ended after its deadline. Use a configured
