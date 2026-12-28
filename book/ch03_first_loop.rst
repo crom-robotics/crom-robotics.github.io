@@ -61,18 +61,17 @@ Make the change in a ROS 2 talker
 =================================
 
 Keep the ROS 2 publisher and let ``Talker`` own the periodic activity. Its lambda
-calls ``publish()`` once a second. In ``main``, ``crom::run(talker.activity())``
-starts that activity. With just one activity, this C++ example runs the step on
-the calling thread. The motor example below uses separate threads for ROS
-callbacks and control.
+calls ``publish()`` once a second. The package ``crom_ros2`` joins the two in one
+program: ``crom::rclcpp::init`` starts CROM and ROS 2 at once, and
+``crom::rclcpp::run(talker.activity(), talker)`` runs the activity and the node
+together until Ctrl-C.
 
 .. code-block:: cpp
 
    #include <string>
 
-   #include "crom/crom.hpp"
+   #include "crom_ros2/rclcpp.hpp"  // CROM and rclcpp in one program
    #include "example_interfaces/msg/string.hpp"
-   #include "rclcpp/rclcpp.hpp"
 
    class Talker : public rclcpp::Node
    {
@@ -99,20 +98,20 @@ callbacks and control.
 
    int main(int argc, char ** argv)
    {
-     crom::init(argc, argv);
-     rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
+     crom::rclcpp::init(argc, argv);  // CROM keeps Ctrl-C, ROS 2 gets --ros-args
      Talker talker;
-     crom::run(talker.activity());
-     rclcpp::shutdown();
+     crom::rclcpp::run(talker.activity(), talker);
    }
 
 Build the talker as shown in :doc:`ch02_getting_ready`. Run
 ``ros2 topic echo /chatter`` to see the sequence and ``crom ps`` to inspect
 the activity's rate and timing counters while it runs. Press Ctrl-C to stop it.
 
-This publisher has no subscription or service callbacks of its own to spin. When
-you add them, give the ROS executor its own place to run, as in the motor example
-below. In :doc:`ch07_real_time`, keep ROS publication off the real-time step.
+There is no ``spin`` and no ``rclcpp::shutdown``: ``run`` spins the node for you, and
+ROS 2 is shut down when the run ends with Ctrl-C. Link the program to
+``crom_ros2::crom_ros2`` (``find_package(crom_ros2)``). This publisher has no callbacks
+yet; the motor example below adds a subscription. In :doc:`ch07_real_time`, keep ROS
+publication off the real-time step.
 
 :ref:`Activity and Schedule <api-scheduling>` · :ref:`Run and report <api-run>`
 
@@ -136,27 +135,19 @@ A motor with a subscription
          #include <iostream>
          #include <memory>
 
-         #include "crom/crom.hpp"
+         #include "crom_ros2/rclcpp.hpp"
          #include "geometry_msgs/msg/twist.hpp"
-         #include "rclcpp/rclcpp.hpp"
 
          using namespace std::chrono_literals;
 
          // What the callback and the control loop share.
          std::atomic<double> wanted{0.0};
          double speed = 0.0;
-         rclcpp::Executor * executor = nullptr;
 
          // The callback of the subscription, as always.
          void on_order(const geometry_msgs::msg::Twist & msg)
          {
            wanted = msg.linear.x;
-         }
-
-         // The step of ros: the executor serves what waits.
-         void ros_step(crom::Cycle &)
-         {
-           executor->spin_some(0ms);
          }
 
          // The step of control: one turn of the control loop.
@@ -168,26 +159,19 @@ A motor with a subscription
 
          int main(int argc, char ** argv)
          {
-           crom::init(argc, argv);
-           // CROM takes Ctrl-C: it stops the activities in order.
-           rclcpp::init(
-             argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
+           // CROM and ROS 2 at once: CROM takes Ctrl-C, ROS 2 gets --ros-args.
+           crom::rclcpp::init(argc, argv);
 
            // The node, as always.
            auto node = std::make_shared<rclcpp::Node>("motor_bridge");
            auto sub = node->create_subscription<geometry_msgs::msg::Twist>(
              "/cmd_vel", 10, on_order);
-           rclcpp::executors::SingleThreadedExecutor ros_executor;
-           ros_executor.add_node(node);
-           executor = &ros_executor;
 
-           // The executor, on a schedule: a hundred times per second.
-           crom::Activity ros("ros", crom::hz(100.0), ros_step);
            // The control loop, every 2 ms.
            crom::Activity control("control", crom::every(2ms), control_step);
 
-           const auto reports = crom::run(control, ros);
-           rclcpp::shutdown();
+           // The activity and the node, until Ctrl-C.
+           const auto reports = crom::rclcpp::run(control, node);
            const auto & r = reports.activities[0];
            std::cout << r.steps << " steps, " << r.skipped << " skipped, "
                      << "latest start " << r.max_late.count() / 1000 << " us\n";
@@ -199,29 +183,20 @@ A motor with a subscription
 
       .. code-block:: python
 
-         import sys
-
          import crom
+         from crom_ros2 import rclpy as crom_rclpy
          from geometry_msgs.msg import Twist
          import rclpy
-         from rclpy.executors import SingleThreadedExecutor
-         from rclpy.signals import SignalHandlerOptions
 
          # What the callback and the control loop share.
          wanted = 0.0
          speed = 0.0
-         executor = None
 
 
          def on_order(msg):
              """The callback of the subscription, as always."""
              global wanted
              wanted = msg.linear.x
-
-
-         def ros_step(cycle):
-             """The step of ros: the executor serves what waits."""
-             executor.spin_once(timeout_sec=0.0)
 
 
          def control_step(cycle):
@@ -232,57 +207,53 @@ A motor with a subscription
 
 
          def main():
-             global executor
-             # CROM takes Ctrl-C: it stops the activities in order.
-             rclpy.init(
-                 args=sys.argv, signal_handler_options=SignalHandlerOptions.NO)
-
              # The node, as always.
              node = rclpy.create_node('motor_bridge')
              sub = node.create_subscription(Twist, '/cmd_vel', on_order, 10)
-             executor = SingleThreadedExecutor()
-             executor.add_node(node)
 
-             # The executor, on a schedule: a hundred times per second.
-             ros = crom.activity('ros', ros_step, hz=100.0)
              # The control loop, every 2 ms.
              control = crom.activity('control', control_step, period=0.002)
 
-             reports = crom.run(control, ros)
-             rclpy.shutdown()
+             # The activity and the node, until Ctrl-C.
+             reports = crom_rclpy.run(control, node)
              r = reports.activities[0]
              print(f'{r.steps} steps, {r.skipped} skipped')
 
 
          if __name__ == '__main__':
-             crom.init()
+             # CROM and ROS 2 at once: CROM takes Ctrl-C, ROS 2 gets --ros-args.
+             crom_rclpy.init()
              main()
 
-``crom::init`` (``crom.init()``) comes first: CROM takes Ctrl-C and the arguments of the
-program before anything else, so that every activity stops in order.
+``crom::rclcpp::init`` (``crom_rclpy.init()``) comes first: it starts CROM, which takes
+Ctrl-C and the arguments of the program so that every activity stops in order, and then
+ROS 2, which gets its own arguments (``--ros-args``).
 
 Two things are new:
 
 - **Activities.** An activity is a *step* plus *when* it runs: its *schedule*. CROM calls
   the step, each time in a thread it makes for that activity. You do not write the thread,
-  the loop or the wait. There are two here: ``control``, the loop, and ``ros``, which
-  spins the executor of ROS 2. The step is a plain function, written before ``main``, and
-  ``crom::hz(100.0)`` and ``crom::every(2ms)`` are the two ways of saying a rate.
-- **run.** ``crom::run(control, ros)`` (``crom.run`` in Python) runs the activities it is
-  given until one of them ends (the others end with it) or until Ctrl-C. When it returns,
-  it gives a report of each activity, in the order you gave them.
+  the loop or the wait. Here there is one, ``control``, the loop. The step is a plain
+  function, written before ``main``, and ``crom::hz(100.0)`` and ``crom::every(2ms)`` are
+  the two ways of saying a rate.
+- **run.** ``crom::rclcpp::run(control, node)`` (``crom_rclpy.run`` in Python) takes the
+  activities and the nodes, in any order, and runs them until one activity ends (the
+  others end with it) or until Ctrl-C. When it returns, it gives a report of each
+  activity, in the order you gave them.
 
-What matters about the ``ros`` activity is that the callbacks of your node run **in it**,
-at its rate. A slow callback directly delays ``ros``. ``control`` has a separate thread but
-still competes for the CPUs available to the process. Here they exchange a single
-number (``wanted``). To exchange a group of fields together, see :ref:`shared-state`.
+The node needs no activity of its own: ``run`` spins its executor in a thread of CROM,
+so each callback runs **when its message arrives**, as in any ROS 2 program, outside the
+steps of ``control`` and with no polling. The callbacks and ``control`` run in different
+threads, but they still compete for the CPUs available to the process. Here they exchange a single number
+(``wanted``). To exchange a group of fields together, see :ref:`shared-state`.
 
 .. note::
 
-   In C++ the step of ``ros`` calls ``spin_some(0ms)``, which serves every callback that
-   waits. In Python it calls ``spin_once(timeout_sec=0.0)``, which serves one: at 100 Hz
-   that is at most a hundred callbacks per second. Give ``ros`` a higher rate if your
-   node receives more than that.
+   If you want the callbacks inside a schedule of CROM instead, never between two turns,
+   give ``run`` an activity that spins the node:
+   ``crom::rclcpp::run(control, crom::rclcpp::spin_at(node, crom::hz(100.0)))``
+   (``crom_rclpy.spin_at(node, hz=100.0)`` in Python). Its callbacks then wait for its
+   next turn. Running when they arrive is the default.
 
 Who runs what
 -------------
@@ -296,7 +267,7 @@ CROM differ:
 
    * - Thread
      - What runs in it
-   * - One worker per activity in the motor example
+   * - One worker per activity
      - The step of that activity. CROM makes each worker when ``run``
        starts, wakes it at each instant of its schedule, and stops and joins it when the
        run ends. In :doc:`real-time scheduling <ch07_real_time>`, CROM also gives it its real-time priority.
@@ -311,10 +282,14 @@ CROM differ:
        instant a step could be stuck, and a new step with a shorter limit wakes it, so it
        costs nothing while all is well. It runs none of your code and never has real-time
        priority.
+   * - One more of CROM for the executor of ROS 2
+     - ``run`` spins the executor of your nodes here: your *callbacks* run in it, when
+       their messages arrive. It has no schedule and no life cycle; ``crom ps`` shows it
+       as ``serving`` (``/motor:rclcpp``, ``rclpy`` in Python). When the run ends it stops
+       after the activities, so no callback runs after ``run`` returns.
    * - The threads of ROS 2
      - Whatever ``rclcpp``, ``rclpy`` and the middleware make for themselves keep working
-       as they did. Your *callbacks*, though, run only where the executor spins: in the
-       steps of ``ros``.
+       as they did.
 
 Each of these threads answers when it starts: ready, or failed and why. If one cannot be
 made (the system refuses another thread, say), ``run`` returns that error and every thread
@@ -338,10 +313,10 @@ How a run ends:
 
 .. note::
 
-   ``rclcpp::init`` is told not to install its signal handlers
-   (``SignalHandlerOptions::None``; ``SignalHandlerOptions.NO`` in Python) because CROM
-   takes Ctrl-C, as said above. Then you call ``shutdown`` yourself. In Python, call
-   ``crom.run`` from the main thread, which is where the interpreter takes signals.
+   ``crom::rclcpp::init`` starts ROS 2 without its own signal handlers, because CROM
+   takes Ctrl-C, as said above. When the run ends with Ctrl-C, ROS 2 is shut down for
+   you. In Python, call ``crom_rclpy.run`` from the main thread, which is where the
+   interpreter takes signals.
 
 You did not have to create anything else. CROM groups the activities of your program
 under the name of the executable (in Python, the name of the script, without ``.py``): if
@@ -434,7 +409,7 @@ that is what real time is for (:doc:`real-time scheduling <ch07_real_time>`). An
 
    Python keeps the schedule too, but it is never real time: expect a jitter of the order
    of a millisecond. And the interpreter runs the Python code of one thread at a time, so
-   a long callback in ``ros`` can delay a step of ``control`` in a way it cannot in C++.
+   a long callback can delay a step of ``control`` in a way it cannot in C++.
    For a loop at 500 Hz that has to be exact, write that loop in C++. The ideas of every
    chapter are the same in both.
 
@@ -514,8 +489,8 @@ Use a :ref:`freshness limit <shared-command-freshness>` to decide when the loop 
 Going deeper into independent activities and executors
 ======================================================
 
-For a motor, give ROS callbacks a 100 Hz activity, control a 2 ms period, and
-status publication a 10 Hz activity. If publication stalls, the slow report is
+For a motor, let ROS callbacks run as their messages arrive, give control a 2 ms
+period, and status publication a 10 Hz activity. If publication stalls, the slow report is
 visible in its own timing data. If control starts late, check its start delay
 and CPU interference. If control starts on time and finishes late, measure
 the step itself. The :ref:`comparison with a timer <timer-or-activity>` explains
@@ -523,12 +498,12 @@ how to get these measurements in each model.
 
 .. code-block:: cpp
 
-   crom::Activity ros("ros", crom::hz(100.0), ros_step);
    crom::Activity control("control", crom::every(2ms), control_step);
    crom::Activity report("report", crom::hz(10.0), report_step);
-   crom::run(control, ros, report);
+   crom::rclcpp::run(control, report, node);
 
-Each step has a named function and a schedule. The executor continues to apply
+Each step has a named function and a schedule; the node has none, its callbacks run
+when their messages come. Give ``run`` your own executor instead of the node to keep
 the rules of its callback groups. A CROM component can use the same activity
 pattern with member functions, as shown below.
 
