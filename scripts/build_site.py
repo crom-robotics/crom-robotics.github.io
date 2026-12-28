@@ -15,12 +15,14 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / '_site'
+SOCIAL_CARD_META = ROOT / '_templates/partials/social-card.html'
 # Copied into older versions so that they show the current selector too.
 SELECTOR = [pathlib.Path('_static/version_switcher.js'), pathlib.Path('_static/crom.css')]
 
 REDIRECT = '''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>CROM</title>
 <link rel="canonical" href="{url}">
+{social_meta}
 <meta http-equiv="refresh" content="0; url={url}">
 <script>window.location.replace("{url}" + window.location.hash);</script>
 </head><body><a href="{url}">{url}</a></body></html>
@@ -64,7 +66,11 @@ def main():
             finally:
                 run('git', 'worktree', 'remove', '--force', str(src))
     default = versions['default']
-    (SITE / 'index.html').write_text(REDIRECT.format(url=f'/{default}/'))
+    social_meta = SOCIAL_CARD_META.read_text(encoding='utf-8').strip()
+    (SITE / 'index.html').write_text(
+        REDIRECT.format(url=f'/{default}/', social_meta=social_meta), encoding='utf-8'
+    )
+    shutil.copyfile(ROOT / 'images/crom-social-card.png', SITE / 'crom-social-card.png')
     shutil.copy(ROOT / 'versions.json', SITE / 'versions.json')
     (SITE / '.nojekyll').touch()
     print(f'Site in {SITE} (default: {default})')
