@@ -60,8 +60,9 @@ and the `timer API <https://github.com/ros2/rclcpp/blob/rolling/rclcpp/include/r
 Make the change in a ROS 2 talker
 =================================
 
-Keep the ROS 2 publisher and let ``Talker`` own the periodic activity. Its lambda
-calls ``publish()`` once a second. The package ``crom_ros2`` joins the two in one
+Keep the ROS 2 publisher and let ``Talker`` own the periodic activity: in its
+constructor, ``crom::Activity("talker", crom::hz(1.0), &Talker::publish, this)``
+makes it call ``publish()`` once a second, and it is kept in a member. The package ``crom_ros2`` joins the two in one
 program: ``crom::rclcpp::init`` starts CROM and ROS 2 at once, and
 ``crom::rclcpp::run(talker.activity(), talker)`` runs the activity and the node
 together until Ctrl-C.
@@ -79,6 +80,7 @@ together until Ctrl-C.
      Talker() : Node("timer_talker")
      {
        publisher_ = create_publisher<example_interfaces::msg::String>("chatter", 10);
+       activity_ = crom::Activity("talker", crom::hz(1.0), &Talker::publish, this);
      }
 
      crom::Activity & activity() { return activity_; }
@@ -93,7 +95,7 @@ together until Ctrl-C.
 
      rclcpp::Publisher<example_interfaces::msg::String>::SharedPtr publisher_;
      int count_ = 0;
-     crom::Activity activity_{"talker", crom::hz(1.0), [this] { publish(); }};
+     crom::Activity activity_;
    };
 
    int main(int argc, char ** argv)
