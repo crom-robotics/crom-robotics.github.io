@@ -135,8 +135,8 @@ component schedule or named activities.
 An activity for the process
 ===========================
 
-A periodic task can also belong to the process. This example prints once per
-second. The step is a named function, and the top-level run owns its lifetime.
+A periodic task can also belong to the process. This example logs once per
+second, as the process: with no component in hand, the process says it. The step is a named function, and the top-level run owns its lifetime.
 
 .. tab-set::
    :sync-group: language
@@ -146,13 +146,11 @@ second. The step is a named function, and the top-level run owns its lifetime.
 
       .. code-block:: cpp
 
-         #include <iostream>
-
          #include "crom/crom.hpp"
 
          void tick()
          {
-           std::cout << "Heartbeat" << std::endl;
+           crom::info("Heartbeat");
          }
 
          int main(int argc, char ** argv)
@@ -171,7 +169,7 @@ second. The step is a named function, and the top-level run owns its lifetime.
 
 
          def tick(cycle):
-             print('Heartbeat', flush=True)
+             crom.info('Heartbeat')
 
 
          crom.init()
@@ -187,7 +185,7 @@ second. The step is a named function, and the top-level run owns its lifetime.
              let process = crom::process::component()?;
              let mut tick = process.activity("tick", crom::hz(1.0))?;
              tick.step((), |_, ()| {
-                 println!("Heartbeat");
+                 crom::process::info("Heartbeat");
                  Ok(())
              })?;
              crom::run(&[process], vec![tick], vec![])?;
@@ -211,10 +209,10 @@ second. The step is a named function, and the top-level run owns its lifetime.
 
       .. code-block:: typescript
 
-         import { init, run } from '@crom/node';
+         import { info, init, run } from '@crom/node';
 
          function tick(): void {
-           console.log('Heartbeat');
+           info('Heartbeat');
          }
 
          init();
@@ -225,7 +223,8 @@ second. The step is a named function, and the top-level run owns its lifetime.
 
       Pass ``NULL`` as the component when creating the activity, then pass the
       list of activities to ``crom_run``. For a process-only demo, set
-      ``stage.step`` to a callback that writes to standard output.
+      ``stage.step`` to a callback that logs with ``crom_log(NULL, CROM_LOG_INFO, "Heartbeat")``:
+      a ``NULL`` component is the process.
 
       .. code-block:: c
 

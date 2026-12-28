@@ -40,7 +40,6 @@ the sample it receives.
 
          #include <cstdint>
          #include <functional>
-         #include <iostream>
 
          #include "crom/crom.hpp"
 
@@ -58,7 +57,8 @@ the sample it receives.
          void read_order(crom::SharedReader<Setpoint> & reader, crom::Cycle & cycle)
          {
            if (const auto * latest = reader.get()) {
-             std::cout << latest->speed_mps << " m/s at " << latest->stamp_ns << " ns\n";
+             crom::info(
+               "%g m/s at %llu ns", latest->speed_mps, static_cast<unsigned long long>(latest->stamp_ns));
              cycle.stop();
            }
          }
@@ -100,7 +100,7 @@ the sample it receives.
              latest = reader.get()
              if latest is not None:
                  speed_mps, stamp_ns = latest
-                 print(f'{speed_mps} m/s at {stamp_ns} ns')
+                 crom.info(f'{speed_mps} m/s at {stamp_ns} ns')
                  cycle.stop()
 
 
@@ -110,8 +110,9 @@ the sample it receives.
 
 If ``control`` runs before the first publication, ``reader.get()`` returns
 ``nullptr`` in C++ or ``None`` in Python, so the step leaves the run active and
-tries again on its next cycle. When it sees a sample, it prints
-``0.5 m/s at 200000000 ns`` and calls ``cycle.stop()`` to finish the demonstration.
+tries again on its next cycle. When it sees a sample, it logs
+``0.5 m/s at 200000000 ns`` as the process (``crom::info``, ``crom.info``: there is no
+component to say it) and calls ``cycle.stop()`` to finish the demonstration.
 In the :ref:`ROS 2 motor example <shared-reporting>`, a subscription callback acts
 as the producer and the control step uses the received speed to drive the motor.
 
@@ -330,7 +331,7 @@ that takes the activities and the node.
    $ crom ps
 
 The motor climbs to 0.5 m/s, at most at ``max_accel``, and brakes to 0 when you stop the
-publisher: the program then prints ``(no fresh order: braking)`` next to the speed.
+publisher: the program then logs ``(no fresh order: braking)`` next to the speed.
 ``ros2 node list`` shows your node, and only your node. ``crom ps`` shows the program,
 ``/ros2_with_crom``, its two activities, and ``/ros2_with_crom:rclcpp``, the thread where
 the node's callbacks run, ``serving`` (``rclpy`` in Python). Ctrl-C stops the activities,
