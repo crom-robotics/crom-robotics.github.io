@@ -151,13 +151,16 @@ destroyed. Copy the fields you need to keep.
 Which thread owns a ROS 2 callback
 ----------------------------------
 
-When a ``SingleThreadedExecutor`` is spun by a CROM activity, its callbacks
-run in that activity. A subscription there can publish using the writer in
-its ``outputs``. A callback dispatched on a worker of a multi-threaded executor
-runs on a different thread and cannot use that activity's writer. If callbacks
-can run on several threads, let them send to a :ref:`mailbox <mailbox-events>` and
-have one activity drain it. That activity can publish a ``Shared`` snapshot of
-the resulting state for other readers.
+``crom::rclcpp::run`` (``crom_rclpy.run``) spins the executor of your nodes in
+one thread of CROM, outside every activity: a ``SingleThreadedExecutor`` runs its
+callbacks there, one at a time, when their messages arrive. A subscription can
+then publish with a writer that no activity declares in its ``outputs``: the
+callbacks are its only producer. With ``spin_at`` the callbacks run inside the
+steps of that activity instead. A callback dispatched on a worker of a
+multi-threaded executor runs on one thread or another, and a writer has one
+producer. If callbacks can run on several threads, let them send to a
+:ref:`mailbox <mailbox-events>` and have one activity drain it. That activity can
+publish a ``Shared`` snapshot of the resulting state for other readers.
 
 .. _shared-storage:
 
@@ -247,11 +250,12 @@ control step.
 
 .. code-block:: text
 
-   /cmd_vel -> ros -> order -> control -> state -> report -> /motor/velocity
-             100 Hz           500 Hz              10 Hz
+   /cmd_vel -> callback -> order -> control -> state -> report -> /motor/velocity
+               on arrival          500 Hz              10 Hz
 
-Declare the handles each step uses in its schedule. With the writer and reader
-of each exchange and the three step functions in scope, the wiring is:
+Declare the handles each step uses in its schedule. The writer of ``order`` is
+the subscription's, not an activity's. With the writer and reader of each
+exchange, the node and the two step functions in scope, the wiring is:
 
 .. tab-set::
    :sync-group: language
@@ -263,22 +267,20 @@ of each exchange and the three step functions in scope, the wiring is:
 
          using namespace std::chrono_literals;
 
-         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), ros_step);
          crom::Activity control(
            "control", crom::every(2ms).inputs(order_reader).outputs(state_writer), control_step);
          crom::Activity report("report", crom::hz(10.0).inputs(state_reader), report_step);
-         crom::run(control, ros, report);
+         crom::rclcpp::run(control, report, node);
 
    .. tab-item:: Python
       :sync: python
 
       .. code-block:: python
 
-         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
          control = crom.activity('control', control_step, period=0.002,
                                  inputs=[order_reader], outputs=[state_writer])
          report = crom.activity('report', report_step, hz=10.0, inputs=[state_reader])
-         crom.run(control, ros, report)
+         crom_rclpy.run(control, report, node)
 
 Each control step calls ``state_writer.publish()`` after updating its working
 value in C++, or ``state_writer.publish(value)`` with a new message in Python.
@@ -291,7 +293,8 @@ The complete ROS 2 node
 
 It is :ex:`ros2_with_crom` in ``crom_examples``: a ROS 2 node with its subscription to
 ``/cmd_vel``, its publisher on ``/motor/velocity`` and its parameter ``max_accel``, and
-three activities of CROM:
+two activities of CROM. ``crom_ros2`` joins them: one ``init`` for both, and one ``run``
+that takes the activities and the node.
 
 .. list-table::
    :header-rows: 1
@@ -306,14 +309,14 @@ three activities of CROM:
      - takes the motor toward the order within ``max_accel``; brakes when the order is
        older than 0.2 s
      - the reader of ``order``, the writer of ``state``
-   * - ``ros``
-     - 100 Hz
-     - spins the executor of ROS 2: its callbacks run here
-     - the writer of ``order``
    * - ``report``
      - 10 Hz
      - publishes what the motor does, through ROS 2
      - the reader of ``state``
+   * - (the node's callbacks)
+     - when messages arrive
+     - the subscription to ``/cmd_vel`` stamps the order and publishes it
+     - the writer of ``order``
 
 .. example:: ros2_with_crom
 
@@ -329,9 +332,10 @@ three activities of CROM:
 The motor climbs to 0.5 m/s, at most at ``max_accel``, and brakes to 0 when you stop the
 publisher: the program then prints ``(no fresh order: braking)`` next to the speed.
 ``ros2 node list`` shows your node, and only your node. ``crom ps`` shows the program,
-``/ros2_with_crom``, and its three activities. Ctrl-C stops them in order and says how
-many control steps there were, how many missed their deadline and how many times it
-braked. With a number, ``ros2_with_crom 30``, it stops by itself after that many reports.
+``/ros2_with_crom``, its two activities, and ``/ros2_with_crom:rclcpp``, the thread where
+the node's callbacks run, ``serving`` (``rclpy`` in Python). Ctrl-C stops the activities,
+then ROS 2, and the program says how many control steps there were, how many missed their
+deadline and how many times it braked. With a number, ``ros2_with_crom 30``, it stops by itself after that many reports.
 
 .. _shared-command-freshness:
 
@@ -339,8 +343,8 @@ Rejecting stale commands
 ------------------------
 
 The subscription stamps the command when its callback runs. The loop checks
-that timestamp before using the command. These excerpts use the ROS 2 node,
-executor and ``order`` exchange from the complete example above.
+that timestamp before using the command. These excerpts use the ROS 2 node
+and ``order`` exchange from the complete example above.
 
 .. tab-set::
    :sync-group: language
@@ -357,9 +361,6 @@ executor and ``order`` exchange from the complete example above.
              next.header.stamp = crom::now().to_msg<crom::builtin_interfaces::msg::Time>();
              order_writer.publish();
            });
-
-         // The callbacks run in the `ros` activity: the writer is its own.
-         crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
 
          const crom::Duration too_old = 200ms;
          crom::Activity control(
@@ -398,8 +399,6 @@ executor and ``order`` exchange from the complete example above.
              most = 2.0 * 0.002
              speed += min(max(wanted - speed, -most), most)
 
-         # The callbacks run in the `ros` activity: the writer is its own.
-         ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
          control = crom.activity('control', control_step, period=0.002, deadline=0.001,
                                  inputs=[order_reader])
 
