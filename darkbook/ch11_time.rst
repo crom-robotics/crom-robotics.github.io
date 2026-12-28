@@ -327,7 +327,7 @@ the next instant.
    $ crom bag play moon.mcap --lockstep --rate 1000
 
 plays the recording as fast as the listener can follow (``--rate`` is then the fastest it
-may go), the listener still runs every one of its cycles, and played again it prints the
+may go), the listener still runs every one of its cycles, and played again it logs the
 same, digit by digit.
 
 **What it guarantees:**
