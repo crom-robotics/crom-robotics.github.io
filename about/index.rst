@@ -12,3 +12,18 @@ of Universidad Rey Juan Carlos.
 
 All three repositories use the Apache License 2.0. See :doc:`../critical/maturity`
 for feature status and binding coverage.
+
+Use of AI
+=========
+
+CROM was developed with AI-assisted programming using Anthropic’s Claude
+(Opus 5.5 and Fable 5.2). The human team defined and verified the requirements,
+architecture, design, APIs, test plans, and test suites. The team also made and
+reviewed every strategic decision.
+
+Experienced software engineers closely supervised the implementation, reviewed
+the code, and used the project’s test suites to verify its behavior. CROM’s
+maintainers are responsible for the quality of the software they release.
+
+The CROM website was developed with assistance from Anthropic’s Claude
+(Opus 5.5 and Fable 5.2) and ChatGPT (GPT-6.2 Sol High).
