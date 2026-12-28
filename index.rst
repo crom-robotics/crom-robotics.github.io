@@ -91,6 +91,13 @@ What CROM adds to ROS 2
    TypeScript for the mechanisms each binding supports.
    :doc:`The Book of CROM <book/index>` · :doc:`API reference <api/reference>`.
 
+The name
+========
+
+.. crom-section:: /_external/CROM/README.md
+   :start-after: ## The name
+   :until-section: ## License
+
 .. toctree::
    :hidden:
 
