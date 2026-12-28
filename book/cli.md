@@ -16,7 +16,8 @@ by that version.
 | Set the execution order | [schedule](ch12_sequences.rst#crom-schedule) |
 | Check or seal a system | [check, seal](ch14_system.rst#checking-and-sealing-command-options) |
 | Select a mode or configure restarts | [mode, restart](modes.rst#mode-and-restart-configuration) |
-| Deploy and manage a release | [deploy, doctor, sbom, security, shell, run, env](deploying.rst#deployment-command-options) |
+| Deploy and manage a release | [deploy, doctor, sbom, shell, run, env](deploying.rst#deployment-command-options) |
+| Secure the network and inspect credentials | [security](security.rst#book-security-commands) |
 | Open the browser console | [manager](manager.rst#crom-manager) |
 | Generate bindings for ROS interfaces | [generate cpp, generate rust, generate ada, generate ts](topics.rst#crom-generate-cpp-crom-generate-rust-crom-generate-ada-crom-generate-ts) |
 

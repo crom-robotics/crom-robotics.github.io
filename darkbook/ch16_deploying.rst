@@ -84,8 +84,12 @@ Going deeper into releases and deployment
    :from-section: ## Built here, or on the robot: `build_on`
    :until-section: ## A secured network: `security: on`
 
-.. crom-section:: /_external/CROM/docs/deploy.md
-   :from-section: ## A secured network: `security: on`
+Network access
+--------------
+
+Set ``security: on`` to have Deploy provision certificates and configure
+mutual TLS. :doc:`security` shows how to verify the secured ROS 2 graph
+and apply per-machine permissions.
 
 .. crom-section:: /_external/CROM/docs/deploy.md
    :from-section: ## Is the robot ready? `crom doctor`
@@ -99,3 +103,6 @@ Going deeper into releases and deployment
 
 .. crom-section:: /_external/CROM/docs/cli.md
    :from-section: ## `crom sbom`
+
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom shell`, `crom run`, `crom env`

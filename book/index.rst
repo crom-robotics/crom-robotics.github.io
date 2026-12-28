@@ -28,6 +28,8 @@ Find a concept
   restarts. :doc:`cli` leads from each command to the chapter that explains it.
 - **Installing a workspace on a robot.** :doc:`deploying` starts with ROS 2
   nodes and covers the deployment options for mixed systems.
+- **Securing the network.** :doc:`security` covers certificate setup,
+  mutual TLS for ROS 2 and CROM, and permissions for deployed machines.
 
 .. toctree::
    :maxdepth: 1
@@ -40,6 +42,7 @@ Find a concept
    ch04_deadlines
    ch08_watching
    deploying
+   security
 
 .. toctree::
    :maxdepth: 1

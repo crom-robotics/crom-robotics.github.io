@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880" role="img" aria-labelledby="title description">
+  <title id="title">CROM architecture</title>
+  <desc id="description">Native Rust and C-based language bindings use the CROM runtime and shared Rust crates. The daemon exchanges data with shared memory and connects to ROS 2 through crom-zenoh. CLI and stress tools are separate from the local data path.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="var(--arrow, #60768a)"/></marker>
+    <marker id="green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="var(--flow, #198477)"/></marker>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --text: #e2edf4;
+          --highlight: #213d54;
+          --flow: #74d5bc;
+          --flow-label: #a2e8d7;
+          --detail: #b5c6d4;
+          --label: #a9bfd1;
+          --highlight-rule: #67869d;
+          --arrow: #9ab0c2;
+          --subtitle: #9cafbf;
+          --flow-border: #4f9385;
+          --rust-border: #577996;
+          --interface-border: #506b82;
+          --crate-border: #3e586c;
+          --card-border: #455e72;
+          --crates-border: #354d60;
+          --canvas-border: #354858;
+          --flow-panel: #173a35;
+          --rust-panel: #223a4e;
+          --interface-panel: #202f3f;
+          --crates-panel: #1a2a38;
+          --canvas: #121d28;
+          --card: #202e3a;
+        }
+      }
+      text {font-family: "Inter", "DejaVu Sans", sans-serif; fill:var(--text, #152f43)}
+      .subtitle {font-size:17px; fill:var(--subtitle, #657789)}
+      .label {font-size:13px;font-weight:700;letter-spacing:1.75px;fill:var(--label, #536b7d)}
+      .name {font-size:23px;font-weight:700}
+      .crate {font-family:"DejaVu Sans Mono",monospace;font-size:19px;font-weight:700}
+      .detail {font-size:15px;fill:var(--detail, #496175)}
+      .small {font-size:14px;fill:var(--detail, #496175)}
+      .line {stroke:var(--arrow, #60768a);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+      .greenline {stroke:var(--flow, #198477);stroke-width:2.5;fill:none;stroke-linecap:round}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1438" height="878" rx="18" fill="var(--canvas, #f8fafc)" stroke="var(--canvas-border, #dbe4eb)" stroke-width="2"/>
+  <text x="44" y="54" font-size="32" font-weight="700">CROM architecture</text>
+  <text x="44" y="82" class="subtitle">Critical Robotics Open Middleware</text>
+  <path d="M44 102H1396" stroke="var(--canvas-border, #dbe4eb)" stroke-width="1.5"/>
+
+  <!-- API layer -->
+  <text x="44" y="128" class="label">LANGUAGE APIs</text>
+  <g fill="var(--card, #ffffff)" stroke="var(--card-border, #c0d0dc)" stroke-width="1.5">
+    <rect x="44" y="142" width="240" height="73" rx="9" fill="var(--rust-panel, #e7eef5)" stroke="var(--rust-border, #8ba6ba)"/>
+    <rect x="312" y="142" width="252" height="73" rx="9"/>
+    <rect x="590" y="142" width="252" height="73" rx="9"/>
+    <rect x="868" y="142" width="252" height="73" rx="9"/>
+    <rect x="1146" y="142" width="250" height="73" rx="9"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="164" y="172" class="name">Rust</text><text x="164" y="196" class="detail">Native API</text>
+    <text x="438" y="172" class="name">C++</text><text x="438" y="196" class="detail">crom_cpp</text>
+    <text x="716" y="172" class="name">Python</text><text x="716" y="196" class="detail">crom_py</text>
+    <text x="994" y="172" class="name">Ada</text><text x="994" y="196" class="detail">crom_ada</text>
+    <text x="1271" y="172" class="name">TypeScript</text><text x="1271" y="196" class="detail">crom_ts</text>
+  </g>
+  <g class="line" marker-end="url(#arrow)">
+    <path d="M438 215V243"/><path d="M716 215V243"/><path d="M994 215V243"/><path d="M1271 215V243"/>
+    <path d="M164 215V333"/>
+  </g>
+  <rect x="312" y="244" width="1084" height="64" rx="9" fill="var(--interface-panel, #edf1f6)" stroke="var(--interface-border, #a1b4c4)" stroke-width="1.5"/>
+  <text x="854" y="270" text-anchor="middle" class="crate">crom-sys</text>
+  <text x="854" y="291" text-anchor="middle" class="detail">C interface · libcrom_c · crom.h</text>
+  <path d="M854 308V333" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Runtime -->
+  <rect x="44" y="334" width="1352" height="104" rx="10" fill="var(--highlight, #18374f)"/>
+  <text x="68" y="366" font-size="13" letter-spacing="1.7" font-weight="700" style="fill:#b5cddb">RUST API &amp; RUNTIME</text>
+  <text x="68" y="407" font-size="31" font-family="DejaVu Sans Mono,monospace" font-weight="700" style="fill:#ffffff">crom</text>
+  <path d="M248 355V419" stroke="var(--highlight-rule, #55738a)" stroke-width="1.5"/>
+  <g font-size="17" style="fill:#e2ebf1">
+    <text x="276" y="377" style="fill:#e2ebf1">Components · ports · scheduling · cycles · activities · lifecycle</text>
+    <text x="276" y="405" style="fill:#e2ebf1">Messaging · parameters · services · actions · TF · execution contracts</text>
+  </g>
+
+  <!-- Foundation -->
+  <path d="M720 438V459" class="line" marker-end="url(#arrow)"/>
+  <rect x="44" y="460" width="1352" height="164" rx="12" fill="var(--crates-panel, #edf3f7)" stroke="var(--crates-border, #c4d4df)" stroke-width="1.5"/>
+  <text x="64" y="485" class="label">SHARED RUST CRATES</text>
+  <g fill="var(--card, #ffffff)" stroke="var(--crate-border, #bdceda)" stroke-width="1.4">
+    <rect x="64" y="499" width="292" height="106" rx="8"/>
+    <rect x="370" y="499" width="340" height="106" rx="8" fill="var(--flow-panel, #e4f5ef)" stroke="var(--flow-border, #7ab9a9)"/>
+    <rect x="724" y="499" width="286" height="106" rx="8"/>
+    <rect x="1024" y="499" width="352" height="106" rx="8"/>
+  </g>
+  <text x="83" y="529" class="crate">crom-core</text>
+  <text x="83" y="553" class="detail">Names · domain · graph</text>
+  <text x="83" y="576" class="detail">Endpoint records</text>
+  <text x="389" y="529" class="crate">crom-shm</text>
+  <text x="389" y="553" class="detail">Shared memory · clock · status</text>
+  <text x="389" y="576" class="detail">Traces · mailbox · black box</text>
+  <text x="743" y="529" class="crate">crom-idl</text>
+  <text x="743" y="553" class="detail">Interface types · CDR</text>
+  <text x="743" y="576" class="detail">RIHS01 · code generation</text>
+  <text x="1043" y="529" class="crate">crom-formats</text>
+  <text x="1043" y="553" class="detail">MCAP recordings</text>
+  <text x="1043" y="576" class="detail">Traces · black box formats</text>
+
+  <!-- Local tools and network gateway -->
+  <text x="44" y="661" class="label">TOOLS</text>
+  <text x="826" y="661" class="label">ROS 2 INTEGRATION</text>
+  <path d="M540 605V691" class="greenline" marker-start="url(#green)" marker-end="url(#green)"/>
+  <rect x="556" y="632" width="229" height="40" rx="5" fill="var(--canvas, #f8fafc)"/>
+  <text x="561" y="648" font-size="14" font-weight="600" style="fill:var(--flow, #198477)">Shared-memory</text>
+  <text x="561" y="666" font-size="14" style="fill:var(--flow, #198477)">read / write</text>
+
+  <rect x="44" y="676" width="292" height="78" rx="9" fill="var(--card, #ffffff)" stroke="var(--card-border, #c0d0dc)" stroke-width="1.5"/>
+  <text x="63" y="705" class="crate">crom-cli</text>
+  <text x="63" y="728" class="small">Reads SHM · commands cromd</text>
+  <rect x="44" y="766" width="292" height="62" rx="9" fill="var(--card, #ffffff)" stroke="var(--card-border, #c0d0dc)" stroke-width="1.5"/>
+  <text x="63" y="791" class="crate">crom-stress</text>
+  <text x="63" y="814" class="small">Stress tests (not released)</text>
+  <path d="M336 715H369" class="line" stroke-dasharray="4 5" marker-end="url(#arrow)"/>
+
+  <rect x="370" y="692" width="340" height="136" rx="10" fill="var(--flow-panel, #e4f5ef)" stroke="var(--flow-border, #7ab9a9)" stroke-width="1.5"/>
+  <text x="390" y="721" font-size="13" font-weight="700" letter-spacing="1.35" style="fill:var(--flow-label, #217b6d)">DAEMON</text>
+  <text x="390" y="752" class="crate">cromd</text>
+  <text x="390" y="777" class="detail">Gateway · services · actions</text>
+  <text x="390" y="800" class="detail">Clock · modes · supervision</text>
+  <path d="M710 760H825" class="greenline" marker-start="url(#green)" marker-end="url(#green)"/>
+  <rect x="826" y="709" width="282" height="102" rx="10" fill="var(--card, #ffffff)" stroke="var(--flow-border, #7ab9a9)" stroke-width="1.5"/>
+  <text x="845" y="741" class="crate">crom-zenoh</text>
+  <text x="845" y="766" class="detail">rmw_zenoh wire protocol</text>
+  <text x="845" y="789" class="detail">Zenoh session</text>
+  <path d="M1108 760H1190" class="greenline" marker-start="url(#green)" marker-end="url(#green)"/>
+  <rect x="1191" y="709" width="205" height="102" rx="10" fill="var(--highlight, #18374f)"/>
+  <text x="1293.5" y="752" text-anchor="middle" font-size="28" font-weight="700" style="fill:#ffffff">ROS 2</text>
+  <text x="1293.5" y="776" text-anchor="middle" font-size="15" style="fill:#b9d1df">External graph</text>
+
+  <rect x="370" y="840" width="1026" height="25" rx="5" fill="var(--flow-panel, #e4f5ef)"/>
+  <circle cx="386" cy="852.5" r="4.5" fill="var(--flow, #198477)"/>
+  <text x="399" y="857" font-size="14" font-weight="600" style="fill:var(--flow-label, #217b6d)">Local component-to-component communication uses shared memory directly, without cromd.</text>
+</svg>

@@ -38,8 +38,10 @@ shows the command in use.
      - :doc:`ch04_sequences` and :doc:`systems`.
    * - ``mode``, ``restart``
      - :doc:`modes`.
-   * - ``deploy``, ``doctor``, ``sbom``, ``security``, ``shell``, ``run``, ``env``
+   * - ``deploy``, ``doctor``, ``sbom``, ``shell``, ``run``, ``env``
      - :doc:`ch16_deploying`.
+   * - ``security``
+     - :doc:`security`.
    * - ``manager``
      - :doc:`manager`.
 

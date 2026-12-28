@@ -33,6 +33,7 @@ in each binding.
    subscribing
    sharing
    ch16_deploying
+   security
 
 .. toctree::
    :maxdepth: 1

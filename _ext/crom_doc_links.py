@@ -78,7 +78,7 @@ CLI_TOPICS = {
     'ch12_sequences': ('schedule',),
     'ch13_without_callbacks': ('service-list-crom-action-list',),
     'ch14_system': ('seal', 'check'),
-    'deploying': ('sbom', 'doctor-and-crom-deploy', 'security', 'shell-crom-run-crom-env'),
+    'deploying': ('sbom', 'doctor-and-crom-deploy', 'shell-crom-run-crom-env'),
     'manager': ('manager',),
     'modes': ('mode', 'restart'),
     'parameters': ('param',),
@@ -90,11 +90,17 @@ CLI_PAGES = {f'crom-{command}': chapter for chapter, commands in CLI_TOPICS.item
              for command in commands}
 
 # Included upstream sections should lead to the chapter in the same book.
+SECURITY_SECTIONS = {
+    ('cli.md', 'crom-security'): 'commands',
+    ('deploy.md', 'a-secured-network-security-on'): 'deploy',
+    ('deploy.md', 'who-may-do-what-access'): 'access',
+}
 DARK_TARGETS = {
     ('cli.md', ''): 'darkbook/cli.rst',
     ('cli.md', 'crom-audit'): 'darkbook/ch12_watching.rst#crom-audit',
     ('cli.md', 'crom-mode'): 'darkbook/modes.rst#crom-mode',
     ('cli.md', 'crom-restart'): 'darkbook/modes.rst#crom-restart',
+    ('cli.md', 'crom-shell-crom-run-crom-env'): 'darkbook/ch16_deploying.rst#crom-shell-crom-run-crom-env',
     ('deploy.md', 'modes-of-the-system-modes'): 'darkbook/modes.rst#modes-of-the-system-modes',
     ('deploy.md', 'what-falls-is-put-back-restart'): 'darkbook/modes.rst#what-falls-is-put-back-restart',
     ('features.md', 'a-sealed-system'): 'darkbook/systems.rst#dark-system-seal',
@@ -117,6 +123,11 @@ def _target(path, anchor, included, parent):
     fragment = f'#{anchor}' if anchor else ''
     if name.startswith('docs/') and name.endswith('.md'):
         file = name[len('docs/'):]
+        security = SECURITY_SECTIONS.get((file, anchor))
+        if security:
+            book, label = ('darkbook', 'dark') if parent.startswith('darkbook/') else ('book', 'book')
+            target = posixpath.relpath(f'{book}/security.rst', posixpath.dirname(parent))
+            return f'{target}#{label}-security-{security}'
         if parent.startswith('darkbook/') and (file, anchor) in DARK_TARGETS:
             target, separator, mapped = DARK_TARGETS[file, anchor].partition('#')
             return posixpath.relpath(target, posixpath.dirname(parent)) + separator + mapped

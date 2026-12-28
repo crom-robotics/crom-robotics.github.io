@@ -79,12 +79,16 @@ Going deeper into deployment
    :until-section: ## A secured network: `security: on`
 
 .. _network-access:
+.. _a-secured-network-security-on:
+.. _who-may-do-what-access:
+.. _crom-security:
 
 Network access
 --------------
 
-.. crom-section:: /_external/CROM/docs/deploy.md
-   :from-section: ## A secured network: `security: on`
+Set ``security: on`` to have Deploy provision certificates and configure
+mutual TLS. See :doc:`security` for ``crom security``, how to join a secured
+system, and how to set per-machine permissions.
 
 Target checks and profiles
 --------------------------
@@ -111,5 +115,5 @@ Deployment command options
    :from-section: ## `crom doctor` and `crom deploy`
 
 .. crom-section:: /_external/CROM/docs/cli.md
-   :from-section: ## `crom security`
+   :from-section: ## `crom shell`, `crom run`, `crom env`
    :until-section: ## `crom generate cpp`, `crom generate rust`, `crom generate ada`, `crom generate ts`

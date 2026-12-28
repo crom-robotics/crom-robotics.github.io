@@ -10,11 +10,51 @@ Complete references by language
 ===============================
 
 Use each generated index to look up all its public symbols, including overloads,
-arguments, defaults, fields and return values. TypeScript has a runtime package
-and a separate package for the types it shares with tools.
+arguments, defaults, fields and return values.
 
-:api-reference:`rust` · :api-reference:`cpp` · :api-reference:`python` ·
-:api-reference:`ada` · :api-reference:`ts` · :api-reference:`ts-types` · :api-reference:`c`
+.. grid:: 2 2 3 3
+   :gutter: 2
+   :class-container: crom-api-reference-grid
+
+   .. grid-item-card:: Rust
+      :img-top: /images/languages/rust.png
+      :class-img-top: crom-api-logo-monochrome
+      :link: symbols/rust/crom/index.html
+      :link-alt: Rust API reference
+      :text-align: center
+
+   .. grid-item-card:: C++
+      :img-top: /images/languages/cpp.png
+      :link: symbols/cpp/index.html
+      :link-alt: C++ API reference
+      :text-align: center
+
+   .. grid-item-card:: Python
+      :img-top: /images/languages/python.png
+      :link: symbols/python/index.html
+      :link-alt: Python API reference
+      :text-align: center
+
+   .. grid-item-card:: Ada
+      :img-top: /images/languages/ada.png
+      :class-img-top: crom-api-logo-monochrome crom-api-logo-ada
+      :link: symbols/ada/index.html
+      :link-alt: Ada API reference
+      :text-align: center
+
+   .. grid-item-card:: TypeScript
+      :img-top: /images/languages/typescript.png
+      :link: symbols/ts/index.html
+      :link-alt: TypeScript runtime API reference
+      :text-align: center
+
+      `Shared types <symbols/ts-types/index.html>`__
+
+   .. grid-item-card:: C
+      :img-top: /images/languages/c.png
+      :link: symbols/c/index.html
+      :link-alt: C API reference
+      :text-align: center
 
 .. contents:: Operations by area
    :local:

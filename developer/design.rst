@@ -4,19 +4,12 @@ Design
 CROM is a set of Rust crates with a C interface on top, the APIs of the other languages on
 top of that, and a daemon that links a machine with the rest of the ROS 2 world.
 
-.. code-block:: text
-
-     Rust API       C++          Python       Ada           TypeScript
-     (crom)         (crom_cpp)   (crom_py)    (crom_ada)    (crom_ts)
-        │               └────────────┴──────┬─────┴──────────────┘
-        │                    C interface (crom-sys: libcrom_c, crom.h)
-        ├───────────────────────────────────┘
-     crom-shm (store, clock, status, traces)   crom-idl (types, CDR, RIHS01)
-     crom-core (names, domain, records, graph)  crom-formats (MCAP, traces, black box)
-                                   ▲
-     cromd (gateway, services, clock, modes) ── crom-zenoh (rmw_zenoh protocol) ── ROS 2
-     crom-cli (the crom command: reads shared memory, asks cromd)
-     crom-stress (the stress bench: scenarios that take CROM to its limits)
+.. image:: /images/crom-architecture.svg
+   :class: crom-architecture
+   :target: ../_images/crom-architecture.svg
+   :alt: CROM architecture. Rust uses the runtime directly. C++, Python, Ada
+         and TypeScript use its C interface. The local data path uses shared
+         memory. The cromd daemon connects it to ROS 2 through crom-zenoh.
 
 The Rust core implements scheduling, lifecycle, reactions, messaging and TF.
 Bindings adapt those operations to the language's types, callback and

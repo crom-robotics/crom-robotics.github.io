@@ -33,6 +33,50 @@ table.docutils td, table.docutils th {
   vertical-align: top;
 }
 
+.crom-architecture {
+  color-scheme: light;
+  width: 100%;
+  height: auto;
+}
+
+.dark .crom-architecture {
+  color-scheme: dark;
+}
+
+.crom-api-reference-grid .sd-card {
+  min-height: 8.5rem;
+}
+
+.crom-api-reference-grid .sd-card-img-top {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0.9rem auto 0;
+  object-fit: contain;
+}
+
+.dark .crom-api-reference-grid .crom-api-logo-monochrome {
+  filter: invert(1);
+}
+
+.crom-api-reference-grid .crom-api-logo-ada {
+  transform: scale(1.2);
+}
+
+.crom-api-reference-grid .sd-card-body {
+  padding: 0.55rem 0.75rem 0.7rem;
+}
+
+.crom-api-reference-grid .sd-card-title {
+  margin: 0;
+}
+
+/* Keep the TypeScript types link above the runtime card's stretched link. */
+.crom-api-reference-grid .sd-card-body a {
+  position: relative;
+  z-index: 2;
+  font-size: 0.875rem;
+}
+
 /* Repository cards of the right sidebar */
 .crom-repos {
   margin: 1rem 0;
