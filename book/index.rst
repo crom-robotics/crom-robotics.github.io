@@ -62,3 +62,13 @@ Find a concept
    ch14_system
    manager
    cli
+
+.. _crom-seal:
+
+.. container:: crom-by-crom
+
+   .. image:: /images/by_crom.webp
+      :alt: Seal of Crom
+
+   *The first echo is yours. The second belongs to the mountain.
+   The last is Crom's.*

@@ -1,56 +1,79 @@
 :nosearch:
 
-12. Watching a system
-#####################
+Inspect timing and data flow
+############################
 
-A system you cannot see is a system you cannot trust. The ``crom`` command shows a CROM
-system **without taking part in it**: the monitoring commands read the shared memory of the
-machine and subscribe to nothing, so looking does not change what you look at. Run them
-while the examples of the previous chapters run. ``crom help`` lists every command, and Tab
-completes commands, topics and components.
+Run the talker and the relay from :doc:`ch13_real_time`. Use ``crom ps``
+to see whether the relay is releasing and finishing its steps, then
+``crom top`` to inspect publication rates and sample age.
 
-Which tool answers which question
-=================================
+.. code-block:: console
 
-Each command answers one kind of question. Start from the question:
+   $ ros2 run crom_examples talker_cpp
+   $ ros2 run crom_examples relay_cpp
+   $ crom ps
+   $ crom top
 
-.. list-table::
-   :header-rows: 1
-   :widths: 46 26 28
+Stop the talker. Once the relay's freshness contract expires, its held
+count grows. ``crom why /chatter`` shows the disappearance of its writer.
+Use :doc:`systems` to examine the declarations before a run and
+:doc:`modes` to configure reactions that affect more than one component.
 
-   * - The question
-     - The command
-     - It reads
-   * - What is running, in which state, and does it keep its pace?
-     - ``crom ps``
-     - the figures each component writes about its cycles
-   * - Does the data flow? How often, how old, how large?
-     - ``crom top``
-     - the topics in shared memory
-   * - Who is really connected to whom?
-     - ``crom graph``
-     - the readers attached to each writer
-   * - What is wrong with this topic?
-     - ``crom why <topic>``
-     - the same, as a diagnosis in sentences
-   * - What does a message say?
-     - ``crom topic echo``, ``crom topic hz``
-     - the messages (they join the topic)
-   * - Do the parts fit together, before anything runs?
-     - ``crom check``
-     - what each program declares
-   * - What ran, when, and for how long?
-     - ``crom trace``
-     - the trace each component leaves of its steps
-   * - What happened in the seconds before?
-     - ``crom blackbox``
-     - what the components and the daemon said about themselves
-   * - What is the whole system doing, and why?
-     - ``crom mode``, ``crom restart``, ``crom clock``
-     - what the daemon keeps
+:ref:`Inspection API <api-system>` · :ref:`Trace spans <api-span>`
+
+.. _dark-span-example:
+
+Measure one part of a step
+==========================
+
+CROM traces the whole relay step. To see where it spends its time, mark a
+block inside the step with a **span**. The C++ relay already does this
+around its optional delay. The command-line argument sets ``work_`` in
+milliseconds.
+
+.. code-block:: cpp
+
+   if (work_ > 0ms) {
+     const auto working = cycle.span("work");
+     std::this_thread::sleep_for(work_);
+   }
+
+The span starts when ``cycle.span("work")`` creates ``working``. At the
+closing brace, C++ destroys ``working`` and CROM records the interval.
+Keep the span object alive for the whole block you want to measure.
+In this example the relay forwards the message before the span begins.
+
+Start the talker again if you stopped it. Restart the C++ relay with a
+120 ms delay. This artificial delay makes the span easy to spot.
+
+.. code-block:: console
+
+   $ ros2 run crom_examples relay_cpp 120
+
+While both programs are running, inspect the last two seconds in another
+terminal. Here are the relay rows from one run.
+
+.. code-block:: console
+
+   $ crom trace stats --seconds 2
+   SPAN               COUNT  HZ   TIME avg   max        p99        PERIOD avg  min        max        LATE max
+   /relay             4      2.0  0.5 us     0.6 us     0.6 us     499.99 ms   499.94 ms  500.02 ms  143.9 us
+   /relay:relay       4      2.0  120.14 ms  120.17 ms  120.17 ms  500.03 ms   499.93 ms  500.13 ms  163.2 us
+   /relay:relay:work  4      2.0  120.09 ms  120.11 ms  120.11 ms  500.03 ms   499.94 ms  500.14 ms  -
+
+Compare ``TIME avg`` for ``/relay:relay``, the complete application step,
+and ``/relay:relay:work``, the marked block. Here both are close to 120 ms,
+so the delay accounts for most of the step. The ``/relay`` row is the
+component's internal lifecycle driver. The span measures elapsed time,
+including time spent asleep or preempted. ``LATE max`` on the application
+step reports how late it started. See :ref:`dark-trace-spans` for
+timelines and histograms and :ref:`api-span` for the other bindings.
+
+Going deeper into runtime observation
+=====================================
 
 Why looking does not disturb
-============================
+----------------------------
 
 A component that gives its cycles to CROM writes its own figures in shared memory as it
 goes: how many steps, how many held or late, how long the last one took. Writing them makes
@@ -60,7 +83,7 @@ records of the domain. They **do not subscribe**, **do not take a reader place**
 not copy data**. So:
 
 - the answer is immediate: nothing has to arrive first;
-- a topic is not sent to the network because you looked at it (chapter 14);
+- a topic is not sent to the network because you looked at it (:doc:`ch14_ros2`);
 - the rates and ages you see are those of the system alone, not of the system plus an
   observer.
 
@@ -80,15 +103,14 @@ How much the commands know depends on where a thing runs:
 Without the daemon the commands still work for this machine, and say so.
 
 What is there: ``crom ps``
-==========================
+--------------------------
 
 .. code-block:: console
 
    $ crom ps
    COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /listener    local         495188  alive  1   0    -    0      -
    /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker      local         495216  alive  0   1    -    0      -
+   /talker      local         495216  alive  0   1    -    0      running: 2.0 Hz, 10 steps, 0 held, 0 late, 0 skipped, step 32 us (max 47 us)
    /driver      crom@robot-b  -       alive  1   1    0    0      -
    /rviz        ros2          -       alive  3   1    7    0      -
 
@@ -102,9 +124,8 @@ uses, looks at most twice and is then given the message by its writer: it never 
 Any other reader looks again as often as it needs, so a large count means its writer
 publishes faster than it reads.
 
-``CYCLE`` is the interesting column. It is there for a local component that hands its loop
-to CROM (chapter 3); ``/talker`` and ``/listener`` above have loops of their own, so there is
-nothing to say about them. It starts with the state of the cycles:
+``CYCLE`` shows the work managed by the CROM scheduler (:doc:`ch13_real_time`).
+For scheduled work, the entry starts with the state of the cycles:
 
 .. list-table::
    :header-rows: 1
@@ -116,13 +137,13 @@ nothing to say about them. It starts with the state of the cycles:
      - the last cycle ran its step
    * - ``held``
      - the last cycle did not: an input has no data recent enough for its contract
-       (chapter 3). The component is fine; what it reads is not
+       (:doc:`ch13_real_time`). The component is fine; what it reads is not
    * - ``unconfigured``, ``inactive``, ``finalized``
-     - the component is not active: its step does not run (chapter 6)
+     - the component is not active: its step does not run (:doc:`ch06_life_cycle`)
    * - ``stalled``
      - no cycle finished for much longer than the period: a step that does not return
    * - ``rt80``, after the state
-     - the cycles run under real-time scheduling, with that priority (chapter 13)
+     - the cycles run under real-time scheduling, with that priority (:doc:`ch13_real_time`)
    * - ``(deactivated: ...)``, after the state
      - a reaction of its schedule took it out of work, and why: ``running (deactivated:
        deadline: 3 of the last 5 cycles over 10ms)``
@@ -150,21 +171,21 @@ Then come the figures, counted since the component started:
      - how long the last step took, and the longest one
    * - ``allocated in steps: 0``
      - allocations made inside real-time steps, only where the process watches them
-       (``crom::rt::Watching``, ``libcrom_watch``, chapter 13); a real-time step must make
+       (``crom::rt::Watching``, ``libcrom_watch``, :doc:`ch13_real_time`); a real-time step must make
        none
 
 A healthy line says ``running``, a rate close to the one declared, and ``late`` and
 ``skipped`` that do not grow. ``held`` that grows points to the input, not to the component:
 ask ``crom why`` about the topic it reads. ``late`` that grows with a short ``step`` means
-the step started late: something else had the processor (chapter 13). ``late`` with a long
+the step started late: something else had the processor (:doc:`ch13_real_time`). ``late`` with a long
 ``step`` is the step itself.
 
 A line can end with a mark in brackets: ``[chain rt]`` for a step of the chain ``rt``, and
 ``[drives the life cycle]`` for the cycles that make the transitions of a run of activities
-and chains (chapter 5). For an activity that shares a ``Guarded`` state, ``crom ps`` also
+and chains (:doc:`ch05_activities`). For an activity that shares a ``Guarded`` state, ``crom ps`` also
 shows how often it waited for it, and the longest wait and hold; a hold longer than the
 most declared for it (``max_hold``) is counted and said. When the system has modes,
-restarts or a seal (chapter 16), ``crom ps`` says each in a first line of its own.
+restarts or a seal (:doc:`ch16_deploying`), ``crom ps`` says each in a first line of its own.
 
 The lists are what a ROS 2 user expects:
 
@@ -178,7 +199,7 @@ The lists are what a ROS 2 user expects:
    $ crom lifecycle list
 
 How the data flows: ``crom top`` and ``crom why``
-=================================================
+-------------------------------------------------
 
 .. code-block:: console
 
@@ -210,7 +231,7 @@ How the data flows: ``crom top`` and ``crom why``
 It refreshes every second (``--period``); ``--once`` prints one table. Read ``HZ`` against
 the rate the writer declares, and ``AGE`` against the freshness its readers ask for: an
 ``AGE`` that keeps growing is a writer that stopped. ``LAG`` matters for the topics that
-keep their messages (events, chapter 2): a topic of state holds its latest value, and a
+keep their messages (events, :doc:`subscribing`): a topic of state holds its latest value, and a
 slow reader simply sees the newest.
 
 When a topic does not do what it should, ask about it:
@@ -242,7 +263,7 @@ each writer: if a writer publishes several times between two reads, the ones in 
 not shown, because a topic holds its latest value.
 
 The live map: ``crom graph``
-============================
+----------------------------
 
 ``crom graph`` draws the system in the terminal and keeps it moving: a box for each
 component or node, and a line for each topic (``─``), service (``═``) or action (``≡``),
@@ -293,157 +314,17 @@ daemon, to or from ROS 2 or another machine. A writer nobody reads, or a reader 
 feeds, shows ``(nobody)`` on the other side. ``--once`` prints the picture once, and
 ``--dot`` prints Graphviz.
 
-Before it runs: ``crom check``
-==============================
-
-All the commands so far look at a system that runs. ``crom check`` looks at one that does
-not run yet. It can, because a CROM program says what it declares without running: with
-``--crom-describe`` it writes its components, their cycles, the topics they read and write
-with their types and freshness contracts, and for each activity or step of a chain **what
-is its own** (``owns: [output /wheels/command, shared reader speed]``). No step runs.
-
-.. code-block:: console
-
-   $ CROM_DESCRIBE=1 ros2 run crom_examples relay_cpp
-   # What this program declares (crom --crom-describe).
-   crom__describe:
-     version: 2
-     crom: 0.0.1
-     program: "relay_cpp"
-   /relay:
-     crom:
-       cycles:
-         relay:
-           period: 500ms
-           deadline: 500ms
-           realtime: try
-           priority: 53
-           cpus: [1]
-           budget: 5ms
-           owns: ["input /chatter", "output /relay"]
-       inputs:
-         /chatter:
-           type: example_interfaces/msg/String
-           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
-           max_age: 2500ms
-       outputs:
-         /relay:
-           type: example_interfaces/msg/String
-           hash: RIHS01_5509d866a579951f2fc6c19577c32605ba16f308cae7b498341d79536d4eb06b
-           bytes: 1664
-           bytes_realtime: 7168
-       memory:
-         bytes: 1664
-
-(The relay of chapter 3, in C++: its step, declared with ``schedule``, is the cycle named
-``relay``.) Each cycle is written as its **execution contract**
-(chapter 3), version 2 of the description: ``period``, or what wakes it (``sources``:
-``data``, ``requests``, ``trigger <name>``) and the least gap between two steps
-(``min_gap``, from ``at_most``); its ``deadline`` (none when nothing gives one: CROM does
-not invent it); ``realtime`` (``try`` or ``required``), ``priority``, ``cpus``,
-``budget``; the ``chains`` it is part of, the triggers it ``raises``, what it ``owns``,
-the guarded states it may hold (``locks``, with the longest hold or ``unknown``) and the
-reactions that are not the default. ``crom check`` reads it back into the same contract
-the program runs, so the two cannot disagree. A description of version 1 (``rate``,
-``realtime: true``) is still read; ``realtime: true`` reads as ``try``, the weaker.
-
-``crom check`` asks that of every process of ``crom.system.yaml`` (chapter 16), puts the
-answers together and says what does not fit:
-
-.. code-block:: console
-
-   $ crom check
-   crom check: 4 components in 5 processes (not described: camera)
-     ! /listener reads /chater (example_interfaces/msg/String): nobody writes it, and it is not external
-     ~ /relay reads /chatter with max_age 600ms: /talker writes it every 500ms, up to 1s old when it runs late
-       chain chatter_to_relay (/chatter → /relay → /relay): at most 1s (limit 1500ms)
-   1 error, 1 warning
-
-How to read it:
-
-- The first line says how much was looked at, and which processes did not describe
-  themselves (a program that is not a CROM program, or one that only runs on the robot).
-  What was not described is never hidden.
-- ``!`` is an **error**: it makes ``crom check`` fail. Here, a typing mistake in the name
-  of a topic, found before the robot ever moved.
-- ``~`` is a **warning**: said, and it does not fail. Here, an input that wants data at
-  most 600 ms old from a writer at 2 Hz: it is met only while the writer is never late.
-- Lines without a mark are **facts** it worked out: the longest a chain of data may take,
-  and whether the real-time cycles fit in their processors (chapter 13).
-
-Every property of time (each response, each processor, each chain) gets a **verdict**:
-``PASS`` (a line without a mark), ``FAIL``, or ``UNKNOWN`` with what is missing
-(``not proven: its cost is not known (Schedule::budget, budgets: in the file)``). In a
-system that declares no rigor, ``FAIL`` and ``UNKNOWN`` are warnings: advice. For a cycle
-that declares rigor (real time required, a deadline with ``on_miss``, ``chains:``, a closed
-system) they are errors: ``crom deploy`` stops, and a closed system does not start. A
-closed system's seal covers the contracts too: a binary whose period, policy, deadline,
-``max_age`` or reactions changed does not match what was checked.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - It checks
-     - It is an error when
-   * - Writers and servers
-     - something is read and nobody writes it, or called and nobody serves it, unless it is
-       said to come from outside (``external:``)
-   * - Types
-     - one name has two types, or two definitions of the same type
-   * - One writer
-     - a topic has two writers and is not in ``multi:`` (``/tf`` and ``/tf_static`` always
-       are)
-   * - Freshness
-     - a ``max_age`` is below the period of the cycle that owns the output (below its
-       period plus its deadline is a warning)
-   * - Time
-     - a real-time cycle can miss its deadline, or a processor is asked for more than it
-       has (chapter 13). The response times count the blocking of guarded states
-       (``max_hold`` or ``sections:``; without either, ``UNKNOWN``), the
-       jitter of activation and the cost of a switch (``timing: jitter`` and ``switch`` in
-       the file; without them, a note that they are left out)
-   * - Messages that expire
-     - an output with ``valid_for`` shorter than the period of its writer: its messages
-       expire before the next one comes
-   * - Integrity
-     - a reader asks for checked messages from a writer that does not add the check
-   * - Real-time inputs
-     - a real-time input whose cycles require real time reads a writer that gives it no
-       help (an elastic topic, not ``fixed``): its reads could retry without bound. A
-       warning when real time is only tried; at run time the same input refuses that
-       writer, or says it
-   * - Parameters
-     - a value given has another type or is out of range, or a required one is not given
-       (a name nobody declares is a warning, with the name that was probably meant)
-   * - Memory
-     - the shared memory needed does not fit in the machine
-
-``crom check a.yaml b.yaml`` checks descriptions written before. ``crom check --live``
-checks the running domain as it is, instead of asking the programs. It does not judge
-freshness (the ages asked for are only in the descriptions), and where a real-time cycle has
-no budget it uses the longest step seen so far, which is a measure and not a guarantee
-(chapter 13). A real-time cycle seen starting later than the jitter declared for its
-machine is a warning there: the response times are optimistic.
+.. _dark-trace-spans:
 
 What ran, and when: ``crom trace``
-==================================
+----------------------------------
 
-Every step of a component that gives its cycles to CROM is traced, always, at the cost of
-a few words in shared memory and no system call. A step can mark its own stretches with
-``span`` (chapter 3). Each component keeps its last 16383 spans: older ones are
-overwritten. So these commands show what already happened, at once.
+Every step of a component that gives its cycles to CROM is traced at the
+cost of a few words in shared memory and no system call. The same trace
+holds the intervals you mark with ``span()`` (see :ref:`dark-span-example`).
+Each component keeps its last 16383 spans. New records overwrite old ones.
 
-.. code-block:: console
-
-   $ crom trace stats
-   SPAN         COUNT  HZ      TIME avg   max        p99        PERIOD avg  min        max        LATE max
-   /metronome   5002   1000.0  0.1 us     0.8 us     0.2 us     1.00 ms     725.2 us   1.27 ms    327.5 us
-   /relay       10     2.0     120.12 ms  120.21 ms  120.21 ms  500.01 ms   499.91 ms  500.06 ms  173.2 us
-   /relay:work  10     2.0     120.09 ms  120.17 ms  120.17 ms  500.01 ms   499.92 ms  500.06 ms  -
-
-A step is named after its component (``/relay``), a stretch inside it ``/relay:work``, and
-a held cycle ``/relay:held``. The columns answer three questions:
+The columns in ``crom trace stats`` answer three questions:
 
 .. list-table::
    :header-rows: 1
@@ -452,28 +333,27 @@ a held cycle ``/relay:held``. The columns answer three questions:
    * - Columns
      - The question
    * - ``TIME avg``, ``max``, ``p99``
-     - **How long does it take?** The execution time: its average, the longest, and the
-       time 99 of every 100 are under. ``max`` is the number to put next to a budget
+     - **How long does it take?** The average elapsed time, the longest
+       recorded interval, and the 99th percentile
    * - ``PERIOD avg``, ``min``, ``max``
-     - **How regular is it?** The time between two starts. A metronome at 1 kHz whose
-       period goes from 725 µs to 1.27 ms started some cycles late and the next ones on
-       time
+     - **How regular is it?** The time between two starts. Compare the
+       shortest and longest observed intervals with the expected period
    * - ``LATE max``
      - **How late did it start?** For steps only: the latest start after its instant. It
-       is the time the step waited for the processor
+       can include waiting for the processor
 
-The same along time, and how the times of one span are spread:
+Inspect the same relay on a timeline, then look at the spread of durations
+for the marked block or the intervals between starts of the application step.
 
 .. code-block:: console
 
-   $ crom trace gantt --seconds 2
-   /metronome   |▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏|
-   /relay       |████▎            ▏████▎            ▏████▎            ▏████▎             |
-   /relay:work  |████▎            ▏████▎            ▏████▎            ▏████▎             |
-                0                                                                   2.00 s
-   each column is 27.81 ms
-   $ crom trace hist /relay:work
-   $ crom trace hist /metronome --elapsed
+   $ crom trace gantt --seconds 2 --width 55
+   /relay             |             ▏             ▏             ▏            ▏|
+   /relay:relay       |███▎         ▏███▏         ▎███          ▌██▌          |
+   /relay:relay:work  |███▎         ▏███▏         ▎███          ▌██▌          |
+   ...
+   $ crom trace hist /relay:relay:work --seconds 2
+   $ crom trace hist /relay:relay --elapsed --seconds 2
 
 ``gantt`` has one line per span and time from left to right. It is the picture to look at
 for a chain: the order of its stages shows at a glance, and so does a stage
@@ -492,7 +372,7 @@ trace of another machine of the domain, so a robot is traced from the laptop, an
 while it is asked.
 
 What happened before: the black box
-===================================
+-----------------------------------
 
 When a robot did something it should not have, the question is what happened in the seconds
 before. The trace says what ran; the **black box** says what the components and the daemon
@@ -525,67 +405,24 @@ opens one, by the start of its name.
 It does not disturb either. A component only writes into a ring in shared memory, without
 system calls or waiting, at the cost of publishing a short string. Only the daemon writes to
 disk: what is new every second, and a warning or worse at once. On a robot it is declared in
-the system file (chapter 16).
+the system file (:doc:`ch16_deploying`).
 
-The whole system: ``crom mode``
-===============================
+Resource use, fault experiments and audits
+------------------------------------------
 
-A system file can declare **modes** (chapter 16): which components are active in each, with
-which parameters, and the rules that go to a safer mode when a component is lost or a topic
-goes stale. The daemon keeps them, and ``crom mode`` says the mode the system is in, why,
-and every mode.
+Inspect CPU and shared-memory use with ``crom usage``. Record a baseline
+before changing the schedule or the transport configuration. Use
+``crom fault`` in a test deployment to exercise a known delay or missing
+publication and compare the result with your deadline, age and mode rules.
+The feature must be enabled in the system configuration. In the simple
+talker/relay exercise you can also stop the talker to exercise freshness
+without enabling fault injection.
 
-.. code-block:: console
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom usage`
 
-   $ crom mode set degraded
-   degraded: reached
-   $ crom mode log
-   2026-12-16 06:21:55 UTC  (none) -> nominal  start  reached in 48 ms
-   2026-12-16 06:21:59 UTC  nominal -> degraded  crom mode set (ana@laptop)  reached in 19 ms
-   2026-12-16 06:22:00 UTC  degraded -> safe_stop  rule stale /scan 300ms: nothing new for 301 ms  reached in 46 ms
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom fault`
 
-Each line of the log is a change: when, from which mode to which, **why** (the start, a
-person, a rule and what set it off), how it ended and how long it took. ``crom mode set``
-waits and says how it went: reached, or not reached and why. Rules only go down, to safer
-modes; going back up is always asked for.
-
-**Unknown is a state, not a default.** A rule whose input cannot be read (the status page
-of a component, a topic) is *unknown* for that rule only: the other rules are still
-evaluated. What an unknown does is the table's choice: ``on_unknown: keep`` (the default)
-keeps the mode and says it, in the log of the daemon and in ``crom mode``
-(``unknown: rule ...``); ``on_unknown: act`` acts as if the rule's condition held. A rule
-that cannot change anything (the system is already in its mode, or a safer one) never
-wakes the daemon. The modes manager starts with a handshake, like every watcher (chapter
-5): if it fails, ``cromd`` says it and starts it again.
-
-.. code-block:: console
-
-   $ crom restart            # the components put back to work when they fall, and how often
-   $ crom clock              # what time it is in the domain, and who says so (chapter 11)
-   $ crom ps --json          # one JSON object, for programs
-
-``ps``, ``top``, ``graph``, ``check``, ``clock``, ``mode``, ``blackbox`` and ``trace stats``
-take ``--json``. The text and the JSON of a command come from the same answer, so they
-always say the same things.
-
-To see that a system reacts as declared, ``crom fault`` makes faults on purpose (a topic
-that stops, a slow step, a process killed), only in the processes started with
-``CROM_FAULTS=1``.
-
-The same picture from ROS 2
-===========================
-
-``ros2 node list``, ``ros2 topic echo``, ``rqt_console`` and RViz see the components too,
-through the daemon (chapter 14). The mode of the system is a topic as well: ``ros2 topic
-echo /crom/mode``. The ``crom`` commands add what only the machine knows: ages, lateness,
-readers' lag, the real schedule.
-
-**What you learned:** which ``crom`` command answers which question, and why looking does
-not disturb (except ``topic echo`` and ``topic hz``, which join the topic); how to read
-``crom ps`` (states and counters), ``crom top``, ``crom why`` and ``crom graph``; ``crom
-check`` before running and ``--live``; the trace (``stats``, ``gantt``, ``hist``,
-``record``); the black box; modes, restarts and ``--json``.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch11_time>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch13_real_time>`
+.. crom-section:: /_external/CROM/docs/cli.md
+   :from-section: ## `crom audit`

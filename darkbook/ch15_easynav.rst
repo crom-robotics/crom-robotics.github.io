@@ -1,7 +1,7 @@
 :nosearch:
 
-15. A real system: EasyNav on CROM
-##################################
+A real system: EasyNav on CROM
+##############################
 
 Everything in this book comes together in a navigation stack. `EasyNav
 <https://github.com/crom-robotics/EasyNavigation/tree/crom>`_ — costmaps, AMCL localization,
@@ -11,8 +11,22 @@ parameters it has on ROS 2, and drives a simulated Kobuki through a house.
 This chapter reads it as a design: for each choice, what was chosen and **why**, with the
 chapter that taught the tool. None of it is new. That is the point.
 
+Start by looking at the component graph in the workspace built for EasyNav.
+The commands use the installation described later in this chapter.
+
+.. code-block:: console
+
+   $ crom ps
+   $ crom graph
+   $ ros2 node list
+
+:ref:`API signatures <api-system>`
+
+Going deeper into the architecture of the system
+================================================
+
 Seven components, two chains and three activities
-=================================================
+-------------------------------------------------
 
 EasyNav is seven components in one process: ``system_node``, ``sensors_node``,
 ``maps_manager_node``, ``localizer_node``, ``planner_node``, ``controller_node`` and
@@ -24,7 +38,7 @@ its own lines in ``crom ps`` and its own node in ``ros2 node list``. **Why one p
 EasyNav is deployed as a single binary and a parameter file, and components of one process
 can run in a fixed order and share one life cycle.
 
-Their work runs in **two chains** and **three activities** (chapter 5) that CROM runs, each
+Their work runs in **two chains** and **three activities** (:doc:`ch05_activities`) that CROM runs, each
 in a thread it makes. EasyNav makes no thread of its own, and almost all the locks it needed
 between its threads are gone (a necessary one is left, around the particles of the
 localizer, which the real-time chain and the slow one both work on). Each step goes at the
@@ -57,7 +71,7 @@ rate of its plugin; with the parameters of the Kobuki:
    one call runs them all: crom::run(*this, *sensors_node_, rt, slow)
 
 Why two chains, three activities, and why these
------------------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The work of a navigation stack falls into three kinds, and they must not get in each
 other's way:
@@ -86,7 +100,7 @@ other's way:
      - its steps take long. In a thread of its own, with another priority, a slow plan
        never delays a command or a goal
 
-**Why chains, and not one activity per step.** Chapter 5 gave the rule: when the order between
+**Why chains, and not one activity per step.** :doc:`ch05_activities` gave the rule: when the order between
 two steps matters, they go in a chain. In ``rt`` it does: the controller must compute with
 the pose the localizer found **in that very cycle**, from the readings the sensors took in
 that very cycle. In a chain each step takes the picture of its inputs right before it runs,
@@ -104,7 +118,7 @@ is for. The sensors and the recovery system are split the same way, and the cont
 has two steps in ``rt``: one that computes and one that sends.
 
 Why these rates
----------------
+~~~~~~~~~~~~~~~
 
 - **The chain is the fastest thing in it.** ``rt`` runs at 200 Hz (``rt_freq`` of
   ``system_node``), the activities at 200 Hz (``freq``) and ``slow`` at 10 Hz
@@ -126,15 +140,15 @@ Why these rates
   runs still wakes it. The inputs exist once the sensors configure, so the trigger is given
   them then, and the new ones after each reconfiguration (``watch``).
 
-The real-time chain asks for real time *if permitted* (chapter 13; ``use_real_time: false``
+The real-time chain asks for real time *if permitted* (:doc:`ch13_real_time`; ``use_real_time: false``
 turns it off), so EasyNav also runs on a laptop or in a container, and it says at the end
 whether it had it. Its priority follows from its 5 ms period: 73.
 
 Between the chains and the activities, without locks
-----------------------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When the recovery system decides to abort the mission, from the real-time chain or the slow
-one, it sends a notice through a ``Mailbox`` (chapter 5) to the ``goals`` activity, the only
+one, it sends a notice through a ``Mailbox`` (:doc:`ch05_activities`) to the ``goals`` activity, the only
 one that touches the mission. Sending never waits, so the real-time chain can do it; and
 since one activity owns the mission, nothing else has to be protected. And because no step
 runs while a transition is made, what only changes in transitions — the plugins, the robot
@@ -144,7 +158,7 @@ Nothing runs because a message arrived: every step runs when the schedule says, 
 ps`` shows the schedule EasyNav really keeps.
 
 Checks that keep the robot safe
-===============================
+-------------------------------
 
 A controller that computes with an old pose drives the robot from where it *was*. One that
 computes without recent obstacles drives it blind. Neither fails loudly: the command looks
@@ -194,11 +208,11 @@ the node that runs the plugin, for every controller plugin. The plugin has no co
 and cannot forget it.
 
 One life cycle
-==============
+--------------
 
 A navigation stack that is half active is dangerous: a controller that runs while the
 localizer is being configured, or a planner alive after the controller went away. So the
-seven components form a **group** (chapter 6) led by ``system_node``, and are configured,
+seven components form a **group** (:doc:`ch06_life_cycle`) led by ``system_node``, and are configured,
 activated and shut down as one:
 
 - **Going up**: sensors, maps, localizer, planner, recovery, controller. All or none: if one
@@ -211,14 +225,14 @@ However the chains and activities end (Ctrl-C, a request of the recovery system,
 shuts the group down, and the controller leaves the robot stopped.
 
 One navigation state, and topics at its edges
-=============================================
+---------------------------------------------
 
 On ROS 2, EasyNav keeps what its nodes know in a shared blackboard inside the process, the
 **navigation state** (``NavState``): values of any type by key, such as ``robot_pose``, the
 point perceptions, the maps, the goals and the path. On CROM it is still there, with the
 same keys and the same ``get``, ``set`` and ``has`` for the plugins. ``system_node`` makes
 it and gives it to the other six components. What changed is underneath: each key is a
-``crom::Shared`` (chapter 5), a value shared without locks.
+``crom::Shared`` (:doc:`ch05_activities`), a value shared without locks.
 
 **Why a shared state, and not topics, between the components.**
 
@@ -280,10 +294,10 @@ What the tools see:
   text is not free. The EasyNav terminal UI and ``ros2 easynav nav_state`` read it, and the
   time statistics of the terminal UI come from ``crom trace stats``.
 
-All the names are relative: ``-r __ns:=/robot1`` moves the whole stack (chapter 14).
+All the names are relative: ``-r __ns:=/robot1`` moves the whole stack (:doc:`ch14_ros2`).
 
 Run it
-======
+------
 
 With the EasyNav playgrounds installed (for the simulator and the map), in separate
 terminals:
@@ -299,12 +313,12 @@ terminals:
    $ ros2 run easynav_tools tui
 
 The simulator, RViz and the terminal UI are ROS 2 programs, and stay as they were: the
-daemon makes one graph of them and EasyNav (chapter 14).
+daemon makes one graph of them and EasyNav (:doc:`ch14_ros2`).
 
 What each tool shows
-====================
+--------------------
 
-Send a goal with *2D Goal Pose* in RViz, and look at it with the tools of chapter 12:
+Send a goal with *2D Goal Pose* in RViz, and look at it with the tools in :doc:`ch12_watching`:
 
 .. list-table::
    :header-rows: 1
@@ -325,7 +339,7 @@ Send a goal with *2D Goal Pose* in RViz, and look at it with the tools of chapte
        says it does not compute because its perceptions are too old
    * - ``crom clock``
      - ``sim``: the daemon follows ``/clock`` of the simulator, and every step runs in
-       that time (chapter 11)
+       that time (:doc:`ch11_time`)
    * - ``crom trace stats``
      - how long each step takes, and how regular it is. The marks of the plugins are there
        as stretches of their own
@@ -355,19 +369,6 @@ controller logs ``The controller does not compute: its perceptions are too old``
 arrive again the controller logs ``The controller computes again``, and the robot goes on
 by itself.
 
-``crom fault scan_raw stop 3s`` (chapter 12) does not do it here: a ``stop`` is applied by
+``crom fault scan_raw stop 3s`` (:doc:`ch12_watching`) does not do it here: a ``stop`` is applied by
 the writer of the topic, if it accepts faults, and ``scan_raw`` comes from a ROS 2 program
 through the daemon, which applies none.
-
-**What you learned:** what a real system looks like on CROM, and why it is built that way:
-one component per job in one process; two chains where order matters and activities where
-it does not; steps at
-the rate of their plugins, and the command sent every cycle; a controller that does not
-compute with old obstacles, and a robot that brakes meanwhile; one life cycle for all, the
-controller last up and first down; one navigation state shared in the process without
-locks, and topics only at its edges. Everything in it is something you
-already know.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch14_ros2>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch16_deploying>`

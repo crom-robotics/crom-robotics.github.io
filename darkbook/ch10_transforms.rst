@@ -1,11 +1,13 @@
 :nosearch:
 
-10. Where things are: transforms
-################################
+Where things are: transforms
+############################
 
 A robot needs to know where its frames are with respect to each other: the laser on the
-base, the base on the map. CROM speaks the **TF** of ROS 2, on its topics (``/tf``,
-``/tf_static``), with lookups interpolated as ``tf2`` does.
+base, the base on the map. CROM uses the ROS 2 **TF** topics ``/tf`` and
+``/tf_static``. It interpolates between known samples as ``tf2`` does and can
+even :ref:`extrapolate a short time past the latest sample <dark-tf-extrapolation>`.
+The result indicates whether CROM extrapolated it.
 
 There are two sides to it. Some components **tell** where a frame is with respect to
 another, each one the frames it knows about. Others **ask** where any frame is with
@@ -41,7 +43,7 @@ A broadcaster says two kinds of things:
      - ``/tf``
      - ``/tf_static``, which keeps what was told for whoever arrives later
 
-The instant of a moving transform is ``cycle.now()``, the time of the domain (chapter 11):
+The instant of a moving transform is ``cycle.now()``, the time of the domain (:doc:`ch11_time`):
 with a simulator or a recording the stamps follow that time, with nothing to change in
 the broadcaster.
 
@@ -91,8 +93,13 @@ There are three questions to ask:
 What comes back says three things: the transform, its stamp, and whether it is a guess
 (``extrapolated``, below).
 
+:ref:`API signatures <api-transforms>`
+
+Going deeper into TF queries and buffer behaviour
+=================================================
+
 Moving values, as ``tf2`` does
-==============================
+------------------------------
 
 A transform is used to move data from one frame to another. CROM does it as ``tf2``'s
 ``doTransform`` and ``tf2_geometry_msgs`` do, on the messages of ``geometry_msgs``: a
@@ -109,8 +116,9 @@ against them.
 
       .. code-block:: cpp
 
-         const auto robot = tf.latest("world", "robot");        // std::optional<StampedTransform>
-         const auto goal_in_world = robot->transform * goal;    // a Pose of CROM, moved
+         if (const auto robot = tf.latest("world", "robot")) {
+           const auto goal_in_world = robot->transform * goal;  // use the transformed pose
+         }
          const auto seen = tf.transform(point_stamped, "map");  // by the transform at its header
          const auto v = tf.lookup_velocity("base_link", "odom", cycle.now(), 100ms);
 
@@ -120,7 +128,8 @@ against them.
       .. code-block:: python
 
          robot = tf.latest('world', 'robot')           # a StampedTransform, or None
-         goal_in_world = robot.transform * goal        # a Pose, of CROM or of rclpy
+         if robot is not None:
+             goal_in_world = robot.transform * goal    # use the transformed pose
          seen = tf.transform(point_stamped, 'map')     # by the transform at its header
          v = tf.lookup_velocity('base_link', 'odom', cycle.now, 0.1)
 
@@ -141,16 +150,16 @@ against them.
 The arithmetic lives once, in the core; the languages only carry the numbers.
 
 A picture of the frames per cycle
-=================================
+---------------------------------
 
 The component keeps **its own picture of the frames**, fed from ``/tf`` and ``/tf_static``.
 No daemon and no other process take part in a lookup: it is arithmetic on what the
 component already has.
 
-That picture follows the rule of the inputs (chapter 3). It takes in what arrived when
+That picture follows the rule of the inputs (:doc:`ch13_real_time`). It takes in what arrived when
 each cycle begins, and holds still during the step. Two lookups in one step agree with
 each other, and a step that asks twice for the same transform gets the same answer. A
-program with a loop of its own (chapter 2) calls ``update()`` where it wants the picture
+program with a loop of its own (:doc:`subscribing`) calls ``update()`` where it wants the picture
 brought up to date. Nobody passes the buffer to ``run``: the cycles of the component keep
 its buffers up to date when they begin.
 
@@ -161,14 +170,14 @@ cycle began, whatever the other activity takes in meanwhile. Nothing is copied f
 what an open view still sees is kept until the view ends.
 
 Transforms are kept for ten seconds, as in ``tf2`` (``set_cache`` changes it). When the
-time of the domain is reset (chapter 11), the transforms of the old time are forgotten.
+time of the domain is reset (:doc:`ch11_time`), the transforms of the old time are forgotten.
 
 A lookup never waits
-====================
+--------------------
 
 In ``tf2`` a lookup can take a timeout: wait up to so long for the transform to arrive.
 That suits code with nothing else to do meanwhile. It does not suit a step, for the
-reason of chapter 8: a step has a pace to keep, and waiting for somebody else's
+reason in :doc:`ch08_services`: a step has a pace to keep, and waiting for somebody else's
 transform would take it away.
 
 So in CROM **a lookup never waits**. The transform is there, or the step is told why not:
@@ -212,8 +221,10 @@ TypeScript.
 - **Do without.** A controller with no transform brakes. Say so in the step, instead of
   hoping that the transform arrives in time.
 
+.. _dark-tf-extrapolation:
+
 A little ahead: extrapolation
-=============================
+-----------------------------
 
 "Right now" is always a little ahead of the last transform that was told. A broadcaster at
 50 Hz told its last transform up to 20 ms ago, and what it told took some time to arrive.
@@ -252,7 +263,7 @@ known is then not answered. ``set_extrapolation_window`` is the stretch of the p
 speed is measured over.
 
 Shared with ROS 2
-=================
+-----------------
 
 .. code-block:: console
 
@@ -261,7 +272,7 @@ Shared with ROS 2
    $ ros2 run crom_examples tf_listener galaxy moon
 
 The transforms are the messages of ROS 2 (``tf2_msgs/msg/TFMessage``) on the topics of
-ROS 2, so with ``cromd`` and the Zenoh router running (chapter 1) each side uses the
+ROS 2, so with ``cromd`` and the Zenoh router running (:doc:`ch01_getting_ready`) each side uses the
 frames of the other. The last command composes a transform told once by a ROS 2 node,
 before the listener existed, with the ones the CROM broadcaster tells fifty times per
 second.
@@ -273,13 +284,3 @@ later.
 
 Between components of one machine nothing of this is needed: the transforms travel in
 shared memory like any other topic.
-
-**What you learned:** telling transforms that move and static ones; ``at``, ``latest`` and
-``at_through``; values of ``geometry_msgs`` moved as ``tf2`` does, ``*`` and
-``lookup_velocity``; a picture of the frames per cycle, also per activity; lookups that never wait, the three
-reasons they give, and what to do instead of waiting; extrapolation a little ahead, its
-limits, and how it is said; TF shared with ROS 2.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch09_actions>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch11_time>`

@@ -1,7 +1,7 @@
 :nosearch:
 
-4. Chains: components in a fixed order
-######################################
+Chains: components in a fixed order
+###################################
 
 A robot is rarely one component. A sensor reads, a filter cleans, a controller decides.
 If each one runs in its own process, on its own schedule, the age of what the controller
@@ -11,75 +11,106 @@ run **one after the other, in an order you give**, in every cycle.
 A pipeline
 ==========
 
-A sensor, a filter and a controller in one process, ten times per second. A chain is an
-activity (chapter 5) with a name, a schedule and several steps, one per component, in the
-order they are added:
+Three components pass a reading through two topics in one process.
+The sensor simulates a new reading by publishing the current cycle
+number. This makes its age visible at the end of the pipeline.
 
-.. tab-set::
-   :sync-group: language
+.. list-table::
+   :header-rows: 1
 
-   .. tab-item:: Rust
-      :sync: rust
+   * - Component and step
+     - What happens during the step
+   * - ``Sensor::read``
+     - Publishes the cycle number on ``/raw``.
+   * - ``Filter::pass``
+     - Reads ``/raw`` and forwards the value unchanged on ``/filtered``.
+   * - ``Controller::decide``
+     - Reads ``/filtered`` and logs the reading and its age in cycles.
 
-      .. code-block:: rust
+Give the chain one 10 Hz schedule. Each ``chain.add`` supplies a component
+instance, its ports, and the member function to call for that stage.
+CROM calls those functions in the order they were added. When it reaches
+the filter, it samples the input from ``/raw`` before calling ``pass``.
+That lets the filter see what the sensor just published in the same cycle.
 
-         let mut chain = Chain::new("pipeline", Schedule::hz(10.0));
-         chain.add(&sensor, &mut raw, read)?;
-         chain.add(&filter, (&mut raw_in, &mut filtered), pass)?;
-         chain.add(&controller, &mut filtered_in, decide)?;
-         let report = chain.run_alone()?;
+.. literalinclude:: examples/pipeline.cpp
+   :language: cpp
 
-   .. tab-item:: C++
-      :sync: cpp
+Save :download:`pipeline.cpp <examples/pipeline.cpp>` in the ``src`` directory
+of the ``crom_first`` package from :doc:`ch01_getting_ready`. Add
+``<depend>crom_std_msgs</depend>`` to its ``package.xml`` and add these
+lines before ``ament_package()`` in ``CMakeLists.txt``.
 
-      .. code-block:: cpp
+.. code-block:: cmake
 
-         crom::Activity chain("pipeline", crom::hz(10.0));
-         chain.add(sensor, read);
-         chain.add(filter, crom::Inputs(raw_in), pass);
-         chain.add(controller, crom::Inputs(filtered_in), decide);
-         const auto report = crom::run(chain).chains.at(0);
+   find_package(crom_std_msgs REQUIRED)
+   add_executable(pipeline src/pipeline.cpp)
+   target_link_libraries(pipeline PRIVATE crom::crom crom::std_msgs)
+   install(TARGETS pipeline DESTINATION lib/${PROJECT_NAME})
 
-   .. tab-item:: Python
-      :sync: python
+Rebuild and source the workspace. Run the program to see the reading
+arrive at the controller in the same cycle.
 
-      .. code-block:: python
+.. code-block:: console
 
-         chain = crom.Chain('pipeline', hz=10.0)
-         chain.add(sensor, read)
-         chain.add(filter_, pass_on, inputs=[raw_in])
-         chain.add(controller, decide, inputs=[filtered_in])
-         whole, stages = chain.run_alone()
+   $ ros2 run crom_first pipeline
+   ...
+   [controller]: Cycle 1: reading 1 (0 cycles old)
+   [controller]: Cycle 2: reading 2 (0 cycles old)
 
-In C++ a chain is a ``crom::Activity`` made without a step; Rust and Python call it
-``Chain``, and Ada keeps the name ``Sequence`` (``loop`` is a word of Ada). This program runs
-nothing else, so the chain runs alone: ``run_alone()`` in Rust and Python,
-``crom::run(chain)`` in C++. Next to other activities it is given to ``crom::run`` with them
-(chapter 5).
+Run it again in reverse order. The controller runs before the filter,
+and the filter before the sensor. Each now reads the value left from
+the previous cycle, so the first reading reaches the controller in cycle 3.
+
+.. code-block:: console
+
+   $ ros2 run crom_first pipeline reverse
+   ...
+   [controller]: Cycle 3: reading 1 (2 cycles old)
+   [controller]: Cycle 4: reading 2 (2 cycles old)
+
+The complete Rust, Python and Ada examples follow the same three stages.
+Rust and Python call the ordered activity ``Chain`` and Ada calls it
+``Sequence``. Run the packaged examples with
+``ros2 run crom_examples chain_pipeline`` (Rust), ``chain_pipeline_py``
+or ``chain_pipeline_ada``. Each accepts ``reverse``.
 
 .. example:: chain_pipeline
+   :languages: rust python ada
 
-Each reading is the number of the cycle that produced it, so the controller can tell how
-old what it works on is:
+:ref:`API signatures <api-scheduling>`
+
+Going deeper into ordered chains and activation
+===============================================
+
+.. _dark-ordered-mailbox:
+
+Put a mailbox hand-off in one cycle
+-----------------------------------
+
+Run the :ref:`mailbox hand-off <dark-mailbox-handoff>` again with
+``--ordered``. The producer and consumer keep their step methods.
+The same schedule releases both steps, and the producer queues its
+number before the consumer reads it.
+
+.. literalinclude:: examples/mailbox_handoff.cpp
+   :language: cpp
+   :start-at: crom::Activity chain("handoff", crom::hz(5.0));
+   :end-at: crom::run(chain);
+   :dedent: 4
 
 .. code-block:: console
 
-   $ ros2 run crom_examples chain_pipeline
-   Cycle 1: the controller works on reading 1 (0 cycles old)
-   Cycle 2: the controller works on reading 2 (0 cycles old)
+   $ ros2 run crom_first mailbox_handoff --ordered
+   $ crom trace gantt --seconds 2
 
-Now run it the other way round:
-
-.. code-block:: console
-
-   $ ros2 run crom_examples chain_pipeline reverse
-   Cycle 3: the controller works on reading 1 (2 cycles old)
-   Cycle 4: the controller works on reading 2 (2 cycles old)
-
-Same components, same code: only the order changed, and the reading is two cycles old.
+Compare this trace with the run at independent rates. In the ordered run,
+the consumer sees one event per cycle as long as both stages run and the
+send succeeds. With independent rates, it can read several events in a step
+and their age depends on when the consumer takes them.
 
 What the order does to the age of the data
-==========================================
+------------------------------------------
 
 The rule behind both results is one sentence: **each component takes the picture of its
 inputs right before its own step**, not when the cycle of the chain begins. So a
@@ -124,7 +155,7 @@ goes round in a loop (the controller commands the driver, the driver feeds the s
 one link has to go against the order, and you choose which one.
 
 What a chain shares, and what each component keeps
-==================================================
+--------------------------------------------------
 
 A chain is one thread that runs several components. Some things belong to the chain, and
 the rest stays with each component:
@@ -158,11 +189,13 @@ time went in the first two.
    /filter      local  1016078  alive  1   1    -    0      running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 3 us (max 6 us)
    /sensor      local  1016078  alive  0   1    -    0      running: 10 Hz, 16 steps, 0 held, 0 late, 0 skipped, step 6 us (max 8 us)
 
-Three components, one process. ``crom trace gantt`` draws the three steps, always in
-order. A number as argument (``pipeline 20``) stops the run after that many cycles.
+Three components, one process. ``crom trace gantt`` draws the three steps in
+order. Increase ``max_cycles(6)`` in the C++ example to leave more time to
+inspect a live run. The packaged Rust example accepts the same limit as an
+argument, for example ``ros2 run crom_examples chain_pipeline 20``.
 
 A stage at its own rate
-=======================
+-----------------------
 
 Not everything in a pipeline has to run in every cycle. What ``add`` gives back is a
 **stage**, and a stage can be told more:
@@ -210,7 +243,7 @@ Not everything in a pipeline has to run in every cycle. What ``add`` gives back 
      - These are not the main cycles of the component but others with this name, so that
        the same component can also run somewhere else (the next section)
    * - ``start_in(state)``, code for its transitions
-     - The life-cycle state it starts in, and what it does in each transition (chapter 6)
+     - The life-cycle state it starts in, and what it does in each transition (:doc:`ch06_life_cycle`)
 
 **The rate is kept without drift**, whatever the two rates are. Thirty times per second in
 a chain at fifty is thirty times per second: the stage runs in three cycles out of
@@ -224,7 +257,7 @@ period. That is the right thing for a filter at 10 Hz in front of a controller a
 the controller always has the newest filtered value there is, and never waits for one.
 
 A fast chain and a slow one
-===========================
+---------------------------
 
 Real systems mix rates that do not fit in one thread: a planner that takes 80 ms cannot
 be a stage of a chain at 100 Hz. A component can have **cycles with a name** besides its
@@ -235,12 +268,12 @@ Two chains at two rates need two threads, and CROM makes them: the next chapter 
 :ex:`chain_on_ports`, with a **chain** woken by the data of its inputs next to a component
 that declares its schedule, and one end for all of it.
 
-The cycles of a component share one life cycle (chapter 6): the main ones take the
+The cycles of a component share one life cycle (:doc:`ch06_life_cycle`): the main ones take the
 component through it, and the named ones follow. They only run while the component is
 active.
 
 An order the integrator declares
-================================
+--------------------------------
 
 A chain puts its order in the code of one program. Often the components are in
 different processes, written by others, in other languages, and the order is the business
@@ -301,10 +334,10 @@ What else the ``schedule:`` of a system file says:
   ``/planner: { on: /goals, at_most: 5 }`` also says how often at most (times per second):
   data that comes sooner waits for the least gap. ``crom check`` takes that gap as how
   often it may come, and as its deadline when its code gives none; without it, the
-  response of such an activity is ``UNKNOWN`` (chapter 3).
+  response of such an activity is ``UNKNOWN`` (:doc:`ch13_real_time`).
 - An activity that is not the main one of its component is named ``/component:activity``.
 
-``crom check`` (chapter 12) says whether an order fits before it is used: every component
+``crom check`` (:doc:`ch12_watching`) says whether an order fits before it is used: every component
 is there, all on one machine, one period, the deadlines within it, and no order that goes
 against the flow of the data. It also bounds how long data takes along a chain: in an
 order, a stage adds its deadline to the bound and not its period (the ``chain`` line
@@ -315,7 +348,7 @@ component in it (``[order sense_to_drive #2, +20 ms]``). A process reads the tab
 starts: one that is already running keeps what it read.
 
 Which one to use
-================
+----------------
 
 .. list-table::
    :header-rows: 1
@@ -330,17 +363,8 @@ Which one to use
      - An ``order`` in the system file: nobody's code changes, and the data is as old as
        the offsets say
    * - Components that only need recent data, not an exact order
-     - Nothing: each runs at its rate, and a freshness contract (chapter 3) says how old
+     - Nothing: each runs at its rate, and a freshness contract (:doc:`ch13_real_time`) says how old
        its data may be
 
-Chapter 5 compares chains with the other ways of running code: activities of one step,
+:doc:`ch05_activities` compares chains with the other ways of running code: activities of one step,
 ``node.run`` and ``crom::run``.
-
-**What you learned:** chains, and running one alone; each component takes its picture right before its own
-step, so the order decides the age of the data; what a chain shares and what each
-component keeps; stages with a rate of their own; cycles with a name; the order declared
-in the system file, with offsets taken from the deadlines.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch03_cycles>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch05_activities>`

@@ -7,6 +7,14 @@ the node's callbacks, when you need to measure its timing under load, or when a
 late cycle needs a defined reaction. A motor controller that runs every 2 ms
 while a subscription processes incoming commands is a case for an activity.
 
+Think of a C++ activity as a loop that CROM runs on a thread. It has a step
+and a schedule that decides when to call that step. When you run several
+activities, CROM normally gives each its own thread. Their steps can overlap,
+even when the activities belong to the same component. On one CPU the
+threads take turns. On different CPUs they can execute at the same time.
+Use :ref:`CROM's state exchange <choose-state-exchange>` when the steps
+share data.
+
 .. _timer-or-activity:
 
 What an activity adds to a timer
@@ -572,9 +580,16 @@ on several threads, see :ref:`shared-ros-executors` for how that affects writers
 Going deeper into activities inside a component
 ===============================================
 
+There are two ways to give a C++ component application work. Calling
+``schedule(...)`` creates one primary activity that calls the component's
+overridden ``step()``. A plain component can also run with just its internal
+lifecycle driver. That driver handles lifecycle work in the thread that
+called ``crom::run``.
+
+To run several steps independently, register each with ``activity(...)``.
 Inside one component, a control step and a report can have different rates.
 Register a member function per activity. The component owns both activities;
-``crom::run`` starts them with their own schedules.
+``crom::run`` starts them with their own schedules and their steps can overlap.
 
 .. code-block:: cpp
 
@@ -602,13 +617,12 @@ A fast loop and a slow one in the same component
 
 :ref:`Signatures by language <api-activity>`
 
-A chain is one thread: a slow step delays the ones after it. When a component has work at
-very different rates (a command at 500 Hz, a plan at 10 Hz), each rate needs a thread of
-its own. This is the case of a component with **several ways of executing**: it makes
-activities instead of declaring one ``schedule`` (a component that does both is refused by
-``run``, which says to make the step one more activity). A component can have several activities, each with its rate and its thread. They
-are the activities of the first part, now made by the component with ``activity`` and kept
-by it, with its inputs and outputs:
+A chain runs its steps in order on one thread. Use separate activities when
+work at different rates must progress independently, such as a command at
+500 Hz and a plan at 10 Hz. Declare every step with ``activity(...)`` in
+that case. CROM rejects a run that combines a component's ``schedule(...)``
+with named activities of the same component. Give each activity its own
+schedule, inputs and outputs:
 
 .. tab-set::
    :sync-group: language

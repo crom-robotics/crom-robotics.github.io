@@ -1,7 +1,7 @@
 :nosearch:
 
-9. Actions: goals that take time
-################################
+Actions: goals that take time
+#############################
 
 An **action** is a goal that takes a while: news while it is pursued, and a result at the
 end. The Fibonacci action of the ROS 2 tutorials is one, and so is "go to that point". In
@@ -33,8 +33,22 @@ the step (an order of ``-1`` here).
 whoever asks for the result or asks to stop. A step that does not call it leaves its
 clients without an answer.
 
+Run the server and send a goal from the usual ROS 2 action client. With the
+:doc:`ROS 2 graph connected <ch01_getting_ready>` it can see the same server,
+receive feedback and obtain the result.
+
+.. code-block:: console
+
+   $ ros2 run crom_examples fibonacci_action_server_cpp
+   $ ros2 action send_goal /fibonacci example_interfaces/action/Fibonacci "{order: 4}" --feedback
+
+:ref:`API signatures <api-calls>`
+
+Going deeper into goal management and cancellation
+==================================================
+
 The life of a goal
-==================
+------------------
 
 A goal goes through the same moments in every action. Each one is something the step of
 the server does, and something the client sees:
@@ -81,7 +95,7 @@ Three things about it:
   for whoever asks for it late.
 
 One goal at a time: ``when_busy``
-=================================
+---------------------------------
 
 The usual server pursues one goal. What happens to a goal that arrives while another is
 pursued is the choice of the server (``when_busy``):
@@ -111,7 +125,7 @@ so what it gets is *aborted*, not *canceled*. The step is then given the new goa
 ``started`` true.
 
 Several goals at once
-=====================
+---------------------
 
 A server that really pursues several goals side by side (an arm and a gripper, several
 robots) takes them **by name** instead (``serve_action_goals``). Each goal has an
@@ -125,7 +139,7 @@ it only when goals truly overlap: with one goal at a time, the server above has 
 get wrong.
 
 A client
-========
+--------
 
 .. example:: fibonacci_action_client
 
@@ -149,7 +163,7 @@ server is also asked to stop.
    $ ros2 run crom_examples fibonacci_action_client 30 3     # stop after 3 news
    $ ros2 run crom_examples fibonacci_action_client -1       # a goal the server does not take
 
-Like the ``ask`` of a service (chapter 8), it is refused inside a step, for the same
+Like the ``ask`` of a service (:doc:`ch08_services`), it is refused inside a step, for the same
 reason: a goal takes seconds, and a step that waited for it would lose its pace. There a
 client ``send``\ s the goal and looks later at what happened to it, as the second half of
 this client does:
@@ -163,10 +177,12 @@ this client does:
       .. code-block:: rust
 
          // In a step that must not wait: send, and look in the cycles that follow.
-         fibonacci.send(&goal)?;
+         if ctx.number() == 1 {
+             fibonacci.send(&goal)?;
+         }
          if let Some(news) = fibonacci.feedback()? { /* the latest news */ }
          if let Some(outcome) = fibonacci.result()? { /* it ended */ }
-         fibonacci.stop()?;                     // ask the server to stop
+         // Call fibonacci.stop()? when the application requests cancellation.
 
    .. tab-item:: C++
       :sync: cpp
@@ -174,10 +190,12 @@ this client does:
       .. code-block:: cpp
 
          // In a step, which must not wait: send, and look in the cycles that follow.
-         fibonacci.send(goal);
+         if (cycle.number() == 1) {
+           fibonacci.send(goal);
+         }
          if (auto news = fibonacci.feedback()) { /* the latest news */ }
          if (auto outcome = fibonacci.result()) { /* it ended */ }
-         fibonacci.stop();                          // ask the server to stop
+         // Call fibonacci.stop() when the application requests cancellation.
 
    .. tab-item:: Python
       :sync: python
@@ -185,10 +203,11 @@ this client does:
       .. code-block:: python
 
          # In a step, which must not wait: send, and look in the cycles that follow.
-         fibonacci.send(Fibonacci.Goal(order=10))
+         if cycle.number == 1:
+             fibonacci.send(Fibonacci.Goal(order=10))
          news = fibonacci.feedback()          # the latest news, or None
          outcome = fibonacci.result()         # how it ended, or None until it has
-         fibonacci.stop()                     # ask the server to stop
+         # Call fibonacci.stop() when the application requests cancellation.
 
 .. list-table::
    :header-rows: 1
@@ -221,13 +240,13 @@ goal sent again becomes the one the client follows: ``feedback()`` and ``result(
 of the last one.
 
 What belongs to one client (whether its goal was accepted, and its result) is answered on
-that client's own topics, as the answers of a service are (chapter 8): another client's
+that client's own topics, as the answers of a service are (:doc:`ch08_services`): another client's
 goals cannot overwrite them. The news of a goal is a topic shared by its clients, with a
-history; what a client's reader loses there is counted, as on any topic (chapter 2). A
+history; what a client's reader loses there is counted, as on any topic (:doc:`subscribing`). A
 loss of the client's own answers is said by the client as an error of its ``take``.
 
 Shared with ROS 2
-=================
+-----------------
 
 An action is what it is in ROS 2: three services (to send the goal, to cancel it, to get
 its result) and two topics (the news and the status), under ``<name>/_action``, with the
@@ -240,7 +259,7 @@ same messages. So nothing has to be translated, and each side asks the other:
 
 drive the CROM server, and the CROM client asks a ROS 2 action server (written with
 ``rclcpp_action`` or ``rclpy``) the same way it asks the CROM one. That goes through
-``cromd`` and the Zenoh router (chapter 1).
+``cromd`` and the Zenoh router (:doc:`ch01_getting_ready`).
 
 The parts of an action are hidden: ``crom service list`` and ``crom topic list`` leave them
 out, and ``crom action list`` shows the action as one thing:
@@ -254,12 +273,3 @@ An action is remapped as one piece too, with ``--ros-args -r`` or ``crom remap``
 services and its two topics move at once. A client that is pointed elsewhere while it
 follows a goal is told so: the goal ends for it with an error that says the client was
 pointed elsewhere before the goal ended.
-
-**What you learned:** action servers that work a bit per step; the life of a goal, from
-the step of the server and from the client; ``when_busy`` for a goal that arrives while
-another is pursued, and servers of several goals; what each client is answered on its own, and losses counted; clients that ask in one call or send
-and look in each cycle; actions shared with ROS 2, shown and remapped as one piece.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch08_services>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch10_transforms>`

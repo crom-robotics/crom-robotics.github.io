@@ -1,7 +1,7 @@
 :nosearch:
 
-7. Parameters with a type and limits
-####################################
+Parameters with a type and limits
+#################################
 
 A component is configured with **parameters**, as a ROS 2 node is. In CROM a parameter is
 declared with a default value, which fixes its type, and with **what it admits**: a range,
@@ -16,8 +16,22 @@ A cruise control
 Three parameters: ``max_speed`` (between 0 and 2 m/s), ``label`` (any text) and ``wheels``
 (read-only: said once, when it starts). The step reads a parameter like it reads an input.
 
+Try the packaged component, then set the parameter from ROS 2. CROM applies
+the update through the component's parameter service.
+
+.. code-block:: console
+
+   $ ros2 run crom_examples params_cpp
+   $ ros2 param set /cruise max_speed 0.5
+   $ crom param get /cruise max_speed
+
+:ref:`API signatures <api-parameters>`
+
+Going deeper into parameter validation and updates
+==================================================
+
 What a declaration says
-=======================
+-----------------------
 
 A parameter exists from the moment the component declares it. The declaration is all there
 is to write: there is no callback to validate a value, because everything a callback would
@@ -60,7 +74,7 @@ changes it that the change would do nothing, instead of accepting it in silence.
 required for what has no sensible default (the radius of *this* robot).
 
 Reading a parameter in the step
-===============================
+-------------------------------
 
 A parameter is read like an input, and there is nothing else to do with it:
 
@@ -76,7 +90,7 @@ Declaring a parameter again in the same way gives another handle of the same par
 with the value it has now.
 
 Giving values
-=============
+-------------
 
 A parameter takes its value from the last of these that speaks:
 
@@ -142,7 +156,7 @@ declares brings the parameter services of ``rcl_interfaces`` with it, and every 
 told on ``/parameter_events``.
 
 When a change is applied, and why
-=================================
+---------------------------------
 
 A change asked from outside is not applied when it arrives. It is applied **between two
 cycles**, by the thread that runs the cycles of the component, with no step of any of its
@@ -155,7 +169,7 @@ whatever is asked meanwhile:
    [INFO] [1765112349.623456789] [cruise]: max_speed is now 1.5 m/s
    Cycle 8: Cruising at 1.5 m/s
 
-It is the rule of the picture of the inputs (chapter 3), for the same reasons:
+It is the rule of the picture of the inputs (:doc:`ch13_real_time`), for the same reasons:
 
 - **Two reads agree.** A step that reads ``max_speed`` twice, or reads two parameters
   that belong together (a gain and its limit), never sees half a change.
@@ -164,11 +178,11 @@ It is the rule of the picture of the inputs (chapter 3), for the same reasons:
 - **The cost is one cycle.** A change waits at most until the cycle in progress ends,
   which for a parameter is soon enough.
 
-A component with a loop of its own (chapter 2) has no "between cycles" that CROM knows of:
+A component with a loop of its own (:doc:`subscribing`) has no "between cycles" that CROM knows of:
 it calls ``serve_parameters()`` in its loop, where it wants the changes applied.
 
 What is refused, and how the asker is told
-==========================================
+------------------------------------------
 
 Every value goes through the same check, whoever gives it: its type, its range, whether
 the parameter may change, whether it was declared at all. The component never sees a value
@@ -213,13 +227,13 @@ It is usually a typing mistake, and ``crom check`` is what finds it:
 
 The first line is a required parameter nobody gives (an error); the second, a name that
 is not declared, with the name that was probably meant (a warning). ``crom check`` knows
-both without running anything, because a program can say what it declares (chapter 12).
+both without running anything, because a program can say what it declares (:doc:`ch12_watching`).
 
 Parameters and the modes of the system
-======================================
+--------------------------------------
 
 A system can have **modes**: ``nominal``, ``degraded``, ``safe_stop``. Each mode says which
-components are active (the life cycle of chapter 6) and which parameters they take, in the
+components are active (the life cycle in :doc:`ch06_life_cycle`) and which parameters they take, in the
 system file:
 
 .. code-block:: yaml
@@ -248,13 +262,3 @@ mode names is declared and that its value fits. If one is refused all the same w
 system runs, the change of mode fails and the system goes to the fallback of that mode,
 and from there down to the safe mode, saying why. Modes are the subject of chapters 12 and
 16.
-
-**What you learned:** what a declaration says (type, description, range, read-only,
-required) and what CROM does with each; ``get()``, ``updated()`` and ``set()``; values from
-the command line, from ROS 2 parameter files, from ``crom param`` and ``ros2 param``;
-changes applied between cycles, so a parameter is one value per step; how each asker is
-told of a refusal; and parameters set by the modes of the system.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch06_life_cycle>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch08_services>`

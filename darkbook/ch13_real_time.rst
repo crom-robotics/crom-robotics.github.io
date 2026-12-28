@@ -1,101 +1,495 @@
 :nosearch:
 
-13. Real time
-#############
+Advanced scheduling and real time
+#################################
 
-A cycle at 1 kHz on an ordinary Linux machine starts late whenever something else needs the
-processor: a compilation, a browser, the kernel itself. **Real-time scheduling** puts the
-cycles of a component before the ordinary programs of the machine. In CROM it is one line,
-and the priority is not chosen by hand.
+Give each control step a deadline and measure what happens when the
+system is busy. Then try the same work with real-time scheduling. A
+configured deadline describes when the step must finish. The policy
+decides how Linux schedules the thread.
 
-A metronome
-===========
+Start with a timing contract
+============================
 
-A step that does nothing, a thousand times per second, and then how late the cycles
-started:
+The existing :ex:`relay_cpp` runs every 500 ms. Pass a duration in
+milliseconds to make its step take longer. Run a talker as its input,
+then compare ``relay_cpp 700`` with the normal relay.
 
-.. example:: rt_metronome
+.. code-block:: console
+
+   $ ros2 run crom_examples talker_cpp
+   $ ros2 run crom_examples relay_cpp 700
+   $ crom ps
+   $ crom trace stats
+
+A late start is the delay from release to execution. A deadline miss
+means the step finishes after the allowed time from release. A skipped
+cycle is a release that passed without running. A held cycle reaches
+its release but a condition such as input freshness prevents the step.
+CROM resumes on its existing periodic timeline.
+
+The :ex:`rt_metronome` makes the scheduling effect easier to inspect.
+Run it once under ordinary scheduling and once requesting real time.
+It reports the priority obtained, start delays and skipped cycles.
 
 .. code-block:: console
 
    $ ros2 run crom_examples rt_metronome
-   1000 Hz for 5 s...
-   Ordinary scheduling
-   5000 cycles: latest start 1351 us, longest step 0 us, 2 late, 0 skipped
-
    $ ros2 run crom_examples rt_metronome rt
-   1000 Hz for 5 s...
-   Real time, priority 80
-   5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
-   0 allocated in real-time steps
 
-The step is the same and takes the same time. What changed is how long it waited for the
-processor: 1.3 ms at worst without real time, more than a whole period, and 0.3 ms with it.
-The difference grows with a busy machine: start a compilation and run both again
-(``metronome rt 20`` runs for 20 seconds). Where the system does not allow real time, the
-program says so and goes on with ordinary scheduling:
+The ``rt`` mode requests real time if permitted. Check the report for the
+actual policy. A small delay in a test run describes that run and workload.
+
+.. example:: rt_metronome
+
+:ref:`Schedule, Cycle and real-time options <api-scheduling>` · :ref:`Reports <api-run>`
+
+Going deeper into deadlines, budgets and watchdogs
+==================================================
+
+Declaring the deadline
+----------------------
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Activity control("control", crom::every(2ms).deadline(1ms), control_step);
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         control = crom.activity('control', control_step, period=0.002, deadline=0.001)
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let every = Schedule::every(Duration::from_millis(2));
+         let mut control = me.activity("control", every.deadline(Duration::from_millis(1)))?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Control.Create
+           ("control", (Period => 0.002, Deadline => 0.001, others => <>),
+            To_Control, Controlling'Access);
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         const control = run({ hz: 500, name: 'control', deadline: 0.001 }, controlStep);
+
+The Rust, Ada and TypeScript tabs of this chapter are for a program of those languages that
+takes its schedule from CROM in the same way (:ref:`activities and executors <dark-independent-activities>` has one, complete). Times are in
+seconds in TypeScript, as in Python; a schedule that cannot be (a rate of zero, a deadline
+longer than a day) is an error when the run starts, which says what is wrong. So is a time
+that is negative, not a number, infinite, or so small that it rounds to zero nanoseconds:
+every language converts it with the same rule, in the core.
+
+Without a deadline of its own, the deadline is the period: each step must have finished
+before the next one starts. Here we ask for more: that it finishes within 1 ms.
+
+A step that goes over its deadline **is said** on the console, at once and then at most
+every ten seconds, and it is counted: ``crom ps`` shows it (``late``) and the report of
+``run`` has it (``deadline_misses``).
+
+.. _dark-deadline-reactions:
+
+Reacting
+--------
+
+A slow step now and then does not have to be a failure. What usually matters is that it
+repeats. The schedule says what to do when it happens several times in the last cycles:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Schedule::every(2ms)
+           .deadline(1ms)
+           .on_miss(crom::Miss::Stop, 3, 5);   // 3 misses in the last 5 cycles: stop
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         control = crom.activity(
+             'control', control_step, period=0.002, deadline=0.001,
+             on_miss=('stop', 3, 5))             # 3 misses in the last 5 cycles: stop
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1))
+             .on_miss(Miss::Stop, 3, 5);  // 3 misses in the last 5 cycles: stop
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         --  3 misses in the last 5 cycles: stop
+         (Period => 0.002, Deadline => 0.001,
+          On_Miss => Crom.Stop, Miss_After => 3, Miss_Within => 5, others => <>)
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001,
+               onMiss: ['stop', 3, 5] }, controlStep);   // 3 misses in the last 5 cycles: stop
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Reaction
+     - What happens
+   * - ``Miss::Warn`` (``'warn'``)
+     - it is said, at most every ten seconds (this is what happens if you say nothing)
+   * - ``Miss::Deactivate`` (``'deactivate'``)
+     - the program becomes inactive: no step of any of its activities runs until something
+       activates it
+   * - ``Miss::Fault`` (``'fault'``)
+     - the error processing of managed nodes: the ``error`` transition of the life cycle
+   * - ``Miss::Stop`` (``'stop'``)
+     - the run ends and says why (``crom::Stop::DeadlineMissed``)
+
+The reaction is said as an error on the console, and ``crom ps`` shows its cause next to
+the state, for instance ``running (deactivated: deadline: 3 of the last 5 cycles over
+1ms)``. The life cycle is the subject of :doc:`the lifecycle chapter <ch06_life_cycle>`.
+
+The same reactions answer other faults the cycles see, each with its own count:
+
+- ``on_stale``: an input that keeps breaking its :ref:`freshness contract <dark-topic-freshness>`.
+- ``on_daemon_lost``: the daemon of the machine, ``cromd``, gone for longer than declared
+  (3 s if nothing is said; it is said once, and once more when it is back). Components keep
+  exchanging data without it, but the link with ROS 2, the modes and the restarts go with
+  it. ``.on_daemon_lost(crom::Miss::Stop, 2s)`` in C++ ends the run
+  (``crom::Stop::DaemonLost``) for a program that systemd should start again.
+- ``on_alloc``: a real-time step that allocates memory (see :ref:`dark-rt-allocations`).
+
+The :ex:`lifecycle_watchdog` example of ``crom_examples`` shows the four reactions. It is written as a
+component (:doc:`the component chapter <ch01_getting_ready>`), but its schedule is the one you are reading about:
+
+.. code-block:: console
+
+   $ ros2 run crom_examples lifecycle_watchdog_cpp
+
+A budget
+--------
+
+The deadline is when the step must have finished. The budget is how much **computing** the
+step itself needs at most:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Schedule::every(2ms).deadline(1ms).budget(300us)
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         crom.activity('control', control_step, period=0.002, deadline=0.001, budget=0.0003)
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1)).budget(Duration::from_micros(300))
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         (Period => 0.002, Deadline => 0.001, Budget => 0.0003, others => <>)
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001, budget: 0.0003 }, controlStep);
+
+A step that takes longer than its budget is counted (``budget_overruns``) and said.
+
+Three different times
+---------------------
+
+``every(2ms).deadline(1ms).budget(300us)`` says three things that are easy to mix up:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 42 40
+
+   * -
+     - What it is
+     - Who decides it
+   * - ``every(2ms)``
+     - The **period**: how often a cycle starts
+     - The system: at what rate this has to be controlled
+   * - ``deadline(1ms)``
+     - The **deadline**: how long the cycle may take to finish, at most, from the moment
+       it had to start
+     - The problem: how much latency it can stand (the physics, the control loop)
+   * - ``budget(300us)``
+     - The **budget**: how much computing the step itself needs, at most
+     - The code, on that machine: it is your promise of how long it takes
+
+The difference that matters:
+
+- The **deadline** is a requirement from outside: "the order to the motor has to be out
+  within 1 ms".
+- The **budget** is a property of your code: "my step needs 300 µs of processor".
+
+The response time includes the time your code spends computing, the time
+spent waiting for the processor, and interference from other work. The budget
+bounds the computation time you declare to the analyzer. The analyzer then
+checks whether the resulting worst-case response time fits the deadline.
+For a periodic real-time cycle, CROM requires the deadline to be at most the period.
 
 .. code-block:: text
 
-   Real time is not allowed here (see `ulimit -r` and `ulimit -l`): ordinary scheduling
+   worst-case response time (R) ≤ deadline (D) ≤ period (T)
+                 R              ≤     1 ms     ≤    2 ms
 
-What real time is, and what it is not
-=====================================
+The 300 µs computation budget leaves 700 µs for all other delays when the
+step uses its entire budget.
 
-Real time is not speed. A real-time step computes exactly as fast as before. Real time is
-about **who gets the processor, and when**: under ordinary scheduling Linux shares the
-processor among all programs as it sees fit; under real-time scheduling a thread with a
-priority runs before every ordinary program, and before every real-time thread of lower
-priority, until it has nothing to do.
+**What CROM uses the deadline for:**
 
-When a schedule asks for real time, CROM does four things to the thread that runs its
-cycles, before the first one:
+- **Watching.** Every cycle that ends late counts as a ``deadline_misses`` and is said.
+- **Knowing it from inside.** ``cycle.deadline_misses()`` and ``cycle.skipped()`` say how many
+  cycles ended late, and how many never started, before this one. A step can lower its own
+  load (fewer iterations, a coarser map) before a reaction has to stop it.
+- **Reacting.** With ``on_miss``, above: stop, deactivate or fault after ``n`` misses in
+  the last ``m`` cycles.
+- **Finding a stuck step.** After ten times the deadline (next section).
+- **Giving the real-time priority.** CROM derives it from the deadline: the shorter, the
+  higher (see :ref:`dark-rt-priority`). A deadline shorter than the period
+  expresses that the loop must finish before its next release.
+
+Without a deadline of its own, the deadline is the period: the cycle only has to end
+before the next one starts.
+
+**What CROM uses the budget for:**
+
+- **Proving, before anything runs,** that all the real-time activities of each processor
+  meet their deadlines, if their steps keep the budgets declared. For each one ``crom check`` works out the worst response time
+  ``R``: its budget plus what those of higher priority can take from it. And it checks
+  that ``R ≤ D``. That is a line like ``C 5ms (budget), T 100ms, D 20ms: R 10ms`` in its
+  output (:doc:`system checks <systems>`). Without a budget, ``crom check`` says ``UNKNOWN``: it cannot prove
+  anything, and it says what is missing.
+- **Warning while it runs.** A step that takes longer than its budget counts as a
+  ``budget_overruns`` and is said.
+
+**Why both are needed:**
+
+- A **missed deadline** may not be the fault of your step. Perhaps your code took its
+  300 µs, but other work of higher priority held the processor. It is a problem **of the
+  system**.
+- A **budget overrun** is the fault of your step: it took longer than you promised. And it
+  usually warns **before** anything fails. If the step starts taking 600 µs it still
+  meets the 1 ms deadline, but the proof of ``crom check`` no longer holds. That warning
+  reaches you before the day when, with more load, the missed deadlines begin.
+
+**When to use each:**
+
+- **A deadline**, in any loop where latency matters (control, safety, the chain from a
+  sensor to an actuator). Make it shorter than the period when the output has to be ready
+  early in the period, or to give the loop more priority.
+- **A budget**, in the real-time activities you want to *guarantee*, that is, the ones
+  ``crom check`` must be able to prove, and to notice when the code gets slower. It is
+  best measured on the robot and not on your computer, because the same step takes a
+  different time on each machine. That is why ``budgets:`` in the system file, measured
+  on the robot, takes precedence over the ``budget`` of the code.
+- **Without real time** (a logger, a user interface) the period is enough, and perhaps a
+  deadline if you want to be told when it runs late. A budget adds little there.
+
+A step that does not end
+------------------------
+
+A step that hangs (a blocked driver, an endless loop) is worse than a slow one. If it is
+still running after ten times its deadline (at least one second), it is said and ``crom
+ps`` marks it as stuck. If you prefer the process to end, so that whoever supervises it
+starts it again:
+
+.. tab-set::
+   :sync-group: language
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      .. code-block:: cpp
+
+         crom::Schedule::every(2ms).deadline(1ms).on_stuck(2s, crom::Stuck::Exit)
+
+   .. tab-item:: Python
+      :sync: python
+
+      .. code-block:: python
+
+         crom.activity('control', control_step, period=0.002, deadline=0.001,
+                       on_stuck=(2.0, 'exit'))
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         every.deadline(Duration::from_millis(1)).on_stuck(Duration::from_secs(2), Stuck::Exit)
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         (Period => 0.002, Deadline => 0.001, Stuck_After => 2.0, On_Stuck => Crom.Stuck_Exit, others => <>)
+
+   .. tab-item:: TypeScript
+      :sync: ts
+
+      .. code-block:: typescript
+
+         run({ hz: 500, name: 'control', deadline: 0.001, onStuck: [2, 'exit'] }, controlStep);
+
+The process ends with code 70. The units ``crom deploy`` creates start it again
+(:doc:`ch16_deploying`).
+
+See :ref:`dark-span-example` to measure one section of a step and compare
+it with the whole step in ``crom trace stats``.
+
+Going deeper into Linux real-time execution
+===========================================
+
+Scheduling policy and latency
+-----------------------------
+
+A real-time requirement specifies a bound, such as a maximum 50 µs delay
+between release and the start of a cycle. Compare the worst observed delay
+with that requirement when testing the target.
+
+``SCHED_FIFO`` gives an eligible thread precedence over ordinary work on the
+same CPU. Higher-priority work, kernel execution, interrupts and RT
+throttling can still delay it. See `Linux scheduling policies
+<https://www.man7.org/linux/man-pages/man7/sched.7.html>`_.
 
 .. list-table::
    :header-rows: 1
-   :widths: 24 38 38
+   :widths: 50 50
 
-   * - What
-     - What CROM does
-     - Why
-   * - The policy
-     - puts the thread under fixed-priority real-time scheduling (``SCHED_FIFO``)
-     - an ordinary program can no longer take the processor from the step
-   * - The priority
-     - derives it from the deadline of the cycles (next section)
-     - nobody keeps a table of priorities, and every process orders its cycles the same way
-   * - The memory
-     - locks the memory of the process in RAM
-     - a page that has to be brought from disk in the middle of a step is a missed deadline
-   * - The outputs
-     - takes all the memory of the topics the cycles write, once
-     - growing a topic reserves memory and makes system calls, which a step must not do
+   * - What it gives
+     - What it does not give
+   * - An eligible FIFO thread takes precedence over ordinary work on its CPU
+     - A shorter step: the code takes what it takes
+   * - The memory of the process stays in RAM: no step waits for a page to come back
+       from disk
+     - A bound on what the step itself does: if it allocates or blocks, it is late all
+       the same
+   * - An order between the loops of the machine: the most urgent goes first
+     - A platform latency bound. Validate PREEMPT_RT and interference on the target.
 
-And one more, if asked: ``cpu(n)`` ties the cycles to one processor.
+The other side of the rule matters as much: a real-time step that does not end leaves the
+ordinary threads of its processor waiting. A real-time step has to be short and bounded,
+and ``on_stuck`` (see :ref:`dark-deadline-reactions`) is there for the day it is not.
 
-What real time does **not** do:
+Asking for it
+-------------
 
-- It does not make a slow step fast. A step of 3 ms in a period of 2 ms is late with any
-  priority.
-- It does not protect the machine from the step. A real-time step that never ends keeps its
-  processor from everything below it. That is why there are rules for such a step, below.
-- It does not bound, by itself, how late a cycle can start. That is the latency of the
-  machine: the kernel and the hardware. On the desktop kernel of the runs above the latest
-  start was 275 µs. A ``PREEMPT_RT`` kernel is made to keep that latency bounded when the
-  machine is loaded: on a laptop with the ``PREEMPT_RT`` kernel of Ubuntu, one minute at
-  1 kHz with 15 of its 16 cores under stress, the latest start was about half a millisecond,
-  the same that ``cyclictest`` measures for that machine alone. CROM adds nothing measurable
-  to it. What counts in the end is the figure on the robot itself, with its own load.
+.. tab-set::
+   :sync-group: language
 
-Priorities from deadlines
-=========================
+   .. tab-item:: C++
+      :sync: cpp
 
-The priority follows from the **deadline** of the cycle (by default, its period): the
-shorter the deadline, the higher the priority.
+      .. code-block:: cpp
+
+         crom::Activity control(
+           "control", crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted),
+           control_step);
+
+   .. tab-item:: Rust
+      :sync: rust
+
+      .. code-block:: rust
+
+         let every = Schedule::every(Duration::from_millis(2));
+         let mut control = me.activity(
+             "control", every.deadline(Duration::from_millis(1)).realtime(Realtime::IfPermitted))?;
+
+   .. tab-item:: Ada
+      :sync: ada
+
+      .. code-block:: ada
+
+         Control.Create
+           ("control", (Period => 0.002, Deadline => 0.001, Realtime => Crom.If_Permitted, others => <>),
+            To_Control, Controlling'Access);
+
+- ``crom::Realtime::IfPermitted``: real time if the system allows it; if not, the activity
+  can run with ordinary scheduling. Which of the two it was is in the report of
+  ``crom::run`` (``realtime``, the priority, or nothing) and in ``crom ps``.
+- ``crom::Realtime::Required``: the activity fails before its first step if
+  the required real-time setup fails. The run reports the setup error.
+- ``crom::Realtime::Off``: ordinary scheduling, which is what you get if you say nothing.
+
+When the thread of the activity, which CROM makes (:doc:`periodic activities <ch05_activities>`), is about to run its first
+cycle, CROM does for it what you would do by hand:
+
+#. It checks that the process may lock its memory, and refuses now if it may not, instead
+   of failing somewhere else later.
+#. It keeps the memory of the process in RAM, the one there is and the one it takes
+   later. This is for the whole process and stays so until it ends.
+#. It ties the thread to a processor, if the schedule says ``.cpu(n)``.
+#. It puts the thread under the real-time policy of Linux with fixed priorities
+   (``SCHED_FIFO``), with the priority that follows from its deadline.
+
+Only that thread is real time. The thread of ``main``, the other activities and the
+threads of ROS 2 stay as they were.
+
+Rust, C, C++ and Ada can request the native real-time policy. Python and
+TypeScript support scheduled work and deadline monitoring under ordinary
+scheduling.
+
+.. _dark-rt-priority:
+
+The priority is not chosen by hand
+----------------------------------
+
+The priority follows from the deadline: **the shorter, the higher**.
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 30
+   :widths: 50 50
 
    * - Deadline
      - Priority
@@ -103,8 +497,8 @@ shorter the deadline, the higher the priority.
      - 90
    * - 1 ms
      - 80
-   * - 5 ms (a loop at 200 Hz)
-     - 73
+   * - 2 ms
+     - 77
    * - 10 ms
      - 70
    * - 100 ms
@@ -112,358 +506,198 @@ shorter the deadline, the higher the priority.
    * - 1 s
      - 50
 
-Each tenfold longer deadline is ten less. The metronome runs at 1000 Hz, so its deadline is
-1 ms and its priority 80.
+It is ten less each time the deadline is ten times longer, never above 90 and never below
+1. Our ``control`` has a deadline of 1 ms, so it runs at 80. Without ``.deadline(1ms)``
+its deadline would be its period, 2 ms, and its priority 77. That is the fourth use of the
+deadline described in :ref:`dark-deadline-reactions`.
 
-Why this rule, and not a number you choose?
+Why it is done this way:
 
-- **The deadline is what says how urgent the work is.** When two cycles want the processor
-  at once, the one that must finish sooner should go first: the other has more time to
-  wait. A motor loop that must answer in 1 ms goes before a localizer that has 20.
-- **Every process computes the same.** The rule needs no table and no agreement: two
-  programs written by different people, in different languages, are ordered correctly
-  against each other without knowing of each other.
-- **It can be reasoned about.** Because the priorities follow from what was declared,
-  ``crom check`` knows them before anything runs, and can prove that the cycles fit (the
-  last section of this chapter).
+- **The loop that can wait least goes first.** With fixed priorities, ordering by
+  deadline is the classic rule (deadline monotonic): a loop that must finish in 1 ms
+  cannot stand behind one that has 100 ms, while the one with 100 ms can let it pass.
+- **Every process computes the same.** The priority depends only on the deadline, so two
+  loops in two programs written by two people are ordered correctly without anybody
+  agreeing on numbers.
+- **It can be checked.** Because the priorities follow a rule, ``crom check`` can work
+  out, from the declared budgets, whether every real-time loop of a processor meets
+  its deadline (:doc:`system checks <systems>`).
+- **Priorities above 90 remain available to the platform.** Check actual IRQ
+  and system thread priorities on the target.
 
-A deadline shorter than the period is therefore also the way to say "this loop is urgent":
-a control loop at 500 Hz with ``deadline(1ms)`` gets priority 80, not the 77 of its 2 ms
-period.
+The report of ``crom::run`` says which priority it ran with (``realtime``), and ``crom
+ps`` shows it after the state: ``running rt80: 500 Hz, ...``.
 
-CROM never asks for more than 90: above are the threads of the kernel, which a component
-must not starve. ``crom ps`` shows the cycle as ``running rt80``, and the report of the run
-has the priority it ran with.
+One processor for the loop
+--------------------------
 
-Asking for it
-=============
+``.cpu(n)`` ties the cycles to one processor, by its number, with or without real time:
 
-There are two ways to ask, and they differ in what happens when the system says no:
+.. code-block:: cpp
 
-.. list-table::
-   :header-rows: 1
-   :widths: 22 39 39
+   crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).cpu(3)
 
-   * -
-     - If the system does not allow it
-     - Use it for
-   * - *required*
-     - the run does not start, and the error says what is missing
-     - a robot, where running without real time would be a fault nobody sees
-   * - *if permitted*
-     - it runs anyway with ordinary scheduling, and the report says it was not real time
-     - programs that must also run on a laptop, in a container, in tests
+A thread that is not tied is moved by Linux from one processor to another as it sees fit.
+Tied, the loop always finds its data where it left it, and it competes only with what
+runs on that processor. It also makes the guarantee possible: ``crom check`` proves the
+deadlines one processor at a time, so it can only prove the activities that are tied to
+one. For the others it gives the load and a warning. A processor the machine does not
+have is an error when the run starts.
 
-The system has to allow two things:
+The system has to allow it
+--------------------------
 
-- **Real-time priorities**: ``ulimit -r`` must be 90 or more (or the program has the
-  ``CAP_SYS_NICE`` capability).
-- **Locked memory**: ``ulimit -l`` must be ``unlimited``. With a limit, locking would make
-  some later allocation fail far from its cause, so CROM refuses at the start instead.
+A program may use real time only if the system lets its user do so. Look at:
 
-On Ubuntu both are set in ``/etc/security/limits.conf``. On a robot, ``crom doctor`` says
-whether its user may, and what to change (chapter 16).
+.. code-block:: console
 
-``cpu(n)`` on the schedule ties the cycles to processor ``n``. It also works without real
-time. Tied cycles do not move between processors, and a processor can be kept apart for
-them. It is also what lets ``crom check`` prove something, as shown below. A processor that
-cannot be had ends the run with an error before its first cycle.
+   $ ulimit -r     # must be 90 or more
+   $ ulimit -l     # must be unlimited
 
-Real time is offered in Rust, C++, Ada and C. Python and TypeScript are never real time,
-and real-time scheduling is not offered in them. :ex:`rt_metronome_py` shows what to expect of
-Python: a jitter of the order of a millisecond.
+The first is the highest real-time priority the user may ask for, and the second how much
+memory a process may keep in RAM. On Ubuntu they are set in
+``/etc/security/limits.conf`` (``rtprio`` and ``memlock``). With ``Required``, the error
+of ``crom::run`` says which of the two is missing and how to allow it. For a robot you
+deploy to, ``crom doctor`` checks the real-time limit from your computer and says what to
+change (:doc:`ch16_deploying`).
+
+``PREEMPT_RT`` reduces kernel wake-up latency. Test on the deployed
+configuration, including power states, CPU placement, IRQs and concurrent
+load. ``.cpu(n)`` sets affinity, and the kernel configuration determines
+which other work may run there. See `PREEMPT_RT theory
+<https://docs.kernel.org/core-api/real-time/theory.html>`_.
+
+Check it
+--------
+
+:ex:`rt_metronome` runs a step that does nothing a thousand times per second, and says how late
+its cycles started:
+
+.. code-block:: console
+
+   $ ros2 run crom_examples rt_metronome_cpp
+   1000 Hz for 5 s...
+   Ordinary scheduling
+   5000 cycles: latest start 1351 us, longest step 0 us, 2 late, 0 skipped
+   $ ros2 run crom_examples rt_metronome_cpp rt
+   1000 Hz for 5 s...
+   Real time, priority 80
+   5000 cycles: latest start 275 us, longest step 0 us, 0 late, 0 skipped
+
+The figures are examples, from a desktop kernel. The priority is 80 because its deadline
+is its period, 1 ms. If the second run says ``Real time is not allowed here``, the limits
+above are missing. Repeat both under representative load and compare the latest start and the
+missed cycles. The example figures describe one test environment.
+:ex:`rt_metronome_py` measures ordinary scheduling in Python.
+
+In your own program there are three places to look:
+
+- ``crom ps``: ``running rt80`` means the loop has real time, and plain ``running`` that
+  it has not.
+- The report of ``crom::run``: ``realtime`` has the priority, or nothing.
+- ``crom trace stats`` (:doc:`monitoring <ch12_watching>`): the latest start of the loop, before and after.
+
+You can print the figures you need from each activity after the run. With
+the scheduled ``heartbeat`` component from :doc:`ch03_cycles`, use this in
+``main`` and include ``<iostream>``:
+
+.. code-block:: cpp
+
+   const auto reports = crom::run(heartbeat);
+   for (const auto & report : reports.activities) {
+     const auto longest = crom::Duration::from_nanoseconds(report.max_step.count());
+     const auto latest = crom::Duration::from_nanoseconds(report.max_late.count());
+     std::cout << "Longest step: " << longest.milliseconds() << " ms\n"
+               << "Latest start: " << latest.milliseconds() << " ms late\n"
+               << "Missed deadlines: " << report.deadline_misses << '\n';
+   }
+
+:ref:`Run report fields <api-run>` · :ref:`Duration and clocks <api-clock>`
 
 What a real-time step must not do
-=================================
+---------------------------------
 
-A real-time step holds its processor until it ends. So it must not wait, and it must not
-run without end. Each row below is something that makes a step wait, and what CROM does
-about it:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 26 74
-
-   * - A step must not
-     - What CROM does
-   * - wait for somebody else
-     - Inside a step, the calls that wait (``ask`` of a service, waiting for a goal to end)
-       are **refused**, with an error that says what to use instead: ask in one cycle and
-       look at the answer in the ones that follow (chapters 8 and 9). Reading an input
-       never waits: the step looks at whether there is something new
-   * - reserve memory for what it writes
-     - The topics a real-time cycle writes get all their memory **before the first
-       cycle**, and never grow again: the largest message of the type, or the capacity
-       declared. A type with no largest size (a string, a sequence without a bound) and no
-       capacity declared is refused then, saying what to declare; ``crom check`` says it
-       before the program ever starts. A message that does not fit later is an error with
-       both sizes, and nothing is published. The :ex:`ros2_camera` example of chapter 2 declares
-       its size
-   * - make system calls to exchange data
-     - Reading and writing a topic, taking the picture of the inputs, publishing the
-       figures of ``crom ps`` and tracing the step reserve no memory and make no system
-       call. Waiting for the next cycle is the only call a cycle makes. Two tests of CROM
-       count every allocation and every system call over thousands of cycles, and fail on
-       the first one
-   * - wait for a lock held by slower code
-     - ``Shared`` and ``Mailbox`` never make anybody wait, and their memory is taken when
-       they are made (chapter 5). A ``Guarded`` state has a lock that inherits priority:
-       whoever holds it is raised to the priority of the step that waits, so the step
-       waits for that section and for nothing else. How long that section is at most is
-       declared (``max_hold`` or ``sections:``), counted in the proof below, and watched.
-       ``crom check`` warns when a real-time activity shares one with an activity that is
-       not
-   * - wait for a transition
-     - No step runs while a transition of the life cycle is made, and a step that would
-       start meanwhile is held, not blocked (chapter 5)
-   * - take a page fault
-     - The memory of the process is locked in RAM
-
-**Who joins is prepared off the real-time thread.** Finding new writers and readers is
-the job of one discoverer thread per process (chapter 2): it reads the directory of the
-domain and maps what joined, and a port only swaps in the table it prepared, between
-cycles, with no system call. With two thousand topics in another process and a writer
-replaced every 300 ms, a 1 kHz real-time cycle reads every new writer and is not made late
-by it.
-
-**A real-time input reads writers that help it.** A writer whose topic is elastic (not
-``fixed``) gives a reader no help: a read could retry without bound. A real-time input of
-cycles that *require* real time refuses such a writer (an error when it is readied; a
-writer that comes later is not read), and says it otherwise; ``crom check`` reports the
-pair before anything runs. Writers of real-time cycles are fixed by themselves.
-
-This is what CROM guarantees about **its** part of the step. The rest of the step is your
-code, and the same rules are yours to keep there: no file, no network, no lock of your own,
-and memory reserved before the cycles start. Messages with strings and sequences are read
-into what the value before held, so in Rust and C++ they stop allocating once what is kept
-is large enough.
-
-No allocation in real time
-==========================
-
-One of those rules CROM can watch in your code too: that a real-time step allocates no
-memory. Where the process asks for it, every allocation made inside a real-time step is
-counted by its cycle (``allocations`` in the report, ``allocated in steps`` in ``crom ps``)
-and said at most every ten seconds. In Rust it is one line, the allocator of CROM around
-that of the system:
-
-.. code-block:: rust
-
-   #[global_allocator]
-   static ALLOCATOR: crom::rt::Watching = crom::rt::Watching;
-
-In C, C++ and Ada it is ``libcrom_watch``, which sees every ``malloc`` (so every ``new``
-and every container that grows): ``crom_watch_allocations(my_program)`` in CMake, or
-``LD_PRELOAD=libcrom_watch.so`` for a program already built. It costs a load and an add
-per allocation, no lock. ``on_alloc`` in the schedule makes it more than a warning:
-``Miss::Stop`` ends the run with ``Stop::Allocated``, which is what a test that must not
-allocate wants; ``Fault`` and ``Deactivate`` act as for a deadline. The :ex:`rt_metronome`
-above watches its steps in Rust: ``0 allocated in real-time steps``. Python and
-TypeScript are never real time, so there is nothing to watch there.
-
-A step that does not end
-========================
-
-A slow step is late. A step that never returns (a blocked driver, an endless loop) is
-worse: in real time it keeps its processor from everything of lower priority, for ever.
-It misses no deadline either, because the deadline is checked when the step ends. So a
-thread of CROM watches the steps from outside:
-
-- A step still running after **ten times its deadline** (and at least one second) is said
-  on the console, and ``crom ps`` shows ``(stuck in its step for 3s)``. If it ends after
-  all, that is said too.
-- ``on_stuck(time, Exit)`` on the schedule sets that time and **ends the process** with
-  code 70 instead. A stuck step cannot be repaired from inside; ending the process lets
-  whoever supervises it start it again, and the units ``crom deploy`` writes do so
-  (chapter 16).
-- For the modes of a system (chapter 16), a component stuck in its step counts as **lost**:
-  the rules can take the whole system to a safer mode.
-
-The watcher never fails in silence. It starts with a handshake: if its thread cannot be
-made, the run does not start (with ``Exit`` declared, or not). It sleeps until the next
-step is due, and a new step with a shorter threshold wakes it, so a short step that hangs
-is marked in time. A step that ends while it is being marked "stuck" is unmarked at once.
-The watch is armed when the cycle starts, before its inputs are taken, so a wait while
-taking them is watched too. It is an ordinary thread: under a real-time task that never
-yields on every processor it can see, it has no bound. The safety manual gives the
-detection time of each mechanism, with what it depends on.
-
-The real-time state of a thread stays on that thread. The guards that give it (tied to a
-processor, real-time priority) cannot be sent to another thread, and a cycle gives them
-back on the thread that took them, when its run ends.
-
-Which one to use: the default (say it) when nobody would start the process again; ``Exit``
-where something supervises it, as on a deployed robot. ``watchdog stuck`` (chapter 3) shows
-a step that hangs and the process ending.
-
-Proving that it fits
-====================
-
-Chapter 3 introduced the three times of a schedule: the **period** (how often a cycle
-starts), the **deadline** (when it must have ended) and the **budget** (how much computing
-the step itself needs at most). This section is about what the budget is for.
-
-Running a system and seeing no late cycles shows that it fitted **that time**. The worst
-moment, when every urgent cycle wants the processor at once, may not come in an hour of
-tests. So ``crom check`` does not measure: it **computes** the worst case, before anything
-runs, for the real-time cycles of each processor of each machine.
-
-.. code-block:: text
-
-   processor 0 of this_computer: 2 real-time activities, utilization 0.10
-     /camera  C 5ms (budget), T 100ms, D 20ms: R 10ms
-     /smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms
-
-(This is ``ordered.system.yaml`` of ``crom_examples``: its camera and its smoother ask for
-real time on processor 0, with ``deadline(20ms)`` and ``budget(5ms)``.)
+To meet a deadline, bound the delay before the step starts, interference
+while it runs and the work it performs. The main sources of delay inside a
+step are:
 
 .. list-table::
    :header-rows: 1
-   :widths: 10 30 60
+   :widths: 30 35 35
 
-   * -
-     - What it is
-     - Where it comes from
-   * - ``C``
-     - the cost: the longest the step computes
-     - the budget; the word in brackets says which one (below)
-   * - ``T``
-     - the period
-     - the schedule. For a cycle woken by data, how often its data is written
-   * - ``D``
-     - the deadline
-     - the schedule; the period if none was given. The priority comes from it
-   * - ``R``
-     - the **response time**: the longest from the instant of a cycle to the end of its
-       step
-     - computed by ``crom check``
+   * - A real-time step must not
+     - Why
+     - What CROM does about it
+   * - Wait for somebody else: an answer, a lock held by an ordinary thread, a file, the
+       network
+     - Whoever it waits for has no real time, so the wait has no bound
+     - The calls of CROM that wait are refused inside a step
+       (``crom::Status::WouldBlock``), and nothing is sent. :ref:`dark-shared` and
+       :ref:`dark-mailbox` let the producer and consumer progress independently.
+       A ``Guarded`` uses a lock with priority inheritance.
+   * - Allocate memory in every cycle
+     - The allocator may take a lock or ask the system for memory, and both take a time
+       nobody bounds
+     - ``Shared`` and ``Mailbox`` reserve their slots during setup. Account for
+       allocations made by the value itself when copied, moved or encoded. See
+       :ref:`dark-sharing-details` for the binding-specific storage rules. Allocation
+       monitoring counts allocations in the step, and ``on_alloc`` can stop the run.
+   * - Touch memory that is not in RAM
+     - A page that has to come from disk takes milliseconds
+     - The memory of the process is kept in RAM
+   * - Run without a bound
+     - Every ordinary thread of that processor waits for it
+     - The deadline, the budget and ``on_stuck`` (see :ref:`dark-deadline-reactions`) tell you, and
+       ``Stuck::Exit`` ends the process
 
-``R`` is the cost of the step **plus everything that can run before it** on that processor:
-each cycle of more or equal priority, as many times as it can come while the step waits.
-Three more terms enter where they are not zero, and the line shows them (``C 5ms (budget),
-T 100ms, D 20ms, B 300us, J 50us: R ...``): the **blocking** ``B``, the longest section of
-a guarded state that a cycle of lower priority can hold while this one waits
-(``max_hold`` or ``sections:``); the **jitter** ``J``, how late a cycle of that machine can
-be woken (``timing: jitter``, measured on the robot), and for an activity that runs on a
-topic, the deadline of its writer; and the **cost of a switch** (``timing: switch``), paid
-twice by every cycle each time it is taken off the processor and given it back. Without
-``timing:`` in the file, ``crom check`` says the times leave jitter and switches out.
-Cycles of equal priority do not take the processor from each other, so the one that came
-first ends first; in the worst case the other came first. That is the case above: both
-have the same deadline, so the same priority, and each may have to wait for the other:
-``R = 5 ms + 5 ms = 10 ms``.
+The :ref:`relay tracing example <dark-span-example>` shows how to scope a
+span and read its timing. In a real-time step, use a literal name such as
+``cycle.span("filter")`` or construct a ``crom::SpanName`` before the run
+and keep it alive throughout. Both forms avoid copying the name inside
+the step. The ``std::string`` overload copies it and may allocate.
 
-With different priorities the sum is not symmetric. By hand, for a control cycle and a
-planning cycle on one processor:
+No ``new``, no ``std::string`` that grows, no ``std::cout`` and no calls to ``rclcpp`` in
+the real-time loop: that part is yours. That is why, in :ex:`ros2_with_crom`, publishing on
+``/motor/velocity`` is done by the ``report`` activity and not by ``control``.
 
-.. code-block:: text
+.. _dark-rt-allocations:
 
-   control   C 0.3 ms   T 2 ms     D 1 ms     priority 80
-   plan      C 5 ms     T 100 ms   D 100 ms   priority 60
+Allocations in a real-time step, watched
+----------------------------------------
 
-   control:  nothing is above it            R = 0.3 ms
-   plan:     5 ms of its own, and control comes every 2 ms meanwhile:
-             in 5 ms control comes 3 times   5 + 3 x 0.3 = 5.9 ms
-             in 5.9 ms it still comes 3 times                      R = 5.9 ms
+An allocation is the easiest of those to let slip in: a string that grows, a vector that
+is copied, a message built in the step. CROM can watch it for you. Link your program with
+``libcrom_watch``, one line in CMake:
 
-The control cycle is never delayed by the plan, however long the plan takes. The plan pays
-for every control cycle that comes while it runs. That is what a priority means, in
-numbers.
+.. code-block:: cmake
 
-**It fits when** ``R`` **is at most** ``D``, for every cycle. If not, it is an error with
-the numbers: the cycle *can miss its deadline*, with what runs before it there.
+   crom_watch_allocations(motor)
 
-The **utilization** of the first line is the share of the processor the real-time cycles
-ask for: the sum of ``C / T``. Above 0.10 means 10 %. More than 1 is asking a processor for
-more time than there is, and is an error at once:
+(in Rust, one line in the program: ``#[global_allocator] static ALLOCATOR:
+crom::rt::Watching = crom::rt::Watching;``; for a program already built,
+``LD_PRELOAD=libcrom_watch.so``). From then on, every ``malloc`` made inside a real-time
+step, and so every ``new`` and every container that grows, is counted by its cycle: the
+report has it (``allocations``), ``crom ps`` shows it (``allocated in steps: 3``), and it
+is said on the console at most every ten seconds. Outside real-time steps nothing is
+counted, and the cost is one load and one add per allocation.
 
-.. code-block:: text
+What happens when it fails is up to you, as with deadlines: by default it is said and
+counted; ``.on_alloc(crom::Miss::Stop)`` ends the run (``crom::Stop::Allocated``), which is
+what a test of the loop wants, and ``Fault`` or ``Deactivate`` react as for a missed
+deadline. Use it in tests that exercise the allocation behavior of the loop. The Rust :ex:`rt_metronome` watches its steps and says
+``0 allocated in real-time steps``.
 
-   ! processor 3 of robot: utilization 1.20 (more than 1): /a 6ms/10ms, /b 3ms/5ms
+CROM does not see inside your step anything else that takes time: a lock of your own, a
+file, a call into a driver. The figures show those before they hurt: a longest step
+(``max``) far from the usual one in ``crom ps``, budget overruns, and the histogram of
+``crom trace hist`` with a long tail.
 
-A utilization below 1 is needed but is not enough: a cycle with a short deadline can still
-be late behind a long step of more priority. That is why each ``R`` is worked out.
+Topics read in real time
+------------------------
 
-**Where the cost comes from.** There are three sources, and the most reliable one wins:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 16 44 40
-
-   * - The word
-     - The source
-     - How far to trust it
-   * - ``file``
-     - ``budgets:`` in the system file (chapter 16)
-     - the most: measured on the robot by whoever integrates the system. It wins over the
-       code, because the same step takes a different time on each machine
-   * - ``budget``
-     - ``budget(5ms)`` on the schedule, in the code
-     - the promise of the programmer. Used when the file says nothing
-   * - ``measured``
-     - with ``crom check --live``: the longest step seen so far
-     - the least: it is what happened, not what can happen. Used only when there is no
-       budget
-
-A chain counts as **one** task with all its steps: its cost is the sum of theirs, at the
-rate of its fastest step and the deadline of its strictest. So every step of a real-time
-chain needs its budget.
-
-**What** ``UNKNOWN`` **means.** Each response gets a verdict (chapter 3): ``PASS``,
-``FAIL``, or ``UNKNOWN`` when it cannot be proven, which is not the same as saying it
-will fail. ``UNKNOWN`` always says what is missing:
-
-.. code-block:: text
-
-   ~ /x of robot: not proven: its cost is not known (Schedule::budget, budgets: in the file)
-
-- **No budget.** Without ``C`` there is nothing to add up, and a cycle below one without
-  budget is not known either ("the cost of /x, which may run before it, is not known").
-- **Not tied to a processor.** Linux places a cycle without ``cpu()`` where it can, so
-  there is no single processor to do the sum for. Those get the utilization of the machine
-  and ``UNKNOWN``. Only tied cycles can be proved; a cycle not tied counts against every
-  processor it may run on.
-- **A guarded state without its most held.** A real-time cycle that shares a guarded state
-  whose ``max_hold`` (or ``sections:``) is not declared waits for a time nobody said:
-  ``UNKNOWN``. Every activity that declares the state may hold it, real-time or not.
-- **Outside the model.** A step woken by data or requests with neither ``at_most`` nor a
-  deadline (how often it comes, and when it must end, are not known), a deadline longer
-  than the period, or a guarded state shared by cycles on different processors.
-- **Measured.** A cost seen with ``--live`` is a fact about the past: ``not proven: its
-  cost is the longest step seen, not a guarantee``. A real-time cycle seen starting later
-  than the jitter declared for its machine is a warning: the response times are
-  optimistic.
-
-Without declared rigor those are advice. A cycle that requires real time, or has a
-deadline with ``on_miss``, turns its ``FAIL`` and ``UNKNOWN`` into errors that stop
-``crom deploy``.
-
-A system with no budgets and no ``cpu()`` still runs, with the right priorities. It is only
-not proved. Add them to the cycles that matter.
-
-**What the proof stands on.** It holds while the budgets hold. That is watched: a step that
-takes longer than its budget is counted (``budget_overruns`` in the report) and said, even
-when it still met its deadline. That warning is the proof telling you it no longer applies,
-before any deadline is missed. And it counts the real-time cycles the system describes:
-another program with real-time threads on the same processor is not in the sum.
-
-``crom check`` also says: a processor the machine does not have; cycles that share a
-priority on one processor; and a process the system file runs at a priority above what its
-cycles get from their deadlines. The chains of data (chapter 12) use ``R`` instead of the
-deadline where it is known, so their bounds get tighter.
-
-In practice: run the system on the robot, read the longest time of each step in ``crom
-trace stats`` (chapter 12), write it with some margin under ``budgets:``, tie the cycles
-with ``cpu()``, and let ``crom check`` say whether it fits.
-
-**What you learned:** what real time is and is not; the four things CROM does when it is
-asked for (policy, priority from the deadline, memory locked, outputs fixed) and ``cpu``;
-*required* and *if permitted*, and what the system must allow; what a real-time step must
-not do, and what CROM refuses or guarantees; what happens to a step that does not end; and
-how ``crom check`` proves that the cycles fit: ``C``, ``T``, ``D``, the response time ``R``,
-the utilization, the three sources of the cost, and what ``UNKNOWN`` means; who joins
-prepared off the real-time thread; a watcher that never fails in silence.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch12_watching>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch14_ros2>`
+Real-time outputs use fixed storage prepared before the step. An input reading
+an elastic writer makes at most 16 attempts and can keep its previous sample if
+it cannot read a new one. The input counts that event as busy and still applies
+its freshness contract. Ask for ``wait_free`` on the input if it must refuse
+writers that cannot support wait-free reads. This is a separate choice from
+requiring the scheduler. See :ref:`dark-topic-storage`.

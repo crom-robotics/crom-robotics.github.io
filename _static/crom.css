@@ -196,7 +196,7 @@ table.docutils td, table.docutils th {
   text-align: center;
 }
 
-/* The seal at the end of the Book. */
+/* The seal on the Book's first page. */
 .crom-by-crom {
   margin-top: 3rem;
   text-align: center;
@@ -208,8 +208,24 @@ table.docutils td, table.docutils th {
   -webkit-tap-highlight-color: transparent;
 }
 
-.crom-by-crom img.crom-called {
-  animation: crom-called 0.5s ease-out;
+.crom-seal {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.crom-seal:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crom-by-crom img.crom-called {
+    animation: crom-called 0.5s ease-out;
+  }
 }
 
 @keyframes crom-called {

@@ -1,7 +1,7 @@
 :nosearch:
 
-8. Services: answering in the step
-##################################
+Services: answering in the step
+###############################
 
 A **service** is a request with its answer. In CROM there are no callbacks for them either:
 a server **looks at the requests that arrived and answers them** when it decides to: in a
@@ -16,7 +16,7 @@ The ROS 2 demo service, ``example_interfaces/srv/AddTwoInts``:
 .. example:: add_two_ints_server
 
 The server says in its constructor how it runs: ``schedule(on_request(service))``, a step
-with no clock that runs as soon as a request arrives (chapter 5). In its step ``serve``
+with no clock that runs as soon as a request arrives (:doc:`ch05_activities`). In its step ``serve``
 takes what answers one request and answers every request that has arrived, once and in
 order. No rate to choose: the answer goes out as soon as the request is there. (A program
 with a loop of its own does the same with ``wait``, which sleeps until a request arrives or
@@ -31,7 +31,7 @@ requests wait, and the step takes them when its turn comes. Three things follow:
 - The server has a **pace**. A hundred clients asking at once do not make it run more
   often: they make one step answer a hundred requests. How much of the processor the
   service takes is said by the schedule of the component, with its deadline and its
-  budget, like any other work (chapter 3).
+  budget, like any other work (:doc:`ch13_real_time`).
 - The answer is computed **with the rest of the step**, on the same picture of the
   inputs. A service that reads the state of the component needs no lock: nothing else of
   the component runs meanwhile.
@@ -73,8 +73,13 @@ It does not matter which of the two starts first: ``ask`` waits for the server. 
 runs out, the error is of one kind (``Unanswered``) and its text says which part was
 missing: nobody serves the service, or a server was there and did not answer in time.
 
+:ref:`API signatures <api-calls>`
+
+Going deeper into service scheduling and queues
+===============================================
+
 A step never waits
-==================
+------------------
 
 ``ask`` waits, and a step must not: it has a pace to keep, and a slow server must not take
 it away. A control loop at 100 Hz that waits half a second for an answer has skipped fifty
@@ -97,7 +102,9 @@ In a step a client does what it does with any input: it sends the request in one
       .. code-block:: rust
 
          // In a step, which must not wait: ask in one cycle, look in the ones that follow.
-         service.call(&request)?;
+         if ctx.number() == 1 {
+             service.call(&request)?;
+         }
          if let Some(response) = service.answer()? { /* the answer to the last request, once */ }
 
    .. tab-item:: C++
@@ -106,7 +113,9 @@ In a step a client does what it does with any input: it sends the request in one
       .. code-block:: cpp
 
          // In a step, which must not wait: ask in one cycle, look in the ones that follow.
-         service.call(request);
+         if (cycle.number() == 1) {
+           service.call(request);
+         }
          if (auto response = service.answer()) { /* the answer to the last request, once */ }
 
    .. tab-item:: Python
@@ -126,7 +135,7 @@ until then, and afterwards, it gives nothing. Answers to older requests are drop
 that asks again does not want the answer to what it asked before.
 
 ``ask``, or ``call`` and ``answer``?
-====================================
+------------------------------------
 
 .. list-table::
    :header-rows: 1
@@ -170,7 +179,7 @@ the number of the request, and ``take`` gives the answers that arrive, each with
 number of the request it answers, once, in whatever order they come.
 
 Nothing is lost in silence
-==========================
+--------------------------
 
 A client that calls many times without looking, or faster than its server takes, can lose
 something. CROM never lets that be a silent timeout:
@@ -201,7 +210,7 @@ language:
    $ ros2 run crom_examples greedy_client
 
 Here and outside
-================
+----------------
 
 Where the request travels depends on where the server is, and the client does not have to
 know:
@@ -216,7 +225,7 @@ know:
      - in shared memory, from one process to the other. ``cromd`` takes no part, and it
        works without it
    * - A ROS 2 node, or a component of another machine
-     - through ``cromd`` and the Zenoh router (chapter 1)
+     - through ``cromd`` and the Zenoh router (:doc:`ch01_getting_ready`)
 
 A server on the same machine is always preferred. Only a client whose service nobody
 serves on its machine is answered by whoever serves it outside.
@@ -245,7 +254,7 @@ being lost.
 ``cromd`` runs, those offered by ROS 2 nodes and other machines.
 
 Remapping
-=========
+---------
 
 A service is remapped like a topic: ``--ros-args -r add_two_ints:=/robot/add_two_ints``
 when the program starts, or ``crom remap`` while it runs.
@@ -260,14 +269,3 @@ it is never half here and half there. The change is made between two cycles, nev
 middle of a step. What was in flight does not follow: a server that moves no longer
 answers the requests it took and did not answer, and a client that moves no longer gets
 what the old server still owed it.
-
-**What you learned:** servers answer in their step, at their own pace, every request once
-and in order; ``ask`` for programs without cycles, refused inside a step; ``call`` and
-``answer()`` inside a step, with ``server_ready`` and timeouts of your own; each client
-answered on its own topic, and every loss told (``Lost``, ``lost()``); requests in
-shared memory on one machine and through the daemon outside; services shared with ROS 2,
-and remapped as one piece.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch07_parameters>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch09_actions>`

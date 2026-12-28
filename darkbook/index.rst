@@ -9,51 +9,54 @@ The Dark Book of CROM
    .. image:: /images/crom_dark_book.webp
       :alt: The Dark Book of CROM
 
-You found it. This is the other Book: the one that begins with the component, as if
-nothing had been there before, and builds everything else on top of it. :doc:`The Book of
-CROM <../book/index>` starts from the ROS 2 node you already have. This one starts from
-the stone.
+The seal opened. Start with a CROM component and use the ROS 2 graph to
+watch it grow into a system. The first examples register a name, run a step
+and exchange data. Later chapters cover deployment, execution contracts and
+operation on a robot.
 
-This book teaches CROM by building with it. Each chapter adds one idea to the ones before,
-with programs you run on your machine and tools that show what they do. By the end you will
-have written components that talk to each other and to ROS 2, keep their pace, refuse stale
-data, start and stop as one, serve and ask, know where things are and what time it is — and
-you will have seen a whole navigation stack do the same.
-
-Every listing comes from :repo:`crom_examples`, in each language it is written in: pick
-yours in the tabs, and the others follow. The examples are built and tested every day
-against CROM, so what you read is what runs.
-
-Who this book is for
-====================
-
-For anybody who writes robot software. Knowing ROS 2 helps — CROM is part of its world, and
-the book says where things are the same and where they differ — but it is not needed. You
-can follow it in Rust, C++, Python, Ada or TypeScript; the ideas are the same in all of them.
-
-How to read it
-==============
-
-In order, the first time: chapters build on each other. Keep a terminal for ``crom ps``
-open while you read — seeing your components from outside is half of the lesson.
+Read the first exercise in each chapter on your first pass. Return to the
+advanced sections for options, failure handling and other ways to use the
+same mechanism. The code tabs follow your language selection. Packaged
+examples link to their source in ``crom_examples``. The C topic exercises
+include downloadable sources. Use the
+:doc:`API reference <../api/reference>` for signatures, defaults and symbols
+in each binding.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Chapters
+   :caption: From a component to a running workspace
 
    ch01_getting_ready
-   ch02_topics
    ch03_cycles
-   ch04_sequences
    ch05_activities
-   ch06_life_cycle
+   ch02_topics
+   subscribing
+   sharing
+   ch16_deploying
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Build a system that keeps its contracts
+
+   ch13_real_time
+   ch04_sequences
    ch07_parameters
+   ch06_life_cycle
    ch08_services
    ch09_actions
    ch10_transforms
    ch11_time
-   ch12_watching
-   ch13_real_time
    ch14_ros2
+   systems
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Operate the robot
+
+   modes
+   ch12_watching
+   manager
    ch15_easynav
-   ch16_deploying
+   cli
+
+:doc:`Return to the Book of CROM <../book/index>`.

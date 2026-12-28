@@ -1,7 +1,7 @@
 :nosearch:
 
-11. Time: one clock for the whole system
-########################################
+Time: one clock for the whole system
+####################################
 
 What time is it? In CROM the answer is the same for every component of a system: the time
 of the application is **the clock of its domain**, a page of shared memory that every
@@ -9,8 +9,22 @@ component reads. Usually it is the clock of the system. When a simulator or a re
 the source of time, it is so **for every component at once**, with nothing to set in any of
 them: no ``use_sim_time`` in each node, no subscription to ``/clock``, no thread for it.
 
+Read the clock source with ``crom clock``. Inside a step, use the cycle's
+sampled time for timestamps and arithmetic within the same clock epoch.
+
+.. code-block:: cpp
+
+   const crom::Time stamp = cycle.now();
+   const crom::Duration age = stamp - last_sample;
+   const double milliseconds = age.milliseconds();
+
+:ref:`API signatures <api-clock>`
+
+Going deeper into domain clocks, recordings and replay
+======================================================
+
 Who says what time it is
-========================
+------------------------
 
 The clock has a **source**, and one at a time:
 
@@ -52,7 +66,7 @@ Because there is one clock for the domain, all the components of a system are al
 the same time: none can be left behind in real time while the others follow a simulator.
 
 What follows that clock, and what does not
-==========================================
+------------------------------------------
 
 .. list-table::
    :header-rows: 1
@@ -88,7 +102,7 @@ cycle can be late for two reasons: it started late, or its step took long. While
 simulator or a recording gives the time, only the second can be known: the deadline counts
 from the moment the step starts, on the clock of the machine, and a step that takes longer
 is counted as a miss. But it is only counted. The warning on the console and the reactions
-of ``on_miss`` (chapter 3) act on the clock of the system alone: a simulation that runs
+of ``on_miss`` (:doc:`ch13_real_time`) act on the clock of the system alone: a simulation that runs
 slowly on a laptop does not deactivate the controller it is testing.
 
 It also means that a paused simulation looks right: no cycle runs, no data goes stale, no
@@ -103,7 +117,7 @@ window of measures.
 
 **A stamp from the future is not fresh.** A value stamped later than the time of the
 domain is kept, but its input is in the state ``InvalidTime``: it holds a cycle with
-``max_age`` as a stale value does, and ``invalid_times()`` counts it (chapter 2). An age
+``max_age`` as a stale value does, and ``invalid_times()`` counts it (:doc:`subscribing`). An age
 that cannot be measured is never taken as zero. And ``drain``, even with the clock gone
 back, gives the messages of one writer in the order it wrote them.
 
@@ -114,7 +128,7 @@ only a source known to be dead hands the clock over. Time never jumps to the clo
 system in the middle of a simulation because a read failed.
 
 Instants and spans
-==================
+------------------
 
 An instant of that clock is a ``Time``; what is between two is a ``Duration``, with a sign.
 It is the same pair in every language: ``crom::Time`` and ``crom::Duration`` in C++ and
@@ -145,7 +159,7 @@ the second, never negative. The rules are written once, in the core, and every l
 them: the same instant prints, compares and converts the same everywhere.
 
 A simulator
-===========
+-----------
 
 While a ROS 2 node publishes ``/clock`` the daemon makes the clock of the domain follow
 it, for CROM components and ROS 2 nodes alike. Start a Gazebo with its clock bridged, and
@@ -181,7 +195,7 @@ keep up skips cycles, as it would on a robot. That is usually what you want from
 simulation: it shows what the machine can do. The last section is about the other case.
 
 Machines with clocks of their own
-=================================
+---------------------------------
 
 A robot often carries more than one computer, and talks to ROS 2 nodes that run on others:
 the base of a Create 3, a camera with its own board. Their clocks are not this one. CROM
@@ -219,7 +233,7 @@ Headers that go by another clock (simulated time, a recording) and stamps at zer
 as they come.
 
 Recording and playing back
-==========================
+--------------------------
 
 With the talker running, record what it says, and stop with Ctrl-C:
 
@@ -242,7 +256,7 @@ talker said, with the pace it said it.
 
 **The recorder** reads the shared memory of the machine, with a thread per topic that
 sleeps until something is published. Nothing goes through the network and it needs no
-daemon. What it gets of each topic depends on what the topic keeps (chapter 2):
+daemon. What it gets of each topic depends on what the topic keeps (:doc:`subscribing`):
 
 - of a topic that keeps its last messages, every message, none missed;
 - of a topic that only holds its latest value, what it could read in time. When it ends
@@ -272,7 +286,7 @@ One thing is not read yet: recordings that ``ros2 bag`` compressed. ``crom bag``
 and how to convert them.
 
 A recording as the time of the system
--------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Played like that, the messages are published **now**. What they say about time inside (the
 stamp of a header) is still that of the recording, and a component that compares it with
@@ -297,7 +311,7 @@ transforms. The time is also told on ``/clock``, for ROS 2 nodes with ``use_sim_
 recording does not take the time away from a simulator that is running.
 
 Lockstep: the same run, bit by bit
-==================================
+----------------------------------
 
 With ``--clock`` the recording sets the time, and time goes on at its pace whether the
 components keep up or not. On a loaded machine a component skips a cycle in one replay and
@@ -350,10 +364,10 @@ same, digit by digit.
 So lockstep is the tool for **what** a system computes: finding a bug, comparing two
 versions of an algorithm on the same data, tests that must not depend on the machine. For
 **whether it computes in time**, run it on the clock of the system and look at its
-deadlines (chapter 12).
+deadlines (:doc:`ch12_watching`).
 
 A simulator in lockstep
------------------------
+~~~~~~~~~~~~~~~~~~~~~~~
 
 A simulator can be driven the same way. Following ``/clock``, Gazebo runs freely and a
 component that cannot keep up skips cycles. With ``crom clock pin gazebo <world>`` the
@@ -410,14 +424,3 @@ Two things to know about it:
 - **It never leaves the world stopped.** While the world cannot be driven (it is not
   there, it does not answer in 10 s, or a cycle does not) the daemon says so, follows
   ``/clock`` meanwhile and tries again every 5 s. ``crom clock`` says what it is doing.
-
-**What you learned:** the clock of the domain and its sources, one at a time; what follows
-it (cycles, stamps, freshness, transforms) and what is measured on the machine (deadlines);
-``Time`` and ``Duration``; simulators as the source of time, and pinning the clock; one
-time for the machines of a robot, and the stamps of ROS 2 nodes with clocks of their own;
-``crom bag``, in the format of ``ros2 bag``; ``--clock``; and lockstep, for a recording and
-for a Gazebo world: what it guarantees and what stays outside.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch10_transforms>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch12_watching>`

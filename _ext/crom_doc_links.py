@@ -88,6 +88,22 @@ CLI_TOPICS = {
 }
 CLI_PAGES = {f'crom-{command}': chapter for chapter, commands in CLI_TOPICS.items()
              for command in commands}
+
+# Included upstream sections should lead to the chapter in the same book.
+DARK_TARGETS = {
+    ('cli.md', ''): 'darkbook/cli.rst',
+    ('cli.md', 'crom-audit'): 'darkbook/ch12_watching.rst#crom-audit',
+    ('cli.md', 'crom-mode'): 'darkbook/modes.rst#crom-mode',
+    ('cli.md', 'crom-restart'): 'darkbook/modes.rst#crom-restart',
+    ('deploy.md', 'modes-of-the-system-modes'): 'darkbook/modes.rst#modes-of-the-system-modes',
+    ('deploy.md', 'what-falls-is-put-back-restart'): 'darkbook/modes.rst#what-falls-is-put-back-restart',
+    ('features.md', 'a-sealed-system'): 'darkbook/systems.rst#dark-system-seal',
+    ('features.md', 'changing-connections-at-run-time'): 'darkbook/subscribing.rst#crom-remap',
+    ('features.md', 'checked-before-it-runs'): 'darkbook/systems.rst',
+    ('features.md', 'when-the-daemon-is-gone'): 'darkbook/ch13_real_time.rst#dark-deadline-reactions',
+    ('manager.md', ''): 'darkbook/manager.rst',
+    ('memory.md', ''): 'darkbook/ch02_topics.rst#dark-topic-storage',
+}
 GITHUB = 'https://github.com/crom-robotics/CROM/blob/main/'
 GITHUB_TREE = 'https://github.com/crom-robotics/CROM/tree/main/'
 # An inline link whose target is relative: ](target) or ](target "title").
@@ -101,6 +117,9 @@ def _target(path, anchor, included, parent):
     fragment = f'#{anchor}' if anchor else ''
     if name.startswith('docs/') and name.endswith('.md'):
         file = name[len('docs/'):]
+        if parent.startswith('darkbook/') and (file, anchor) in DARK_TARGETS:
+            target, separator, mapped = DARK_TARGETS[file, anchor].partition('#')
+            return posixpath.relpath(target, posixpath.dirname(parent)) + separator + mapped
         page = PAGES.get(file)
         destination = None
         if file == 'cli.md':

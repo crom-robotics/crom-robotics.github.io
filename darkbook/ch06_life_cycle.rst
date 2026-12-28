@@ -1,17 +1,58 @@
 :nosearch:
 
-6. Life cycles: start, stop, and stop together
-##############################################
+Control a component through its lifecycle
+#########################################
 
-A component that drives a motor should not drive it before it is configured, nor after it
-was told to stop. CROM gives every component that hands its loop to it the **life cycle of
-a ROS 2 managed node**: *unconfigured*, *inactive*, *active*, *finalized*. Its step only
-runs while it is **active**, and that is enforced by CROM, not left to the component.
-A component that says nothing is active from its first cycle, so the examples so far never
-had to think about it.
+Start an actuator-facing component inactive so the normal step begins only after
+activation. ROS 2 managed nodes already define the states and transitions. CROM
+uses the lifecycle to gate scheduled work and waits for in-flight steps before
+running transition code. An actuator component can therefore give control of its
+output to the deactivation hook once the current step has finished. The hook
+implements the device-specific action. `ROS 2 managed node design <https://design.ros2.org/articles/node_lifecycle.html>`__.
+
+With the :ref:`ROS 2 graph connected <dark-ros2-graph-setup>`, a CROM component that
+exposes lifecycle services appears as a managed node. A ROS 2 lifecycle manager
+or ``ros2 lifecycle`` can query its state and request transitions through the
+standard services. The heater below exposes those services because it starts
+inactive. In C++, ``Schedule::lifecycle_services(true)`` enables them explicitly.
+
+Set the starting state in the constructor.
+
+.. code-block:: cpp
+
+   class Heater : public crom::Component
+   {
+   public:
+     Heater() : crom::Component("heater")
+     {
+       schedule(crom::hz(10.0));
+       start_in(crom::State::Inactive);
+     }
+
+     void step(crom::Cycle &) override { info("Heating cycle"); }
+   };
+
+Run it with ``crom::run(heater)`` and use the standard ROS 2 tools from another
+terminal.
+
+.. code-block:: console
+
+   $ ros2 lifecycle get /heater
+   $ ros2 lifecycle set /heater activate
+   $ ros2 lifecycle set /heater deactivate
+
+The step runs while the component is active. On deactivation it stops starting
+new steps. ``crom lifecycle`` can request the same transitions and works on
+every CROM component. Give a real device a transition hook that sets its output
+to the required inactive state.
+
+:ref:`Lifecycle states and hooks <api-lifecycle>`
+
+Going deeper into lifecycle transitions and groups
+==================================================
 
 States and transitions
-======================
+----------------------
 
 A component is always in one of four states:
 
@@ -72,7 +113,7 @@ A transition that does not start from the state the component is in is refused b
 itself, before it reaches the component: an unconfigured component cannot be activated.
 
 A heater, driven from outside
-=============================
+-----------------------------
 
 .. example:: lifecycle_heater
 
@@ -80,7 +121,7 @@ By default the transitions that lead to *active* are made when the run starts, w
 code of the component, like any other. The heater asks for something else: the component
 says the state it starts in before it runs, ``component.start_in(state)`` (``start`` of
 ``run`` in TypeScript), the same for ``node.run`` and for activities run with ``crom::run``
-(chapter 5); ``crom::start_in(state)`` for the activities of the process. The heater starts
+(:doc:`ch05_activities`); ``crom::start_in(state)`` for the activities of the process. The heater starts
 **unconfigured** and does nothing until it is told:
 
 .. code-block:: console
@@ -107,10 +148,10 @@ stops moving: the step is not running. ``crom ps`` shows the state of every comp
 to its cycles.
 
 ``crom lifecycle set`` also works on a component with no code for its transitions: they
-are simply made. Try ``crom lifecycle set /relay deactivate`` on the relay of chapter 3.
+are simply made. Try ``crom lifecycle set /relay deactivate`` on the relay of :doc:`ch13_real_time`.
 
 The step only runs while active
-===============================
+-------------------------------
 
 That sentence holds for every way of running code of the last three chapters, because all
 the cycles of a component share one life cycle:
@@ -136,7 +177,7 @@ So "inactive" is not a flag the step must remember to look at. Code that must no
 before ``configure`` or after ``deactivate`` goes in the step, and CROM does not call it.
 
 Where the code of a transition runs
-===================================
+-----------------------------------
 
 A request for a transition is not attended when it arrives. It waits, and the thread that
 drives the life cycle looks at it **between two cycles**: the one that runs the main cycles
@@ -147,7 +188,7 @@ runs there, in that thread.
 That is why it needs no lock. The step and the code of the transitions are run by the same
 thread, one after the other, so they never run at the same time. When the component has
 activities or chains in other threads, the transition also waits until no step of any of
-them is in progress, and none starts until it is done (chapter 5). ``configure`` can fill
+them is in progress, and none starts until it is done (:doc:`ch05_activities`). ``configure`` can fill
 the tables the step reads, and ``cleanup`` can close the device the step uses: nothing
 reads them meanwhile.
 
@@ -158,7 +199,7 @@ component had not taken it, it is withdrawn and will not be done; if it had, the
 says the component is still doing it, and ``crom lifecycle get`` shows how it ends.
 
 Refusing and failing
-====================
+--------------------
 
 The code of a transition can end in three ways. Two of them are easy to mix up:
 
@@ -230,7 +271,7 @@ validates or rebuilds. Each language says the two in its own way:
      - what it throws
 
 The code is the component's, given before the run (D-161), and it is the same for
-``node.run`` and for ``crom::run`` with activities (chapter 5): the thread that drives the
+``node.run`` and for ``crom::run`` with activities (:doc:`ch05_activities`): the thread that drives the
 life cycle runs it, with no step in progress. Where it starts is the component's too:
 ``start_in``. For the activities of the process it is ``crom::set_on_transition`` and
 ``crom::start_in`` (``crom.set_on_transition``, ``crom.start_in``;
@@ -239,7 +280,7 @@ component's ``onTransition`` is its code; a ``run`` of the process takes ``onTra
 and ``start``.
 
 ``crom lifecycle`` and ``ros2 lifecycle``
-=========================================
+-----------------------------------------
 
 Two commands drive the same life cycle. They differ in what they need and in what they
 reach:
@@ -257,7 +298,7 @@ reach:
        not start active
    * - What it needs
      - Nothing: it reads and writes the shared memory of the machine
-     - The Zenoh router and ``cromd`` (chapter 1), as every exchange with ROS 2, and
+     - The Zenoh router and ``cromd`` (:doc:`ch01_getting_ready`), as every exchange with ROS 2, and
        ``lifecycle_msgs`` installed
    * - How it asks
      - It leaves the request in the status of the component
@@ -286,12 +327,68 @@ offered to ``ros2 lifecycle`` because they were not written to be stopped from o
 ``Schedule::lifecycle_services`` says otherwise for one of them.
 
 Several components, one life
-============================
+----------------------------
 
-A robot is configured, activated and stopped **as one**. Components of one process can
-form a **group**: one leads, the others follow it (``follow``), each with its own code for
-the transitions (``follow_with``; in C++, a second argument of ``follow``). The cycles of the followers run while the leader is
-active, and it is the leader that is asked for transitions.
+A lifecycle group lets you activate or stop several components in the
+same process with one request. Start with two components. The line
+``follower.follow(leader)`` joins their lifecycles. Call it before giving
+the follower a schedule. Each component keeps its own scheduled step,
+and both start out inactive because the leader starts inactive.
+
+.. code-block:: cpp
+
+   #include "crom/crom.hpp"
+
+   class Worker : public crom::Component
+   {
+   public:
+     explicit Worker(const char * name) : crom::Component(name)
+     {}
+
+   private:
+     void step(crom::Cycle &) override
+     {
+       info("Working");
+     }
+   };
+
+   int main(int argc, char ** argv)
+   {
+     crom::init(argc, argv);
+     Worker leader("leader");
+     Worker follower("follower");
+     leader.start_in(crom::State::Inactive);
+     follower.follow(leader);
+     leader.schedule(crom::hz(1.0));
+     follower.schedule(crom::hz(1.0));
+     crom::run(leader, follower);
+   }
+
+In the ``crom_first`` package from :doc:`ch01_getting_ready`, save the
+program as ``src/lifecycle_follow.cpp`` and use the same CMake target and
+install rules with ``lifecycle_follow`` in place of ``present``. Build and
+start the demo.
+
+.. code-block:: console
+
+   $ ros2 run crom_first lifecycle_follow
+
+From a second terminal, ask the leader to activate. Both components start
+printing ``Working``. Ask the leader to deactivate and both stop printing
+once their current steps finish. A shutdown ends the run.
+
+.. code-block:: console
+
+   $ crom lifecycle set /leader activate
+   $ crom lifecycle set /leader deactivate
+   $ crom lifecycle set /leader shutdown
+
+:ref:`Lifecycle states and hooks <api-lifecycle>`
+
+With more members, each can provide its own transition code
+(``follow_with`` in bindings that expose it, or a second argument to
+``follow`` in C++). The next example adds a base and an arm to one group
+and shows what happens when the arm refuses activation.
 
 .. example:: lifecycle_group
 
@@ -356,7 +453,7 @@ calls them in order and takes back the ones that went up when one refuses: the e
 shows it.
 
 By hand
-=======
+-------
 
 A program can make transitions by hand, as a ROS 2 program does with its managed node
 (configure, activate, run, deactivate, shut down): ``transition`` (``transition_with`` in
@@ -389,13 +486,32 @@ The words of the states and transitions (``unconfigured``, ``configure``...) are
 core's, the same in every language and in every tool: ``crom::to_string`` and ``<<`` in
 C++, ``Crom.To_String`` in Ada, the strings of Python and TypeScript.
 
+Reconfigure without ending the run
+----------------------------------
+
+Use ``when_quiet`` on a component to queue configuration work for a point
+when no step of its lifecycle group is in flight. The thread driving
+lifecycle transitions does the work. Requests for transitions from other
+threads wait until it finishes. In the example, the planner reads its rate
+from the new configuration when it next activates. The chain keeps the
+deadline and priority it received when its run started.
+
+.. example:: run_reconfigure
+
+.. code-block:: console
+
+   $ ros2 run crom_examples run_reconfigure 200
+
+TypeScript performs this procedure between runs: stop the run, apply the
+configuration, and start again.
+
 When the system reacts: ``Deactivate`` and ``Fault``
-====================================================
+----------------------------------------------------
 
 The life cycle is also what CROM uses to take a component out of work by itself. The
 schedule can react when cycles keep missing their deadline (``on_miss``), when an input
 keeps being stale (``on_stale``), when the daemon of the domain is gone (``on_daemon_lost``)
-or when a real-time step allocates memory (``on_alloc``, chapter 13). Two of the reactions
+or when a real-time step allocates memory (``on_alloc``, :doc:`ch13_real_time`). Two of the reactions
 are transitions:
 
 .. list-table::
@@ -418,21 +534,9 @@ its cause next to the state, for instance ``running (deactivated: deadline: 3 of
 5 cycles over 10ms)``. A ROS 2 tool that follows ``transition_event`` sees the fault as the
 error transitions of ``lifecycle_msgs``. The reactions to missed deadlines only act while
 the clock of the domain is the system's: a slow simulation takes no component out of work
-(chapter 11).
+(:doc:`ch11_time`).
 
 Use ``Deactivate`` when the component can simply wait until somebody decides (a manager,
 a person). Use ``Fault`` when it must put its hardware in a safe state by itself and start
 from scratch. The other two reactions, warning and stopping the run, do not touch the life
 cycle. The :ex:`lifecycle_watchdog` example shows them.
-
-**What you learned:** the four states and the transitions between them; that no step of any
-kind of cycle runs unless the component is active; transitions attended between cycles, in
-the thread of the cycles, so their code needs no lock; code that refuses, and code that
-fails and goes through the error processing before the run ends; transitions by hand
-before a run; ``crom lifecycle`` for every component and ``ros2 lifecycle`` for the
-ones written to be driven; groups that go up all or none and go down always; and the
-reactions that use the life cycle.
-
-.. container:: crom-dark-nav
-
-   :doc:`← Before <ch05_activities>` · :doc:`The Dark Book <index>` · :doc:`Next → <ch07_parameters>`

@@ -15,10 +15,11 @@
 // What the otter keeps to itself: call on Crom three times.
 (function () {
   'use strict';
-  var REVEAL_DARK_BOOK = false;
   var KEY = 'crom-revealed';
   var root = document.documentElement.dataset.content_root || './';
   var there = location.pathname.indexOf('/darkbook/') !== -1;
+  var darkIndex = new URL(root + 'darkbook/index.html', location.href);
+  var bookIndex = new URL(root + 'book/index.html', location.href);
   var opened = false;
 
   function revealed() {
@@ -39,21 +40,28 @@
 
   // Once revealed, the other Book is in the index of whoever revealed it, with its chapters.
   function list() {
-    var links = document.querySelectorAll('li.toctree-l1 > a');
+    var links = document.querySelectorAll('.globaltoc li.toctree-l1 > a, .sy-head-links li.link > a');
     var entries = [];
     for (var i = 0; i < links.length; i++) {
-      if (!/\/book\/index\.html$/.test(links[i].pathname)) {
+      var source = links[i];
+      var header = source.closest('.sy-head-links');
+      var isBook = source.pathname === bookIndex.pathname ||
+        (source.getAttribute('href') === '#' &&
+          source.textContent.trim() === (header ? 'The Book' : 'The Book of CROM'));
+      if (!isBook || source.parentNode.parentNode.querySelector('.crom-dark-entry')) {
         continue;
       }
       var item = document.createElement('li');
-      item.className = 'toctree-l1 crom-dark-entry' + (there ? ' current' : '');
+      item.className = (header ? 'link' : 'toctree-l1') + ' crom-dark-entry' + (there ? ' current' : '');
       var link = document.createElement('a');
       link.className = 'reference internal';
-      link.href = root + 'darkbook/index.html';
-      link.textContent = 'The Dark Book of CROM';
+      link.href = darkIndex.href;
+      link.textContent = header ? 'Dark Book' : 'The Dark Book of CROM';
       item.appendChild(link);
-      links[i].parentNode.insertAdjacentElement('afterend', item);
-      entries.push(item);
+      source.parentNode.insertAdjacentElement('afterend', item);
+      if (!header) {
+        entries.push(item);
+      }
     }
     if (entries.length) {
       chapters(function (titles) {
@@ -66,9 +74,10 @@
 
   // The chapters, as its own index lists them: read once per visit.
   function chapters(then) {
+    var cacheKey = KEY + '-toc:' + darkIndex.pathname;
     var kept = null;
     try {
-      kept = JSON.parse(sessionStorage.getItem(KEY + '-chapters'));
+      kept = JSON.parse(sessionStorage.getItem(cacheKey));
     } catch (error) {
       kept = null;
     }
@@ -76,7 +85,7 @@
       then(kept);
       return;
     }
-    fetch(root + 'darkbook/index.html').then(function (answer) {
+    fetch(darkIndex.href).then(function (answer) {
       return answer.ok ? answer.text() : '';
     }).then(function (text) {
       var page = new DOMParser().parseFromString(text, 'text/html');
@@ -86,7 +95,7 @@
         titles.push([found[i].getAttribute('href'), found[i].textContent]);
       }
       try {
-        sessionStorage.setItem(KEY + '-chapters', JSON.stringify(titles));
+        sessionStorage.setItem(cacheKey, JSON.stringify(titles));
       } catch (error) {
         // No storage: read again in the next page.
       }
@@ -113,6 +122,7 @@
     entry.appendChild(inner);
     // The arrow the other sections have: open while one of its pages is read.
     var arrow = document.createElement('button');
+    arrow.type = 'button';
     arrow.innerHTML = '<i class="i-lucide chevron-right"></i>';
     arrow.setAttribute('aria-label', 'Expand or collapse The Dark Book of CROM');
     arrow.addEventListener('click', function (event) {
@@ -180,6 +190,11 @@
     }
     opened = true;
     reveal();
+    list();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      location.assign(darkIndex.href);
+      return;
+    }
     var veil = document.createElement('div');
     veil.className = 'crom-veil';
     var cover = document.createElement('img');
@@ -191,19 +206,13 @@
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { veil.classList.add('crom-veil-on'); });
     });
-    setTimeout(function () { location.href = root + 'darkbook/index.html'; }, 1800);
+    setTimeout(function () { location.assign(darkIndex.href); }, 1800);
   }
 
   window.addEventListener('load', folds);
 
   document.addEventListener('DOMContentLoaded', function () {
     folds();
-    if (!REVEAL_DARK_BOOK) {
-      return;
-    }
-    if (there) {
-      reveal();
-    }
     if (revealed()) {
       list();
     }
@@ -211,13 +220,14 @@
     if (!seal) {
       return;
     }
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'crom-seal';
+    seal.replaceWith(button);
+    button.appendChild(seal);
     var calls = 0;
-    var last = 0;
-    seal.addEventListener('click', function (event) {
-      event.preventDefault();
-      var now = Date.now();
-      calls = now - last < 1500 ? calls + 1 : 1;
-      last = now;
+    button.addEventListener('click', function () {
+      calls += 1;
       seal.classList.remove('crom-called');
       void seal.offsetWidth;  // start the flash again
       seal.classList.add('crom-called');
