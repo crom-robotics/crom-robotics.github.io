@@ -2,7 +2,7 @@ Make the control activity real time
 ###################################
 
 Give the motor loop a 2 ms period, a 1 ms deadline and a real-time policy. Keep
-the ROS executor and publisher on ordinary activities. With a ROS 2 executor,
+the ROS callbacks and publisher on ordinary scheduling. With a ROS 2 executor,
 the scheduling policy applies to the thread running it. By putting the control
 step in its own CROM activity, you can configure real time for that step and
 check which priority it actually obtained. This excerpt uses the motor step
@@ -14,7 +14,7 @@ from :doc:`ch03_first_loop`.
      .deadline(1ms)
      .realtime(crom::Realtime::Required);
    crom::Activity control("control", schedule, control_step);
-   crom::run(control, ros);
+   crom::rclcpp::run(control, node);
 
 ``Required`` makes startup fail if CROM cannot apply real-time scheduling. Use
 ``IfPermitted`` to try it on a development machine and allow ordinary scheduling
@@ -318,7 +318,8 @@ requiring the scheduler. See :ref:`topic-storage`.
 ROS 2 callbacks and the real-time loop
 --------------------------------------
 
-The ``ros`` activity of :doc:`periodic activities <ch03_first_loop>` has a schedule and is seen in ``crom ps``, but its
-callbacks allocate memory and may take as long as they take. Do not ask real time for it.
-Keep it on ordinary scheduling. Use :doc:`ch05_border` to choose a
+In :doc:`periodic activities <ch03_first_loop>` the node's callbacks run in a thread of
+CROM, seen in ``crom ps`` as ``serving``, when their messages arrive. They allocate memory
+and may take as long as they take, so that thread stays on ordinary scheduling, and so
+does an activity made with ``spin_at``: do not ask real time for it. Use :doc:`ch05_border` to choose a
 bounded hand-off between ROS 2 callbacks and the control step.

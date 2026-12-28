@@ -213,8 +213,9 @@ The same border showed up three times in this part:
 
 - **Repeatability**, just above: the loop is repeated exactly, the moment a message
   reaches it is not.
-- **Latency** (:doc:`periodic activities <ch03_first_loop>`): the ``ros`` activity serves the callbacks a hundred times per
-  second, so a message that arrives just after one of its steps waits up to 10 ms.
+- **Latency** (:doc:`periodic activities <ch03_first_loop>`): the callbacks run when the
+  executor delivers their messages, outside the steps, so when an order reaches the loop
+  depends on the network, the middleware and the other callbacks, not on a schedule.
 - **Freshness** (:ref:`shared-command-freshness`): we put the stamp ourselves on arrival, because we do
   not know how long the message took to arrive, and an order that waited in a queue
   looks new.

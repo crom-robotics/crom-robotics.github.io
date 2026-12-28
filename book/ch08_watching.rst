@@ -374,7 +374,8 @@ Which tool for which question
    * - Does it have real time?
      - ``crom ps``: ``rt80`` after the state
    * - How long do my callbacks take?
-     - ``crom ps``: ``step`` and ``max`` in the line of the ``ros`` activity
+     - ``crom ps`` shows where they run as ``serving``, with no step times; to measure
+       them, run them with ``spin_at``: ``step`` and ``max`` in the line of ``rclcpp_spin``
    * - How late do its cycles start, and how regular are they?
      - ``crom trace stats``: ``LATE max``, and ``PERIOD min`` and ``max``
    * - Which part of the step takes the time?

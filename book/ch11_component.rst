@@ -108,6 +108,7 @@ in one call.
 Components and nodes, together
 ------------------------------
 
-A process can contain both an ``rclcpp`` node and CROM components. Across
+A process can contain both an ``rclcpp`` node and CROM components: give both to
+``crom::rclcpp::run(robot, node)`` (``crom_rclpy.run`` in Python). Across
 processes, ``cromd`` joins their graph over Zenoh. See :ref:`ros2-interoperability`
 for type conversions, QoS and bridging DDS topics.
