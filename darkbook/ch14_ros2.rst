@@ -73,12 +73,38 @@ ROS 2 values inside a process, see :ref:`the conversion headers
 Run both in one process
 -----------------------
 
-The :ex:`ros2_with_crom` example keeps an ``rclcpp`` node, its executor and
-its publishers. A CROM process activity runs the control step, and the
-ROS executor runs outside that control step. The two sides exchange the
-latest setpoint and state through the mechanisms in :doc:`sharing`. This
-makes it possible to give a control step its own scheduling contract while
+The package ``crom_ros2`` lets one program use ``rclcpp`` or ``rclpy`` and
+CROM. ``crom::rclcpp::init(argc, argv)`` (``crom_ros2.rclpy.init()``) starts
+both: CROM keeps Ctrl-C, ROS 2 gets its ``--ros-args``.
+``crom::rclcpp::run(...)`` (``crom_ros2.rclpy.run(...)``) takes, in any
+order, CROM components, chains and activities, and ROS 2 nodes and
+executors. Each executor spins in an event loop of CROM: a thread with no
+schedule and no life cycle, shown as ``serving`` in ``crom ps``, so callbacks
+run when their messages arrive, outside every step, with no polling. When the
+run ends the activities stop first, then the executors; no callback runs
+after ``run`` returns. ``crom lifecycle`` governs the activities, never the
+callbacks: ROS 2 nodes keep their own life cycle. To run the callbacks only
+inside a scheduled step, give ``run`` the activity made by
+``crom::rclcpp::spin_at(node, schedule)`` (``spin_at(node, hz=...)`` in
+Python), which follows the life cycle of the process.
+
+The :ex:`ros2_with_crom` example keeps an ``rclcpp`` node with its
+subscription, publisher and parameter. A real-time process activity runs the
+control step, and the subscription's callback runs in the event loop. The two
+sides exchange the latest setpoint and state through the mechanisms in
+:doc:`sharing`. This gives the control step its own scheduling contract while
 reusing the surrounding node.
+
+.. code-block:: cpp
+
+   #include "crom_ros2/rclcpp.hpp"
+
+   crom::rclcpp::init(argc, argv);
+   auto node = std::make_shared<rclcpp::Node>("motor_bridge");
+   // ... subscription, publisher, crom::Shared exchanges, activities ...
+   const auto reports = crom::rclcpp::run(control, report, node);
+
+Link with ``crom_ros2::crom_ros2`` (``find_package(crom_ros2)``).
 
 .. example:: ros2_with_crom
 
