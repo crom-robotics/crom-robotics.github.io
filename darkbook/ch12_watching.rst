@@ -109,8 +109,8 @@ What is there: ``crom ps``
 
    $ crom ps
    COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker      local         495216  alive  0   1    -    0      running: 2.0 Hz, 10 steps, 0 held, 0 late, 0 skipped, step 32 us (max 47 us)
+   /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 withheld, 0 late, 0 skipped, step 24 us (max 34 us)
+   /talker      local         495216  alive  0   1    -    0      running: 2.0 Hz, 10 steps, 0 held, 0 withheld, 0 late, 0 skipped, step 32 us (max 47 us)
    /driver      crom@robot-b  -       alive  1   1    0    0      -
    /rviz        ros2          -       alive  3   1    7    0      -
 
@@ -136,8 +136,14 @@ For scheduled work, the entry starts with the state of the cycles:
    * - ``running``
      - the last cycle ran its step
    * - ``held``
-     - the last cycle did not: an input has no data recent enough for its contract
-       (:doc:`ch13_real_time`). The component is fine; what it reads is not
+     - the last cycle did not: an input has no data recent enough for its contract, or a
+       mandatory input is missing (:doc:`ch13_real_time`). The component is fine; what it
+       reads is not
+   * - ``withheld``
+     - the last cycle did not because its life cycle had it: a transition, a change of
+       parameters or work in quiet (:doc:`ch06_life_cycle`). Normal operation
+   * - ``serving``
+     - an event loop (the executor of ROS 2 spun by ``crom_ros2``): no schedule, no cycles
    * - ``unconfigured``, ``inactive``, ``finalized``
      - the component is not active: its step does not run (:doc:`ch06_life_cycle`)
    * - ``stalled``
@@ -161,8 +167,9 @@ Then come the figures, counted since the component started:
      - What it counts
    * - ``2.0 Hz``
      - the rate the cycles really keep
-   * - ``steps``, ``held``
-     - cycles that ran their step, and cycles that were held
+   * - ``steps``, ``held``, ``withheld``
+     - cycles that ran their step, cycles held by a broken contract, and cycles given to the
+       life cycle
    * - ``late``
      - cycles that finished after their deadline
    * - ``skipped``

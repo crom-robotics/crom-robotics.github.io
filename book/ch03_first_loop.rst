@@ -405,8 +405,12 @@ slow step). It can start late and still finish in time (a short step and a gener
 deadline). And a late start eats the deadline: the cycle of instant 4 above started at 5,
 so with a deadline of 1 ms it had already missed it before running.
 
-The report also has ``steps`` (how many steps ran), ``max_step`` (the longest one),
-``budget_overruns`` (:doc:`deadlines and reactions <ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
+The report also has ``name`` (what ran: ``/motor:control`` for an activity, ``/talker``
+for the schedule of a component, ``/component:chain.name`` for a chain), ``steps`` (how
+many steps ran), ``held`` (cycles whose step did not run because a contract broke),
+``withheld`` (cycles given to the life cycle: a transition, a change of parameters, work in
+quiet), ``max_step`` (the longest one), ``budget_overruns`` (:doc:`deadlines and reactions
+<ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
 
 **What the schedule does not promise.** It says when a cycle *should* start. Whether the
 thread gets the processor at that instant depends on what else the machine is doing:
@@ -643,7 +647,7 @@ Three things happen here:
   every activity each component made, and the chains, until one ends, and the others end
   with it. As in :doc:`periodic activities <ch03_first_loop>`, the thread that calls it looks after the life cycle and the
   parameters of each component, with no step of it in progress. A step that would start
-  meanwhile can be held by the lifecycle barrier.
+  meanwhile is withheld by the lifecycle barrier, and counted as ``withheld``.
 
 The ports an activity names (``inputs``, ``outputs``) and those given to the steps of a
 chain are its own while it runs: its outputs are written only from its steps (anything else

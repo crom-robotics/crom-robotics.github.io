@@ -29,9 +29,9 @@ Going deeper into monitoring and traces
 
    $ crom ps
    COMPONENT       WHERE  PID     STATE  IN  OUT  SRV  RETRY  LOST  CYCLE
-   /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
-   /motor:control  local  495188  alive  0   0    -    0      0     running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
-   /motor:report   local  495188  alive  0   0    -    0      0     running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
+   /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 withheld, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
+   /motor:control  local  495188  alive  0   0    -    0      0     running rt80: 500 Hz, 6050 steps, 0 held, 0 withheld, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
+   /motor:report   local  495188  alive  0   0    -    0      0     running: 10 Hz, 121 steps, 0 held, 0 withheld, 0 late, 0 skipped, step 38 us (max 95 us)
    /motor:rclcpp   local  495188  alive  0   0    -    0      0     serving: events, no schedule [rclcpp executor, event-driven, 1 node]
 
 ``LOST`` counts detected gaps in retained topic, request and answer histories.
@@ -48,7 +48,16 @@ Use the following fields to diagnose a cycle:
    * - ``unconfigured``, ``inactive``, ``finalized``
      - The program is not active: no step runs (:doc:`the lifecycle chapter <ch09_life_cycle>`)
    * - ``held``
-     - The cycle was held. Check the reported reason and the :ref:`freshness contract <topic-freshness>`.
+     - The last cycle did not run its step because a contract broke: an input too old for
+       its :ref:`freshness contract <topic-freshness>`, or a mandatory input missing. A fault
+       of what it reads
+   * - ``withheld``
+     - The last cycle did not run its step because the life cycle had it: a transition, a
+       change of parameters or work in quiet under way (:doc:`ch09_life_cycle`). Normal
+       operation, not a warning
+   * - ``serving``
+     - An event loop, such as the executor of ROS 2 that ``crom_ros2`` spins: no schedule
+       and no cycles to count, never ``stalled`` however quiet
    * - ``stalled``
      - No cycle finished for much longer than the period: a step that does not return
    * - ``rt80``, after the state
@@ -60,8 +69,9 @@ Use the following fields to diagnose a cycle:
        The watch that finds it sleeps until the next instant a step could be stuck, is
        woken by a step with a shorter limit, and checks again before saying it, so a step
        that ended meanwhile is never left marked
-   * - ``steps``, ``held``
-     - Cycles that ran their step, and cycles that did not
+   * - ``steps``, ``held``, ``withheld``
+     - Cycles that ran their step; cycles held by a broken contract; cycles given to the
+       life cycle. ``on_stale``, the health on the map of ``crom graph`` and the description read only ``held``
    * - ``late``
      - Cycles that finished after their deadline
    * - ``skipped``
@@ -83,8 +93,9 @@ How to read the example: ``control`` has real time at priority 80 and keeps its 
 part of the step*.
 
 ``crom ps --json`` gives the same to a program, with the times in seconds, the late starts,
-the ``role`` of each line, ``lost``, and ``allocations`` (``null`` where the program does
-not watch them) besides.
+the ``role`` of each line, ``lost``, ``held`` and ``withheld``, ``console_lost``,
+``late_cause`` and ``late_cause_s`` (:doc:`ch07_real_time`), and ``allocations`` (``null``
+where the program does not watch them) besides.
 
 ``crom trace``: what ran, and when
 ----------------------------------

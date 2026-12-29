@@ -248,9 +248,10 @@ The code of the transitions runs in the thread that called ``run`` (:doc:`period
 **never at the same time as a step**. When a transition is asked for, CROM does this:
 
 #. It closes the door: from now on no step of any activity starts. A cycle whose instant
-   comes meanwhile is not made to wait. It is **held**: it does not run, it is counted
-   (``held`` in ``crom ps``), and its thread goes on to the next instant. So a real-time
-   loop never waits for a transition.
+   comes meanwhile is not made to wait. It is **withheld**: it does not run, it is counted
+   (``withheld`` in ``crom ps`` and in the report, apart from ``held``, which counts only
+   broken contracts), and its thread goes on to the next instant. So a real-time loop
+   never waits for a transition.
 #. It waits until the steps that were already in progress have ended, in every thread.
 #. It calls your function, and makes the transition or not.
 #. It opens the door again.
