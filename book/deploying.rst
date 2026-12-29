@@ -66,6 +66,10 @@ and says what to change.
 Deploying for the first time
 ============================
 
+Each command says where it runs: ``[pc]`` on your computer, ``[robot]`` on the robot's
+computer. You run almost everything on your computer. A ``ssh robot@kobuki ...``
+command also runs on your computer, and acts on the robot through SSH.
+
 This example puts EasyNav on a Kobuki: the Kobuki base, a 2D lidar and a laptop on the
 robot, reached as ``robot@kobuki``. The laptop is an x86-64 Linux computer. A Raspberry
 Pi or another ARM computer uses ``linux-aarch64`` instead.
@@ -75,25 +79,25 @@ Pi or another ARM computer uses ``linux-aarch64`` instead.
 
    .. code-block:: console
 
-      $ ssh-copy-id robot@kobuki
-      $ ssh -t robot@kobuki sudo loginctl enable-linger robot
+      [pc] $ ssh-copy-id robot@kobuki
+      [pc] $ ssh -t robot@kobuki sudo loginctl enable-linger robot
 
 2. **Make the workspace.** Put in ``src/`` the sources that the robot builds: CROM and
    EasyNav, whose CROM version is on the ``crom`` branch.
 
    .. code-block:: console
 
-      $ mkdir -p kobuki_nav/src && cd kobuki_nav
-      $ git clone https://github.com/crom-robotics/CROM.git src/CROM
-      $ git clone -b crom https://github.com/crom-robotics/EasyNavigation.git src/EasyNavigation
-      $ git clone -b crom https://github.com/crom-robotics/easynav_plugins.git src/easynav_plugins
+      [pc] $ mkdir -p kobuki_nav/src && cd kobuki_nav
+      [pc] $ git clone https://github.com/crom-robotics/CROM.git src/CROM
+      [pc] $ git clone -b crom https://github.com/crom-robotics/EasyNavigation.git src/EasyNavigation
+      [pc] $ git clone -b crom https://github.com/crom-robotics/easynav_plugins.git src/easynav_plugins
 
 3. **Describe the robot.** ``crom deploy init`` writes a first ``crom.system.yaml`` for a
    known robot, and a ``pixi.toml`` with ROS 2 of the distribution you name:
 
    .. code-block:: console
 
-      $ crom deploy init --robot kobuki --ssh robot@kobuki --platform linux-64 --distro jazzy
+      [pc] $ crom deploy init --robot kobuki --ssh robot@kobuki --platform linux-64 --distro jazzy
 
    ``crom deploy init --list`` shows the robots it knows. ``custom`` is for any other
    robot.
@@ -116,14 +120,14 @@ Pi or another ARM computer uses ``linux-aarch64`` instead.
 
    .. code-block:: console
 
-      $ crom deploy check
+      [pc] $ crom deploy check
 
 5. **Fix the environment.** ``pixi lock`` solves the packages of ``pixi.toml`` for the
    robot's processor and writes ``pixi.lock``:
 
    .. code-block:: console
 
-      $ pixi lock
+      [pc] $ pixi lock
 
 6. **Check the robot.** ``crom doctor`` connects once and says what to fix before the
    first deploy: the platform, systemd, lingering, free space, clock synchronization,
@@ -132,7 +136,7 @@ Pi or another ARM computer uses ``linux-aarch64`` instead.
 
    .. code-block:: console
 
-      $ crom doctor
+      [pc] $ crom doctor
 
 7. **Deploy.** ``crom deploy`` runs ``crom doctor`` again and stops if the robot is not
    ready. Then it:
@@ -149,18 +153,22 @@ Pi or another ARM computer uses ``linux-aarch64`` instead.
 
    .. code-block:: console
 
-      $ crom deploy
+      [pc] $ crom deploy
 
 8. **Look at it working.**
 
    .. code-block:: console
 
-      $ crom deploy status            # the release that runs, its services, the releases kept
-      $ crom deploy logs easynav -f   # what a process says, as it says it
-      $ crom manager start            # Crom Manager, the console of CROM in a browser
+      [pc] $ crom deploy status            # the release that runs, its services, the releases kept
+      [pc] $ crom deploy logs easynav -f   # what a process says, as it says it
+      [pc] $ crom manager start            # Crom Manager, the console of CROM in a browser
 
    On the robot, ``~/crom/current/bin/run`` runs any command in the release's
-   environment, for example ``ssh robot@kobuki '~/crom/current/bin/run crom ps'``.
+   environment, for example the components that run and their cycles:
+
+   .. code-block:: console
+
+      [robot] $ ~/crom/current/bin/run crom ps
 
 If release 1 does not come up, ``crom deploy`` says which process failed and shows its
 last lines. Everything the processes said is kept in ``~/crom/releases/1/start.log`` on
@@ -174,7 +182,7 @@ the environment.
 
 .. code-block:: console
 
-   $ crom deploy
+   [pc] $ crom deploy
 
 Each deploy makes a new release, and sends and builds only what changed:
 
