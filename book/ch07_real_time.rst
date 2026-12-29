@@ -231,6 +231,32 @@ In your own program there are three places to look:
 - The report of ``crom::run``: ``realtime`` has the priority, or nothing.
 - ``crom trace stats`` (:doc:`monitoring <ch08_watching>`): the latest start of the loop, before and after.
 
+When a real-time cycle is late, it says why
+------------------------------------------
+
+A real-time cycle that ends after its deadline says so (at once, then at most every ten
+seconds), and it says which of three causes explains it. It reads the counters the kernel
+keeps of its thread (``/proc/thread-self/schedstat``) only then, never in a step or in a
+cycle that was on time:
+
+.. code-block:: text
+
+   ...; its own work took 3.1 ms
+   ...; it waited 12 ms for its processor (a thread of more priority, or real-time throttling)
+   ...; it was woken 2 ms late (the kernel)
+
+- **Its own work**: the step, or CROM's work between cycles, took the deadline. Look at
+  the step (:ref:`trace-spans`).
+- **It waited for its processor**: it was ready and did not run. Another real-time thread of
+  more priority on that processor, or real-time throttling (by default Linux keeps 50 ms of
+  each second for threads that are not real time).
+- **It was woken late**: neither; the kernel woke it late. A kernel without ``PREEMPT_RT``
+  has a wake-up latency that no program can remove.
+
+The same cause is in the black box and in ``crom ps --json`` (``late_cause``: ``own
+work``, ``preempted`` or ``woken late``, and ``late_cause_s``). A cycle without real time,
+or where ``/proc`` cannot be read, says the line without a cause.
+
 What a real-time step must not do
 ---------------------------------
 
