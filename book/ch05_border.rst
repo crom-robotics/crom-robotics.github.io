@@ -163,6 +163,16 @@ producer. If callbacks can run on several threads, let them send to a
 :ref:`mailbox <mailbox-events>` and have one activity drain it. That activity can
 publish a ``Shared`` snapshot of the resulting state for other readers.
 
+To choose the executor yourself, give it to ``run`` as you give a node:
+``crom::rclcpp::run(guard, executor)`` (``crom_rclpy.run(guard, executor)``). It
+spins in a thread of CROM with the threads it makes, and stops after the
+activities when the run ends. Loose nodes still go to the executor that ``run``
+makes. :ex:`ros2_executor` puts two nodes in a ``MultiThreadedExecutor``: a
+sonar whose ROS 2 timer publishes a distance, and a monitor whose subscription
+hands it to a 100 Hz guard activity through a ``Shared``. Only that one callback
+writes, and a node's default callback group never runs it twice at once, so the
+writer still has one producer.
+
 .. _shared-storage:
 
 Object and message storage

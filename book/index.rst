@@ -26,8 +26,9 @@ Find a concept
 - **Watching or operating a system.** :doc:`ch08_watching` covers traces,
   the black box and fault injection. :doc:`modes` covers modes and supervised
   restarts. :doc:`cli` leads from each command to the chapter that explains it.
-- **Installing a workspace on a robot.** :doc:`deploying` starts with ROS 2
-  nodes and covers the deployment options for mixed systems.
+- **Installing a workspace on a robot.** :doc:`deploying` explains what is
+  deployed and what it needs, deploys EasyNav to a Kobuki step by step, and
+  shows how to manage the releases that follow.
 - **Securing the network.** :doc:`security` covers certificate setup,
   mutual TLS for ROS 2 and CROM, and permissions for deployed machines.
 

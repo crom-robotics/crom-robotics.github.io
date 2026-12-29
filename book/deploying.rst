@@ -1,20 +1,223 @@
-Deploy ROS 2 nodes to a robot
-#############################
+Deploy to a robot
+#################
 
-``crom deploy`` runs the commands in your workspace as services on the robot.
-Those commands can be ROS 2 nodes or launch files you already use. In this
-example the robot runs the standard ROS 2 talker and listener on a Zenoh graph.
+You develop on your computer. ``crom deploy`` puts what you developed on the robot's
+computer and runs it there as a service. The service starts when the robot boots, and the
+robot goes back to the release before if a new one does not come up. You work from your
+computer: you do not log in to the robot to install, build or start anything.
+
+What is deployed
+================
+
+You deploy a **workspace**: a directory on your computer that holds everything the robot
+must run. Each deploy turns it into a **release** on the robot, and gives it a number:
+release 1, release 2, and so on. A release has four parts:
+
+- **The environment.** This is all the software the processes need: ROS 2, the drivers,
+  the libraries and the tools. Its exact versions come from the workspace, so the robot
+  runs the versions you tested. The robot needs neither ROS 2 nor CROM installed.
+- **Your packages.** The ROS 2 packages of the workspace (your nodes, and CROM and EasyNav
+  while you take them from source) are built for the robot's processor, on your computer
+  by default.
+- **Your files.** These are parameters, maps and launch files, sent as they are in the
+  workspace.
+- **The services.** There is one systemd service for each process the workspace names, and
+  one for ``cromd``, the daemon of CROM on the robot. systemd starts them in the order you
+  give and starts them again at boot.
+
+Each release is signed on your computer and checked on the robot before anything in it
+runs. The robot keeps the last five good releases, so you can go back to any of them.
+
+What you need
+=============
+
+**The workspace** has these elements:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Element
+     - What it is
+   * - ``crom.system.yaml``
+     - What runs where: the robot (its SSH address and processor), its processes (the
+       command that starts each one, and their order), and when a release counts as up.
+   * - ``pixi.toml``
+     - The software of the environment: the ROS 2 distribution and the packages to take
+       from RoboStack, the ROS 2 packages for `pixi <https://pixi.sh>`__.
+   * - ``pixi.lock``
+     - The exact version of every package of the environment, written by ``pixi lock``.
+       It is what the robot gets.
+   * - ``src/``
+     - The ROS 2 packages built for the robot: yours, and any that RoboStack does not
+       have.
+   * - Your files
+     - For example ``config/`` with parameters and maps. Processes start in the root of
+       the workspace, so ``config/robot.yaml`` names the same file on the robot.
+
+**Your computer** needs the ``crom`` command (see :doc:`../getting_started/index`),
+`pixi <https://pixi.sh>`__, ``ssh``, ``rsync`` and ``curl``.
+
+**The robot's computer** needs Linux with systemd, an SSH server that you reach with a key
+(never a password), ``rsync``, ``tar`` and ``bash``. Its user must be allowed to keep
+services running while nobody is logged in (lingering). ``crom doctor`` checks all of this
+and says what to change.
+
+Deploying for the first time
+============================
+
+This example puts EasyNav on a Kobuki: the Kobuki base, a 2D lidar and a laptop on the
+robot, reached as ``robot@kobuki``. The laptop is an x86-64 Linux computer. A Raspberry
+Pi or another ARM computer uses ``linux-aarch64`` instead.
+
+1. **Prepare the robot.** Copy your SSH key to it once, and allow its user to keep
+   services running:
+
+   .. code-block:: console
+
+      $ ssh-copy-id robot@kobuki
+      $ ssh -t robot@kobuki sudo loginctl enable-linger robot
+
+2. **Make the workspace.** Put in ``src/`` the sources that the robot builds: CROM and
+   EasyNav, whose CROM version is on the ``crom`` branch.
+
+   .. code-block:: console
+
+      $ mkdir -p kobuki_nav/src && cd kobuki_nav
+      $ git clone https://github.com/crom-robotics/CROM.git src/CROM
+      $ git clone -b crom https://github.com/crom-robotics/EasyNavigation.git src/EasyNavigation
+      $ git clone -b crom https://github.com/crom-robotics/easynav_plugins.git src/easynav_plugins
+
+3. **Describe the robot.** ``crom deploy init`` writes a first ``crom.system.yaml`` for a
+   known robot, and a ``pixi.toml`` with ROS 2 of the distribution you name:
+
+   .. code-block:: console
+
+      $ crom deploy init --robot kobuki --ssh robot@kobuki --platform linux-64 --distro jazzy
+
+   ``crom deploy init --list`` shows the robots it knows. ``custom`` is for any other
+   robot.
+
+4. **Adapt it to your robot.** The lines marked ``CHECK`` in ``crom.system.yaml`` depend
+   on your robot:
+
+   - ``base`` and ``lidar`` start the drivers. Set the launch file and the serial port of
+     your lidar. A driver that RoboStack does not have goes in ``src/``, like EasyNav.
+   - ``easynav`` reads ``config/easynav.params.yaml``. Start from the Kobuki parameters of
+     the EasyNav playground
+     (``easynav_system/params/kobuki_costmap_mpc.params.yaml``). Set the topic of your
+     lidar there (the simulator's is ``/scan_raw``, a real lidar's is usually ``/scan``)
+     and the map of your building.
+   - ``external`` lists the topics that the drivers and RViz write. Use the names of
+     yours.
+
+   Then check the description on your computer. This needs no robot: it reads the
+   processes, their topics and their contracts, and says what does not fit.
+
+   .. code-block:: console
+
+      $ crom deploy check
+
+5. **Fix the environment.** ``pixi lock`` solves the packages of ``pixi.toml`` for the
+   robot's processor and writes ``pixi.lock``:
+
+   .. code-block:: console
+
+      $ pixi lock
+
+6. **Check the robot.** ``crom doctor`` connects once and says what to fix before the
+   first deploy: the platform, systemd, lingering, free space, clock synchronization,
+   ``/dev/shm`` and real-time limits. A navigation stack needs at least 1 GiB of
+   ``/dev/shm``.
+
+   .. code-block:: console
+
+      $ crom doctor
+
+7. **Deploy.** ``crom deploy`` runs ``crom doctor`` again and stops if the robot is not
+   ready. Then it:
+
+   1. builds the packages of ``src/`` on your computer for the robot's processor;
+   2. sends the environment and installs it there;
+   3. sends the sources and your files, and puts release 1 together;
+   4. signs the release, and the robot checks it;
+   5. starts the services and waits for the release to come up.
+
+   The release is up when its leader (``/system_node``, the system node of EasyNav) is
+   Active and every process has run for 5 s. The first deploy builds and sends
+   everything, so it takes minutes. Later ones send only what changed.
+
+   .. code-block:: console
+
+      $ crom deploy
+
+8. **Look at it working.**
+
+   .. code-block:: console
+
+      $ crom deploy status            # the release that runs, its services, the releases kept
+      $ crom deploy logs easynav -f   # what a process says, as it says it
+      $ crom manager start            # Crom Manager, the console of CROM in a browser
+
+   On the robot, ``~/crom/current/bin/run`` runs any command in the release's
+   environment, for example ``ssh robot@kobuki '~/crom/current/bin/run crom ps'``.
+
+If release 1 does not come up, ``crom deploy`` says which process failed and shows its
+last lines. Everything the processes said is kept in ``~/crom/releases/1/start.log`` on
+the robot. Fix the cause and deploy again.
+
+Next deployments
+================
+
+After a change, deploy again. You can change code, parameters, the map or a package of
+the environment.
 
 .. code-block:: console
 
-   $ mkdir -p ros2_demo/src
-   $ cd ros2_demo
-   $ crom deploy init --robot custom --name ros2_demo --ssh robot@robot.local --distro rolling
+   $ crom deploy
 
-Use the SSH address of your robot in place of ``robot@robot.local``. The
-command creates ``pixi.toml`` and ``crom.system.yaml``. Add
-``ros-rolling-demo-nodes-cpp = "*"`` under ``[dependencies]`` in
-``pixi.toml`` and use this system file:
+Each deploy makes a new release, and sends and builds only what changed:
+
+- A change in ``src/`` or in your files rebuilds the packages it touches, and what depends
+  on them.
+- A change of the environment starts in ``pixi.toml``. Run ``pixi lock`` again, and only
+  the packages that changed are sent.
+
+The release that runs keeps running until the new one is ready, and then the switch is
+one step. If the new release does not come up, the robot goes back to the one before by
+itself, and ``crom deploy`` says so.
+
+To manage what is on the robot:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Command
+     - What it does
+   * - ``crom deploy status``
+     - The release that runs, whether it is still the one that was signed, its services,
+       and the releases kept.
+   * - ``crom deploy logs <process> [-f] [-n N]``
+     - What a process (or ``cromd``) said.
+   * - ``crom deploy rollback``
+     - Goes back to the release before.
+   * - ``crom deploy stop`` / ``start``
+     - Stops the system now, or starts it again.
+   * - ``crom deploy disable`` / ``enable``
+     - Keeps the system from starting when the robot boots, or lets it start again.
+   * - ``crom deploy remove``
+     - Stops the system and deletes everything deploy put on the robot. It asks first.
+
+A system with several machines names one with ``--target``. Only one deploy at a time
+goes to a machine.
+
+Without CROM components
+=======================
+
+The processes can be any command: ROS 2 nodes and launch files work as they are. This
+system runs the standard ROS 2 talker and listener. Add
+``ros-jazzy-demo-nodes-cpp = "*"`` under ``[dependencies]`` in ``pixi.toml``:
 
 .. code-block:: yaml
 
@@ -24,7 +227,6 @@ command creates ``pixi.toml`` and ``crom.system.yaml``. Add
      robot:
        ssh: robot@robot.local
        platform: linux-64
-       root: ~/crom-ros2-demo
        processes:
          router:
            run: ros2 run rmw_zenoh_cpp rmw_zenohd
@@ -38,30 +240,9 @@ command creates ``pixi.toml`` and ``crom.system.yaml``. Add
            after: router
            describe: no
 
-``run`` is the command systemd starts through the release environment.
-``after`` orders the service starts. ``describe: no`` tells the deployment
-check that these processes do not expose CROM execution contracts. The
-example uses an x86-64 Linux target. For an ARM64 Linux target, set
-``platform: linux-aarch64``.
-
-Lock the environment, validate the configuration and generate the release
-files locally. Then check the target over SSH and install the release.
-
-.. code-block:: console
-
-   $ pixi lock
-   $ crom deploy check
-   $ crom deploy --dry-run
-   $ crom doctor
-   $ crom deploy
-   $ crom deploy status
-   $ crom deploy logs listener -n 10
-
-The listener's log shows what it heard from the talker. Use the same
-configuration for your own nodes by changing the package or ``ros2 launch``
-command and including its dependencies or source packages. Later,
-:doc:`ch14_system` explains how the check uses contracts when your system
-also has CROM components.
+``describe: no`` tells ``crom deploy check`` that a process has no CROM contracts to read.
+:doc:`ch14_system` explains how the check uses contracts when the system has CROM
+components.
 
 Going deeper into deployment
 ============================
