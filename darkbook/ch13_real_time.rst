@@ -627,7 +627,7 @@ the scheduled ``heartbeat`` component from :doc:`ch03_cycles`, use this in
 :ref:`Run report fields <api-run>` · :ref:`Duration and clocks <api-clock>`
 
 When a real-time cycle is late, it says why
-------------------------------------------
+-------------------------------------------
 
 A real-time cycle that ends after its deadline says so (at once, then at most every ten
 seconds), and it says which of three causes explains it. It reads the counters the kernel

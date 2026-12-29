@@ -244,7 +244,7 @@ In your own program there are three places to look:
 - ``crom trace stats`` (:doc:`monitoring <ch08_watching>`): the latest start of the loop, before and after.
 
 When a real-time cycle is late, it says why
-------------------------------------------
+-------------------------------------------
 
 A real-time cycle that ends after its deadline says so (at once, then at most every ten
 seconds), and it says which of three causes explains it. It reads the counters the kernel
