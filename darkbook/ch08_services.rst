@@ -18,7 +18,10 @@ The ROS 2 demo service, ``example_interfaces/srv/AddTwoInts``:
 The server says in its constructor how it runs: ``schedule(on_request(service))``, a step
 with no clock that runs as soon as a request arrives (:doc:`ch05_activities`). In its step ``serve``
 takes what answers one request and answers every request that has arrived, once and in
-order. No rate to choose: the answer goes out as soon as the request is there. (A program
+order. No rate to choose: the answer goes out as soon as the request is there. The same
+holds for a step on requests in a chain: it runs on each request as it comes, between the
+cycles of the chain, unless ``at_most`` sets a least gap between its runs (which
+``crom check`` then uses; without it, the response is ``UNKNOWN``). (A program
 with a loop of its own does the same with ``wait``, which sleeps until a request arrives or
 the time given passes, and ``serve``: the TypeScript tab.)
 
