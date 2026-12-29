@@ -143,5 +143,5 @@ extlinks = {
     'repo': ('https://github.com/crom-robotics/%s', '%s'),
     'example': ('https://github.com/crom-robotics/crom_examples/blob/main/%s', '%s'),
 }
-copybutton_prompt_text = r'(\[(pc|robot)\] )?\$ '  # [pc] or [robot] says where it runs
+copybutton_prompt_text = r'(\[(pc|robot)[^\]]*\] )?\$ '  # [pc ~/ws] says where it runs
 copybutton_prompt_is_regexp = True
