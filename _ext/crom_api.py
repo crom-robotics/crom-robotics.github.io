@@ -108,7 +108,17 @@ def signatures(output, work, language, entry):
     return matches
 
 
+def skipped():
+    """A local preview (scripts/preview.py) may skip the generated reference."""
+    return os.environ.get('CROM_DOCS_API') == 'off'
+
+
+SKIPPED_NOTE = 'Signatures are generated in the full build (scripts/build_site.py).'
+
+
 def prepare(app):
+    if skipped():
+        return
     build_dir = tempfile.TemporaryDirectory(prefix='crom-api-')
     app.crom_api_work = build_dir
     work = Path(build_dir.name)
@@ -156,6 +166,8 @@ class Operation(SphinxDirective):
 
     def run(self):
         operation = self.arguments[0]
+        if skipped():
+            return [nodes.note('', nodes.paragraph(text=f'{operation}: {SKIPPED_NOTE}'))]
         bindings = self.env.app.crom_api_operations.get(operation)
         if bindings is None:
             raise self.error(f'Unknown API operation {operation!r}')
@@ -179,6 +191,8 @@ class Operation(SphinxDirective):
 def api_reference(name, rawtext, text, lineno, inliner, options=None, content=None):
     """Link to the generated index for a language from inside the API section."""
     title = LANGUAGES[text][0]
+    if skipped():
+        return [nodes.Text(f'{title} symbol reference (full build only)')], []
     link = nodes.reference(rawtext, f'{title} symbol reference', refuri=f'symbols/{INDEXES[text]}')
     return [link], []
 

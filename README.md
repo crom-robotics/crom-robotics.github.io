@@ -37,6 +37,22 @@ python3 scripts/check_links.py _site # internal links and anchors
 python3 -m http.server -d _site      # http://localhost:8000
 ```
 
+### Local preview
+
+To look at your changes, build the working tree as the latest version and serve it:
+
+```bash
+python3 scripts/preview.py           # http://localhost:8000, Ctrl+C stops
+```
+
+The first run makes `venv/` and installs `requirements.txt` into it. Later runs update it
+when that file changes. Debian and Ubuntu may need `sudo apt install python3-venv`.
+The preview only needs Sphinx. When Doxygen or GNATdoc is missing, it skips the generated
+API reference, and its pages show a note in place of the signatures. With all the tools
+installed it builds the API too, unless you pass `--no-api`. Other options are `--port N`
+and `--no-build`, which serves the last preview again. It builds into `_build/preview`.
+Set `CROM_DIR` and `CROM_EXAMPLES_DIR` to preview with your local checkouts.
+
 The API begins at `/<version>/api/reference.html`. The build reads the selected CROM
 checkout, runs rustdoc, Doxygen, pdoc, GNATdoc and TypeDoc, and publishes their HTML under
 `/<version>/api/symbols/`. The operation map holds the symbols to look up in each
