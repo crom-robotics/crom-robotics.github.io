@@ -97,9 +97,11 @@ What CROM guarantees
        the user (``rtprio``, ``memlock``), shown as ``rt80`` in ``crom ps``. How late a cycle
        starts is bounded by the kernel, not by CROM: a kernel without ``PREEMPT_RT`` has a
        wake-up latency that CROM cannot remove. CROM's tests judge a real-time cycle
-       against the same cycle without CROM (``cyclictest`` on the same processor, priority
-       and period, under the same load); on a laptop with ``PREEMPT_RT`` CROM added no
-       measurable latency. Not yet measured on a robot.
+       against the same cycle without CROM: a plain thread on the same processor, priority
+       and period, doing the same work, under the same load (``cyclictest`` does no work,
+       and does not show what the kernel does to a cycle that works). On a laptop with
+       ``PREEMPT_RT`` CROM's worst start was that of ``cyclictest`` alone. Not yet measured
+       on a robot.
      - SR-23, SR-30; AoU-4; design 8.36, 23
    * - A late cycle says why
      - A real-time cycle that ends late says whether its own work, a wait for its processor
@@ -150,8 +152,8 @@ What CROM does not provide
   lower priority on its processor.
 - **No bound on the kernel's latency.** CROM wakes a cycle at its instant; how soon the
   kernel runs it depends on the kernel (``PREEMPT_RT`` or not), the interrupts, power states
-  and other real-time work of the machine. Measure it on the target with ``cyclictest``
-  and compare a cycle of CROM with it.
+  and other real-time work of the machine. Measure it on the target with a plain cycle that
+  does the same work as yours (``cyclictest`` alone does none), and compare CROM's with it.
 - **A response-time bound only where it is proven.** ``crom check`` gives ``UNKNOWN``,
   never a number, for what is outside its model: a sporadic step without ``at_most``, an
   activity not tied to one processor, a cost not declared.
