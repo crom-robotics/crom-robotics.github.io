@@ -111,6 +111,13 @@ trace``. ``crom trace gantt`` draws the three steps, always in order. And each i
 node of its own for the ROS 2 tools. The rate, the deadline, real time and the end of the
 run are those of the chain.
 
+A chain begins when its components are at work. Its first cycle waits until the first of
+its components has reached the state it starts in (active, or inactive for one declared to
+start there); until then nothing is counted and nothing is late, and its instants are
+counted from that moment. So ``max_cycles`` counts cycles in which the components could
+run. Once begun, a cycle in which a component is not active goes on without its step, as
+before.
+
 Each at its rate
 ----------------
 

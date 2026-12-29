@@ -181,6 +181,11 @@ it. And the deadline counts for every component **from the start of the cycle of
 chain**: the third component is late if it ends after the deadline, also when the
 time went in the first two.
 
+The cycles of a chain begin when its components are at work: the chain waits, counting
+nothing, until the first of them reaches its starting state, and its grid of instants
+starts there. A ``max_cycles`` of 5 is five cycles in which the stages could run, never
+one spent waiting for a component to be activated.
+
 .. code-block:: console
 
    $ crom ps
