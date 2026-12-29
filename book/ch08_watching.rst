@@ -314,11 +314,36 @@ and type. Measure that publisher's rate with ``ros2 topic hz``.
 Application logs
 ----------------
 
-Use the component's logging methods for application events and fault
-context. CROM starts at the ``info`` level by default. Set
-``CROM_LOG_LEVEL=debug`` in the process environment to get more detail
-during a diagnosis. With the gateway up, CROM logs also appear on
-``/rosout``. Keep formatting and logging outside the real-time step.
+*The question: what did my program say, and when?*
+
+A component says things with its logger, as a ROS 2 node does: ``info``, ``warn``,
+``error``, ``debug`` and ``fatal`` on the component in C++, Python and TypeScript
+(``info("I heard: [%s]", text)`` in C++, ``printf``-like), a ``logger()`` taken before
+the run in Rust (``log.info(...)``), ``Log_Info`` and the rest in Ada, ``crom_log`` in C.
+Each line goes to the console in the format of ROS 2, to ``/rosout`` (every component
+opens it when it is made, so ``ros2 node list`` sees it at once, unless the program is
+given ``--disable-rosout-logs``) and to the black box.
+The level is ``info`` unless ``CROM_LOG_LEVEL`` says ``debug``, ``warn``, ``error`` or
+``fatal``; ``set_log_level`` changes it from the program.
+
+A program without a component of its own, such as the motor of :doc:`ch03_first_loop`,
+says things **as the process**: ``crom::info(...)`` and the other levels in C++,
+``crom.info(...)`` in Python, ``crom::process::info(...)`` in Rust, ``Crom.Log_Info (...)``
+without a component in Ada, ``info(...)`` of ``@crom/node`` in TypeScript, and a ``NULL``
+component to ``crom_log`` in C. The process appears in the graph of ROS 2 as a node named
+as the program, and its lines go to the console, to ``/rosout`` and to the black box as a
+component's do.
+
+**Log in a step, never print.** A line said in a step, also a real-time one, is written in
+a fixed buffer and put in a queue of the process: no allocation, no system call, no wait.
+A thread of CROM, ``crom-console``, writes the queue to the standard error in order. A
+console slower than the program (a pipe nobody reads, a loaded disk) never holds a step:
+when the queue is full the line is lost and counted, the next line says how many were
+lost, and ``crom ps`` shows ``console lines lost: N`` (``console_lost`` in ``--json``). A
+line longer than 1 KB is cut and ends with ``[cut]``. The queue is emptied when the
+process ends in order. ``printf``, ``std::cout`` and ``print`` write the console from the
+step's own thread and can block it; the examples of CROM print only in ``main``, before
+and after the run.
 
 The same views, from a program
 ------------------------------

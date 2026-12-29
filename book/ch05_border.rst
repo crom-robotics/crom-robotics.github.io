@@ -27,7 +27,7 @@ when every update must be processed in order.
 
 Run two activities to see the handoff. ``teleop`` publishes a setpoint through
 the writer, which it declares in ``outputs``. On each cycle, ``control`` calls
-``reader.get()`` on its declared input. It prints the speed and timestamp from
+``reader.get()`` on its declared input. It logs the speed and timestamp from
 the sample it receives.
 
 .. tab-set::

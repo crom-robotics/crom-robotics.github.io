@@ -175,8 +175,10 @@ priority). They are in the core, so every language has the same ones.
 
 A program that makes no component still has one: **the component of the process**, made
 when an activity first needs it and called as the program. That is what lets an
-``rclcpp`` or ``rclpy`` program use activities next to its own nodes. CROM sees that
-component; ROS 2 does not. The package ``crom_ros2`` joins the two: one ``init`` for
+``rclcpp`` or ``rclpy`` program use activities next to its own nodes. It is also the
+logger of the process (``crom::info``, ``crom.info``, ``crom::process::info``): its
+lines go to the console, the black box and ``/rosout``, and the process appears in the
+ROS 2 graph as a node named as the program. The package ``crom_ros2`` joins the two: one ``init`` for
 both, and one ``run`` that takes activities and nodes and spins each executor in an
 **event loop** of CROM (a thread with no schedule and no life cycle), so callbacks run
 when their messages arrive, not when an activity polls.

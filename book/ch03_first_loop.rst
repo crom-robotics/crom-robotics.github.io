@@ -327,8 +327,9 @@ How a run ends:
 You did not have to create anything else. CROM groups the activities of your program
 under the name of the executable (in Python, the name of the script, without ``.py``): if
 it is called ``motor``, the activity is ``/motor:control`` in ``crom ps``. In the graph of
-ROS 2 nothing changes: your program still has only its node ``motor_bridge``, with no
-extra nodes in ``ros2 node list``.
+ROS 2 your program keeps its node ``motor_bridge`` and shows one more, ``/motor``: the
+process, which says on ``/rosout`` what its activities log (``crom::info(...)``,
+``crom.info(...)``: :doc:`ch08_watching`).
 
 What the schedule guarantees
 ----------------------------

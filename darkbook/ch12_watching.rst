@@ -407,6 +407,26 @@ system calls or waiting, at the cost of publishing a short string. Only the daem
 disk: what is new every second, and a warning or worse at once. On a robot it is declared in
 the system file (:doc:`ch16_deploying`).
 
+What the programs say: the log
+------------------------------
+
+A component logs with ``info``, ``warn``, ``error``, ``debug`` and ``fatal`` (a
+``logger()`` taken before the run in Rust, ``Log_Info`` and the rest in Ada,
+``crom_log`` in C). A program without a component logs as the process: ``crom::info``,
+``crom.info``, ``crom::process::info``, ``Crom.Log_Info`` without a component, ``info``
+of ``@crom/node``, ``crom_log(NULL, ...)``; the process appears in the ROS 2 graph as a
+node named as the program. Every line goes to the console in the format of ROS 2, to
+``/rosout`` and to the black box. ``CROM_LOG_LEVEL`` (``debug``, ``info``, ``warn``,
+``error``, ``fatal``) sets the first level, and ``set_log_level`` changes it.
+
+A step never writes the console itself. Its line is made in a fixed buffer and put in a
+queue of the process, with no allocation and no system call; the thread ``crom-console``
+writes it. When the console cannot keep up the queue fills, a line is lost and counted
+instead of holding the step, the next line says how many, and ``crom ps`` shows
+``console lines lost: N``. A line over 1 KB is cut and ends with ``[cut]``. So log in a
+step, and never print there: ``print`` and ``std::cout`` write from the step's thread and
+can block it.
+
 Resource use, fault experiments and audits
 ------------------------------------------
 

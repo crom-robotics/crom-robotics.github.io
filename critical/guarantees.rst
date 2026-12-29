@@ -58,7 +58,9 @@ What CROM guarantees
      - Reading, writing, the picture of a cycle, the status and the trace reserve no memory and
        make no system call, except the wait itself and the line that says a cycle was late.
      - In steady state, with fixed topics. Python and Ada still allocate to read strings and
-       sequences; logging allocates, so it is not for real-time steps.
+       sequences. A line logged in a step is made in a fixed buffer and queued for the
+       console, ``/rosout`` included: nothing allocated, no wait for the console, and the
+       lines a full queue cannot take are counted (design 13.23).
      - SR-21, SR-30; design 13.11
    * - Schedulability analysis
      - ``crom check`` computes the worst response time of each real-time activity, with the
