@@ -172,6 +172,27 @@ Pi or another ARM computer uses ``linux-aarch64`` instead.
 
       [robot ~] $ ~/crom/current/bin/run crom ps
 
+   To use ROS 2 tools on the robot from your computer, such as RViz or
+   ``ros2 topic``, open a shell that points at it. ``robot`` is the name of the machine
+   in ``crom.system.yaml``. The shell runs on your computer, and its prompt says which
+   robot it sees. ``exit`` gives the terminal back.
+
+   .. code-block:: console
+
+      [pc ~/kobuki_nav] $ crom shell robot
+      (crom@robot) $ ros2 topic list
+      (crom@robot) $ rviz2
+      (crom@robot) $ exit
+
+   The router of the ROS 2 nodes, ``rmw_zenohd``, runs on the robot as one more process
+   of the release (``router`` in ``crom.system.yaml``). Your computer needs no router:
+   each deploy writes down the robot's router, and ``crom shell`` connects to it, with
+   the robot's domain, and with TLS when the network is secured (your computer then needs
+   a certificate: ``crom security enable``). Without a router on your
+   computer, ``crom ps`` and Crom Manager there also see the last robot you deployed to.
+   If a router runs on your computer, for example for a simulation, they see that one
+   instead, and ``crom shell robot`` still points at the robot.
+
 If release 1 does not come up, ``crom deploy`` says which process failed and shows its
 last lines. Everything the processes said is kept in ``~/crom/releases/1/start.log`` on
 the robot. Fix the cause and deploy again.
