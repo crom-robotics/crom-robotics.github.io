@@ -502,8 +502,16 @@ deadline and priority it received when its run started.
 
    $ ros2 run crom_examples run_reconfigure 200
 
+``in_quiet`` does the same work and waits for it, from a thread outside the run: the
+example reads the robot's guarded counter that way while its cycles go on. The work is
+code of the transitions of the component, so it may use every guarded state the
+component's cycles use; it returns what the work returns or raises what it raised. With no
+run driving the group it runs at once; a run that ends first gives ``Closed``, a timeout
+``Unanswered`` (it then never runs), and a call from a step of the same group is refused.
+The cycles that come meanwhile are counted as ``withheld``.
+
 TypeScript performs this procedure between runs: stop the run, apply the
-configuration, and start again.
+configuration, and start again. It has neither ``when_quiet`` nor ``in_quiet``.
 
 When the system reacts: ``Deactivate`` and ``Fault``
 ----------------------------------------------------

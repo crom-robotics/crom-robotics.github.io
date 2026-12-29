@@ -375,7 +375,8 @@ activates its own node does. ``transition`` makes one at once, with the componen
 The run goes on **from where the program left it**: it takes the component up to its
 ``start_in`` if it is not there yet, and never down, so what was made by hand is not undone.
 Make a manual transition on the component that owns the lifecycle before its
-run starts. During a run, use ``when_quiet`` for a transition in your program.
+run starts. During a run, use ``when_quiet`` for a transition in your program, or
+``in_quiet`` to wait for it from another thread.
 Invalid or refused transitions report failure. An exception raised by the
 handler propagates to the caller. See :ref:`lifecycle-groups`.
 
@@ -603,12 +604,32 @@ progress**. It never waits, so a step can ask for it:
 - If the work fails, the run ends and says why: a robot is never left half configured in
   silence.
 
+**Waiting for it from outside the run.** A test, a supervisor or a tool in another thread
+sometimes needs to read the state the steps use (a ``Guarded`` of the component) while the
+run goes on. From an ordinary thread that is refused, because the threads of the steps
+own it. ``in_quiet`` asks for the same moment and waits for it: the work runs as code of
+the transitions of that component, with no step of its group in progress, and may use
+every guarded state its cycles use. It returns what the work returns, or raises what it
+raised; the run goes on either way. The example does it from a thread of its own:
+``robot.in_quiet(work, 1s)`` in C++, ``robot.in_quiet(work, Duration::from_secs(1))`` in
+Rust, ``robot.in_quiet(work, 1.0)`` in Python, ``Crom.In_Quiet (Robot, Seen, 1.0)`` in Ada
+(``crom_component_in_quiet`` in C).
+
+- With no run driving the group, before or after it, the work runs at once in the caller's
+  thread.
+- If the run ends before the work ran, the call fails with ``Closed``; if it did not start
+  within the timeout, with ``Unanswered``, and it never runs. Once begun, it is waited for.
+- From a step of the same group it is refused (``Activity``): the step would wait for its
+  own end. A step keeps using ``when_quiet``.
+- The cycles that come meanwhile do not run their step, as during a transition: they are
+  counted as ``withheld``, not as ``held`` (:doc:`ch08_watching`).
+
 The planner of the example has a **rate given as a function**. A rate that is part of the
 configuration is asked again each time the component becomes active, before its first step.
 The rate of the chain itself does not change while it runs: its deadline and its real-time
 priority were taken from it.
 
-TypeScript has no ``when_quiet`` and no rate given as a function: a thread of CROM would have to call JavaScript. There, a component
+TypeScript has no ``when_quiet``, no ``in_quiet`` and no rate given as a function: a thread of CROM would have to call JavaScript. There, a component
 ends its run, configures itself and runs again.
 
 Lifecycle command options

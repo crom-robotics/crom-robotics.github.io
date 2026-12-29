@@ -331,7 +331,10 @@ Lifecycle and groups
 
 The component and group APIs define states, transitions, hooks, and requests to
 configure, activate, deactivate, clean up or shut down. See the binding's
-component type for the transition hook and reporting types.
+component type for the transition hook and reporting types. ``when_quiet`` queues work for
+a moment with no step of the group in progress; ``in_quiet(work, timeout)`` (C
+``crom_component_in_quiet``, Ada ``In_Quiet``; not in TypeScript) waits for that work from
+outside the run and returns its result (:doc:`../book/ch09_life_cycle`).
 
 `Rust State <symbols/rust/crom/enum.State.html>`__ ·
 `Rust Transition <symbols/rust/crom/enum.Transition.html>`__ ·
