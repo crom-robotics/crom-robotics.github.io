@@ -412,6 +412,15 @@ many steps ran), ``held`` (cycles whose step did not run because a contract brok
 quiet), ``max_step`` (the longest one), ``budget_overruns`` (:doc:`deadlines and reactions
 <ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
 
+**One origin for the whole run.** The threads of a run are let go together, and that
+instant is the origin every periodic activity and chain of the run counts its periods
+from. Activities of the same rate fire together, and harmonic rates (10 and 50 Hz) fall on
+the same instants. To stagger one, give it an **offset**, less than its period and only with
+a clock: ``crom::hz(5.0).offset(50ms)`` in C++, ``.offset(Duration::from_millis(50))`` in
+Rust, ``offset=0.05`` in Python, ``offset`` in TypeScript, ``Offset => 0.05`` in Ada. Its
+cycles then fall 50 ms after the shared instants. Across processes, the order tables of
+the system file do the same with the machine's clock as the origin (:ref:`ordered-processes`).
+
 **What the schedule does not promise.** It says when a cycle *should* start. Whether the
 thread gets the processor at that instant depends on what else the machine is doing:
 that is what real time is for (:doc:`real-time scheduling <ch07_real_time>`). And it does not make a step shorter.

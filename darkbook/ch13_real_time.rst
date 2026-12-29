@@ -482,10 +482,11 @@ scheduling.
 
 .. _dark-rt-priority:
 
-The priority is not chosen by hand
-----------------------------------
+The priority follows from the deadline
+--------------------------------------
 
-The priority follows from the deadline: **the shorter, the higher**.
+Unless you give one (below), the priority follows from the deadline: **the shorter, the
+higher**.
 
 .. list-table::
    :header-rows: 1
@@ -527,6 +528,17 @@ Why it is done this way:
 
 The report of ``crom::run`` says which priority it ran with (``realtime``), and ``crom
 ps`` shows it after the state: ``running rt80: 500 Hz, ...``.
+
+A priority you give
+-------------------
+
+Where the integrator has decided the priorities of a processor (other programs, a
+driver, an analysis of their own), the schedule takes one: ``.priority(85)`` in C++ and
+Rust, ``Priority => 85`` in Ada, from 1 to 90 and only with real time (without it the
+schedule is refused). The thread runs with that priority, the report and ``crom ps`` say
+it, and its contract carries it, so the description, the seal and ``crom check`` analyse
+the system with the priority really used. Without ``priority``, it is the one that follows
+from the deadline. Python and TypeScript have no real time and no priority.
 
 One processor for the loop
 --------------------------
