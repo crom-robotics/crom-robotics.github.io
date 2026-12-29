@@ -88,12 +88,26 @@ What CROM guarantees
        processor. A missed deadline is seen when the step ends.
      - SR-26 to SR-28, SR-33, SR-6
    * - Real time
-     - Before the first step, a cycle that requires real time obtains its FIFO priority,
-       locks memory, prepares the stack and applies CPU affinity if requested. If
-       setup fails, the cycle returns the error.
-     - Rust, C, C++ and Ada; never Python or TypeScript. A ``PREEMPT_RT`` kernel and the
-       limits of the user. The latency has been measured on a laptop, not yet on a robot.
-     - SR-23; AoU-4
+     - Before the first step, a cycle that requires real time obtains its FIFO priority (the
+       one given, or the one its deadline gives), locks memory, prepares the stack and
+       applies CPU affinity if requested. If setup fails, the cycle returns the error. Once
+       running, CROM's path of the cycle takes no lock without priority inheritance, opens
+       no file, writes no console and allocates nothing.
+     - Rust, C, C++ and Ada; never Python or TypeScript. Real time granted: the limits of
+       the user (``rtprio``, ``memlock``), shown as ``rt80`` in ``crom ps``. How late a cycle
+       starts is bounded by the kernel, not by CROM: a kernel without ``PREEMPT_RT`` has a
+       wake-up latency that CROM cannot remove. CROM's tests judge a real-time cycle
+       against the same cycle without CROM (``cyclictest`` on the same processor, priority
+       and period, under the same load); on a laptop with ``PREEMPT_RT`` CROM added no
+       measurable latency. Not yet measured on a robot.
+     - SR-23, SR-30; AoU-4; design 8.36, 23
+   * - A late cycle says why
+     - A real-time cycle that ends late says whether its own work, a wait for its processor
+       (a thread of more priority, real-time throttling) or a late wake-up of the kernel
+       explains it, in its warning, the black box and ``crom ps --json``.
+     - Linux with ``/proc/thread-self/schedstat`` readable; otherwise the warning has no
+       cause. The cause is read once per warning, never in a step.
+     - Design 8.33
    * - Modes of the system
      - Rules only go to safer modes; a change that fails or runs out of time goes down to the
        safe mode, and what was reached is said.
@@ -134,6 +148,13 @@ What CROM does not provide
   its stop path are outside CROM.
 - **No enforced time partitioning.** A real-time step that runs too long delays what has
   lower priority on its processor.
+- **No bound on the kernel's latency.** CROM wakes a cycle at its instant; how soon the
+  kernel runs it depends on the kernel (``PREEMPT_RT`` or not), the interrupts, power states
+  and other real-time work of the machine. Measure it on the target with ``cyclictest``
+  and compare a cycle of CROM with it.
+- **A response-time bound only where it is proven.** ``crom check`` gives ``UNKNOWN``,
+  never a number, for what is outside its model: a sporadic step without ``at_most``, an
+  activity not tied to one processor, a cost not declared.
 - **No protection against** a hostile process of the same user, root, the kernel or
   physical access, and none against denial of service.
 - **No certificate.** IEC 61508-3 SIL 2 is the target of the evidence, not a certification;
