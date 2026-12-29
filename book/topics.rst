@@ -699,6 +699,26 @@ follow ``rmw_zenoh``. Its deadline, lifespan and liveliness policies do not enfo
 CROM timing contract. Use input freshness and output validity for the local data
 path. For remote header timestamps and clock uncertainty, see :doc:`ch10_time`.
 
+**What crosses machines is checked.** Every message one CROM machine sends another (a
+sample, a request, a reply) carries a CRC-32C of its bytes, its topic, its number and its
+stamp, made by the sending daemon as it reads the message and verified by the receiving
+one before it writes it into shared memory or answers with it. A message that does not
+match is never handed to a reader: the daemon counts it (``refused_in``) and says so in
+its log at most every ten seconds. A refused sample is told lost to its readers, as a gap
+before the next message of that writer; a refused request or reply leaves its client
+without an answer, which it is told as ``Error::Lost`` with the cause ``Loss::OnLink``.
+A message from a ROS 2 node carries no check and is taken as it comes, unless its topic is
+declared with ``integrity`` (:ref:`topic-integrity`). The check costs about 1 µs per KiB of
+message, half at each end.
+
+**What the link loses is counted.** A topic with history is never dropped in silence by a
+congested link: the sending daemon waits instead, and local writers never wait for it. The
+receiving daemon counts the gaps in each writer's numbers and tells them as losses of that
+writer, as a local loss is told (``SampleInfo.lost``, ``lost()``, ``LOST`` in ``crom ps``).
+A request or an answer lost between machines is told to its client as ``Error::Lost`` with
+the cause ``Loss::OnLink``. A latest-only topic may skip values on a congested link: the
+next value replaces them.
+
 Use ``local`` on a port to keep its data on the machine. To control what a
 machine exports or imports, set ``network:`` in the
 :ref:`system file <system-description>`. For authentication and per-machine

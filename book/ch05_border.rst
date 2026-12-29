@@ -27,7 +27,7 @@ when every update must be processed in order.
 
 Run two activities to see the handoff. ``teleop`` publishes a setpoint through
 the writer, which it declares in ``outputs``. On each cycle, ``control`` calls
-``reader.get()`` on its declared input. It prints the speed and timestamp from
+``reader.get()`` on its declared input. It logs the speed and timestamp from
 the sample it receives.
 
 .. tab-set::
@@ -506,6 +506,11 @@ What a ``Mailbox`` gives:
   nothing is sent. The receiver is never made to hurry and the sender is never blocked:
   the sender is told, and decides (count it, try again in its next cycle, or treat it as
   a failure). Encoded mailboxes also reject a message that exceeds the slot size.
+- **A notice can wake its receiver.** An activity with no clock and
+  ``crom::on_new_data(receiver)`` (``on_new_data=receiver`` in Python) runs on every notice
+  sent, as it does for a topic: :ex:`run_mailbox`. A component can declare its ends empty
+  (``crom::MailboxSender``, ``crom::MailboxReceiver`` members in C++) and take them later;
+  take the receiver once (``receiver()``) and keep it.
 
 CROM reserves the slot storage when the exchange is created. For encoded
 exchanges, the core caps the storage at 1 GiB and rejects a configuration that

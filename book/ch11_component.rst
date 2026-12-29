@@ -103,7 +103,16 @@ the requests of a service (:doc:`services and actions <ch13_without_callbacks>`)
 components, each with its own schedule in a thread of its own; ``motor.run()`` runs one in
 the thread that calls it. A program that wants to give the rate from outside can still
 write ``motor.run(crom::hz(10.0))`` (``motor.run(hz=10)``): it is ``schedule`` and ``run``
-in one call.
+in one call. The declared schedule is the component's one cycle, so ``crom ps`` and the
+report name it as the component (``/motor``), not as an activity. ``schedule`` also takes
+``offset`` and ``priority`` (:doc:`ch03_first_loop`, :doc:`ch07_real_time`).
+
+A C++ component stays where it was made: it is neither copied nor moved, because CROM
+keeps pointers to its ports. Give several to a run as references, ``crom::run({motor,
+sensor, chain})`` or a ``std::vector<crom::Runnable>`` (``crom.run([...])`` in Python). The
+ports a schedule, an activity or a chain names are found when the run starts, so the order
+in which a component connects them does not matter; one never connected, or gone, is an
+error that names the activity, the component and the port, never a crash.
 
 Components and nodes, together
 ------------------------------

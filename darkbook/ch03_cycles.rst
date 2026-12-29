@@ -228,9 +228,9 @@ that finishes its job can request a stop from the cycle. A fixed-length
 demo can instead set ``max_cycles`` in its schedule. The :ex:`run_timer_cpp`
 example takes that limit from the command line and prints its report.
 
-In this example every step logs at info level. For timing experiments,
-move frequent output outside the measured control step. The
-:doc:`monitoring chapter <ch12_watching>` explains log levels, event traces,
-step duration and start delay.
+In this example every step logs at info level. A line logged in a step goes to a queue
+that a thread of CROM writes, so the step never waits for the console; print nothing in a
+step. The :doc:`monitoring chapter <ch12_watching>` explains log levels, the console
+queue, event traces, step duration and start delay.
 
 Next, give a component :doc:`named activities <ch05_activities>`.

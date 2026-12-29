@@ -109,7 +109,9 @@ The ``request`` activity queues a recalibration followed by a request for a
 report. The ``handle`` activity takes both in order, even if they arrive
 between two of its steps. The mailbox owns the hand-off. Its sender checks
 whether there is room in the two-slot queue, and only the receiver takes
-events out of it.
+events out of it. A receiver can also wake its activity: with no clock and
+``on_new_data(receiver)``, the step runs on every notice sent
+(:ex:`run_mailbox`).
 
 .. tab-set::
    :sync-group: language

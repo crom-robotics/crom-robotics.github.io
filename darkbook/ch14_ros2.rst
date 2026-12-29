@@ -49,8 +49,11 @@ Where the data goes
      - Deploy the topic bridge when DDS devices must exchange topics with CROM.
 
 CROM applies local freshness, storage and timing contracts where it runs the
-component. Evaluate the age and integrity of remote data on arrival for your
-application's own requirements. The :doc:`guarantees and conditions
+component. Between CROM machines every message carries a CRC-32C checked by the
+receiving daemon before any reader sees it: what does not match is refused,
+counted and told lost (``Loss::OnLink`` to a client). What comes from a ROS 2
+node carries no check, unless its topic declares ``integrity``; evaluate its
+age and integrity on arrival for your application's own requirements. The :doc:`guarantees and conditions
 <../critical/guarantees>` describe the scope.
 
 Keep names consistent
@@ -82,7 +85,10 @@ executors. Each executor spins in an event loop of CROM: a thread with no
 schedule and no life cycle, shown as ``serving`` in ``crom ps``, so callbacks
 run when their messages arrive, outside every step, with no polling. When the
 run ends the activities stop first, then the executors; no callback runs
-after ``run`` returns. ``crom lifecycle`` governs the activities, never the
+after ``run`` returns. ROS 2 is shut down when CROM stops (Ctrl-C,
+``crom::shutdown()``) and the run returns, or at exit; a run ended by an
+activity leaves ROS 2 up. The event loops are for C++ and Python, the
+languages of ``rclcpp`` and ``rclpy``; Rust, Ada and TypeScript have none. ``crom lifecycle`` governs the activities, never the
 callbacks: ROS 2 nodes keep their own life cycle. To run the callbacks only
 inside a scheduled step, give ``run`` the activity made by
 ``crom::rclcpp::spin_at(node, schedule)`` (``spin_at(node, hz=...)`` in

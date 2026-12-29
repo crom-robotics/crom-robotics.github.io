@@ -109,8 +109,8 @@ What is there: ``crom ps``
 
    $ crom ps
    COMPONENT    WHERE         PID     STATE  IN  OUT  SRV  RETRY  CYCLE
-   /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 late, 0 skipped, step 24 us (max 34 us)
-   /talker      local         495216  alive  0   1    -    0      running: 2.0 Hz, 10 steps, 0 held, 0 late, 0 skipped, step 32 us (max 47 us)
+   /relay       local         495201  alive  1   1    -    0      running: 2.0 Hz, 9 steps, 1 held, 0 withheld, 0 late, 0 skipped, step 24 us (max 34 us)
+   /talker      local         495216  alive  0   1    -    0      running: 2.0 Hz, 10 steps, 0 held, 0 withheld, 0 late, 0 skipped, step 32 us (max 47 us)
    /driver      crom@robot-b  -       alive  1   1    0    0      -
    /rviz        ros2          -       alive  3   1    7    0      -
 
@@ -136,8 +136,14 @@ For scheduled work, the entry starts with the state of the cycles:
    * - ``running``
      - the last cycle ran its step
    * - ``held``
-     - the last cycle did not: an input has no data recent enough for its contract
-       (:doc:`ch13_real_time`). The component is fine; what it reads is not
+     - the last cycle did not: an input has no data recent enough for its contract, or a
+       mandatory input is missing (:doc:`ch13_real_time`). The component is fine; what it
+       reads is not
+   * - ``withheld``
+     - the last cycle did not because its life cycle had it: a transition, a change of
+       parameters or work in quiet (:doc:`ch06_life_cycle`). Normal operation
+   * - ``serving``
+     - an event loop (the executor of ROS 2 spun by ``crom_ros2``): no schedule, no cycles
    * - ``unconfigured``, ``inactive``, ``finalized``
      - the component is not active: its step does not run (:doc:`ch06_life_cycle`)
    * - ``stalled``
@@ -161,8 +167,9 @@ Then come the figures, counted since the component started:
      - What it counts
    * - ``2.0 Hz``
      - the rate the cycles really keep
-   * - ``steps``, ``held``
-     - cycles that ran their step, and cycles that were held
+   * - ``steps``, ``held``, ``withheld``
+     - cycles that ran their step, cycles held by a broken contract, and cycles given to the
+       life cycle
    * - ``late``
      - cycles that finished after their deadline
    * - ``skipped``
@@ -406,6 +413,26 @@ It does not disturb either. A component only writes into a ring in shared memory
 system calls or waiting, at the cost of publishing a short string. Only the daemon writes to
 disk: what is new every second, and a warning or worse at once. On a robot it is declared in
 the system file (:doc:`ch16_deploying`).
+
+What the programs say: the log
+------------------------------
+
+A component logs with ``info``, ``warn``, ``error``, ``debug`` and ``fatal`` (a
+``logger()`` taken before the run in Rust, ``Log_Info`` and the rest in Ada,
+``crom_log`` in C). A program without a component logs as the process: ``crom::info``,
+``crom.info``, ``crom::process::info``, ``Crom.Log_Info`` without a component, ``info``
+of ``@crom/node``, ``crom_log(NULL, ...)``; the process appears in the ROS 2 graph as a
+node named as the program. Every line goes to the console in the format of ROS 2, to
+``/rosout`` and to the black box. ``CROM_LOG_LEVEL`` (``debug``, ``info``, ``warn``,
+``error``, ``fatal``) sets the first level, and ``set_log_level`` changes it.
+
+A step never writes the console itself. Its line is made in a fixed buffer and put in a
+queue of the process, with no allocation and no system call; the thread ``crom-console``
+writes it. When the console cannot keep up the queue fills, a line is lost and counted
+instead of holding the step, the next line says how many, and ``crom ps`` shows
+``console lines lost: N``. A line over 1 KB is cut and ends with ``[cut]``. So log in a
+step, and never print there: ``print`` and ``std::cout`` write from the step's thread and
+can block it.
 
 Resource use, fault experiments and audits
 ------------------------------------------

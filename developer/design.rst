@@ -120,7 +120,10 @@ writes a new value and makes it visible atomically; readers take the latest one,
 value of each writer, without locks the writer would have to wait for. The daemon is not in
 this path: two components of a machine keep talking without it. When somebody outside
 subscribes to a topic, the daemon reads it like any other reader and forwards it to Zenoh;
-what comes from outside it writes into shared memory as one more writer.
+what comes from outside it writes into shared memory as one more writer. Between CROM
+machines every message carries a CRC-32C, made by the sending daemon as it reads the slot
+and verified by the receiving one before anything is written or answered: a link cut in
+the middle of a frame cannot hand a reader wrong bytes.
 
 Who joins is prepared off the hot paths. One thread per process, the *discoverer*, sleeps
 on the epoch of the domain (a futex) and does all the work of a change: it reads the
@@ -149,11 +152,25 @@ step (time, deadline, budget, lateness, holds of guarded states past their decla
 and, in real time, allocations) and writes the status page that
 ``crom ps`` reads and the trace ring that ``crom trace`` reads. The reactions to missed
 deadlines and stale inputs are decided there too. Between cycles it reads the beat of the
-daemon, without a system call. A thread per process watches the steps
+daemon, without a system call. A real-time cycle never looks a name up in the file
+system: what it must open later (the beat of a daemon that comes after it) is opened by the
+discoverer of its process and handed over, because an open can wait for any process that
+creates or removes a file in the same directory. A late real-time cycle reads the kernel's
+counters of its thread once, when it says it was late, to tell its own work from a wait for
+its processor or a late wake-up. A thread per process watches the steps
 in progress, to say when one does not end. It starts with a handshake, as every thread of
 CROM that watches or decides does (each thread of an activity, the modes and the restarts
 of the daemon): it answers ready or failed before the caller goes on, and a failure is an
 error of the start, never a line in a log. Every wait has a deadline and a wake.
+
+A line logged in a step never touches the console: it is made in a fixed buffer and put in
+a bounded queue of the process, without locks or system calls, and the thread
+``crom-console`` writes it. A full queue loses the line and counts it.
+
+The files of a domain changed in place (the routers file, mode requests, the modes log)
+have one writer at a time, under a lock file. A writer waits for that lock in the kernel
+(an open file description lock, ``F_OFD_SETLKW``), woken when the holder lets go or dies;
+none of these files is written from a real-time thread.
 
 A sequence drives several cycles from one: each stage begins right before its own step. The
 life cycle is attended at the start of a cycle, never during a step. Groups share one life
@@ -175,8 +192,10 @@ priority). They are in the core, so every language has the same ones.
 
 A program that makes no component still has one: **the component of the process**, made
 when an activity first needs it and called as the program. That is what lets an
-``rclcpp`` or ``rclpy`` program use activities next to its own nodes. CROM sees that
-component; ROS 2 does not. The package ``crom_ros2`` joins the two: one ``init`` for
+``rclcpp`` or ``rclpy`` program use activities next to its own nodes. It is also the
+logger of the process (``crom::info``, ``crom.info``, ``crom::process::info``): its
+lines go to the console, the black box and ``/rosout``, and the process appears in the
+ROS 2 graph as a node named as the program. The package ``crom_ros2`` joins the two: one ``init`` for
 both, and one ``run`` that takes activities and nodes and spins each executor in an
 **event loop** of CROM (a thread with no schedule and no life cycle), so callbacks run
 when their messages arrive, not when an activity polls.

@@ -111,6 +111,13 @@ trace``. ``crom trace gantt`` draws the three steps, always in order. And each i
 node of its own for the ROS 2 tools. The rate, the deadline, real time and the end of the
 run are those of the chain.
 
+A chain begins when its components are at work. Its first cycle waits until the first of
+its components has reached the state it starts in (active, or inactive for one declared to
+start there); until then nothing is counted and nothing is late, and its instants are
+counted from that moment. So ``max_cycles`` counts cycles in which the components could
+run. Once begun, a cycle in which a component is not active goes on without its step, as
+before.
+
 Each at its rate
 ----------------
 
@@ -178,6 +185,31 @@ by the clock a whole period away, so the step does not run twice for nothing.
 
 Triggers add work to the chain; allow for their rate in its timing contract. ``crom check`` (:doc:`system checks <ch14_system>`)
 counts every step in every cycle of its chain, which is the most a trigger can ask for.
+
+When somebody asks
+------------------
+
+A step can also run when its servers are asked (``on_request``). A request is one call
+that somebody waits for, so it is served **as it comes**, also between the cycles of its
+chain: a chain that looks at a battery every ten seconds still answers its service at
+once, not at its next cycle.
+
+.. example:: chain_on_requests
+
+.. code-block:: console
+
+   $ ros2 run crom_examples chain_on_requests
+   $ ros2 run crom_examples add_two_ints_client 2 3
+
+- **Without** ``at_most``, the step runs on each request as it comes. Its contract then has
+  no least gap between runs, so ``crom check`` says ``UNKNOWN`` for its response and that of
+  its chain until one is declared.
+- **With** ``at_most`` (50 per second in the example), a request that comes sooner waits for
+  the gap to end, several waiting are served in one run, and the chain wakes for it when the
+  gap ends, not at its next tick. ``crom check`` analyses the step with that gap.
+- A step woken only by data keeps the rule of triggers: without ``at_most``, at most one run
+  for data per cycle of its chain. Data carries the latest value, and the next cycle sees it.
+  A step woken by both follows the rule of its requests.
 
 Which one to use
 ----------------

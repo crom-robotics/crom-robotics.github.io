@@ -108,7 +108,8 @@ Python), and its step answers.
 
 A request makes the step eligible to run. ``serve`` handles the available
 requests in order. Requests sent before the server exists do not receive
-an answer.
+an answer. A step on requests runs on each request as it comes, also when it is a stage
+of a chain with a slow clock; ``at_most`` limits how often (:doc:`ch12_sequences`).
 
 A server can also be part of a component with a clock: ``schedule(crom::hz(100.0))``, with
 ``serve`` in the step, which answers what arrived since the step before. **When** each

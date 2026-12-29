@@ -317,15 +317,19 @@ How a run ends:
 .. note::
 
    ``crom::rclcpp::init`` starts ROS 2 without its own signal handlers, because CROM
-   takes Ctrl-C, as said above. When the run ends with Ctrl-C, ROS 2 is shut down for
-   you. In Python, call ``crom_rclpy.run`` from the main thread, which is where the
-   interpreter takes signals.
+   takes Ctrl-C, as said above. ROS 2 is shut down for you when CROM stops (Ctrl-C, or
+   ``crom::shutdown()``) and the run returns, or when the program exits. A run that ends
+   because an activity ended leaves ROS 2 up, so ``main`` can still use its nodes. In
+   Python, call ``crom_rclpy.run`` from the main thread, which is where the interpreter
+   takes signals. ``crom_ros2`` exists for C++ and Python, the languages of the ROS 2
+   client libraries; Rust, Ada and TypeScript programs have no ROS 2 node to spin.
 
 You did not have to create anything else. CROM groups the activities of your program
 under the name of the executable (in Python, the name of the script, without ``.py``): if
 it is called ``motor``, the activity is ``/motor:control`` in ``crom ps``. In the graph of
-ROS 2 nothing changes: your program still has only its node ``motor_bridge``, with no
-extra nodes in ``ros2 node list``.
+ROS 2 your program keeps its node ``motor_bridge`` and shows one more, ``/motor``: the
+process, which says on ``/rosout`` what its activities log (``crom::info(...)``,
+``crom.info(...)``: :doc:`ch08_watching`).
 
 What the schedule guarantees
 ----------------------------
@@ -401,8 +405,21 @@ slow step). It can start late and still finish in time (a short step and a gener
 deadline). And a late start eats the deadline: the cycle of instant 4 above started at 5,
 so with a deadline of 1 ms it had already missed it before running.
 
-The report also has ``steps`` (how many steps ran), ``max_step`` (the longest one),
-``budget_overruns`` (:doc:`deadlines and reactions <ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
+The report also has ``name`` (what ran: ``/motor:control`` for an activity, ``/talker``
+for the schedule of a component, ``/component:chain.name`` for a chain), ``steps`` (how
+many steps ran), ``held`` (cycles whose step did not run because a contract broke),
+``withheld`` (cycles given to the life cycle: a transition, a change of parameters, work in
+quiet), ``max_step`` (the longest one), ``budget_overruns`` (:doc:`deadlines and reactions
+<ch04_deadlines>`) and ``allocations`` (:doc:`real-time scheduling <ch07_real_time>`).
+
+**One origin for the whole run.** The threads of a run are let go together, and that
+instant is the origin every periodic activity and chain of the run counts its periods
+from. Activities of the same rate fire together, and harmonic rates (10 and 50 Hz) fall on
+the same instants. To stagger one, give it an **offset**, less than its period and only with
+a clock: ``crom::hz(5.0).offset(50ms)`` in C++, ``.offset(Duration::from_millis(50))`` in
+Rust, ``offset=0.05`` in Python, ``offset`` in TypeScript, ``Offset => 0.05`` in Ada. Its
+cycles then fall 50 ms after the shared instants. Across processes, the order tables of
+the system file do the same with the machine's clock as the origin (:ref:`ordered-processes`).
 
 **What the schedule does not promise.** It says when a cycle *should* start. Whether the
 thread gets the processor at that instant depends on what else the machine is doing:
@@ -639,7 +656,7 @@ Three things happen here:
   every activity each component made, and the chains, until one ends, and the others end
   with it. As in :doc:`periodic activities <ch03_first_loop>`, the thread that calls it looks after the life cycle and the
   parameters of each component, with no step of it in progress. A step that would start
-  meanwhile can be held by the lifecycle barrier.
+  meanwhile is withheld by the lifecycle barrier, and counted as ``withheld``.
 
 The ports an activity names (``inputs``, ``outputs``) and those given to the steps of a
 chain are its own while it runs: its outputs are written only from its steps (anything else
