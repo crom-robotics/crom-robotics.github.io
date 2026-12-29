@@ -49,8 +49,11 @@ Where the data goes
      - Deploy the topic bridge when DDS devices must exchange topics with CROM.
 
 CROM applies local freshness, storage and timing contracts where it runs the
-component. Evaluate the age and integrity of remote data on arrival for your
-application's own requirements. The :doc:`guarantees and conditions
+component. Between CROM machines every message carries a CRC-32C checked by the
+receiving daemon before any reader sees it: what does not match is refused,
+counted and told lost (``Loss::OnLink`` to a client). What comes from a ROS 2
+node carries no check, unless its topic declares ``integrity``; evaluate its
+age and integrity on arrival for your application's own requirements. The :doc:`guarantees and conditions
 <../critical/guarantees>` describe the scope.
 
 Keep names consistent

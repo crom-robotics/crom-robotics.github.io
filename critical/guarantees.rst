@@ -44,8 +44,17 @@ What CROM guarantees
      - SR-1, SR-2, SR-29; design 6.12
    * - Checked messages
      - A sample whose CRC-32C does not match is refused, counted and never decoded.
-     - The topic declares ``integrity``. Topics only: services and actions carry no check yet.
+     - The topic declares ``integrity``, end to end from its writer to its readers. Topics only.
      - SR-12; design 22.8
+   * - Checked between machines
+     - Every sample, request and reply that one CROM machine sends another carries a CRC-32C of
+       its bytes, topic, number and stamp; the receiving daemon verifies it before writing or
+       answering. A message that does not match is never read: it is counted (``refused_in``)
+       and told lost (a gap before the writer's next message; ``Loss::OnLink`` to a client).
+     - Between CROM daemons. Messages from ROS 2 nodes (``rmw_zenoh``) carry no check and are
+       taken as they come, unless the topic declares ``integrity``. The check is a CRC: it
+       detects corruption, not forgery (that is TLS, :doc:`threat-model`).
+     - Design 13.22
    * - Fault containment between processes
      - Each writer owns its memory and readers map it read-only; a reader never blocks a
        writer; a writer that dies is seen by its readers, who keep its last value.
