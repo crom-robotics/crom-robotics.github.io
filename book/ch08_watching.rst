@@ -32,7 +32,7 @@ Going deeper into monitoring and traces
    /motor          local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 190 ns (max 3.8 us) [drives the life cycle]
    /motor:control  local  495188  alive  0   0    -    0      0     running rt80: 500 Hz, 6050 steps, 0 held, 2 late, 0 skipped, step 1.4 us (max 1.3 ms)
    /motor:report   local  495188  alive  0   0    -    0      0     running: 10 Hz, 121 steps, 0 held, 0 late, 0 skipped, step 38 us (max 95 us)
-   /motor:ros      local  495188  alive  0   0    -    0      0     running: 100 Hz, 1210 steps, 0 held, 0 late, 0 skipped, step 4.1 us (max 61 us)
+   /motor:rclcpp   local  495188  alive  0   0    -    0      0     serving: events, no schedule [rclcpp executor, event-driven, 1 node]
 
 ``LOST`` counts detected gaps in retained topic, request and answer histories.
 Use the following fields to diagnose a cycle:
@@ -101,7 +101,6 @@ in shared memory, so you can look at what **already happened**:
    SPAN                   COUNT  HZ     TIME avg  max       p99      PERIOD avg  min       max       LATE max
    /motor:control         2500   500.0  1.4 us    1.30 ms   2.1 us   2.00 ms     1.71 ms   2.29 ms   291.0 us
    /motor:control:filter  2500   500.0  0.9 us    1.29 ms   1.3 us   2.00 ms     1.71 ms   2.29 ms   -
-   /motor:ros             500    100.0  4.3 us    61.2 us   18.0 us  10.00 ms    9.82 ms   10.21 ms  188.4 us
 
 One line for each step, named as its line in ``crom ps``, and one for each mark, named
 after its step (``...:control:filter``):

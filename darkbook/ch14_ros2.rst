@@ -82,7 +82,10 @@ executors. Each executor spins in an event loop of CROM: a thread with no
 schedule and no life cycle, shown as ``serving`` in ``crom ps``, so callbacks
 run when their messages arrive, outside every step, with no polling. When the
 run ends the activities stop first, then the executors; no callback runs
-after ``run`` returns. ``crom lifecycle`` governs the activities, never the
+after ``run`` returns. ROS 2 is shut down when CROM stops (Ctrl-C,
+``crom::shutdown()``) and the run returns, or at exit; a run ended by an
+activity leaves ROS 2 up. The event loops are for C++ and Python, the
+languages of ``rclcpp`` and ``rclpy``; Rust, Ada and TypeScript have none. ``crom lifecycle`` governs the activities, never the
 callbacks: ROS 2 nodes keep their own life cycle. To run the callbacks only
 inside a scheduled step, give ``run`` the activity made by
 ``crom::rclcpp::spin_at(node, schedule)`` (``spin_at(node, hz=...)`` in

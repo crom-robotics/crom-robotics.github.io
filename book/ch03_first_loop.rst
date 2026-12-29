@@ -317,9 +317,12 @@ How a run ends:
 .. note::
 
    ``crom::rclcpp::init`` starts ROS 2 without its own signal handlers, because CROM
-   takes Ctrl-C, as said above. When the run ends with Ctrl-C, ROS 2 is shut down for
-   you. In Python, call ``crom_rclpy.run`` from the main thread, which is where the
-   interpreter takes signals.
+   takes Ctrl-C, as said above. ROS 2 is shut down for you when CROM stops (Ctrl-C, or
+   ``crom::shutdown()``) and the run returns, or when the program exits. A run that ends
+   because an activity ended leaves ROS 2 up, so ``main`` can still use its nodes. In
+   Python, call ``crom_rclpy.run`` from the main thread, which is where the interpreter
+   takes signals. ``crom_ros2`` exists for C++ and Python, the languages of the ROS 2
+   client libraries; Rust, Ada and TypeScript programs have no ROS 2 node to spin.
 
 You did not have to create anything else. CROM groups the activities of your program
 under the name of the executable (in Python, the name of the script, without ``.py``): if

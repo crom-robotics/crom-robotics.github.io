@@ -75,6 +75,14 @@ whether shutdown has been requested from an application-driven loop.
 
 .. api-operation:: ok
 
+A program with ROS 2 nodes starts both with the package ``crom_ros2``:
+``crom::rclcpp::init(argc, argv)`` in C++ (header ``crom_ros2/rclcpp.hpp``) and
+``crom_ros2.rclpy.init()`` in Python. ``crom::rclcpp::run(...)`` and
+``crom_ros2.rclpy.run(...)`` take components, activities, chains, nodes and executors,
+and spin each executor in an event loop of CROM; ``spin_at(node_or_executor, schedule)``
+makes an activity that runs the callbacks at a schedule instead. See
+:ref:`timer-or-activity`.
+
 The generated references also list shutdown request functions, error and status
 types, logging levels and the component's logging methods.
 
