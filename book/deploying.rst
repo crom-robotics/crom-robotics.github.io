@@ -28,6 +28,15 @@ release 1, release 2, and so on. A release has four parts:
 Each release is signed on your computer and checked on the robot before anything in it
 runs. The robot keeps the last five good releases, so you can go back to any of them.
 
+**Your programs do not need CROM.** A process is any command: ``ros2 run``, ``ros2 launch``,
+a script or a binary, written with rclcpp, rclpy or without ROS 2 at all. They get all of
+the above, and the rest of this chapter: signed releases, going back, services started at
+boot and again when they fail, real-time priority, CPUs and memory per process, ``crom
+doctor``, the core a crash leaves, and ``crom shell``. The one part of CROM every release
+runs is ``cromd``, so the workspace brings CROM, in ``src/`` or in the environment. What
+only CROM components get is what CROM knows of them inside: their cycles, modes and
+contracts, checked by ``crom check`` and shown by Crom Manager.
+
 What you need
 =============
 
