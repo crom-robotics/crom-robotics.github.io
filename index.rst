@@ -98,14 +98,22 @@ What CROM adds to ROS 2
    ``crom why`` and ``crom trace`` to investigate timing, data freshness and
    contention. A black box preserves recent events for diagnosis. Supervised
    restarts and operating modes define how the system changes after a fault.
-   Use ``crom deploy`` to install and update software on the robot.
-   :doc:`Monitoring <book/ch08_watching>` · :doc:`Deployment <book/deploying>`.
+   :doc:`Monitoring <book/ch08_watching>`.
 #. **Scheduled code with explicit ownership.** Run related work in activities,
    share larger state with the priority-inheriting lock of
    :ref:`Guarded <guarded-state>` and process service requests and action goals
    from a scheduled step. Follow examples in C++, Rust, Python, Ada and
    TypeScript for the mechanisms each binding supports.
    :doc:`The Book of CROM <book/index>` · :doc:`API reference <api/reference>`.
+#. **A console and controlled deployments.** Crom Manager shows the graph,
+   component health, resource usage and traces of a running robot in a browser.
+   ``crom deploy`` takes one description of the system, builds it for the robot's
+   processor on your computer or on the robot itself, and installs it as a
+   numbered release with its exact environment and one systemd service per
+   process. Each release is signed and checked on the robot before it starts. The
+   robot keeps the last five good releases, and ``crom deploy rollback`` goes back
+   to one of them. The programs of a release do not need to use CROM.
+   :doc:`Crom Manager <book/manager>` · :doc:`Deployment <book/deploying>`.
 
 The name
 ========
