@@ -54,6 +54,22 @@ that contain faults and validate the resulting system on your robot.
 
       Look up public functions, types and fields in each language.
 
+.. rst-class:: crom-video-intro
+
+   A `port to CROM <https://github.com/crom-robotics/EasyNavigation/tree/crom>`__ of
+   `EasyNav <https://easynavigation.github.io/0.5.0/>`__, deployed on board a
+   Unitree Go2 robot.
+
+.. raw:: html
+
+   <div class="crom-video">
+     <iframe src="https://www.youtube-nocookie.com/embed/Q_lsL0SBRVs"
+             title="A Unitree Go2 navigating on its own with EasyNav on CROM"
+             loading="lazy" allowfullscreen
+             allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+             referrerpolicy="strict-origin-when-cross-origin"></iframe>
+   </div>
+
 What CROM adds to ROS 2
 =======================
 
