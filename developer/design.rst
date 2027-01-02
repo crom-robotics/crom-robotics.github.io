@@ -41,12 +41,6 @@ The repository
    * - ``crom_ts``
      - The TypeScript API for Node, built where Node is installed: ``@crom/node`` on the C
        interface and ``@crom/types``, the messages in CDR with nothing native.
-   * - ``crom_idl``
-     - CMake that generates the types of a package of ROS 2 interfaces, once, and installs
-       them.
-   * - ``crom_interfaces``
-     - The types of the usual ROS 2 interface packages: ``crom_std_msgs``,
-       ``crom_sensor_msgs`` and so on.
    * - ``crom_dds_bridge``
      - A bridge of topics between DDS and CROM, for hardware that speaks only DDS.
    * - ``crom_bench``

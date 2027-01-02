@@ -38,14 +38,14 @@ That lets the filter see what the sensor just published in the same cycle.
 
 Save :download:`pipeline.cpp <examples/pipeline.cpp>` in the ``src`` directory
 of the ``crom_first`` package from :doc:`ch01_getting_ready`. Add
-``<depend>crom_std_msgs</depend>`` to its ``package.xml`` and add these
+``<depend>std_msgs</depend>`` to its ``package.xml`` and add these
 lines before ``ament_package()`` in ``CMakeLists.txt``.
 
 .. code-block:: cmake
 
-   find_package(crom_std_msgs REQUIRED)
    add_executable(pipeline src/pipeline.cpp)
-   target_link_libraries(pipeline PRIVATE crom::crom crom::std_msgs)
+   target_link_libraries(pipeline PRIVATE crom::crom)
+   crom_interfaces(pipeline std_msgs)
    install(TARGETS pipeline DESTINATION lib/${PROJECT_NAME})
 
 Rebuild and source the workspace. Run the program to see the reading

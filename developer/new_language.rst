@@ -23,7 +23,8 @@ How the existing bindings are made
      - Who runs the step
    * - **C++** (``crom_cpp``)
      - Header-only classes on the C interface
-     - Generated once per interface package (``crom_idl``), as plain structs encoded
+     - Generated from the ROS 2 interface package when a package that uses them is
+       built (``crom_interfaces``), as plain structs encoded
        straight into shared memory
      - A thread CROM makes
    * - **Python** (``crom_py``)

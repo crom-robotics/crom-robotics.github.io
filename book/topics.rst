@@ -102,16 +102,17 @@ dependencies for your binding.
    .. tab-item:: C++
       :sync: cpp
 
-      Add ``<depend>crom_example_interfaces</depend>`` to ``package.xml``.
-      This package exports the CROM headers and CMake target for the interface.
+      Add ``<depend>example_interfaces</depend>`` to ``package.xml``, as a
+      ROS 2 package would. ``crom_interfaces`` makes the CROM headers of the
+      interface package, and of the packages its types contain, when your
+      package is built.
 
       .. code-block:: cmake
 
-         find_package(crom_example_interfaces REQUIRED)
-         target_link_libraries(listener crom::example_interfaces)
+         crom_interfaces(listener example_interfaces)
 
       This gives you ``crom::example_interfaces::msg::String``. For types from
-      ``geometry_msgs``, use ``crom_geometry_msgs`` and ``crom::geometry_msgs``.
+      ``geometry_msgs``, depend on ``geometry_msgs`` and name it in the call.
       A node that also uses the ROS 2 representation links its ROS 2 interface
       target and includes the :ref:`conversion header <ros2-message-conversions>`
       where values cross between the two APIs.
@@ -137,17 +138,17 @@ dependencies for your binding.
    .. tab-item:: Rust
       :sync: rust
 
-      Add ``<depend>crom_example_interfaces</depend>`` to ``package.xml`` and
-      locate the package before collecting the Cargo arguments.
+      Add ``<depend>example_interfaces</depend>`` to ``package.xml``.
+      ``crom_cargo_args`` makes the crates your ``Cargo.toml`` names when
+      your package is built.
 
       .. code-block:: cmake
 
          find_package(crom REQUIRED)
-         find_package(crom_example_interfaces REQUIRED)
          crom_cargo_args(CARGO_ARGS)
 
-      In ``Cargo.toml``, add the generated crate under the name you import in
-      your program.
+      In ``Cargo.toml``, add the crate ``crom_<package>`` under the name you
+      import in your program.
 
       .. code-block:: toml
 
@@ -180,22 +181,26 @@ The conversion header includes both representations. Here ``message`` is a
 
 .. _generate-crom-types-for-an-interface-package:
 
-Generate bindings for your own interfaces
------------------------------------------
+Use your own interfaces
+-----------------------
 
-Declare ``crom_idl`` as a dependency in ``package.xml``. Add
-``crom_interface_package`` to the interface package's ``CMakeLists.txt``
-alongside the existing ROS interface generation.
+An interface package of your own needs nothing for CROM: it is a ROS 2
+interface package like any other. Whoever uses it depends on it and names it.
 
 .. code-block:: cmake
 
-   find_package(crom_idl REQUIRED)
-   crom_interface_package(${PROJECT_NAME} DEPENDS std_msgs geometry_msgs)
+   crom_interfaces(my_node my_interfaces)
 
-List under ``DEPENDS`` the packages whose types appear in your interfaces.
-This example also declares ``crom_std_msgs`` and ``crom_geometry_msgs`` in
-``package.xml``. The build generates the CROM C++ headers and Rust crate from
-the same ``.msg``, ``.srv`` and ``.action`` definitions.
+A package that uses its own definitions names itself, and a library whose
+headers show CROM types says ``PUBLIC`` so that whoever links it has them.
+
+.. code-block:: cmake
+
+   crom_interfaces(my_node ${PROJECT_NAME})
+   crom_interfaces(my_library PUBLIC sensor_msgs)
+
+The build makes the CROM C++ headers, or the Rust crate, from the same
+``.msg``, ``.srv`` and ``.action`` definitions ROS 2 uses.
 
 .. crom-section:: /_external/CROM/docs/cli.md
    :from-section: ## `crom generate cpp`, `crom generate rust`, `crom generate ada`, `crom generate ts`
